@@ -62,6 +62,7 @@ export type QueueLaneKey =
   | 'ready'
   | 'waitingOnAhmed'
   | 'waitingOnOutside'
+  | 'needsAPerson'
   | 'needsRepair'
   | 'runsOnItsOwn'
   | 'finishedToday'
@@ -76,9 +77,12 @@ export function laneFor(row: QueueRow, sinceCairoMidnight: string): QueueLaneKey
   if (row.status === 'waiting') {
     switch (row.stop_reason) {
       case 'needs_ahmed_decision':
-      case 'needs_a_person':
       case 'worker_died':
         return 'waitingOnAhmed';
+      case 'needs_a_person':
+        // Not his decision: ours to fix. Its own lane so the page can never
+        // count our problems as his (2026-12-24).
+        return 'needsAPerson';
       case 'blocked_station':
       case 'blocked_third_party':
       case 'no_next_action':
@@ -163,6 +167,7 @@ export async function GET(req: NextRequest) {
       ready: [],
       waitingOnAhmed: [],
       waitingOnOutside: [],
+      needsAPerson: [],
       needsRepair: [],
       runsOnItsOwn: [],
       finishedToday: [],
@@ -257,6 +262,9 @@ export async function GET(req: NextRequest) {
       ready: laneRows('ready'),
       waitingOnAhmed: laneRows('waitingOnAhmed'),
       waitingOnOutside: laneRows('waitingOnOutside'),
+      // Ours to fix, not his to decide (2026-12-24). Its own list, so the number
+      // above it can never include a row that is not his.
+      needsAPerson: laneRows('needsAPerson'),
       needsRepair: laneRows('needsRepair'),
       runsOnItsOwn: laneRows('runsOnItsOwn'),
       // Only rows a worker closed with a check count as finished (2026-12-24).
@@ -274,6 +282,7 @@ export async function GET(req: NextRequest) {
         ready: lane('ready').total,
         waitingOnAhmed: lane('waitingOnAhmed').total,
         waitingOnOutside: lane('waitingOnOutside').total,
+        needsAPerson: lane('needsAPerson').total,
         needsRepair: lane('needsRepair').total,
         runsOnItsOwn: lane('runsOnItsOwn').total,
         finishedToday: lane('finishedToday').total,
@@ -287,6 +296,7 @@ export async function GET(req: NextRequest) {
         ready: lane('ready').truncated,
         waitingOnAhmed: lane('waitingOnAhmed').truncated,
         waitingOnOutside: lane('waitingOnOutside').truncated,
+        needsAPerson: lane('needsAPerson').truncated,
         needsRepair: lane('needsRepair').truncated,
         runsOnItsOwn: lane('runsOnItsOwn').truncated,
         finishedToday: lane('finishedToday').truncated,

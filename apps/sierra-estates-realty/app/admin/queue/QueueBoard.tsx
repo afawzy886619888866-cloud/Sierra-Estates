@@ -69,6 +69,13 @@ interface Payload {
   closedUnverifiedToday?: QueueRow[];
   /** Folded into another row for the same job. Not work done, so not counted as finished. */
   merged?: QueueRow[];
+  /** Waiting on somebody changing something. Ours to fix, not a decision for the owner. */
+  needsAPerson?: QueueRow[];
+  /** The route's own numbers, camelCase - a different spelling from lanes' snake_case. */
+  laneTotals?: Record<string, number>;
+  /** total, returned and difference, so a number that disagrees with its list is visible. */
+  reconcile?: { total: number; returned: number; difference: number };
+  reconcileError?: string | null;
   /** Rows that would still show English on this Arabic board. */
   copyGap: number | null;
   /** True when that count could not be read — a failure, not a clean zero. */
@@ -124,17 +131,37 @@ export default function QueueBoard() {
   const oldestWaitAge = data?.counts.oldestWait ? age(data.counts.oldestWait, lang) : '';
   const lane = (key: string) => data?.lanes.find((l) => l.key === key);
 
+  // THE TWO SPELL THE KEYS DIFFERENTLY (2026-12-24). laneTotals is camelCase and
+  // lanes is snake_case, so a direct lookup returns undefined - and undefined
+  // prints "could not be read", which is the opposite of the truth. The map is
+  // the whole fix; without it every card reads as a failure.
+  const TOTAL_KEY: Record<string, string> = {
+    working: 'working',
+    ready: 'ready',
+    waiting_on_ahmed: 'waitingOnAhmed',
+    waiting_on_outside: 'waitingOnOutside',
+    needs_a_person: 'needsAPerson',
+    finished: 'finishedToday',
+  };
   // A lane the read did not return, or returned without a number, is not a lane
-  // with zero in it. A dash says "not read"; a zero would say "clean".
+  // with zero in it. A dash says "not read"; a zero would say "clean". The lane
+  // totals are the count that matches the list under the card; the view's count
+  // is the fallback when the route did not send one.
+  const laneCount = (key: string): number | undefined => {
+    const total = data?.laneTotals?.[TOTAL_KEY[key] ?? key];
+    if (typeof total === 'number') return total;
+    const view = lane(key)?.count;
+    return typeof view === 'number' ? view : undefined;
+  };
   const countText = (key: string): string => {
-    const c = lane(key)?.count;
+    const c = laneCount(key);
     return typeof c === 'number' ? fmt(c) : '—';
   };
-  const readyCount = lane('ready')?.count;
+  const readyCount = laneCount('ready');
 
   const card = (key: string, tone: string, hint: { en: string; ar: string }) => {
     const l = lane(key);
-    const unread = typeof l?.count !== 'number';
+    const unread = typeof laneCount(key) !== 'number';
     return (
       <div className={`q-card q-${tone}${unread ? ' q-card-unread' : ''}`} key={key}>
         <div className="q-card-count">{countText(key)}</div>
@@ -250,6 +277,22 @@ export default function QueueBoard() {
             </div>
           </section>
 
+          {/* The reconcile line (2026-12-24). Tonight produced four places where a
+              number and its own list disagreed - the inventory KPI, the lane
+              totals, the workflow failure count and the executor's green - and
+              every one of them was found by a person noticing. This is the same
+              fact the API already computes, on the page, so the next one is found
+              by looking. */}
+          {data.reconcile && (
+            <div className="q-reconcile">
+              {t('returned', 'راجعين')}: {fmt(data.reconcile.returned)} ·{' '}
+              {t('total', 'الإجمالي')}: {fmt(data.reconcile.total)} ·{' '}
+              {t('difference', 'الفرق')}: {fmt(data.reconcile.difference)}
+              {(data.reconcile.difference !== 0 || data.reconcileError) &&
+                t(' — these do not add up', ' — الأرقام مش متطابقة')}
+            </div>
+          )}
+
           {lane('working')?.count === 0 && typeof readyCount === 'number' && readyCount > 0 && (
             <div className="q-stalled">
               {t(
@@ -291,6 +334,25 @@ export default function QueueBoard() {
                 {t('runs on its own', 'شغالة لوحدها')}: {fmt(data.counts.runsOnItsOwn)}
               </div>
               {rows(data.waitingOnOutside, t('Nothing is waiting outside.', 'مفيش حاجة مستنية برة.'), 'next')}
+            </div>
+
+            {/* Ours to fix, not a decision for him (2026-12-24). needs_a_person
+                used to be filed inside "waiting on you", so five of our problems
+                were counted as his. A row is in exactly one bucket, so the two
+                numbers cannot both include it. */}
+            <div className="q-panel">
+              <h2>
+                {t('Needs a person, not you', 'محتاجة واحد يصلّحها، مش إنت')}{' '}
+                <span>{countText('needs_a_person')}</span>
+              </h2>
+              <div className="q-mini">
+                {t('ours to fix, not a decision for him', 'شغلتنا إحنا، مش قرار ليه')}
+              </div>
+              {rows(
+                data.needsAPerson,
+                t('Nothing is parked waiting on a person.', 'مفيش حاجة مستنية حد يصلّحها.'),
+                'next',
+              )}
             </div>
 
             <div className="q-panel q-panel-done">
