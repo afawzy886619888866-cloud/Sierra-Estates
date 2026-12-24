@@ -22,7 +22,7 @@
    broken. Gold is a label colour and never sits on a number.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-html[data-clay='on'] .iq-six-content .iq-root {
+html[data-clay='on'] .iq-six-content .iq-root,
 .iq-six-content .iq-root {
   /* the console's own tokens, re-pointed */
   --iq-bg: #0a1930;
@@ -57,47 +57,47 @@ html[data-clay='on'] .iq-six-content .iq-root {
 
 /* The stylesheet hard-codes a white gradient on these surfaces; variables cannot
    reach a literal, so each one is restated here for this page only. */
-html[data-clay='on'] .iq-six-content .iq-root .iq-header {
+html[data-clay='on'] .iq-six-content .iq-root .iq-header,
 .iq-six-content .iq-root .iq-header {
   background: linear-gradient(180deg, rgba(39, 41, 82, 0.96), rgba(10, 25, 48, 0.72));
   border-bottom: 1px solid var(--iq-hair);
 }
 
-html[data-clay='on'] .iq-six-content .iq-root .iq-scan-widget {
+html[data-clay='on'] .iq-six-content .iq-root .iq-scan-widget,
 .iq-six-content .iq-root .iq-scan-widget {
   background: linear-gradient(145deg, #272952 0%, #1e2043 100%);
   border-color: var(--iq-edge);
 }
 
-html[data-clay='on'] .iq-six-content .iq-root .iq-panel-inner {
+html[data-clay='on'] .iq-six-content .iq-root .iq-panel-inner,
 .iq-six-content .iq-root .iq-panel-inner {
   background: linear-gradient(160deg, #272952 0%, #1e2043 70%, #191a3a 100%);
 }
 
-html[data-clay='on'] .iq-six-content .iq-root .iq-panel {
+html[data-clay='on'] .iq-six-content .iq-root .iq-panel,
 .iq-six-content .iq-root .iq-panel {
   background: linear-gradient(135deg, rgba(214, 195, 136, 0.42), rgba(43, 184, 228, 0.16) 48%, rgba(214, 195, 136, 0.3));
 }
 
-html[data-clay='on'] .iq-six-content .iq-root .iq-statcard {
+html[data-clay='on'] .iq-six-content .iq-root .iq-statcard,
 .iq-six-content .iq-root .iq-statcard {
   background: linear-gradient(160deg, #272952 0%, #1e2043 100%);
   border-color: var(--iq-edge);
 }
 
-html[data-clay='on'] .iq-six-content .iq-root .iq-bar {
+html[data-clay='on'] .iq-six-content .iq-root .iq-bar,
 .iq-six-content .iq-root .iq-bar {
   background: rgba(43, 184, 228, 0.1);
   color: var(--iq-gold-hi);
 }
 
-html[data-clay='on'] .iq-six-content .iq-root .iq-line {
+html[data-clay='on'] .iq-six-content .iq-root .iq-line,
 .iq-six-content .iq-root .iq-line {
   background: linear-gradient(160deg, #272952 0%, #1e2043 100%);
   border-color: var(--iq-edge);
 }
 
-html[data-clay='on'] .iq-six-content .iq-root .iq-qr-stage {
+html[data-clay='on'] .iq-six-content .iq-root .iq-qr-stage,
 .iq-six-content .iq-root .iq-qr-stage {
   background: #191a3a;
 }
@@ -105,24 +105,24 @@ html[data-clay='on'] .iq-six-content .iq-root .iq-qr-stage {
 /* The QR frame stays light on purpose: a pairing code is read by a phone camera
    and a gold-on-navy QR does not scan. This is the one surface that keeps a
    light ground, and it keeps it because of what it is for. */
-html[data-clay='on'] .iq-six-content .iq-root .iq-qr-frame {
+html[data-clay='on'] .iq-six-content .iq-root .iq-qr-frame,
 .iq-six-content .iq-root .iq-qr-frame {
   background: #ffffff;
 }
 
-html[data-clay='on'] .iq-six-content .iq-root .iq-table th {
+html[data-clay='on'] .iq-six-content .iq-root .iq-table th,
 .iq-six-content .iq-root .iq-table th {
   background: rgba(214, 195, 136, 0.08);
   color: var(--iq-gold-hi);
 }
 
-html[data-clay='on'] .iq-six-content .iq-root .iq-seg {
+html[data-clay='on'] .iq-six-content .iq-root .iq-seg,
 .iq-six-content .iq-root .iq-seg {
   background: #191a3a;
   border-color: var(--iq-edge);
 }
 
-html[data-clay='on'] .iq-six-content .iq-root .iq-btn-ghost {
+html[data-clay='on'] .iq-six-content .iq-root .iq-btn-ghost,
 .iq-six-content .iq-root .iq-btn-ghost {
   color: var(--iq-text);
   border-color: var(--iq-edge);
