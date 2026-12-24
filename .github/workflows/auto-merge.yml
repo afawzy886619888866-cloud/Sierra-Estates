@@ -71,9 +71,15 @@ jobs:
 
             /** Every required context green on this exact commit, by name. */
             async function greenOn(sha) {
-              const checks = await github.paginate(github.rest.checks.listForRef, {
+              // listForRef answers an object ({total_count, check_runs}), not an
+              // array, so paginate() hands back page objects and every lookup
+              // misses: on 2026-12-24 the first sweep called #931 and #932 "not
+              // green: missing [Realty app + packages ...]" while both contexts
+              // were completed/success on the head. Read the array directly.
+              const res = await github.rest.checks.listForRef({
                 owner, repo, ref: sha, per_page: 100,
               });
+              const checks = res.data.check_runs ?? [];
               const byName = new Map();
               for (const run of checks) {
                 const seen = byName.get(run.name);
