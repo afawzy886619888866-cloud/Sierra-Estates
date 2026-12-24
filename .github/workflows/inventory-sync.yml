@@ -105,7 +105,12 @@ jobs:
         env:
           MASTER_SHEET_ID: ${{ secrets.MASTER_SHEET_ID }}
           GOOGLE_OAUTH_ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
-          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON || secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
+          # No service-account key. The gcp-auth step above mints a short-lived
+          # access token from GitHub's own OIDC identity through Workload
+          # Identity Federation, so this lane has never needed a key secret -
+          # and the two names it used to fall back to have never existed in this
+          # repository. sync-master-sheet.mjs reads GOOGLE_OAUTH_ACCESS_TOKEN
+          # first and only reaches for a key when that is absent.
           # Literal, not the secret: NEXT_PUBLIC_SUPABASE_URL resolves to a
           # hostname that does not exist (fetch ENOTFOUND). This URL is public
           # front-end config, not a credential.
