@@ -165,77 +165,31 @@ jobs:
         if: steps.guard.outputs.noop == 'false' && inputs.dry_run != true
         run: |
           set -uo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add BRAIN.md brain/work
-          git commit -m "brain: rebuild from ${GITHUB_SHA:0:8}"
-          if [ "${{ inputs.open_pr }}" = "true" ]; then
-            echo "pushed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # Push to the ref this run was dispatched from: a rebuild on main
-          # updates main, a rebuild dispatched on a branch updates that branch.
-          if git push origin "HEAD:${GITHUB_REF_NAME}"; then
-            echo "pushed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::the direct push was refused (a protected branch). The rebuild goes up as a pull request instead of failing the run."
-            # Undo the local commit so the pull-request step can make its own on
-            # a branch; the generated files stay in the working tree.
-            git reset --soft HEAD~1
-            echo "pushed=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      # 2026-12-24, second pass. The first version of this step opened a pull
-      # request with the workflow token, and by 10:21 there were nine of them,
-      # none able to merge: a pull request created by GITHUB_TOKEN starts no
-      # workflow, so no CI and no lane check ever attached, and branch
-      # protection requires both. Nine green-looking pull requests that were
-      # unmergeable by construction, and a tenth every hour.
-      #
-      # So two things change. The push and the pull request are made as the PAT
-      # when it exists, because a push by a real identity does start the
-      # workflows - the same reason auto-merge.yml asks as the PAT. And there is
-      # ONE branch, force-pushed, so each rebuild updates the same pull request
-      # instead of opening another.
-      - name: Open a pull request instead
-        if: steps.guard.outputs.noop == 'false' && inputs.dry_run != true && steps.commit.outputs.pushed == 'false'
-        env:
-          GH_TOKEN: ${{ secrets.DISPATCH_TOKEN || secrets.GITHUB_TOKEN }}
-          HAS_PAT: ${{ secrets.DISPATCH_TOKEN != '' }}
-        run: |
-          set -euo pipefail
-          branch="brain/rebuild"
-          if [ "${HAS_PAT}" != "true" ]; then
-            echo "::warning::DISPATCH_TOKEN is not set, so this pull request is opened by the workflow token and its checks will not attach. It will not be able to merge."
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 2026-12-24, fifth pass: stop fighting this checkout.
+          #
+          # Every attempt to make THIS working copy push as the token failed. The
+          # header survived --local/--worktree/--global unset, and overriding it
+          # with `-c` produced `remote: Duplicate header: "Authorization"` and a
+          # 400 - both credentials were sent, so neither was trusted.
+          #
+          # So the push happens from a fresh clone, which carries none of the
+          # checkout's git config: the token in its URL is the only credential and
+          # the push is the token's owner. The files are copied across, not
+          # re-built, so what lands is byte-identical to what the guard passed.
+          tmp=$(mktemp -d)
+          git clone --quiet --depth=1 \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$tmp/repo"
+          cp BRAIN.md "$tmp/repo/BRAIN.md"
+          mkdir -p "$tmp/repo/brain/work"
+          cp -r brain/work/. "$tmp/repo/brain/work/"
+          cd "$tmp/repo"
           git checkout -B "$branch"
-          git add BRAIN.md brain/work
-          git commit -m "brain: rebuild from ${GITHUB_SHA:0:8}"
-          # Pushed with the token as the identity, not through the checkout's
-          # credential helper: a push by GITHUB_TOKEN starts no workflow either.
-          #
-          # 2026-12-24: naming the token in the URL was not enough. actions/checkout
-          # writes an http.https://github.com/.extraheader holding GITHUB_TOKEN, and
-          # git prefers it over the URL's credentials, so the push was still the
-          # bot's - the pull request timeline recorded `head_ref_force_pushed` by
-          # github-actions[bot] - and the run it started waited as `action_required`
-          # instead of running. The header is removed first.
-          # 2026-12-24, fourth pass, and the last guess removed. Two attempts to
-          # delete the checkout's credential header failed - the 11:54Z run
-          # reported "the credential header survived every scope" and the push a
-          # second later was still `head_ref_force_pushed` by github-actions[bot].
-          # The runner re-supplies that header in a way `git config --unset-all`
-          # does not reach.
-          #
-          # So it is not removed, it is REPLACED: `-c` sets the key for this one
-          # command, and a command-line value wins over the config files. The URL
-          # carries no userinfo, so the header is the only credential and it is
-          # the token's.
-          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
-          git -c "http.https://github.com/.extraheader=${AUTH}" \
-            push --force "https://github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${branch}"
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "brain: rebuild from ${GITHUB_SHA:0:8}"
+          git push --force origin "HEAD:refs/heads/${branch}"
+          cd - >/dev/null
           if gh pr list --head "$branch" --state open --json number --jq '.[0].number' | grep -q .; then
             echo "the open rebuild pull request was updated in place"
           else
