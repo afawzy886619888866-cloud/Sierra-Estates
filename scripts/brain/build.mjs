@@ -38,6 +38,7 @@
  * Exit:   0 all sources read · 1 at least one source unreadable
  */
 
+import { decisionsAsJsonl } from './decisions.mjs';
 import { readFileSync, writeFileSync, readdirSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -518,15 +519,19 @@ async function sectionSchema() {
 
 /** 7. Decisions — append-only data, rendered, never edited by the generator. */
 function sectionDecisions() {
-  const raw = read('brain/decisions.jsonl');
+  // One file per decision since 2026-12-24 (see scripts/brain/decisions.mjs):
+  // the single append-only file conflicted on every second pull request, because
+  // GitHub's merge does not run the union driver .gitattributes asked for.
+  const read = decisionsAsJsonl(process.cwd());
+  const raw = read.ok ? read.text : null;
   if (raw === null) {
     return {
       id: 'decisions',
       title: 'Decisions and orders',
       kind: 'measured',
       status: 'unreadable',
-      source: 'brain/decisions.jsonl (missing)',
-      error: 'brain/decisions.jsonl does not exist',
+      source: 'brain/decisions (missing)',
+      error: 'brain/decisions does not exist',
       items: [],
     };
   }

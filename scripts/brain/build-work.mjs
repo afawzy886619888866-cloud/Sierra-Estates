@@ -49,6 +49,7 @@
  *         1 a source was unreadable, or the malformed count went up
  */
 
+import { readDecisions } from './decisions.mjs';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -189,8 +190,11 @@ async function load() {
     const defectsFile = readJsonl('brain/known-defects.jsonl');
     source('brain/known-defects.jsonl', defectsFile.ok, defectsFile.error || `${defectsFile.rows.length} lines`);
 
-    const decisionsFile = readJsonl('brain/decisions.jsonl');
-    source('brain/decisions.jsonl', decisionsFile.ok, decisionsFile.error || `${decisionsFile.rows.length} lines`);
+    // One file per decision since 2026-12-24: the shared append-only file
+    // conflicted on every second pull request (GitHub does not run the union
+    // merge driver). The rows are identical; only the storage moved.
+    const decisionsFile = readDecisions(process.cwd());
+    source('brain/decisions', decisionsFile.ok, decisionsFile.error || `${decisionsFile.rows.length} decisions in ${decisionsFile.files.length} file(s)`);
 
     return { queue, ledger, defects: defectsFile.rows, decisions: decisionsFile.rows };
 }

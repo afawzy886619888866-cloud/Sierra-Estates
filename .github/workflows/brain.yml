@@ -124,12 +124,18 @@ jobs:
           # one run that has nothing wrong with it.
           changed=$(git status --porcelain -uall | awk '{print $2}' | sort)
           echo "changed:"; echo "$changed"
-          for data_file in brain/decisions.jsonl brain/known-defects.jsonl brain/suggestions.jsonl; do
+          for data_file in brain/known-defects.jsonl brain/suggestions.jsonl; do
             if echo "$changed" | grep -qx "$data_file"; then
               echo "::error::the rebuild modified $data_file - that file is append-only and hand-written"
               exit 1
             fi
           done
+          # brain/decisions is one file per decision and is hand-written too
+          # (2026-12-24): a rebuild must never add, edit or delete one.
+          if echo "$changed" | grep -q '^brain/decisions/'; then
+            echo "::error::the rebuild touched brain/decisions - that directory is append-only and hand-written"
+            exit 1
+          fi
           allowed=$(printf '%s\n' "BRAIN.md" "brain/work/README.md" "brain/work/work.json" "brain/work/decisions.md" | sort)
           stray=$(comm -23 <(echo "$changed") <(echo "$allowed") | sed '/^$/d')
           if [ -n "$stray" ]; then

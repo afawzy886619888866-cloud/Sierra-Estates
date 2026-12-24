@@ -6,6 +6,12 @@
 # with no conflict. Three rebases today were spent resolving exactly this by
 # hand.
 #
-# If this ever reorders lines badly or duplicates a line appended twice, the
-# answer is per-lane append files, not a return to hand resolution.
-brain/decisions.jsonl merge=union
+# 2026-12-24: that union rule could not do the job it was written for. A pull
+# request is merged by GitHub's server, which does not run custom merge drivers,
+# so two lanes appending in sequence still conflicted on the second pull
+# request. brain/decisions.jsonl is now brain/decisions/, one file per decision,
+# and there is no shared line range left to merge. The rule is gone rather than
+# left in place pretending to work.
+#
+# brain/known-defects.jsonl and brain/suggestions.jsonl are still single files
+# and still hand-appended; if they start conflicting, they take the same route.
