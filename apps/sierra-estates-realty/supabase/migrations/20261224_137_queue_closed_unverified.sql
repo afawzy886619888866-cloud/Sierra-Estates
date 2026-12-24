@@ -58,30 +58,47 @@ COMMENT ON COLUMN public.work_queue.stop_reason IS
 --       closed_unverified. Original evidence kept verbatim, one line appended,
 --       and the old reason recorded in the note so the move can be undone by
 --       hand: `[old stop_reason=finished]`.
-WITH moved AS (
-  UPDATE public.work_queue
-     SET stop_reason = 'closed_unverified',
-         stop_note =
-           stop_note
-           || E'\n[2026-12-24] closed_unverified: the failure record stopping is not evidence the condition was fixed; nothing re-checked it.'
-           || E'\n[old stop_reason=finished]',
-         evidence =
-           evidence
-           || E'\n[2026-12-24] moved from finished to closed_unverified. The only proof was the absence of a failure report. Missing: any check that the condition is false.',
-         updated_at = now()
-   WHERE status = 'done'
-     AND stop_reason = 'finished'
-     AND source LIKE 'cron:%'
-     AND evidence LIKE 'automation_runs stopped reporting % as a repeated failure%'
-  RETURNING id, source_ref
-)
+--
+-- 2026-12-24, second pass: the move and its record are ONE block.
+--
+-- They were a statement-level CTE - `WITH moved AS (UPDATE ... RETURNING ...)` -
+-- followed by `DO $$ ... $$`. A CTE belongs to the statement that declares it,
+-- and a DO block is a statement of its own: it cannot see `moved`. The two were
+-- therefore sent as a single statement, `WITH ... ) DO $$`, and the database
+-- answered
+--
+--   42601: syntax error at or near "DO", LINE 82
+--
+-- at 13:11Z on 2026-12-24, which stopped the chain: 137 was not recorded and 138
+-- never ran. Nothing about the move changes here. The UPDATE is the same UPDATE
+-- on the same rows with the same evidence appended; it now sits inside the block
+-- that counts it, which is the only place a count of it can be read.
+--
 -- Recording the move must never abort the migration: the ledger's shape is not
 -- this migration's business, and a NOT NULL added later would otherwise roll the
 -- whole thing back.
 DO $$
 DECLARE moved_count int;
 BEGIN
+  WITH moved AS (
+    UPDATE public.work_queue
+       SET stop_reason = 'closed_unverified',
+           stop_note =
+             stop_note
+             || E'\n[2026-12-24] closed_unverified: the failure record stopping is not evidence the condition was fixed; nothing re-checked it.'
+             || E'\n[old stop_reason=finished]',
+           evidence =
+             evidence
+             || E'\n[2026-12-24] moved from finished to closed_unverified. The only proof was the absence of a failure report. Missing: any check that the condition is false.',
+           updated_at = now()
+     WHERE status = 'done'
+       AND stop_reason = 'finished'
+       AND source LIKE 'cron:%'
+       AND evidence LIKE 'automation_runs stopped reporting % as a repeated failure%'
+    RETURNING id, source_ref
+  )
   SELECT count(*) INTO moved_count FROM moved;
+
   BEGIN
     INSERT INTO public.automation_runs (job, status, started_at, error, summary)
     VALUES ('queue-closed-unverified-move', 'success', now(), NULL,
