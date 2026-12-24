@@ -863,6 +863,14 @@ Found stated twice, and which version was kept:
   item must not return a run-level success (`ran: true` with a status that means
   "nothing was closed"); and a deploy probe must name the commit it tested, or
   its green is about whatever happened to be serving.
+
+  Twelve files carry this shape on the day the rule was written: the queue
+  executor, the pump, the smoke probe in both its copies, and eight cron routes
+  that answer `success: true` and name nothing. That is not twelve mistakes. It
+  is what this codebase does by default - a route answers, and nothing asks it
+  what it answered - and a rule that called that an accident would miss what the
+  run-time half below is for. The baseline is the debt; the run-time half is
+  what changes the default.
 - **Failure.** 2026-12-24, three at once. The queue executor's attempt ceiling
   closed a row as `needs_a_person`, `work_queue_close()` refused the reason (its
   own list still held migration 122's reasons), the executor caught that and
@@ -883,6 +891,15 @@ Found stated twice, and which version was kept:
   run-time half of this rule - the dispatcher recording a green without evidence
   as `no_evidence` rather than as success - is not something a static check can
   see, and is tracked separately.
+- **The twelve, and when they are paid.** The baseline names twelve violations
+  in twelve files, each with the sentence that says what the file is and what
+  its green should name. They are paid inside the R46 run-time work - each route
+  learns to count what it moved - and the guard carries the date as `PAID_BY`
+  (2027-01-15): from that day the same entries are failures, and the guard says
+  how many are left. A baseline with no end date is how a rule quietly becomes
+  decoration, so this one has one. The number is only allowed to go down, and
+  the guard prints a `paid` line for any entry that no longer violates, so the
+  list cannot keep claiming debt the tree does not have.
 
 ## Numbering
 

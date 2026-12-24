@@ -45,6 +45,19 @@
  */
 import { main, readText, trackedFiles, isEntrypoint } from './lib.mjs';
 
+/**
+ * When the named violations have to be gone (2026-12-24).
+ *
+ * A baseline with no end date is how a rule becomes decoration: the list grows,
+ * nobody pays it, and the guard keeps saying green. So the debt has a date. From
+ * this day the guard fails while anything is still in the baseline, and the
+ * message says how many are left and which ones.
+ *
+ * The date is not the point; the direction is. Twelve is the number the tree
+ * had on the day the rule was written, and it is only allowed to go down.
+ */
+export const PAID_BY = '2027-01-15';
+
 export const id = 'r46-a-green-names-its-evidence';
 export const title = 'a green names what it changed, and a red names why';
 
@@ -83,6 +96,50 @@ export const BASELINE = new Map([
   [
     'scripts/ops/sierra/smoke_production.sh::probe-names-no-commit',
     'the smoke script probes the live site and never asks which commit is being served; the same probe as the workflow above',
+  ],
+
+  // ── The eight routes, named 2026-12-24 ──────────────────────────────────
+  //
+  // These are not eight more mistakes. They are the same shape as the three
+  // above, found the moment the guard was pointed at the whole tree: a route
+  // that answers 200 with `success: true` and says nothing about what changed.
+  // Eight of them means the codebase's default is to answer without evidence,
+  // which is why the rule needs a run-time half and not only this list.
+  //
+  // Each entry says what the route is and what its green should name, so the
+  // person paying it has the sentence to write rather than a file to re-read.
+  // PAID_BY below is when this list has to be empty.
+  [
+    'apps/sierra-estates-realty/app/api/cron/check-availability-sla/route.ts::green-without-evidence',
+    'the SLA watcher; its green should name how many listings it checked and how many breaches it raised',
+  ],
+  [
+    'apps/sierra-estates-realty/app/api/cron/expire-reservations/route.ts::green-without-evidence',
+    'returns lapsed reservations to the market; its green should name how many listings it released and how many owner notifications it queued',
+  ],
+  [
+    'apps/sierra-estates-realty/app/api/cron/llm-catalog-refresh/route.ts::green-without-evidence',
+    'probes every enabled free-LLM provider and stores what it discovers; its green should name how many providers answered and how many models it wrote',
+  ],
+  [
+    'apps/sierra-estates-realty/app/api/cron/maintenance/route.ts::green-without-evidence',
+    'the daily hygiene audit that flags stale listings; its green should name how many it flagged and how many it left alone',
+  ],
+  [
+    'apps/sierra-estates-realty/app/api/cron/price-index/route.ts::green-without-evidence',
+    'the monthly price-index snapshot; its green should name how many compounds it benchmarked and how many snapshots it wrote',
+  ],
+  [
+    'apps/sierra-estates-realty/app/api/cron/sync-leads/route.ts::green-without-evidence',
+    'pulls Property Finder leads and drains the WhatsApp queue; its green should name leads pulled and messages queued',
+  ],
+  [
+    'apps/sierra-estates-realty/app/api/cron/sync-listings/route.ts::green-without-evidence',
+    'pulls Property Finder listings; its green should name how many listings it read and how many it wrote',
+  ],
+  [
+    'apps/sierra-estates-realty/app/api/cron/sync-master-sheet/route.ts::green-without-evidence',
+    'asks the inventory workflow to run rather than reading the sheet itself; its green should name the workflow run it started, because the sync happens after the response',
   ],
 ]);
 
@@ -152,17 +209,43 @@ export function violationsIn(file, text) {
 
 export function check() {
   const violations = [];
+  const stillPresent = new Set();
   for (const file of trackedFiles()) {
     if (!(CRON_ROUTE.test(file) || WORKER.test(file) || PROBES.includes(file))) continue;
     for (const violation of violationsIn(file, readText(file))) {
       const key = `${violation.file}::${violation.code}`;
       if (BASELINE.has(key)) {
+        stillPresent.add(key);
         console.log(`  known  ${violation.file}:${violation.line} — ${BASELINE.get(key)}`);
         continue;
       }
       violations.push({ file: violation.file, line: violation.line, why: violation.why });
     }
   }
+
+  // The debt has a date (2026-12-24). Until PAID_BY these are known and named;
+  // from that day the same entries are failures, because a baseline that never
+  // has to shrink is a list of things nobody is going to fix.
+  const due = Date.parse(PAID_BY);
+  if (Number.isFinite(due) && Date.now() >= due && stillPresent.size > 0) {
+    for (const key of stillPresent) {
+      violations.push({
+        file: key.split('::')[0],
+        line: 1,
+        why: `named in the baseline and still here after ${PAID_BY}: ${BASELINE.get(key)}`,
+      });
+    }
+  }
+
+  // A baseline entry whose violation is gone has to be removed from the list.
+  // Not a failure - the count going down is the point - but the list has to say
+  // so, or it keeps claiming debt the tree no longer has.
+  for (const key of BASELINE.keys()) {
+    if (!stillPresent.has(key)) {
+      console.log(`  paid   ${key} — no longer violates; remove it from BASELINE so the count shows the truth`);
+    }
+  }
+
   return violations;
 }
 
