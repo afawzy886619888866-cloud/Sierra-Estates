@@ -1,17 +1,17 @@
 <!-- BRAIN-STAMP:START -->
-> **آخر تحديث: الخميس، 24 ديسمبر 2026، الساعة 11:06 م (توقيت القاهرة)**
-> **brain-20261224-2306-c7176c69** · UTC 2026-12-24T21:06:00Z · content `c7176c69`
+> **آخر تحديث: الخميس، 24 ديسمبر 2026، الساعة 11:17 م (توقيت القاهرة)**
+> **brain-20261224-2317-faa3e648** · UTC 2026-12-24T21:17:18Z · content `faa3e648`
 >
-> **اللي اتغيّر في التحديث ده:** أقسام اتغيّرت: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · 1 كوميت في الريبو من ساعتها
-> **What changed in this update:** sections changed: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · 1 commit in the repo since then
-> **النسخة اللي قبله:** 2026-12-24T20:58:42Z · `1ed8b25`
+> **اللي اتغيّر في التحديث ده:** 2 قرار اتشال · أقسام اتغيّرت: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · Decisions and orders · 2 كوميت في الريبو من ساعتها
+> **What changed in this update:** 2 decisions removed · sections changed: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · Decisions and orders · 2 commits in the repo since then
+> **النسخة اللي قبله:** 2026-12-24T21:06:00Z · `6960853`
 
-- **Rebuilt:** 2026-12-24T21:06:00Z
-- **Commit:** `69608534dab566afc27d85da9b857abbc0d92ebb` — brain: rebuild from 1ed8b25c (#1065)
+- **Rebuilt:** 2026-12-24T21:17:18Z
+- **Commit:** `a2561799d9353a8c63340379be3273422979e747` — fix(brain): one file per decision, because GitHub does not run merge drivers (#1067)
 - **Sources:** 9 of 9 read
-- **Last update (Cairo):** 2026-12-24 23:06
-- **Version:** `brain-20261224-2306-c7176c69`
-- **Content:** `c7176c69`
+- **Last update (Cairo):** 2026-12-24 23:17
+- **Version:** `brain-20261224-2317-faa3e648`
+- **Content:** `faa3e648`
 - **Unconfirmed suggestions:** 1
 <!-- BRAIN-STAMP:END -->
 
@@ -238,36 +238,36 @@ Areas are the ones in [`AGENTS.md`](AGENTS.md): app, migrations, ops scripts, lo
 
 ## Dispatcher jobs
 
-`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-24T21:06:00Z)`
+`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-24T21:17:18Z)`
 
 <!-- measured -->
 _19 of 19 job records parsed from the registry_
 
 | job | window | dedupe | cadence | runs | ok | skipped | failed | last run |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `maintenance` | night | 6 h | every 1 d | 1 | 0% | 0 | 1 | 2026-12-24T18:46:00.703+00:00 (2 h ago) |
+| `maintenance` | night | 6 h | every 1 d | 1 | 0% | 0 | 1 | 2026-12-24T18:46:00.703+00:00 (3 h ago) |
 | `expire-reservations` | night | 6 h | every 1 d | 1 | 0% | 0 | 1 | 2026-12-24T19:01:04.275+00:00 (2 h ago) |
-| `lead-timers` | night | 0.75 h | every 3 h | 114 | 3% | 111 | 0 | 2026-12-24T20:58:52.749+00:00 (7 min ago) |
+| `lead-timers` | night | 0.75 h | every 3 h | 116 | 3% | 113 | 0 | 2026-12-24T21:10:41.389+00:00 (7 min ago) |
 | `check-availability-sla` | night | 0.75 h | every 3 h | 12 | 0% | 11 | 1 | 2026-12-24T19:25:57.274+00:00 (2 h ago) |
-| `queue-executor` | — | 0 h | every 15 min | 61 | 82% | 11 | 0 | 2026-12-24T21:01:05.236+00:00 (5 min ago) |
-| `sync-listings` | morning | 6 h | every 1 d | 1 | 0% | 1 | 0 | 2026-12-24T06:10:04.727+00:00 (15 h ago) |
+| `queue-executor` | — | 0 h | every 15 min | 60 | 80% | 12 | 0 | 2026-12-24T21:16:09.882+00:00 (1 min ago) |
+| `sync-listings` | morning | 6 h | every 1 d | 0 | — | 0 | 0 | never |
 | `sync-master-sheet` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
-| `sync-leads` | morning | 6 h | every 1 d | 2 | 0% | 2 | 0 | 2026-12-24T10:10:04.573+00:00 (11 h ago) |
+| `sync-leads` | morning | 6 h | every 1 d | 1 | 0% | 1 | 0 | 2026-12-24T10:10:04.573+00:00 (11 h ago) |
 | `whatsapp-dispatch` | — | 0.5 h | every 1 d | 8 | 0% | 8 | 0 | 2026-12-24T17:10:34.263+00:00 (4 h ago) |
-| `tasks-reminders` | — | 0 h | every 15 min | 61 | 0% | 60 | 1 | 2026-12-24T21:00:55.725+00:00 (5 min ago) |
+| `tasks-reminders` | — | 0 h | every 15 min | 61 | 0% | 60 | 1 | 2026-12-24T21:15:56.418+00:00 (1 min ago) |
 | `apply-migrations` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
 | `llm-catalog-refresh` | — | 0.75 h | every 3 h | 11 | 64% | 3 | 1 | 2026-12-24T19:25:59.294+00:00 (2 h ago) |
 | `price-index` | — | 6 h | every 30 d | 0 | — | 0 | 0 | never |
-| `client-matches` | morning | 6 h | every 1 d | 1 | 0% | 1 | 0 | 2026-12-24T06:10:05.949+00:00 (15 h ago) |
-| `ingest-tiers` | — | 2 h | every 1 d | 1 | 0% | 0 | 1 | 2026-12-24T10:40:05.358+00:00 (10 h ago) |
+| `client-matches` | morning | 6 h | every 1 d | 0 | — | 0 | 0 | never |
+| `ingest-tiers` | — | 2 h | every 1 d | 1 | 0% | 0 | 1 | 2026-12-24T10:40:05.358+00:00 (11 h ago) |
 | `memory-consolidation` | — | 6 h | every 1 d | 0 | — | 0 | 0 | never |
 | `research-sweep` | — | 6 h | every 6 h | 6 | 17% | 2 | 3 | 2026-12-24T18:25:47.75+00:00 (3 h ago) |
-| `work-queue` | — | 0 h | every 15 min | 62 | 3% | 50 | 10 | 2026-12-24T21:00:58.304+00:00 (5 min ago) |
+| `work-queue` | — | 0 h | every 15 min | 62 | 3% | 50 | 10 | 2026-12-24T21:15:59.893+00:00 (1 min ago) |
 | `client-followup` | — | 6 h | every 1 d | 8 | 13% | 5 | 2 | 2026-12-24T17:10:37.424+00:00 (4 h ago) |
 
 ## GitHub workflows
 
-`source: .github/workflows (read) · GitHub Actions API (read 2026-12-24T21:06:00Z)`
+`source: .github/workflows (read) · GitHub Actions API (read 2026-12-24T21:17:18Z)`
 
 <!-- measured -->
 | workflow | cron | last delivery | status |
@@ -275,27 +275,27 @@ _19 of 19 job records parsed from the registry_
 | Production agent fleet | `45 6 * * *`, `0 5 * * *` | never seen | never seen |
 | Run one fleet agent | — | never seen | never seen |
 | Arabic normalizer gate | — | never seen | never seen |
-| Auto-merge on green | — | 2026-12-24T21:05:23Z (1 min ago) | completed/success |
-| Automations | — | 2026-12-24T21:05:54Z (just now) | queued/- |
+| Auto-merge on green | — | 2026-12-24T21:15:54Z (1 min ago) | completed/success |
+| Automations | — | 2026-12-24T21:10:29Z (7 min ago) | completed/success |
 | Daily Brief (the brain) | — | never seen | never seen |
-| Brain golden eval | — | 2026-12-24T20:58:18Z (8 min ago) | completed/success |
-| Brain | `17 * * * *` | 2026-12-24T21:05:41Z (just now) | in_progress/- |
-| CI | — | 2026-12-24T21:05:41Z (just now) | in_progress/- |
+| Brain golden eval | — | 2026-12-24T20:58:18Z (19 min ago) | completed/success |
+| Brain | `17 * * * *` | 2026-12-24T21:16:42Z (1 min ago) | in_progress/- |
+| CI | — | 2026-12-24T21:16:42Z (1 min ago) | in_progress/- |
 | Cline CLI automation | `0 5 * * 1` | never seen | never seen |
 | CodeQL Security Scan | `30 3 * * 0` | never seen | never seen |
-| Data gap report | — | 2026-12-24T20:48:19Z (18 min ago) | completed/failure |
+| Data gap report | — | 2026-12-24T20:48:19Z (29 min ago) | completed/failure |
 | Dependency Review | — | never seen | never seen |
-| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-24T21:04:17Z (2 min ago) | in_progress/- |
-| Deploy failure alert | — | 2026-12-24T21:05:54Z (just now) | completed/skipped |
+| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-24T21:13:01Z (4 min ago) | in_progress/- |
+| Deploy failure alert | — | 2026-12-24T21:10:29Z (7 min ago) | completed/skipped |
 | Deploy Supabase (schema + migrations) | — | never seen | never seen |
-| docs-rag-eval | `0 4 * * *` | 2026-12-24T20:51:10Z (15 min ago) | completed/success |
+| docs-rag-eval | `0 4 * * *` | 2026-12-24T20:51:10Z (26 min ago) | completed/success |
 | Impossible-price sweep | — | never seen | never seen |
 | Inventory bucket writer | — | never seen | never seen |
 | Inventory Snapshot (database → Workers KV) | — | never seen | never seen |
 | Inventory Sync (master sheet → Supabase) | — | never seen | never seen |
-| Jira Sync | — | 2026-12-24T21:05:41Z (just now) | completed/success |
-| Job liveness | `7 * * * *` | 2026-12-24T20:34:21Z (32 min ago) | completed/failure |
-| Lane guard | — | 2026-12-24T20:58:58Z (7 min ago) | completed/success |
+| Jira Sync | — | 2026-12-24T21:16:42Z (1 min ago) | completed/success |
+| Job liveness | `7 * * * *` | never seen | never seen |
+| Lane guard | — | 2026-12-24T21:14:48Z (3 min ago) | completed/success |
 | Ledger check (read-only) | — | never seen | never seen |
 | Local Windows Control | — | never seen | never seen |
 | Media mirror | — | never seen | never seen |
@@ -306,7 +306,7 @@ _19 of 19 job records parsed from the registry_
 | Photo audit | — | never seen | never seen |
 | Photo-count repair | — | never seen | never seen |
 | Preview Cloudflare (branch) | — | never seen | never seen |
-| production-smoke | — | 2026-12-24T21:05:54Z (just now) | queued/- |
+| production-smoke | — | 2026-12-24T21:10:29Z (7 min ago) | completed/success |
 | Branch protection (R13) | `17 6 * * *` | never seen | never seen |
 | R2 migrate | — | never seen | never seen |
 | R2 probe | — | never seen | never seen |
@@ -322,7 +322,7 @@ _19 of 19 job records parsed from the registry_
 
 ## Agents
 
-`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-24T21:06:00Z)`
+`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-24T21:17:18Z)`
 
 <!-- measured -->
 _5 agent directories on disk, 13 agents that are registry rows only; 13 registered, 9 with at least one execution_
@@ -350,7 +350,7 @@ _5 agent directories on disk, 13 agents that are registry rows only; 13 register
 
 ## Routes that touch production data
 
-`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at 69608534d`
+`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at a2561799d`
 
 <!-- measured -->
 _308 API routes; 109 write_
@@ -469,7 +469,7 @@ _308 API routes; 109 write_
 
 ## Schema and migrations
 
-`source: supabase/migrations (read) · schema_migrations (read 2026-12-24T21:06:00Z)`
+`source: supabase/migrations (read) · schema_migrations (read 2026-12-24T21:17:18Z)`
 
 <!-- measured -->
 _149 migrations on disk, 0 without an app mirror, 149 recorded as applied_
@@ -485,59 +485,57 @@ _149 migrations on disk, 0 without an app mirror, 149 recorded as applied_
 
 ## Decisions and orders
 
-`source: brain/decisions.jsonl · 50 lines`
+`source: brain/decisions.jsonl · 48 lines`
 
 <!-- measured -->
-- **2026-12-20** · ahmed · The nine-section structure is the one to use across the three departments
-- **2026-12-20** · ahmed · The map shows only listings that are publishable and have a photo
-- **2026-12-20** · ahmed · No invented coordinates - a unit without a real location gets no pin — _a pin in the wrong place is worse than no pin_
-- **2026-12-20** · ahmed · Take the Leopard shape without copying it
-- **2026-12-20** · ahmed · Migrations are applied before the code that needs them deploys — _the ingest insert writes sender_phone; without 076 every WhatsApp listing that arrives fails at the insert_ (#482)
 - **2026-12-20** · ahmed · Activate the agent fleet and assign roles — _an agent with no registry row does not run, so the row is the permission_ (agents/register-fleet.mjs)
-- **2026-12-20** · ahmed · No two workers on the same work — _CODEOWNERS assigned everything to one account, so GitHub could not enforce a boundary; the lane guard checks the pull request itself_ (#490)
-- **2026-12-20** · ahmed · The map shows a number on the pin, opens clean, and keeps the filter behind one button — _45 pins reading RENT EGP 65,000 / RESALE EGP 2,875,000 turned the map into a wall of text, and the filter row sat open across the top of it_ (#494)
 - **2026-12-20** · anti-gravity · Enforce whatsapp-channel guards and pin OpenWA to v4.76.0 — _v5.15.2 silently dropped qrCallback/statusFind; dispatch exited 0 when all sends failed; group replies lacked phone redaction_ (fix/whatsapp-channel-guards)
 - **2026-12-20** · fleet · Give Instinct hands on his PC: OpenClaw reaches the task board through its own narrow door — _/api/admin/tasks admits a bearer only through TASKS_API_TOKEN or CRON_SECRET, and both grant full manager rights over the whole register - neither belongs on a desktop_ (feat/openclaw-task-bridge)
-- **2026-12-20** · ahmed · Prove one agent working from the beginning to the end on a real change, with evidence it actually ran, not a log — _seven registry rows with nothing running them are a promise, not a fleet; a row in agent_executions is proof a run happened, and a committed report is a number somebody else can open_ (feat/agent-run)
-- **2026-12-20** · ahmed · Make reading the Brain mandatory: it exists, and nothing makes anyone open it — _the Brain was a document, and a document nothing opens is paper: tools entered the repo and worked without it, which is why he said nobody reads it_ (feat/brain-enforced)
 - **2026-12-20** · ahmed · بوت متابعة العملاء: كل عميل، كل يوم — على Hermes على جهازه مش وكيل جوه الريبو — _كل عميل كل يوم محتاج ذاكرة عبر الأسابيع وحدود بتتنفذ في الداتابيز مش في البرومبت: مفيش سعر مخترع، مفيش وحدة مش منشورة، مفيش إرسال من غير اعتماد، ومفيش رسالتين في أسبوع_ (feat/client-followup-hermes)
-- **2026-12-21** · ahmed · التجهيز على جهازه لازم يبقى لصقة واحدة، مش خمس خطوات — _الـWorker مش بيطلّع أسراره، والمستخدم رفض يمشي على قايمة خطوات؛ فالحل مسار بيقرا بيئة الـWorker نفسها ويتقفل بعد استخدام واحد بدل ما الأسرار تتنسخ بإيد_ (feat/setup-env-bundle)
+- **2026-12-20** · ahmed · Make reading the Brain mandatory: it exists, and nothing makes anyone open it — _the Brain was a document, and a document nothing opens is paper: tools entered the repo and worked without it, which is why he said nobody reads it_ (feat/brain-enforced)
+- **2026-12-20** · ahmed · Migrations are applied before the code that needs them deploys — _the ingest insert writes sender_phone; without 076 every WhatsApp listing that arrives fails at the insert_ (#482)
+- **2026-12-20** · ahmed · No invented coordinates - a unit without a real location gets no pin — _a pin in the wrong place is worse than no pin_
+- **2026-12-20** · ahmed · No two workers on the same work — _CODEOWNERS assigned everything to one account, so GitHub could not enforce a boundary; the lane guard checks the pull request itself_ (#490)
+- **2026-12-20** · ahmed · Prove one agent working from the beginning to the end on a real change, with evidence it actually ran, not a log — _seven registry rows with nothing running them are a promise, not a fleet; a row in agent_executions is proof a run happened, and a committed report is a number somebody else can open_ (feat/agent-run)
+- **2026-12-20** · ahmed · Take the Leopard shape without copying it
+- **2026-12-20** · ahmed · The map shows a number on the pin, opens clean, and keeps the filter behind one button — _45 pins reading RENT EGP 65,000 / RESALE EGP 2,875,000 turned the map into a wall of text, and the filter row sat open across the top of it_ (#494)
+- **2026-12-20** · ahmed · The map shows only listings that are publishable and have a photo
+- **2026-12-20** · ahmed · The nine-section structure is the one to use across the three departments
 - **2026-12-21** · ahmed · المسار المؤقت يتشال بعد ما يشتغل — _مسار بيرجّع أسرار الـWorker مايصحّش يفضل موجود بعد الاستخدام؛ أول استخدام بينهي الحاجة الوحيدة اللي كان بيخدمها_ (chore/remove-setup-env-bundle)
-- **2026-12-22** · ahmed · أي اجنت أو بوت عنده توكن مجاني ومفيش وراه تاسك محدد، يا يدور على وحدات ملاك على النت يا يعمل بحث يفيد الشغل — منافس أو طريقة تشغيل أو تسويق — _الوحيد اللي بيصرف التوكنز المجانية كان idle-self-improve، شغال 03:30 على جهازه هو، وكل مخرجاته عن الكود نفسه: harness و RAG وOSS radar — ولا مرة بحث على النت عن وحدة أو منطقة أو منافس، فكل الملاك اللي في الدفتر هما اللي كلّمونا الأول_ (feat/idle-research)
+- **2026-12-21** · ahmed · التجهيز على جهازه لازم يبقى لصقة واحدة، مش خمس خطوات — _الـWorker مش بيطلّع أسراره، والمستخدم رفض يمشي على قايمة خطوات؛ فالحل مسار بيقرا بيئة الـWorker نفسها ويتقفل بعد استخدام واحد بدل ما الأسرار تتنسخ بإيد_ (feat/setup-env-bundle)
 - **2026-12-22** · anti-gravity · Activate all seven fleet agents with a declared job and title each — _Six of the seven fleet agents had registry rows but no declared job or Brain read on record, so agent-run.yml could only execute analytics_ (feat/activate-all-fleet-agents)
+- **2026-12-22** · ahmed · أي اجنت أو بوت عنده توكن مجاني ومفيش وراه تاسك محدد، يا يدور على وحدات ملاك على النت يا يعمل بحث يفيد الشغل — منافس أو طريقة تشغيل أو تسويق — _الوحيد اللي بيصرف التوكنز المجانية كان idle-self-improve، شغال 03:30 على جهازه هو، وكل مخرجاته عن الكود نفسه: harness و RAG وOSS radar — ولا مرة بحث على النت عن وحدة أو منطقة أو منافس، فكل الملاك اللي في الدفتر هما اللي كلّمونا الأول_ (feat/idle-research)
+- **2026-12-23** · ahmed · مفيش رقم ولا حالة ولا لينك يدخل تقرير قبل ما يتقرأ من المصدر اللي بيملكه، النهاردة — وتقرير أي agent مش دليل، ولما أعرف إن حاجة هتطلع غلط أوقفها قبل ما تحصل — _تلات مرات في ليلة 22 ديسمبر، ومرة تانية في 23 ديسمبر والمرة دي الرقم كان جاي من تقرير agent مش من ملاحظاتي: 11,027 failed sends و34,627 reminder من غير مستقبل، والاتنين غلط، وكمان 1,287 و280 في بريف 09:00 محدش عرف يطلعهم من فرق بين snapshotين. الرقم اللي بيتكتب من غير مصدر بيوصل له شكله حقيقة._ (feat/r17-unsourced-figures)
 - **2026-12-23** · rules-program · Every guard CI does not run is a rule nobody enforces; give every rule one state with its evidence — _main a019c63 -> the gap main named at 00:43: a green guard CI never runs is not enforcement_
 - **2026-12-23** · admin-console · On the held-units queue, show the publish gate's own reason for each row instead of only the queue's rule — _The queue's rule is photo/phone, which is not the question the gate answered: a row can carry a photo and still be held for no_size, and a reviewer told 'photo' goes to fix the wrong thing_ (feat/admin-gate-reasons)
 - **2026-12-23** · admin-console · Reasons on the held-units queue must read as separate words, on every row and at every count — _Some rows looked separated only where the bidi algorithm happened to break the text, so the same column read differently row to row; inline styles cannot be missing from a stylesheet_ (fix/needs-media-reason-separator)
-- **2026-12-23** · ahmed · مفيش رقم ولا حالة ولا لينك يدخل تقرير قبل ما يتقرأ من المصدر اللي بيملكه، النهاردة — وتقرير أي agent مش دليل، ولما أعرف إن حاجة هتطلع غلط أوقفها قبل ما تحصل — _تلات مرات في ليلة 22 ديسمبر، ومرة تانية في 23 ديسمبر والمرة دي الرقم كان جاي من تقرير agent مش من ملاحظاتي: 11,027 failed sends و34,627 reminder من غير مستقبل، والاتنين غلط، وكمان 1,287 و280 في بريف 09:00 محدش عرف يطلعهم من فرق بين snapshotين. الرقم اللي بيتكتب من غير مصدر بيوصل له شكله حقيقة._ (feat/r17-unsourced-figures)
-- **2026-12-24** · automation · A snapshot push may not paint the morning brief red, and a record is not a decision — _2026-12-24 06:05Z run: brief built, delivered, delivery gate skipped, and the run recorded as failed with no cause because git push to a protected main answered GH006 three times. Branch protection arrived at 03:28Z with #903; the 2026-12-23 push at 06:06Z predates it. A pull request would not have fixed it either: a PR opened with the job's GITHUB_TOKEN starts no workflow, so its required checks never report and it can never merge._ (fix/brief-snapshot-off-main)
-- **2026-12-24** · site-frontend · An appraised value with no benchmark does not get rendered, and a claim names its assumptions — _The dossier passed {standard:'luxury',condition:'good',localityScore:4} as constants, so the appraised value was the asking price x 1.3 x 0.9 x 1.12 = x1.31 for every unit: the 25,000,000 EGP listing printed 'Fair Appraised Value EGP 32.8M', which reads as 31% below market and was manufactured from three numbers. #910 fixed the public-page-map path, not this component, so the claim stayed live on /property/[id] after it deployed._ (fix/no-fabricated-appraisal)
-- **2026-12-24** · automation · Green means merged, and merged means shipped - so the merge is made by us, not by GitHub's auto-merge — _Auto-merge merges started no workflow at all: ten pull requests merged between 06:06Z and 06:33Z and production stayed on 4d1073a3 while main took the RERA removal. Arming with the repository token and then with the PAT made no difference (#923, merged 06:53Z as 2272f9d0, zero runs for that commit), so the mechanism was the fault, not the credentials. API merges made with the PAT at 03:13-03:56Z all started CI and deployed._ (fix/merge-on-green)
-- **2026-12-24** · site-frontend · An estimate says what it assumes, in the same size as the number — _Owner decision 2026-12-24: keep the estimates, name the assumption. A flat percentage rendered as a figure is read as a calculation, and the two blocks on the same page assume different rates, so a reader comparing them was comparing two guesses without being told._ (fix/name-the-assumption)
 - **2026-12-24** · automation · A check that exists and is green is not missing — _The first sweep at 08:48Z called #931 and #932 'not green: missing [Realty app + packages]' while both were completed/success on the head, so the merge-on-green mechanism merged nothing and would have kept merging nothing. Caught by reading the job log rather than the PR state._ (fix/merge-on-green-checks)
-- **2026-12-24** · automation · An honest skip is life, a dedupe skip is not, and a fifteen-minute job never reads "every 0 h" — _The clock ran from the last success row. work-queue and tasks-reminders succeeded at 00:00Z, skipped every fire after it because there was nothing to do, and the guard wrote a failure row for each at 07:31Z: fifteen phantom failures that the queue turned into work and the board showed as a fleet-wide outage._ (fix/guard-liveness-skips)
-- **2026-12-24** · automation · An append-only log merges as a union — _Every lane appends one line to that file, so every rebase of a branch that adds a line conflicted with whatever landed meanwhile. Three rebases today were spent resolving the same conflict by hand, on work that had nothing to do with the file._ (chore/union-merge-decisions)
-- **2026-12-24** · automation · Ask the account whether R2 exists before moving 335 hotlinked images onto it — _335 images on the public site are hotlinked from Property Finder's CDN and from a locked Supabase project that answers 402. Whether they can move to R2 depends on whether R2 is enabled on the account, and that cannot be answered from the repository or the dashboard without a token._ (probe/r2-buckets)
-- **2026-12-24** · automation · a failed job's row says why it failed, and a provider outage says so — _Every red sweep wrote the same sentence - 'workflow concluded failure with no run_id' - so the admin board could not tell a provider saying 'high demand, try again later' from a sweep that is broken. The cause was in the lane errors and died with the job log._ (fix/sweep-outcome-carries-its-cause)
-- **2026-12-24** · automation · a provider that says try again later gets more than twenty seconds — _The 09:25Z sweep lost two lanes to 503 UNAVAILABLE on gemini-helium ('This model is currently experiencing high demand. Spikes in demand are usually temporary.') after three attempts twenty seconds apart. The retry policy is pinned by a guard precisely so a change to it is deliberate; this is that deliberate change, and a provider that is out for minutes still fails the run._ (fix/sweep-503-ladder)
-- **2026-12-24** · automation · green means merged, and the merge bot has to look for the check that actually runs — _greenOn() looks up each required name in the head's check runs. A name that no workflow produces is always missing, so the bot answered 'not green: missing [...]' on heads where every check was completed/success and merged nothing - #935, #937 and #938 piled up behind it._ (fix/auto-merge-required-check-name)
-- **2026-12-24** · site-frontend · Write the move before the door opens, and make a half-done move degrade to today's behaviour — _335 photos are hotlinked from Property Finder's CDN and from a Supabase project that answers 402. R2 is not enabled on the account (403, code 10042), so the move cannot run; the owner wanted it ready as one dispatch for the day it can. A photo absent from the map keeps its current host, so a partial upload cannot produce a broken image._ (feat/r2-media-plan)
-- **2026-12-24** · automation · a generated pull request has to be able to merge, or it is just noise on the board — _Nine rebuild pull requests accumulated between 07:58Z and 10:13Z, none of them mergeable: a pull request opened by GITHUB_TOKEN starts no workflow, so neither required check ever attached, and a new one appeared every hour. One branch, one pull request, opened as a real identity._ (fix/brain-rebuild-one-pr-that-can-merge)
-- **2026-12-24** · automation · A counter that cannot be read stops the run, not allows it — _daily_item_cap is 20 and items_today stood at 42. The check runs and the counter is a view, so a missing run or a reset are excluded; the remaining cause is the read, which was wrapped in a try/catch that logged and continued with items_today = 0, passing the gate on every fire all day._ (fix/executor-fails-closed)
-- **2026-12-24** · automation · a secret the platform refuses to store is not a secret anyone can set — _GitHub rejects any Actions secret name beginning with GITHUB_ ('Secret names must not start with GITHUB_', HTTP 422), so the secret both workflows asked for could never exist. Every run fell back to GITHUB_TOKEN, which starts no workflow: merges shipped nothing and the brain rebuild opened pull requests whose checks could never attach._ (fix/dispatch-token-name)
 - **2026-12-24** · admin-console · A closed row may not assert a fix nobody checked — _cron:research-sweep was closed as finished at 09:31:01Z with the evidence that automation_runs had stopped reporting it, while research-sweep was still broken. A finished count built that way reads as progress that never happened._ (fix/closed-unverified)
+- **2026-12-24** · automation · A counter that cannot be read stops the run, not allows it — _daily_item_cap is 20 and items_today stood at 42. The check runs and the counter is a view, so a missing run or a reset are excluded; the remaining cause is the read, which was wrapped in a try/catch that logged and continued with items_today = 0, passing the gate on every fire all day._ (fix/executor-fails-closed)
+- **2026-12-24** · automation · a failed job's row says why it failed, and a provider outage says so — _Every red sweep wrote the same sentence - 'workflow concluded failure with no run_id' - so the admin board could not tell a provider saying 'high demand, try again later' from a sweep that is broken. The cause was in the lane errors and died with the job log._ (fix/sweep-outcome-carries-its-cause)
+- **2026-12-24** · automation · a generated pull request has to be able to merge, or it is just noise on the board — _Nine rebuild pull requests accumulated between 07:58Z and 10:13Z, none of them mergeable: a pull request opened by GITHUB_TOKEN starts no workflow, so neither required check ever attached, and a new one appeared every hour. One branch, one pull request, opened as a real identity._ (fix/brain-rebuild-one-pr-that-can-merge)
+- **2026-12-24** · automation · A mechanism that gives up one second after a check completes is worse than none — _The inline version called #944 'not green: missing [Realty app + packages]' one second after that check completed, because the check run had not attached to the commit yet, and nothing re-triggered it. Inline YAML cannot be tested; the two bugs it shipped with (paginate page objects, no retry) were only visible in a run log._ (fix/merge-waits-for-checks)
+- **2026-12-24** · automation · A mechanism that gives up one second after a check completes is worse than none — _The inline version called #944 'not green: missing [Realty app + packages]' one second after that check completed, because the check run had not attached to the commit yet, and nothing re-triggered it. Inline YAML cannot be tested; the two bugs it shipped with (paginate page objects, no retry) were only visible in a run log._ (fix/merge-waits-for-checks)
+- **2026-12-24** · automation · a merge driver GitHub does not run is not a merge strategy — _Two lanes appending to one file conflicted on every second pull request. .gitattributes asked git for a union merge, but a pull request is merged by GitHub's server, which does not run custom merge drivers - so the rule could never fire where the conflict happened, and the workaround was a rebuild plus force-push that only works while one writer holds the pen. One file per decision has no shared line range to merge._ (fix/decisions-one-file-per-decision)
+- **2026-12-24** · automation · a provider that says try again later gets more than twenty seconds — _The 09:25Z sweep lost two lanes to 503 UNAVAILABLE on gemini-helium ('This model is currently experiencing high demand. Spikes in demand are usually temporary.') after three attempts twenty seconds apart. The retry policy is pinned by a guard precisely so a change to it is deliberate; this is that deliberate change, and a provider that is out for minutes still fails the run._ (fix/sweep-503-ladder)
+- **2026-12-24** · automation · a reporter younger than the job is not a job that stopped — _The hourly job-liveness check went red on main at 14:46Z naming cline-automation as silent. It is not silent: it fired on 2026-12-21 and exited early because CLINE_API_KEY is unset, and its reporter step only landed on 2026-12-22, so its first ledger row can only exist after the next weekly fire on 2026-12-28. The guard read that bootstrap gap as a dead job._ (fix/liveness-bootstrap-window)
+- **2026-12-24** · automation · a secret the platform refuses to store is not a secret anyone can set — _GitHub rejects any Actions secret name beginning with GITHUB_ ('Secret names must not start with GITHUB_', HTTP 422), so the secret both workflows asked for could never exist. Every run fell back to GITHUB_TOKEN, which starts no workflow: merges shipped nothing and the brain rebuild opened pull requests whose checks could never attach._ (fix/dispatch-token-name)
+- **2026-12-24** · automation · A snapshot push may not paint the morning brief red, and a record is not a decision — _2026-12-24 06:05Z run: brief built, delivered, delivery gate skipped, and the run recorded as failed with no cause because git push to a protected main answered GH006 three times. Branch protection arrived at 03:28Z with #903; the 2026-12-23 push at 06:06Z predates it. A pull request would not have fixed it either: a PR opened with the job's GITHUB_TOKEN starts no workflow, so its required checks never report and it can never merge._ (fix/brief-snapshot-off-main)
+- **2026-12-24** · automation · a source that says no is not a mirror that broke — _The run at 13:19Z copied 43 of 51 photos and failed on 8 that static.shared.propertyfinder.eg answers 403 for. Those files are not ours to fetch, so the job would fail every run for work it cannot do, and the red said nothing about the mirror being broken._ (fix/mirror-records-a-refused-source)
+- **2026-12-24** · automation · a step that inherits code also inherits the identity that code needs — _The fresh-clone push replaced the pull-request step that held those two variables, so the first run after that merge died at 'GH_TOKEN: unbound variable' before it cloned anything. With `set -u` and no `-e`, a refused push would also have left the step green whenever the pull request already existed._ (fix/brain-commit-env)
+- **2026-12-24** · automation · An append-only log merges as a union — _Every lane appends one line to that file, so every rebase of a branch that adds a line conflicted with whatever landed meanwhile. Three rebases today were spent resolving the same conflict by hand, on work that had nothing to do with the file._ (chore/union-merge-decisions)
+- **2026-12-24** · site-frontend · An appraised value with no benchmark does not get rendered, and a claim names its assumptions — _The dossier passed {standard:'luxury',condition:'good',localityScore:4} as constants, so the appraised value was the asking price x 1.3 x 0.9 x 1.12 = x1.31 for every unit: the 25,000,000 EGP listing printed 'Fair Appraised Value EGP 32.8M', which reads as 31% below market and was manufactured from three numbers. #910 fixed the public-page-map path, not this component, so the claim stayed live on /property/[id] after it deployed._ (fix/no-fabricated-appraisal)
+- **2026-12-24** · site-frontend · An estimate says what it assumes, in the same size as the number — _Owner decision 2026-12-24: keep the estimates, name the assumption. A flat percentage rendered as a figure is read as a calculation, and the two blocks on the same page assume different rates, so a reader comparing them was comparing two guesses without being told._ (fix/name-the-assumption)
+- **2026-12-24** · automation · An honest skip is life, a dedupe skip is not, and a fifteen-minute job never reads "every 0 h" — _The clock ran from the last success row. work-queue and tasks-reminders succeeded at 00:00Z, skipped every fire after it because there was nothing to do, and the guard wrote a failure row for each at 07:31Z: fifteen phantom failures that the queue turned into work and the board showed as a fleet-wide outage._ (fix/guard-liveness-skips)
+- **2026-12-24** · automation · ask about the head you are about to merge, not about nothing — _#1013 moved the retry into waitForGreen and dropped the sha on the way: mergeOne still computed head, but the reader received undefined, so every candidate pull request died on GET /commits/undefined/check-runs with a 422. Auto-merge on green has merged nothing since 15:13Z._ (fix/merge-reads-the-head-it-merges)
+- **2026-12-24** · automation · Ask the account whether R2 exists before moving 335 hotlinked images onto it — _335 images on the public site are hotlinked from Property Finder's CDN and from a locked Supabase project that answers 402. Whether they can move to R2 depends on whether R2 is enabled on the account, and that cannot be answered from the repository or the dashboard without a token._ (probe/r2-buckets)
+- **2026-12-24** · automation · Green means merged, and merged means shipped - so the merge is made by us, not by GitHub's auto-merge — _Auto-merge merges started no workflow at all: ten pull requests merged between 06:06Z and 06:33Z and production stayed on 4d1073a3 while main took the RERA removal. Arming with the repository token and then with the PAT made no difference (#923, merged 06:53Z as 2272f9d0, zero runs for that commit), so the mechanism was the fault, not the credentials. API merges made with the PAT at 03:13-03:56Z all started CI and deployed._ (fix/merge-on-green)
+- **2026-12-24** · automation · green means merged, and the merge bot has to look for the check that actually runs — _greenOn() looks up each required name in the head's check runs. A name that no workflow produces is always missing, so the bot answered 'not green: missing [...]' on heads where every check was completed/success and merged nothing - #935, #937 and #938 piled up behind it._ (fix/auto-merge-required-check-name)
 - **2026-12-24** · automation · if the push has to be a person, the push has to be a person — _actions/checkout stores GITHUB_TOKEN in that header and git prefers it to the URL credentials, so the push was attributed to github-actions[bot] even with DISPATCH_TOKEN in the URL. The pull request it updated then got a CI run stuck at action_required instead of a real run, so the rebuild still could not merge itself._ (fix/brain-push-as-the-pat)
 - **2026-12-24** · site-frontend · The gate counts a photo of the unit, not a URL that returns 200 — _16 units carried one of two Unsplash stock photos and 3 carried a Google Drive folder link; a client who asks about a unit they saw a picture of has seen someone else's apartment, which is worse than no photo. 6 more carried a bare 'https://'._ (fix/gate-counts-a-photo)
 - **2026-12-24** · automation · when a credential cannot be removed, replace it rather than guess again — _Two runs tried to unset actions/checkout's credential header and the 11:54Z run reported it survived every scope, so the push stayed the bot's and the pull request it updated got no usable checks. A command-line `-c` value overrides the config files, so the header is replaced with the token's Basic auth and the push is the token's owner._ (fix/brain-push-header-override)
 - **2026-12-24** · automation · when the working copy will not speak for you, use one that will — _Four attempts to push as the token from the checkout failed: the credential header survived every scope, and overriding it sent two Authorization headers and got a 400. A fresh clone has none of that config, so the token in its URL is the only credential._ (fix/brain-push-from-fresh-clone)
-- **2026-12-24** · automation · a step that inherits code also inherits the identity that code needs — _The fresh-clone push replaced the pull-request step that held those two variables, so the first run after that merge died at 'GH_TOKEN: unbound variable' before it cloned anything. With `set -u` and no `-e`, a refused push would also have left the step green whenever the pull request already existed._ (fix/brain-commit-env)
-- **2026-12-24** · automation · a reporter younger than the job is not a job that stopped — _The hourly job-liveness check went red on main at 14:46Z naming cline-automation as silent. It is not silent: it fired on 2026-12-21 and exited early because CLINE_API_KEY is unset, and its reporter step only landed on 2026-12-22, so its first ledger row can only exist after the next weekly fire on 2026-12-28. The guard read that bootstrap gap as a dead job._ (fix/liveness-bootstrap-window)
-- **2026-12-24** · automation · A mechanism that gives up one second after a check completes is worse than none — _The inline version called #944 'not green: missing [Realty app + packages]' one second after that check completed, because the check run had not attached to the commit yet, and nothing re-triggered it. Inline YAML cannot be tested; the two bugs it shipped with (paginate page objects, no retry) were only visible in a run log._ (fix/merge-waits-for-checks)
-- **2026-12-24** · automation · A mechanism that gives up one second after a check completes is worse than none — _The inline version called #944 'not green: missing [Realty app + packages]' one second after that check completed, because the check run had not attached to the commit yet, and nothing re-triggered it. Inline YAML cannot be tested; the two bugs it shipped with (paginate page objects, no retry) were only visible in a run log._ (fix/merge-waits-for-checks)
-- **2026-12-24** · automation · ask about the head you are about to merge, not about nothing — _#1013 moved the retry into waitForGreen and dropped the sha on the way: mergeOne still computed head, but the reader received undefined, so every candidate pull request died on GET /commits/undefined/check-runs with a 422. Auto-merge on green has merged nothing since 15:13Z._ (fix/merge-reads-the-head-it-merges)
-- **2026-12-24** · automation · a source that says no is not a mirror that broke — _The run at 13:19Z copied 43 of 51 photos and failed on 8 that static.shared.propertyfinder.eg answers 403 for. Those files are not ours to fetch, so the job would fail every run for work it cannot do, and the red said nothing about the mirror being broken._ (fix/mirror-records-a-refused-source)
-- **2026-12-24** · automation · a golden set nobody runs is a document, not a check — _The 56-case golden set landed on 2026-12-23 and nothing ran it, so a change to the price reader or the dedupe rule could move the brain's decisions with no number attached. verify-cases needs no model and no secret, which is what makes it gateable._ (ci/brain-golden-eval)
-- **2026-12-24** · automation · a number you cannot recompute is an opinion with a date on it — _The photo-coverage and publish-gate numbers quoted about the inventory were measured once by hand and could not be reproduced; wiring the two auditors that already exist makes them recomputable on demand without any new code that writes._ (ci/data-gap-report)
-- **2026-12-24** · automation · two readers of the same message are only comparable on the input they were both built for — _The inventory reads a broker message through more than one component and nobody had measured whether they agree on price, area and mode. The first run also showed the readers do not share an input contract, which is why each is measured on its own shape and a reader that reads nothing is counted rather than dropped._ (eval/parser-agreement)
+- **2026-12-24** · site-frontend · Write the move before the door opens, and make a half-done move degrade to today's behaviour — _335 photos are hotlinked from Property Finder's CDN and from a Supabase project that answers 402. R2 is not enabled on the account (403, code 10042), so the move cannot run; the owner wanted it ready as one dispatch for the day it can. A photo absent from the map keeps its current host, so a partial upload cannot produce a broken image._ (feat/r2-media-plan)
 
 ## Known defects
 
