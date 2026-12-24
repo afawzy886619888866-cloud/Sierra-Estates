@@ -15,8 +15,16 @@ name: Auto-merge on green
 # not main.
 
 on:
-  pull_request_target:
+  # pull_request, not pull_request_target: the target variant failed at startup
+  # on this repository (startup_failure, no job created, no log) on every pull
+  # request, so it never enabled anything. Nothing here reads or checks out the
+  # pull request's code, so it does not need the target variant's base-branch
+  # script resolution.
+  pull_request:
     types: [opened, reopened, ready_for_review, synchronize]
+  # Manual trigger, kept so the next person can prove the workflow starts
+  # without waiting for a pull request.
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -49,15 +57,18 @@ jobs:
             // A pull request that is already green still has to ask GitHub for
             // auto-merge; GitHub merges it as soon as the queue allows.
             try {
+              // The variable is $mergeMethod, not $method: octokit's graphql
+              // helper reserves `method` for itself and rejects the call with
+              // '"method" cannot be used as variable name' (2026-12-24).
               const query = `
-                mutation($pullRequestId: ID!, $method: PullRequestMergeMethod!) {
-                  enablePullRequestAutoMerge(input: { pullRequestId: $pullRequestId, mergeMethod: $method }) {
+                mutation($pullRequestId: ID!, $mergeMethod: PullRequestMergeMethod!) {
+                  enablePullRequestAutoMerge(input: { pullRequestId: $pullRequestId, mergeMethod: $mergeMethod }) {
                     pullRequest { number autoMergeRequest { enabledAt } }
                   }
                 }`;
               const res = await github.graphql(query, {
                 pullRequestId: pr.node_id,
-                method: 'SQUASH',
+                mergeMethod: 'SQUASH',
               });
               core.info(`auto-merge enabled on #${pr.number}: ${JSON.stringify(res.enablePullRequestAutoMerge.pullRequest.autoMergeRequest)}`);
             } catch (err) {
