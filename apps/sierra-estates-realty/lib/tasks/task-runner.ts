@@ -151,10 +151,14 @@ export async function claimTask(
   const notes = appendToNotes(task.notes, [claimLine(botId, leaseMinutes, now)]);
 
   // Conditional on the notes we read: this is the whole concurrency story.
-  await updateRecordsWhere('followups', { notes, status: 'in_progress' }, [
-    { column: 'id', op: 'eq', value: id },
-    { column: 'notes', op: 'eq', value: task.notes ?? '' },
-  ]);
+  await updateRecordsWhere(
+    'followups',
+    [
+      { column: 'id', op: 'eq', value: id },
+      { column: 'notes', op: 'eq', value: task.notes ?? '' },
+    ],
+    { notes, status: 'in_progress' },
+  );
 
   const after = await getRecord<RecordData>('followups', id);
   const afterLog = readTaskLog((after?.notes as string | null) ?? null);
@@ -190,10 +194,14 @@ export async function reportTask(
       ? { notes, status: 'completed', completedAt: now.toISOString() }
       : { notes, status: 'pending' };
 
-  await updateRecordsWhere('followups', values, [
-    { column: 'id', op: 'eq', value: id },
-    { column: 'notes', op: 'eq', value: (row.notes as string | null) ?? '' },
-  ]);
+  await updateRecordsWhere(
+    'followups',
+    [
+      { column: 'id', op: 'eq', value: id },
+      { column: 'notes', op: 'eq', value: (row.notes as string | null) ?? '' },
+    ],
+    values,
+  );
 
   const after = await getRecord<RecordData>('followups', id);
   return { ok: true, task: toRunnerTask((after ?? row) as RecordData, now) };
