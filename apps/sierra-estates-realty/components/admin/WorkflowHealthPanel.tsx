@@ -22,9 +22,28 @@ interface JobRun {
   runs: number;
   failed: number;
   skipped: number;
+  /** R46: greens that named no effect, counted apart from success. */
+  noEvidence?: number;
   lastAt: string | null;
   lastStatus: string | null;
   lastError: string | null;
+}
+
+/**
+ * R46 (2026-12-24): a run that answered green and named nothing it changed.
+ *
+ * Shown as its own lane, not as a shade of the success rate and not folded into
+ * the failures: the job did not break, and it did not work either. Before this
+ * lane existed these runs were counted as successes, so the board was green
+ * about jobs whose answers prove nothing - the exact complaint the whole audit
+ * started from.
+ */
+interface NoEvidenceRow {
+  job: string;
+  at: string | null;
+  owner: string;
+  sentence: string | null;
+  trigger: string | null;
 }
 
 interface Failure {
@@ -58,8 +77,9 @@ interface Watcher {
 interface Health {
   ok: boolean;
   window: { runsHours: number; webhookHours: number; stuckDays: number };
-  runs: { read: number; total: number; failed: number; skipped: number; succeeded: number; jobs: JobRun[] };
+  runs: { read: number; total: number; failed: number; skipped: number; succeeded: number; noEvidence?: number; jobs: JobRun[] };
   failures: Failure[];
+  noEvidence?: { count: number; rows: NoEvidenceRow[]; sentenceEn: string; sentenceAr: string };
   watcher?: Watcher;
   webhooks: { read: number; errors24h: number; last: { source: string | null; at: string | null; error: string | null } | null };
   stages: { read: number; capped: boolean; rows: StageRow[]; unknown: { stage: string; count: number }[]; stuck: number };
@@ -140,6 +160,14 @@ export default function WorkflowHealthPanel({ isAr = true }: { isAr?: boolean })
     runs: isAr ? 'تشغيلات' : 'Runs',
     failed: isAr ? 'فشلت' : 'Failed',
     skipped: isAr ? 'اتخطّت' : 'Skipped',
+    noEvidence: isAr ? 'بلا دليل' : 'No evidence',
+    noEvidenceTitle: isAr
+      ? 'ردّ نجاح وما قالش عمل إيه'
+      : 'Answered green, named nothing',
+    noEvidenceNone: isAr
+      ? 'كل وظيفة ردّت وقالت اللي عملته.'
+      : 'Every job that answered said what it changed.',
+    owner: isAr ? 'المسؤول' : 'Owner',
     webhookErrors: isAr ? 'أخطاء واتساب/تيليجرام ٢٤ س' : 'Webhook errors 24h',
     stuck: isAr ? 'واقف أكتر من ' : 'Stuck over ',
     days: isAr ? 'يوم' : 'd',
@@ -194,6 +222,9 @@ export default function WorkflowHealthPanel({ isAr = true }: { isAr?: boolean })
               { label: L.runs, value: String(data.runs.total), tone: '#f8fafc' },
               { label: L.failed, value: String(data.runs.failed), tone: data.runs.failed > 0 ? '#f87171' : '#34d399' },
               { label: L.skipped, value: String(data.runs.skipped), tone: '#fbbf24' },
+              // Red like failed, because a green that names nothing is not a
+              // softer state: it is the one that hid the truth.
+              { label: L.noEvidence, value: String(data.runs.noEvidence ?? 0), tone: (data.runs.noEvidence ?? 0) > 0 ? '#f87171' : '#34d399' },
               { label: L.webhookErrors, value: String(data.webhooks.errors24h), tone: data.webhooks.errors24h > 0 ? '#f87171' : '#34d399' },
               { label: `${L.stuck}${data.window.stuckDays} ${L.days}`, value: String(data.stages.stuck), tone: data.stages.stuck > 0 ? '#fb923c' : '#34d399' },
             ].map((kpi) => (
@@ -251,6 +282,61 @@ export default function WorkflowHealthPanel({ isAr = true }: { isAr?: boolean })
                   </tbody>
                 </table>
               </div>
+            )}
+          </div>
+
+          {/* No evidence (R46) — the lane that used to be part of the success count */}
+          <div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: '#e2e8f0', marginBottom: 6 }}>
+              🚩 {L.noEvidenceTitle}{' '}
+              <span style={{ fontWeight: 400, color: '#64748b', fontSize: 10.5 }}>
+                ({data.noEvidence?.count ?? 0})
+              </span>
+            </div>
+            {(data.noEvidence?.rows.length ?? 0) === 0 ? (
+              <div style={{ fontSize: 11.5, color: '#94a3b8', background: '#090d16', border: '1px solid #1a2234', borderRadius: 8, padding: '10px 12px' }}>
+                {data.runs.total === 0 ? L.noRuns : L.noEvidenceNone}
+              </div>
+            ) : (
+              <>
+                <div
+                  style={{
+                    fontSize: 11.5,
+                    lineHeight: 1.6,
+                    color: '#fca5a5',
+                    background: 'rgba(239, 68, 68, 0.08)',
+                    border: '1px solid rgba(239, 68, 68, 0.3)',
+                    borderRadius: 8,
+                    padding: '9px 12px',
+                    marginBottom: 6,
+                  }}
+                >
+                  {isAr ? data.noEvidence?.sentenceAr : data.noEvidence?.sentenceEn}
+                </div>
+                <div style={{ overflowX: 'auto', background: '#090d16', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: 8 }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <thead>
+                      <tr>
+                        {[L.job, L.when, L.why, L.owner].map((h) => (
+                          <th key={h} style={{ ...cell, textAlign: isAr ? 'right' : 'left', color: '#94a3b8', fontWeight: 700, fontSize: 10.5 }}>
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(data.noEvidence?.rows ?? []).map((row, i) => (
+                        <tr key={`${row.job}-${row.at ?? i}`}>
+                          <td style={{ ...cell, color: '#f8fafc', fontWeight: 700, whiteSpace: 'nowrap' }}>{row.job}</td>
+                          <td style={{ ...cell, whiteSpace: 'nowrap', color: '#d4af37' }}>{ago(row.at, isAr)}</td>
+                          <td style={{ ...cell, color: '#fca5a5' }}>{row.sentence || '—'}</td>
+                          <td style={{ ...cell, color: '#94a3b8', fontSize: 10.5 }}>{row.owner}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
 
