@@ -101,20 +101,33 @@ export async function GET(req: NextRequest) {
     // head-only counts answer "how many are there" without reading the rows.
     // Partner accounts get no counts: their scope is a subset of the table, and a
     // table-wide number beside their own rows would contradict them.
+    // A count that fails must not take the page down with it: the rows are what
+    // the caller asked for, and the screen already knows how to fall back to
+    // "N loaded here" when it gets no totals.
     let totals: { total: number; active: number } | null = null;
     if (auth.access !== 'partner') {
-      const sb = getSupabaseAdmin();
-      const totalQuery = includeArchived
-        ? sb.from('listings').select('id', { count: 'exact', head: true })
-        : sb.from('listings').select('id', { count: 'exact', head: true }).neq('status', 'archived');
-      const [totalRes, activeRes] = await Promise.all([
-        totalQuery,
-        sb.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active'),
-      ]);
-      if (totalRes.error || activeRes.error) {
-        throw new Error(totalRes.error?.message || activeRes.error?.message || 'listing counts failed');
+      try {
+        const sb = getSupabaseAdmin();
+        const totalQuery = includeArchived
+          ? sb.from('listings').select('id', { count: 'exact', head: true })
+          : sb.from('listings').select('id', { count: 'exact', head: true }).neq('status', 'archived');
+        const [totalRes, activeRes] = await Promise.all([
+          totalQuery,
+          sb.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+        ]);
+        if (!totalRes.error && !activeRes.error) {
+          totals = { total: totalRes.count ?? 0, active: activeRes.count ?? 0 };
+        } else {
+          logger.warn('listing counts unavailable; the console will show loaded rows only', {
+            total: totalRes.error?.message,
+            active: activeRes.error?.message,
+          });
+        }
+      } catch (err) {
+        logger.warn('listing counts threw; the console will show loaded rows only', {
+          message: err instanceof Error ? err.message : String(err),
+        });
       }
-      totals = { total: totalRes.count ?? 0, active: activeRes.count ?? 0 };
     }
 
     return NextResponse.json({ success: true, listings, count: listings.length, ...(totals ? { totals } : {}) });
