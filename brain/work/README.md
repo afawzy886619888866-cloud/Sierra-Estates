@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 15:19 Cairo · commit `2fda6427b` · read 2026-12-24T13:19:41Z.
+> Generated 24 Dec 2026, 15:28 Cairo · commit `e38148e9d` · read 2026-12-24T13:28:46Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -94,7 +94,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| stack-health | automation | 7m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden] |
+| stack-health | automation | 16m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden] |
 | client-followup | automation | 2h | automation_runs stopped reporting cron:client-followup as a repeated failure (ingest 2026-12-24T11:16:02.059Z) |
 | ingest-tiers | automation | 2h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
 | research-sweep | automation | 3h | automation_runs stopped reporting cron:research-sweep as a repeated failure (ingest 2026-12-24T09:31:01.075Z) |
@@ -125,19 +125,19 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 0m ago | success | — |
-| lead-timers | 1m ago | skipped | — |
-| queue-executor | 4m ago | success | — |
-| work-queue | 4m ago | failed | Job reported an unsuccessful result (HTTP 200) |
-| tasks-reminders | 4m ago | skipped | — |
-| stack-health | 7m ago | success | — |
-| client-followup | 9m ago | skipped | — |
-| whatsapp-dispatch | 9m ago | skipped | — |
-| staleness-guard | 19m ago | success | — |
-| cline-automation | 34m ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
-| research-sweep | 54m ago | success | — |
-| llm-catalog-refresh | 54m ago | success | — |
-| check-availability-sla | 54m ago | skipped | — |
+| llm-catalog-refresh | 3m ago | skipped | — |
+| check-availability-sla | 3m ago | skipped | — |
+| lead-timers | 3m ago | skipped | — |
+| production-smoke | 5m ago | success | — |
+| queue-executor | 13m ago | success | — |
+| work-queue | 13m ago | failed | Job reported an unsuccessful result (HTTP 200) |
+| tasks-reminders | 13m ago | skipped | — |
+| stack-health | 16m ago | success | — |
+| client-followup | 18m ago | skipped | — |
+| whatsapp-dispatch | 18m ago | skipped | — |
+| staleness-guard | 28m ago | success | — |
+| cline-automation | 43m ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
+| research-sweep | 1h ago | success | — |
 | agent-fleet | 1h ago | success | — |
 | inventory-snapshot | 2h ago | success | — |
 | docs-rag-eval | 2h ago | success | — |
@@ -165,6 +165,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 86 rows |
-| automation_runs | ok | 26 jobs, window back to 2026-12-22T18:00:58.819+00:00 |
+| automation_runs | ok | 26 jobs, window back to 2026-12-22T18:14:00.196+00:00 |
 | brain/known-defects.jsonl | ok | 1 lines |
 | brain/decisions.jsonl | ok | 42 lines |
