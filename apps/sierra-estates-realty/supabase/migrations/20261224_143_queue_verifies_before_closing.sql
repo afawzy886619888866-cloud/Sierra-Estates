@@ -65,10 +65,18 @@ ALTER TABLE public.work_queue ADD COLUMN IF NOT EXISTS dismissed_by TEXT;
 ALTER TABLE public.work_queue ADD COLUMN IF NOT EXISTS dismissed_at TIMESTAMPTZ;
 
 ALTER TABLE public.work_queue DROP CONSTRAINT IF EXISTS work_queue_dismissal_has_a_name;
+-- NOT VALID, and the reason matters (2026-12-24). Five rows were closed as
+-- closed_unverified by the ingest before this rule existed, and none of them
+-- carries a name, because no person dismissed them - that is the bug this
+-- migration is about. Adding the constraint as VALID would fail on those five;
+-- backfilling a name would invent a person's decision, which is worse than the
+-- bug. NOT VALID applies the rule to every row written from now on and leaves
+-- the five historical rows untouched and visible on the board, where they belong
+-- until a person actually dismisses them through work_queue_dismiss.
 ALTER TABLE public.work_queue ADD CONSTRAINT work_queue_dismissal_has_a_name CHECK (
   stop_reason <> 'closed_unverified'
   OR (dismissed_by IS NOT NULL AND length(btrim(dismissed_by)) > 0 AND dismissed_at IS NOT NULL)
-);
+) NOT VALID;
 
 COMMENT ON COLUMN public.work_queue.dismissed_by IS
   'Who dismissed this row. Required on every closed_unverified row (migration 143): the state means "a person decided this does not need doing", so it carries that person''s name. The ingest may no longer write it.';
