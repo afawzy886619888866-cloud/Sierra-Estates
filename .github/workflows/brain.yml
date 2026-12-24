@@ -200,13 +200,13 @@ jobs:
       - name: Open a pull request instead
         if: steps.guard.outputs.noop == 'false' && inputs.dry_run != true && steps.commit.outputs.pushed == 'false'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_DISPATCH_TOKEN || secrets.GITHUB_TOKEN }}
-          HAS_PAT: ${{ secrets.GITHUB_DISPATCH_TOKEN != '' }}
+          GH_TOKEN: ${{ secrets.DISPATCH_TOKEN || secrets.GITHUB_TOKEN }}
+          HAS_PAT: ${{ secrets.DISPATCH_TOKEN != '' }}
         run: |
           set -euo pipefail
           branch="brain/rebuild"
           if [ "${HAS_PAT}" != "true" ]; then
-            echo "::warning::GITHUB_DISPATCH_TOKEN is not set, so this pull request is opened by the workflow token and its checks will not attach. It will not be able to merge."
+            echo "::warning::DISPATCH_TOKEN is not set, so this pull request is opened by the workflow token and its checks will not attach. It will not be able to merge."
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
