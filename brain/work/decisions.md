@@ -1,15 +1,15 @@
 # Decisions
 
-> Generated 24 Dec 2026, 20:55 Cairo · commit `35d57f69c`. The open questions come from the queue;
+> Generated 24 Dec 2026, 21:02 Cairo · commit `70a628667`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
 
-### maintenance
+### expire-reservations
 
-- **The question:** A person must execute the log review, apply the fix, run the forced dispatch, and verify the row closes.
-- **Lane:** automation · **waiting:** 9m · **source:** automation_runs cron:maintenance
-- **Next action after his answer:** Read the last error above and fix maintenance, then force one dispatch of maintenance and watch this row close
+- **The question:** Obtain the latest error log for the expire‑reservations job, apply the necessary code/config fix, and manually dispatch the job to verify the row closes.
+- **Lane:** automation · **waiting:** 2m · **source:** automation_runs cron:expire-reservations
+- **Next action after his answer:** Read the last error above and fix expire-reservations, then force one dispatch of expire-reservations and watch this row close
 
 ### PR #462 والـmerge queue
 
