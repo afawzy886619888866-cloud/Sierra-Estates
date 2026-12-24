@@ -144,8 +144,13 @@ export const WAITING_REASONS: readonly StopReason[] = [
 ];
 
 /** The lane on the board a reason falls into. */
-export function laneForReason(reason: StopReason | null): 'working' | 'ready' | 'waiting_on_ahmed' | 'waiting_on_outside' | 'malformed' | 'finished' | 'closed_unverified' {
+export function laneForReason(reason: StopReason | null): 'working' | 'ready' | 'waiting_on_ahmed' | 'waiting_on_outside' | 'malformed' | 'finished' | 'closed_unverified' | 'merged' {
   if (reason === 'finished') return 'finished';
+  // A merge is its own lane too (2026-12-24): it is not progress and it is not a
+  // dismissal. It never reaches this classifier from an ingest - only migration
+  // 144 writes it - but a reason with no lane is exactly the unmapped array the
+  // board had to grow a home for, so it has one here as well.
+  if (reason === 'merged') return 'merged';
   // Its own lane, never the finished one: a row closed on absence of a report is
   // not progress and must not inflate the number that reads as progress.
   if (reason === 'closed_unverified') return 'closed_unverified';
