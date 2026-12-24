@@ -132,7 +132,15 @@ describe('the board', () => {
     for (const reason of Object.keys(REASON_LABELS)) {
       seen.add(laneForReason(reason as keyof typeof REASON_LABELS));
     }
-    expect(seen).toEqual(new Set(['finished', 'waiting_on_ahmed', 'waiting_on_outside']));
+    // closed_unverified is its own lane (2026-12-24): a row closed because the
+    // only evidence was that a report stopped is not progress, so it must not
+    // count in the finished lane. It is drawn as its own card, not one of the
+    // five.
+    expect(seen).toEqual(
+      new Set(['finished', 'waiting_on_ahmed', 'waiting_on_outside', 'closed_unverified']),
+    );
+    expect(laneForReason('closed_unverified')).toBe('closed_unverified');
+    expect(laneForReason('closed_unverified')).not.toBe('finished');
     expect(laneForReason(null)).toBe('ready');
     // The executor's own failure is never a decision Ahmed owes (2026-12-23).
     expect(laneForReason('model_malformed')).toBe('waiting_on_outside');
