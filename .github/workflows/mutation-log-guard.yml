@@ -31,3 +31,15 @@ jobs:
           SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/mutation-log-probe.mjs
+
+      # 2026-12-24: a scheduled workflow that leaves no row is invisible to the
+      # product - the admin board and the DLQ see GitHub jobs only through this
+      # action. Every other scheduled workflow in the repository already calls
+      # it; these three did not.
+      - name: Report the outcome to the ledger
+        if: always()
+        uses: ./.github/actions/report-outcome
+        with:
+          job: mutation-log-guard
+          result: ${{ job.status }}
+          cron_secret: ${{ secrets.CRON_SECRET }}
