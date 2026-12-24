@@ -1,21 +1,9 @@
 # Decisions
 
-> Generated 24 Dec 2026, 15:38 Cairo · commit `b153dd635`. The open questions come from the queue;
+> Generated 24 Dec 2026, 16:05 Cairo · commit `8830dcc43`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
-
-### work-queue
-
-- **The question:** Obtain the last error message from the automation run logs so the fix can be implemented and the dispatch forced.
-- **Lane:** automation · **waiting:** 12h · **source:** automation_runs cron:work-queue
-- **Next action after his answer:** Read the last error above and fix work-queue, then force one dispatch of work-queue and watch this row close
-
-### cline-automation
-
-- **The question:** A person must (a) open the GitHub Actions run history for “cline‑automation”, copy the most recent error message, (b) implement the fix indicated by that error, (c) run a manual dispatch of the workflow, and (d) verify that a ledger row is created and the issue closes.
-- **Lane:** automation · **waiting:** 1d 19h · **source:** automation_runs cron:cline-automation
-- **Next action after his answer:** Read the last error above and fix cline-automation, then force one dispatch of cline-automation and watch this row close
 
 ### PR #462 والـmerge queue
 

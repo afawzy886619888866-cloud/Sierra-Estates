@@ -1,18 +1,18 @@
 <!-- BRAIN-STAMP:START -->
-> **آخر تحديث: الخميس، 24 ديسمبر 2026، الساعة 3:38 م (توقيت القاهرة)**
-> **brain-20261224-1538-b5b2bead** · UTC 2026-12-24T13:38:18Z · content `b5b2bead`
+> **آخر تحديث: الخميس، 24 ديسمبر 2026، الساعة 4:05 م (توقيت القاهرة)**
+> **brain-20261224-1605-db8ec678** · UTC 2026-12-24T14:05:45Z · content `db8ec678`
 >
-> **اللي اتغيّر في التحديث ده:** أقسام اتغيّرت: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · 3 كوميت في الريبو من ساعتها
-> **What changed in this update:** sections changed: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · 3 commits in the repo since then
-> **النسخة اللي قبله:** 2026-12-24T13:28:42Z · `e38148e`
+> **اللي اتغيّر في التحديث ده:** أقسام اتغيّرت: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · Known defects · 7 كوميت في الريبو من ساعتها
+> **What changed in this update:** sections changed: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · Known defects · 7 commits in the repo since then
+> **النسخة اللي قبله:** 2026-12-24T13:38:18Z · `b153dd6`
 
-- **Rebuilt:** 2026-12-24T13:38:18Z
-- **Commit:** `b153dd6353450f616889914ca4a043bd51636c3f` — fix(db): work_queue_close accepts needs_a_person, so the attempt ceiling can close a row (#989)
+- **Rebuilt:** 2026-12-24T14:05:45Z
+- **Commit:** `8830dcc43429a93e8f4d65dbd27ede7175194f98` — fix(admin): inventory command prints the table's count, not the page slice (#997)
 - **Sources:** 9 of 9 read
-- **Last update (Cairo):** 2026-12-24 15:38
-- **Version:** `brain-20261224-1538-b5b2bead`
-- **Content:** `b5b2bead`
-- **Unconfirmed suggestions:** 0
+- **Last update (Cairo):** 2026-12-24 16:05
+- **Version:** `brain-20261224-1605-db8ec678`
+- **Content:** `db8ec678`
+- **Unconfirmed suggestions:** 1
 <!-- BRAIN-STAMP:END -->
 
 # The brain
@@ -58,7 +58,11 @@ Three tiers. They never mix, and you always say which one you are quoting.
 
 **Who promotes a suggestion.** He does, and nothing promotes itself. A suggestion becomes a fact in one of two ways: he says it, and it becomes a line in `brain/decisions.jsonl`; or the generator measures it, and it appears in a `## ` section. Until one of those happens it stays a suggestion, however obvious it looks.
 
-_No unconfirmed suggestions at this build._
+### Suggestions, unconfirmed (1)
+
+_each line below is a claim somebody made and nobody has confirmed: read it as a question, not as a fact, and never as his words_
+
+- **[unconfirmed]** 2026-12-24T12:45:00Z · anti-gravity · The AWS WhatsApp-station tests run in no CI workflow, and six of 28 were red on main for three days before anyone looked — _evidence: The rules commit 3efac89 (2026-12-21) removed the placeholder phones from infra/aws/whatsapp-station/fixtures/listings.sample.json; the station tests that read them went red with no pipeline running them. Open PR #724 restores the fixture and its head is green 47/47 across run/station/lines/switch, but nothing on main would notice a regression after it merges either. Wiring the suite into .github/workflows/ci.yml once #724 lands (plain node --test, no dependencies, under a second) would make the next break visible._
 
 ### The rules that are not negotiable
 
@@ -211,7 +215,6 @@ _copied verbatim from `OWNERS.md` at build time_
 | whatsapp-channel: apps/sierra-estates-realty/lib/server/whatsapp-queue.ts, apps/sierra-estates-realty/__tests__/whatsapp-queue.test.ts, supabase/migrations/20261224_139_atomic_whatsapp_sender_claim.sql | Instinct (cloud) | 2026-12-24 | replace sender quota read-modify-write with an atomic Postgres claim and add concurrency coverage |
 | whatsapp-channel: apps/agents/whatsapp-multi-session | Anti-Gravity (local PC) | 2026-12-22 | honor the selected platform in session-storage paths and fix cross-platform tests |
 | CI and deploy: .github/workflows/deploy-cloudflare.yml, scripts/ops/sierra/smoke_production.sh + smoke-allowlist.json | Instinct (cloud) | 2026-12-23 | record the deployment against the sha that was built, and allowlist five known-bad prices so the smoke gate stops drowning real failures |
-| runner workflows + app dispatcher: .github/workflows/inventory-sync.yml, memory-consolidation.yml · apps/sierra-estates-realty/lib/server/cron-dispatch.ts, automation-jobs.ts, job-expectations.ts, wrangler.jsonc, __tests__/cron-dispatch.test.ts | Anti-Gravity (local PC) | 2026-12-24 | move the last two GitHub crons onto the Cloudflare router and retire the stale GCP/Vercel scheduling notes |
 
 Empty is the normal state. One filled line looks like this:
 
@@ -235,36 +238,36 @@ Areas are the ones in [`AGENTS.md`](AGENTS.md): app, migrations, ops scripts, lo
 
 ## Dispatcher jobs
 
-`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-24T13:38:18Z)`
+`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-24T14:05:45Z)`
 
 <!-- measured -->
 _19 of 19 job records parsed from the registry_
 
 | job | window | dedupe | cadence | runs | ok | skipped | failed | last run |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `maintenance` | night | 6 h | every 1 d | 3 | 0% | 3 | 0 | 2026-12-24T02:10:49.537+00:00 (11 h ago) |
-| `expire-reservations` | night | 6 h | every 1 d | 3 | 0% | 3 | 0 | 2026-12-24T02:10:57.75+00:00 (11 h ago) |
-| `lead-timers` | night | 0.75 h | every 3 h | 82 | 9% | 71 | 4 | 2026-12-24T13:30:33.393+00:00 (8 min ago) |
-| `check-availability-sla` | night | 0.75 h | every 3 h | 15 | 27% | 9 | 2 | 2026-12-24T13:25:50.666+00:00 (12 min ago) |
-| `queue-executor` | — | 0 h | every 15 min | 82 | 100% | 0 | 0 | 2026-12-24T13:30:58.898+00:00 (7 min ago) |
-| `sync-listings` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-24T06:10:04.727+00:00 (7 h ago) |
+| `maintenance` | night | 6 h | every 1 d | 3 | 0% | 3 | 0 | 2026-12-24T02:10:49.537+00:00 (12 h ago) |
+| `expire-reservations` | night | 6 h | every 1 d | 3 | 0% | 3 | 0 | 2026-12-24T02:10:57.75+00:00 (12 h ago) |
+| `lead-timers` | night | 0.75 h | every 3 h | 86 | 9% | 74 | 4 | 2026-12-24T14:03:12.136+00:00 (3 min ago) |
+| `check-availability-sla` | night | 0.75 h | every 3 h | 15 | 27% | 9 | 2 | 2026-12-24T13:25:50.666+00:00 (40 min ago) |
+| `queue-executor` | — | 0 h | every 15 min | 80 | 99% | 1 | 0 | 2026-12-24T14:01:03.225+00:00 (5 min ago) |
+| `sync-listings` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-24T06:10:04.727+00:00 (8 h ago) |
 | `sync-master-sheet` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
-| `sync-leads` | morning | 6 h | every 1 d | 4 | 25% | 3 | 0 | 2026-12-24T10:10:04.573+00:00 (3 h ago) |
-| `whatsapp-dispatch` | — | 0.5 h | every 1 d | 4 | 0% | 4 | 0 | 2026-12-24T13:10:35.601+00:00 (28 min ago) |
-| `tasks-reminders` | — | 0 h | every 15 min | 84 | 33% | 54 | 2 | 2026-12-24T13:30:55.428+00:00 (7 min ago) |
+| `sync-leads` | morning | 6 h | every 1 d | 4 | 25% | 3 | 0 | 2026-12-24T10:10:04.573+00:00 (4 h ago) |
+| `whatsapp-dispatch` | — | 0.5 h | every 1 d | 4 | 0% | 4 | 0 | 2026-12-24T13:10:35.601+00:00 (55 min ago) |
+| `tasks-reminders` | — | 0 h | every 15 min | 81 | 28% | 56 | 2 | 2026-12-24T14:00:55.92+00:00 (5 min ago) |
 | `apply-migrations` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
-| `llm-catalog-refresh` | — | 0.75 h | every 3 h | 14 | 64% | 3 | 2 | 2026-12-24T13:25:51.849+00:00 (12 min ago) |
+| `llm-catalog-refresh` | — | 0.75 h | every 3 h | 14 | 64% | 3 | 2 | 2026-12-24T13:25:51.849+00:00 (40 min ago) |
 | `price-index` | — | 6 h | every 30 d | 0 | — | 0 | 0 | never |
-| `client-matches` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-24T06:10:05.949+00:00 (7 h ago) |
+| `client-matches` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-24T06:10:05.949+00:00 (8 h ago) |
 | `ingest-tiers` | — | 2 h | every 1 d | 2 | 50% | 0 | 1 | 2026-12-24T10:40:05.358+00:00 (3 h ago) |
 | `memory-consolidation` | — | 6 h | every 1 d | 0 | — | 0 | 0 | never |
-| `research-sweep` | — | 6 h | every 6 h | 9 | 22% | 1 | 6 | 2026-12-24T12:25:52.589+00:00 (1 h ago) |
-| `work-queue` | — | 0 h | every 15 min | 84 | 33% | 48 | 8 | 2026-12-24T13:30:56.77+00:00 (7 min ago) |
-| `client-followup` | — | 6 h | every 1 d | 5 | 20% | 2 | 2 | 2026-12-24T13:10:39.456+00:00 (28 min ago) |
+| `research-sweep` | — | 6 h | every 6 h | 9 | 22% | 1 | 6 | 2026-12-24T12:25:52.589+00:00 (2 h ago) |
+| `work-queue` | — | 0 h | every 15 min | 82 | 30% | 48 | 9 | 2026-12-24T14:00:57.335+00:00 (5 min ago) |
+| `client-followup` | — | 6 h | every 1 d | 4 | 25% | 1 | 2 | 2026-12-24T13:10:39.456+00:00 (55 min ago) |
 
 ## GitHub workflows
 
-`source: .github/workflows (read) · GitHub Actions API (read 2026-12-24T13:38:18Z)`
+`source: .github/workflows (read) · GitHub Actions API (read 2026-12-24T14:05:45Z)`
 
 <!-- measured -->
 | workflow | cron | last delivery | status |
@@ -272,27 +275,28 @@ _19 of 19 job records parsed from the registry_
 | Production agent fleet | `45 6 * * *`, `0 5 * * *` | never seen | never seen |
 | Run one fleet agent | — | never seen | never seen |
 | Arabic normalizer gate | — | never seen | never seen |
-| Auto-merge on green | — | 2026-12-24T13:37:43Z (1 min ago) | completed/success |
-| Automations | — | 2026-12-24T13:30:22Z (8 min ago) | completed/success |
+| Auto-merge on green | — | 2026-12-24T14:04:56Z (1 min ago) | completed/success |
+| Automations | — | 2026-12-24T14:02:52Z (3 min ago) | completed/success |
 | Daily Brief (the brain) | — | never seen | never seen |
-| Brain | `17 * * * *` | 2026-12-24T13:37:56Z (just now) | in_progress/- |
-| CI | — | 2026-12-24T13:37:56Z (just now) | in_progress/- |
+| Brain | `17 * * * *` | 2026-12-24T14:05:21Z (just now) | in_progress/- |
+| CI | — | 2026-12-24T14:05:21Z (just now) | in_progress/- |
 | Cline CLI automation | `0 5 * * 1` | never seen | never seen |
 | CodeQL Security Scan | `30 3 * * 0` | never seen | never seen |
 | Dependency Review | — | never seen | never seen |
-| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-24T13:35:57Z (2 min ago) | pending/- |
-| Deploy Supabase (schema + migrations) | — | 2026-12-24T13:37:56Z (just now) | in_progress/- |
+| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-24T14:03:45Z (2 min ago) | pending/- |
+| Deploy failure alert | — | 2026-12-24T14:02:52Z (3 min ago) | completed/skipped |
+| Deploy Supabase (schema + migrations) | — | never seen | never seen |
 | docs-rag-eval | `0 4 * * *` | never seen | never seen |
 | Impossible-price sweep | — | never seen | never seen |
 | Inventory bucket writer | — | never seen | never seen |
 | Inventory Snapshot (database → Workers KV) | — | never seen | never seen |
 | Inventory Sync (master sheet → Supabase) | — | never seen | never seen |
-| Jira Sync | — | 2026-12-24T13:37:56Z (just now) | completed/success |
+| Jira Sync | — | 2026-12-24T14:05:21Z (just now) | completed/success |
 | Job liveness | `7 * * * *` | never seen | never seen |
-| Lane guard | — | 2026-12-24T13:36:55Z (1 min ago) | completed/success |
+| Lane guard | — | 2026-12-24T14:04:27Z (1 min ago) | completed/success |
 | Ledger check (read-only) | — | never seen | never seen |
 | Local Windows Control | — | never seen | never seen |
-| Media mirror | — | 2026-12-24T13:19:37Z (19 min ago) | completed/failure |
+| Media mirror | — | never seen | never seen |
 | Memory Consolidation | — | never seen | never seen |
 | Mutation log guard (R44) | `10 6 * * *` | never seen | never seen |
 | Ops — duplicate probe and guarded cleanup | — | never seen | never seen |
@@ -300,7 +304,7 @@ _19 of 19 job records parsed from the registry_
 | Photo audit | — | never seen | never seen |
 | Photo-count repair | — | never seen | never seen |
 | Preview Cloudflare (branch) | — | never seen | never seen |
-| production-smoke | — | 2026-12-24T13:30:22Z (8 min ago) | completed/success |
+| production-smoke | — | 2026-12-24T14:02:52Z (3 min ago) | completed/success |
 | Branch protection (R13) | `17 6 * * *` | never seen | never seen |
 | R2 migrate | — | never seen | never seen |
 | R2 probe | — | never seen | never seen |
@@ -316,7 +320,7 @@ _19 of 19 job records parsed from the registry_
 
 ## Agents
 
-`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-24T13:38:18Z)`
+`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-24T14:05:45Z)`
 
 <!-- measured -->
 _5 agent directories on disk, 13 agents that are registry rows only; 13 registered, 9 with at least one execution_
@@ -344,7 +348,7 @@ _5 agent directories on disk, 13 agents that are registry rows only; 13 register
 
 ## Routes that touch production data
 
-`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at b153dd635`
+`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at 8830dcc43`
 
 <!-- measured -->
 _306 API routes; 109 write_
@@ -463,10 +467,10 @@ _306 API routes; 109 write_
 
 ## Schema and migrations
 
-`source: supabase/migrations (read) · schema_migrations (read 2026-12-24T13:38:18Z)`
+`source: supabase/migrations (read) · schema_migrations (read 2026-12-24T14:05:45Z)`
 
 <!-- measured -->
-_144 migrations on disk, 0 without an app mirror, 143 recorded as applied_
+_144 migrations on disk, 0 without an app mirror, 144 recorded as applied_
 
 | migration | mirrored in app | recorded applied |
 | --- | --- | --- |
@@ -475,7 +479,7 @@ _144 migrations on disk, 0 without an app mirror, 143 recorded as applied_
 | `20261224_137_queue_closed_unverified.sql` | yes | yes |
 | `20261224_138_queue_needs_a_person.sql` | yes | yes |
 | `20261224_139_atomic_whatsapp_sender_claim.sql` | yes | yes |
-| `20261224_140_queue_close_needs_a_person.sql` | yes | **no** |
+| `20261224_140_queue_close_needs_a_person.sql` | yes | yes |
 
 ## Decisions and orders
 
@@ -527,10 +531,10 @@ _144 migrations on disk, 0 without an app mirror, 143 recorded as applied_
 
 ## Known defects
 
-`source: brain/known-defects.jsonl · 1 lines`
+`source: brain/known-defects.jsonl · 0 lines`
 
 <!-- measured -->
-- **ECC cannot persist on Cloudflare Workers** - in `packages/agents/tools/eccMemoryEngine.ts:274-282 (obsidian-store.json via fs)`. the Episodic Context Cache starts empty on every isolate and loses what it learns, which is why the Brain page shows thin memory _Proposed fix: move the store behind the same PostgREST records layer every other table uses; the engine's read/write points are three fs calls, so the change is contained_
+_Nothing recorded._
 
 ## Blocked
 
