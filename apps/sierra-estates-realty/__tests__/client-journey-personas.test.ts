@@ -131,7 +131,13 @@ if (!REAL_CSV_PATH) {
   );
 }
 
-describeRealInventory('PHASE 7 — client journey: personas A–E on real inventory', () => {
+// A skipped suite is a green tick that means "not checked" (2026-12-24). The
+// name carries the reason, so the report says what did not run.
+const REAL_INVENTORY_TITLE = REAL_CSV_PATH
+    ? 'PHASE 7 — client journey: personas A–E on real inventory'
+    : 'PHASE 7 — client journey: personas A–E — SKIPPED, nothing checked: '
+        + 'MASTER_INVENTORY_V1.csv is not on this machine';
+describeRealInventory(REAL_INVENTORY_TITLE, () => {
   // Engine-QA set: every unique (non-duplicate) real unit from the Phase 1
   // audit — this is what the personas actually score against.
   const inventory = loadRealListings();

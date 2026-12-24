@@ -128,8 +128,13 @@ describe('Excel Master Inventory & Real Data Integration Suite', () => {
 // canonical sheets/columns and the append pipeline stay pinned. On CI and
 // fresh clones (workbook quarantined per the privacy doctrine) this whole
 // suite skips instead of failing.
-describe.skipIf(!fs.existsSync(getMasterExcelPath()))(
-  'Excel Master Workbook structure (requires the runtime workbook)',
+// A skipped suite is a green tick that means "not checked" (2026-12-24). The
+// name carries the reason, so the report says what did not run.
+const HAS_RUNTIME_WORKBOOK = fs.existsSync(getMasterExcelPath());
+describe.skipIf(!HAS_RUNTIME_WORKBOOK)(
+  HAS_RUNTIME_WORKBOOK
+    ? 'Excel Master Workbook structure (runtime workbook present)'
+    : 'Excel Master Workbook structure — SKIPPED, nothing checked: no runtime workbook on this machine',
   () => {
     const masterPath = getMasterExcelPath();
     const loadWorkbook = (p: string) => XLSX.read(fs.readFileSync(p), { type: 'buffer' });

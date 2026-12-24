@@ -93,7 +93,14 @@ describe('Sanitizer v3 — labeled-context malformed contacts', () => {
   });
 
   it('the committed PF draft feed carries no labeled non-concierge contact', () => {
-    if (!fs.existsSync(PF_FEED)) return; // feed is generated content — skip when absent
+    // The feed is committed (2026-12-24). It used to be treated as generated
+    // content that might be absent, so a missing file skipped the only test
+    // that runs the sanitizer against a real feed. Its absence is now a
+    // failure: the fixture is the point.
+    expect(
+      fs.existsSync(PF_FEED),
+      `the committed PF feed is missing, so the labeled-contact guard checked nothing: ${PF_FEED}`,
+    ).toBe(true);
     const raw = fs.readFileSync(PF_FEED, 'utf8');
     // The two audit leaks must never come back:
     expect(raw).not.toContain('11155953366');

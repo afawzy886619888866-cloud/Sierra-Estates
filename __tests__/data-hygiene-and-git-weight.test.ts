@@ -19,21 +19,28 @@ const ROOT = path.resolve(__dirname, '..');
 
 /** Helper: get list of git-tracked files */
 function gitLsFiles(pattern?: string): string[] {
+  // -z returns each path raw. Without it git C-quotes any path holding a
+  // non-ASCII byte, and a quoted string is not a path that exists on disk: the
+  // one Arabic-named fixture under engines/tests/fixtures sat outside every
+  // check in this file until 2026-12-24, when the size rule finally noticed it.
   const cmd = pattern
-    ? `git ls-files "${pattern}"`
-    : 'git ls-files';
-  try {
-    const output = execSync(cmd, { cwd: ROOT, encoding: 'utf8' });
-    return output.trim().split('\n').filter(Boolean);
-  } catch {
-    return [];
-  }
+    ? `git ls-files -z "${pattern}"`
+    : 'git ls-files -z';
+  // An empty list makes every file pass the size rule below, so a git failure
+  // used to read as a clean repository (2026-12-24). It throws now; an empty
+  // result is still legitimate when the pattern simply matches nothing.
+  const output = execSync(cmd, { cwd: ROOT, encoding: 'utf8' });
+  return output.split('\0').filter(Boolean);
 }
 
 /** Helper: get file size in MB */
 function fileSizeMB(relPath: string): number {
   const abs = path.join(ROOT, relPath);
-  if (!fs.existsSync(abs)) return 0;
+  // A tracked file that is not on disk used to measure 0 MB and pass the size
+  // rule (2026-12-24). That is the one case this policy must not wave through.
+  if (!fs.existsSync(abs)) {
+    throw new Error(`git tracks ${relPath} but it is not on disk, so its size cannot be measured`);
+  }
   return fs.statSync(abs).size / (1024 * 1024);
 }
 
