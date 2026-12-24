@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 23:31 Cairo · commit `276d2e85b` · read 2026-12-24T21:31:00Z.
+> Generated 24 Dec 2026, 23:39 Cairo · commit `a317cad75` · read 2026-12-24T21:39:18Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**54 waiting on him · 0 blocked on a system · 2 queued with nobody on them · 13 finished in the last 24h**
+**54 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 13 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -79,10 +79,7 @@ _Nothing here._
 
 Queued for more than an hour. Any bot may pull these.
 
-| What | Lane | Waiting | Next action |
-|---|---|---|---|
-| research-sweep | automation | 2d 6h | Read the last error above and fix research-sweep, then force one dispatch of research-sweep and watch this row close |
-| llm-catalog-refresh | automation | 21h | The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of llm-catalog-refresh and watch this row close |
+_Nothing here._
 
 ## 4. Finished in the last 24h
 
@@ -122,28 +119,28 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| work-queue | 0m ago | in_flight | — |
-| tasks-reminders | 0m ago | skipped | — |
-| production-smoke | 0m ago | success | — |
-| lead-timers | 1m ago | skipped | — |
-| research-sweep | 5m ago | no_evidence | no evidence: research-sweep declares no work counter in lib/server/automation-jobs.ts, so its answer proves only that something responded. Owner: the registry entry - add counts: [...] naming the fields in this job's body that say what moved. |
-| llm-catalog-refresh | 5m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| check-availability-sla | 5m ago | skipped | — |
-| queue-executor | 15m ago | skipped | — |
-| staleness-guard | 15m ago | success | — |
-| docs-rag-eval | 39m ago | success | — |
-| job-liveness | 56m ago | failed | 3 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, brain-brief |
+| production-smoke | 4m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| queue-executor | 8m ago | skipped | — |
+| research-sweep | 8m ago | failed | research-sweep has not run for 9.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-24T21:25:46.524+00:00. |
+| work-queue | 8m ago | skipped | — |
+| tasks-reminders | 8m ago | skipped | — |
+| llm-catalog-refresh | 14m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 14m ago | skipped | — |
+| staleness-guard | 23m ago | success | — |
+| docs-rag-eval | 48m ago | success | — |
+| job-liveness | 1h ago | failed | 3 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, brain-brief |
 | expire-reservations | 2h ago | failed | expire-reservations has not run for 40.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00. |
 | maintenance | 2h ago | failed | maintenance has not run for 40.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00. |
 | brain-brief | 3h ago | failed | brain-brief has not run for 36.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00. |
 | client-followup | 4h ago | skipped | — |
 | whatsapp-dispatch | 4h ago | skipped | — |
 | deploy-staleness | 4h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
-| stack-health | 6h ago | success | — |
+| stack-health | 7h ago | success | — |
 | agent-fleet | 7h ago | failed | the job reported failure with no cause |
 | protection-check | 7h ago | success | — |
 | mutation-log-guard | 7h ago | success | — |
-| queue-closed-unverified-move | 7h ago | success | — |
+| queue-closed-unverified-move | 8h ago | success | — |
 | cline-automation | 8h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
 | inventory-snapshot | 10h ago | success | — |
 | ingest-tiers | 10h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
@@ -151,7 +148,6 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | client-matches | 15h ago | skipped | — |
 | sync-listings | 15h ago | skipped | — |
 | inventory-sync | 1d 7h ago | success | — |
-| memory-consolidation | 1d 10h ago | success | — |
 
 ## Known defects
 
@@ -164,6 +160,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 92 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-23T10:45:57.056+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-23T11:00:57.852+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
