@@ -265,6 +265,7 @@ that is none of those lives in a folder.
 | `README.md` | This brief. |
 | `AGENTS.md` | How to work here, what the backend and host are, and the standards. |
 | `RULES.md` | The rules, one home, each with the failure that earned it and the check that holds it. |
+| `PROJECT.md` | The whole project in one direction file: the business, where the truth lives, how a unit reaches a published page, what is live and what is dead, and the rules that are not negotiable. Start here if you are new. |
 | `BRAIN.md` | The map of the project: what exists, what is live, what is broken, who owns what. Read it before an edit. |
 | `OWNERS.md` | Who has claimed which area right now. |
 | `LICENSE` | The licence. |
