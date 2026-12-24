@@ -51,17 +51,19 @@ const MIGRATED = [
   '/admin/dashboard',
   '/admin/office',
   '/admin/queue',
-  '/admin/leads',
-  '/admin/pipeline',
-  '/admin/properties',
-  '/admin/keys',
-  '/admin/client-requests',
-  '/admin/applicants',
-  '/admin/bots',
-  '/admin/client-followup',
-  '/admin/training',
   '/admin/reports/commission',
 ] as const;
+/*
+ * WHAT CAME OFF THE LIST, AND WHY (2026-12-24, production check). Nine routes -
+ * leads, pipeline, properties, keys, client-requests, applicants, bots,
+ * client-followup, training - were named here while their pages still rendered
+ * their own CcPageShell. Naming a route here mounts the shell, so each of them
+ * drew two navs: the shell's and its own. Green CI cannot see that; the page
+ * has to be looked at. They go back to exactly what they were until their page
+ * is pulled in for real: own wrapper deleted, and the shell's stylesheet
+ * (itqane-console.css) imported, the way dashboard, office, queue and the
+ * commission report already do it.
+ */
 
 /**
  * EXACT match, not a prefix. '/admin' as a prefix would match every admin route
