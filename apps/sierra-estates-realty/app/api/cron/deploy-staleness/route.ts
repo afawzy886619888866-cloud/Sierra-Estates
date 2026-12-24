@@ -76,8 +76,15 @@ async function readServedCommit(): Promise<string | null> {
     }
 }
 
-/** main's head and the age of that commit, in minutes. */
-async function readMainHead(): Promise<{ sha: string | null; ageMinutes: number | null }> {
+/**
+ * main's head and the age of that commit, in minutes.
+ *
+ * `failure` says why a read produced nothing, in a form a person can act on: the
+ * endpoint, the HTTP status, and GitHub's own message. Never the token - not even
+ * a prefix (2026-12-24). "could not be read" every fifteen minutes is a row
+ * people learn to scroll past; "HTTP 401: Bad credentials" is one they fix.
+ */
+async function readMainHead(): Promise<{ sha: string | null; ageMinutes: number | null; failure: string | null }> {
     // The dispatcher already holds this token; a missing one is named in the
     // row rather than retried anonymously every fifteen minutes (2026-12-24).
     const token = (process.env.GITHUB_DISPATCH_TOKEN ?? process.env.GITHUB_TOKEN ?? '').trim();
@@ -90,8 +97,16 @@ async function readMainHead(): Promise<{ sha: string | null; ageMinutes: number 
             signal: AbortSignal.timeout(15_000),
         });
         if (!res.ok) {
-            logger.warn(`[deploy-staleness] commits/main answered HTTP ${res.status}`);
-            return { sha: null, ageMinutes: null };
+            const detail = await res.text().catch(() => '');
+            let message = '';
+            try {
+                message = String((JSON.parse(detail) as { message?: unknown })?.message ?? '');
+            } catch {
+                message = detail.slice(0, 120);
+            }
+            const failure = `HTTP ${res.status} from GET /repos/${repo()}/commits/main${message ? `: ${message.slice(0, 160)}` : ''}`;
+            logger.warn(`[deploy-staleness] ${failure}`);
+            return { sha: null, ageMinutes: null, failure };
         }
         const body = (await res.json()) as {
             sha?: string;
@@ -100,10 +115,14 @@ async function readMainHead(): Promise<{ sha: string | null; ageMinutes: number 
         const sha = String(body?.sha ?? '').trim() || null;
         const dateText = body?.commit?.committer?.date ?? body?.commit?.author?.date ?? null;
         const ageMinutes = dateText ? Math.max(0, (Date.now() - Date.parse(dateText)) / 60_000) : null;
-        return { sha, ageMinutes };
+        if (!sha) {
+            return { sha: null, ageMinutes, failure: `GET /repos/${repo()}/commits/main answered 200 with no sha in the body` };
+        }
+        return { sha, ageMinutes, failure: null };
     } catch (err) {
-        logger.warn(`[deploy-staleness] commits/main read failed: ${err instanceof Error ? err.message : String(err)}`);
-        return { sha: null, ageMinutes: null };
+        const failure = `GET /repos/${repo()}/commits/main threw: ${err instanceof Error ? err.message : String(err)}`;
+        logger.warn(`[deploy-staleness] ${failure}`);
+        return { sha: null, ageMinutes: null, failure };
     }
 }
 
@@ -179,7 +198,9 @@ export async function GET(req: NextRequest) {
     const sentence =
         reading.verdict === 'unreadable' && !hasToken
             ? "GITHUB_DISPATCH_TOKEN is not configured on the Worker, so main's head cannot be read and whether main is deployed cannot be decided. Set the token on the Worker; until then this check cannot pass and will not pretend to."
-            : reading.sentence;
+            : reading.verdict === 'unreadable' && main.failure
+              ? `main's head could not be read (${main.failure}), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass.`
+              : reading.sentence;
 
     const body = {
         ok: !reading.stale,
