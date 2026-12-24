@@ -76,6 +76,80 @@ export function check() {
   if (!/skip_reason=newer-deployed/.test(text)) {
     violations.push({ file: FILE, line: 1, why: 'nothing refuses a commit older than the one production already runs, so an out-of-order deploy could revert a live fix' });
   }
+  // 7. A deploy that has started is never cancelled (2026-12-24).
+  //    On 2026-12-22 a run's OpenNext job was cancelled mid-flight because the
+  //    concurrency key changed per commit; the fix was one queue that never
+  //    cancels what it started. That fix is a single word in this file, and a
+  //    single word is what a later edit flips back without noticing.
+  lines.forEach((line, i) => {
+    if (/cancel-in-progress:\s*true/.test(line)) {
+      violations.push({
+        file: FILE,
+        line: i + 1,
+        why: 'cancel-in-progress: true on the deploy queue kills a deploy that has started; the 2026-12-22 fix was to stop doing exactly that',
+      });
+    }
+  });
+  lines.forEach((line, i) => {
+    if (!/^\s*concurrency:\s*$/.test(line)) return;
+    const indent = line.search(/\S/);
+    let end = i + 1;
+    while (end < lines.length && (lines[end].trim() === '' || lines[end].search(/\S/) > indent)) end += 1;
+    const block = lines.slice(i, end).join('\n');
+    if (!/cancel-in-progress:\s*false/.test(block)) {
+      violations.push({
+        file: FILE,
+        line: i + 1,
+        why: 'this concurrency block does not state cancel-in-progress: false. GitHub defaults to false, so the behaviour may be right while the file stops saying so - and the next person to read it cannot tell whether that was decided or forgotten',
+      });
+    }
+  });
+
+  // 8. The read-back step still exists and cannot be skipped (2026-12-24).
+  //    R30's proof is that production serves the commit that was requested, read
+  //    from /api/version rather than from the deploy's own report. It is the only
+  //    thing standing between "the job finished" and "the site changed", so its
+  //    presence and its unconditional-ness are asserted here rather than trusted.
+  const stepStart = lines.findIndex((l) => /-\s+name:\s*Verify production serves the commit that was requested/.test(l));
+  if (stepStart === -1) {
+    violations.push({
+      file: FILE,
+      line: 1,
+      why: 'the served-commit read-back step is gone: nothing proves the deploy shipped what it set out to ship',
+    });
+  } else {
+    const stepIndent = lines[stepStart].search(/\S/);
+    let end = stepStart + 1;
+    while (end < lines.length) {
+      const next = lines[end];
+      const nextIndent = next.search(/\S/);
+      if (next.trim() !== '' && nextIndent <= stepIndent && /^\s*-\s+/.test(next)) break;
+      end += 1;
+    }
+    const block = lines.slice(stepStart, end).join('\n');
+    if (!/verify-served-commit\.mjs/.test(block) || !/--expected/.test(block)) {
+      violations.push({
+        file: FILE,
+        line: stepStart + 1,
+        why: 'the read-back step no longer runs verify-served-commit.mjs with --expected, so it no longer proves which commit is served',
+      });
+    }
+    if (/^\s*if:\s*/m.test(block)) {
+      violations.push({
+        file: FILE,
+        line: stepStart + 1,
+        why: 'the read-back step carries an if: condition, so a deploy can finish without ever asking what is serving',
+      });
+    }
+    if (/continue-on-error:\s*true/.test(block)) {
+      violations.push({
+        file: FILE,
+        line: stepStart + 1,
+        why: 'the read-back step is allowed to fail without failing the deploy',
+      });
+    }
+  }
+
   return violations;
 }
 
