@@ -44,8 +44,19 @@ function siteUrl(): string {
     return (process.env.SITE_URL?.trim() || 'https://sierra-estates.net').replace(/\/+$/, '');
 }
 
-/** What production says it is serving. Null when it will not say. */
+/**
+ * What production says it is serving.
+ *
+ * The first read is the artifact's own build stamp - the same value /api/version
+ * serves, read from the process that is serving it, with no network in between
+ * (2026-12-24). The HTTP read exists only for the case where the stamp is
+ * missing from the running build, and it is the read that failed on the first
+ * live run: a Worker fetching its own hostname is answered by the zone, not
+ * necessarily by its own route, and that produced `unknown` in 299 ms.
+ */
 async function readServedCommit(): Promise<string | null> {
+    const stamped = String(process.env.NEXT_PUBLIC_BUILD_SHA ?? '').trim();
+    if (stamped && stamped !== 'unknown') return stamped;
     const url = `${siteUrl()}/api/version?t=${Date.now()}`;
     try {
         const res = await fetch(url, {
@@ -67,7 +78,9 @@ async function readServedCommit(): Promise<string | null> {
 
 /** main's head and the age of that commit, in minutes. */
 async function readMainHead(): Promise<{ sha: string | null; ageMinutes: number | null }> {
-    const token = process.env.GITHUB_DISPATCH_TOKEN?.trim();
+    // The dispatcher already holds this token; a missing one is named in the
+    // row rather than retried anonymously every fifteen minutes (2026-12-24).
+    const token = (process.env.GITHUB_DISPATCH_TOKEN ?? process.env.GITHUB_TOKEN ?? '').trim();
     try {
         const res = await fetch(`https://api.github.com/repos/${repo()}/commits/main`, {
             headers: {
@@ -101,7 +114,7 @@ async function readMainHead(): Promise<{ sha: string | null; ageMinutes: number 
  * resolving to the reassuring answer.
  */
 async function readDeployQueue(): Promise<{ queued: boolean | null; queuedForMinutes: number | null }> {
-    const token = process.env.GITHUB_DISPATCH_TOKEN?.trim();
+    const token = (process.env.GITHUB_DISPATCH_TOKEN ?? process.env.GITHUB_TOKEN ?? '').trim();
     try {
         const res = await fetch(
             `https://api.github.com/repos/${repo()}/actions/workflows/${DEPLOY_WORKFLOW}/runs?branch=main&per_page=20`,
@@ -160,6 +173,14 @@ export async function GET(req: NextRequest) {
         queuedForMinutes: queue.queuedForMinutes,
     });
 
+    // "unknown" is a fact about our reading, not about the world, and a person
+    // cannot act on it. When the token is the reason, the sentence says so.
+    const hasToken = Boolean((process.env.GITHUB_DISPATCH_TOKEN ?? process.env.GITHUB_TOKEN ?? '').trim());
+    const sentence =
+        reading.verdict === 'unreadable' && !hasToken
+            ? "GITHUB_DISPATCH_TOKEN is not configured on the Worker, so main's head cannot be read and whether main is deployed cannot be decided. Set the token on the Worker; until then this check cannot pass and will not pretend to."
+            : reading.sentence;
+
     const body = {
         ok: !reading.stale,
         success: !reading.stale,
@@ -168,14 +189,15 @@ export async function GET(req: NextRequest) {
         thresholdMinutes: STALE_AFTER_MINUTES,
         served: reading.servedShort,
         mainHead: reading.mainShort,
-        sentence: reading.sentence,
-        ...(reading.stale ? { error: reading.sentence } : {}),
+        tokenConfigured: hasToken,
+        sentence,
+        ...(reading.stale ? { error: sentence } : {}),
     };
 
     if (reading.stale) {
         // Not a throw: the dispatcher records the failure from the body, and the
         // sentence is what lands in the ledger and the DLQ row.
-        logger.warn(`[deploy-staleness] ${reading.verdict}: ${reading.sentence}`);
+        logger.warn(`[deploy-staleness] ${reading.verdict}: ${sentence}`);
     }
 
     return NextResponse.json(body);
