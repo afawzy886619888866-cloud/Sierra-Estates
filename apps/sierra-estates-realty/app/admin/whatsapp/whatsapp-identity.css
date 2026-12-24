@@ -1,9 +1,15 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    THE WHATSAPP STATION IN THE CONSOLE'S NAVY AND GOLD
 
-   Owner, 2026-12-24 17:00: the station is the page he will be looking at most
-   while the QR work runs, and it was white porcelain inside a navy frame - the
-   clearest case of "it does not come with our identity".
+   Owner, 2026-12-24 17:42: he sent a screenshot of his real board and said make
+   everything look like this. Measured from its pixels: ground #0A1930, panels
+   #272952, cyan #2BB8E4 to #31BCE9 carrying the data and the one figure that
+   matters, coral #F5625A only for late, failed, never-worked or broken, and the
+   gold muted at #D6C388 on labels and links only - never on a figure.
+
+   That supersedes the navy-and-gold this file first carried. Same structure,
+   different values: the station was white porcelain inside the frame, and the
+   target is his board, not a palette of ours.
 
    WHY THIS IS A PAGE-SCOPED FILE AND NOT A CHANGE TO itqane-console.css
    Five other routes read that stylesheet (applications, the board, the office,
@@ -12,80 +18,79 @@
    their own pass. This file changes only what renders inside the shell's content
    column, so it lands as the station's conversion and nothing else moves.
 
-   The palette is the frame's: navy #0A192F on the ground, #102542 on a raised
-   surface, gold #D4AF37 for edges and the accent, ivory #F5F3EC for text. The
-   station's own state colours (ok / warn / danger) keep their meaning.
+   Figures are ivory. Cyan is the data. Coral is the only colour for something
+   broken. Gold is a label colour and never sits on a number.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .iq-six-content .iq-root {
   /* the console's own tokens, re-pointed */
-  --iq-bg: #0a192f;
-  --iq-bg-deep: #05133e;
-  --iq-panel: #102542;
-  --iq-card: #102542;
-  --iq-edge: rgba(212, 175, 55, 0.24);
-  --iq-hair: rgba(212, 175, 55, 0.14);
+  --iq-bg: #0a1930;
+  --iq-bg-deep: #061226;
+  --iq-panel: #272952;
+  --iq-card: #272952;
+  --iq-edge: rgba(214, 195, 136, 0.22);
+  --iq-hair: rgba(214, 195, 136, 0.12);
 
   --iq-text: #f5f3ec;
-  --iq-dim: rgba(245, 243, 236, 0.66);
-  --iq-faint: rgba(245, 243, 236, 0.42);
+  --iq-dim: rgba(245, 243, 236, 0.64);
+  --iq-faint: rgba(245, 243, 236, 0.4);
 
-  --iq-gold: #d4af37;
-  --iq-gold-hi: #e9c176;
-  --iq-gold-dim: rgba(212, 175, 55, 0.14);
-  --iq-cyan: #d4af37;
+  --iq-gold: #d6c388;
+  --iq-gold-hi: #e6d5a8;
+  --iq-gold-dim: rgba(214, 195, 136, 0.14);
+  --iq-cyan: #2bb8e4;
 
-  --iq-ok: #34d399;
-  --iq-warn: #e1c95b;
-  --iq-danger: #f2645a;
-  --iq-wa: #34d399;
+  --iq-ok: #31bce9;
+  --iq-warn: #d6c388;
+  --iq-danger: #f5625a;
+  --iq-wa: #2bb8e4;
 
   /* the clay shadows read as light-theme embossing on a navy ground */
   --iq-clay-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.55);
-  --iq-clay-inset: inset 0 0 0 1px rgba(212, 175, 55, 0.08);
-  --iq-clay-well: inset 0 0 0 1px rgba(212, 175, 55, 0.1);
+  --iq-clay-inset: inset 0 0 0 1px rgba(214, 195, 136, 0.08);
+  --iq-clay-well: inset 0 0 0 1px rgba(214, 195, 136, 0.1);
 
-  background: #0a192f;
+  background: #0a1930;
   color: var(--iq-text);
 }
 
 /* The stylesheet hard-codes a white gradient on these surfaces; variables cannot
    reach a literal, so each one is restated here for this page only. */
 .iq-six-content .iq-root .iq-header {
-  background: linear-gradient(180deg, rgba(16, 37, 66, 0.96), rgba(10, 25, 47, 0.7));
+  background: linear-gradient(180deg, rgba(39, 41, 82, 0.96), rgba(10, 25, 48, 0.72));
   border-bottom: 1px solid var(--iq-hair);
 }
 
 .iq-six-content .iq-root .iq-scan-widget {
-  background: linear-gradient(145deg, #102542 0%, #0d1f3a 100%);
+  background: linear-gradient(145deg, #272952 0%, #1e2043 100%);
   border-color: var(--iq-edge);
 }
 
 .iq-six-content .iq-root .iq-panel-inner {
-  background: linear-gradient(160deg, #102542 0%, #0d1f3a 70%, #0b1b33 100%);
+  background: linear-gradient(160deg, #272952 0%, #1e2043 70%, #191a3a 100%);
 }
 
 .iq-six-content .iq-root .iq-panel {
-  background: linear-gradient(135deg, rgba(212, 175, 55, 0.5), rgba(212, 175, 55, 0.2) 48%, rgba(212, 175, 55, 0.34));
+  background: linear-gradient(135deg, rgba(214, 195, 136, 0.42), rgba(43, 184, 228, 0.16) 48%, rgba(214, 195, 136, 0.3));
 }
 
 .iq-six-content .iq-root .iq-statcard {
-  background: linear-gradient(160deg, #102542 0%, #0d1f3a 100%);
+  background: linear-gradient(160deg, #272952 0%, #1e2043 100%);
   border-color: var(--iq-edge);
 }
 
 .iq-six-content .iq-root .iq-bar {
-  background: rgba(212, 175, 55, 0.12);
+  background: rgba(43, 184, 228, 0.1);
   color: var(--iq-gold-hi);
 }
 
 .iq-six-content .iq-root .iq-line {
-  background: linear-gradient(160deg, #102542 0%, #0d1f3a 100%);
+  background: linear-gradient(160deg, #272952 0%, #1e2043 100%);
   border-color: var(--iq-edge);
 }
 
 .iq-six-content .iq-root .iq-qr-stage {
-  background: #0b1b33;
+  background: #191a3a;
 }
 
 /* The QR frame stays light on purpose: a pairing code is read by a phone camera
@@ -96,12 +101,12 @@
 }
 
 .iq-six-content .iq-root .iq-table th {
-  background: rgba(212, 175, 55, 0.1);
+  background: rgba(214, 195, 136, 0.08);
   color: var(--iq-gold-hi);
 }
 
 .iq-six-content .iq-root .iq-seg {
-  background: #0b1b33;
+  background: #191a3a;
   border-color: var(--iq-edge);
 }
 
