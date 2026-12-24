@@ -25,11 +25,13 @@ const protectedDirectories = [
   'workflows',
 ];
 
-const trackedFiles = execFileSync('git', ['ls-files'], {
+// -z so a path is returned raw: git C-quotes any path with a non-ASCII byte,
+// and the quoted string matches nothing on disk (2026-12-24).
+const trackedFiles = execFileSync('git', ['ls-files', '-z'], {
   cwd: root,
   encoding: 'utf8',
 })
-  .split(/\r?\n/)
+  .split('\0')
   .filter(Boolean);
 
 const existingGenerated = generatedDirectories

@@ -17,11 +17,15 @@ let cachedFiles = null;
 /** Every path git tracks. Untracked scratch files and node_modules never appear. */
 export function trackedFiles() {
   if (cachedFiles) return cachedFiles;
-  cachedFiles = execFileSync('git', ['-C', ROOT, 'ls-files'], {
+  // -z, so a path comes back raw. Without it git C-quotes any path holding a
+  // non-ASCII byte, and the quoted string is not a path: every rule that walks
+  // the tracked tree then reads one file that does not exist and misses the one
+  // that does (2026-12-24, engines/tests/fixtures/whatsapp_exports/).
+  cachedFiles = execFileSync('git', ['-C', ROOT, 'ls-files', '-z'], {
     encoding: 'utf8',
     maxBuffer: 128 * 1024 * 1024,
   })
-    .split('\n')
+    .split('\0')
     .filter(Boolean);
   return cachedFiles;
 }
