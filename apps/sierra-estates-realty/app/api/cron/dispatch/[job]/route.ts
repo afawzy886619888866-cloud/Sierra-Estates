@@ -48,6 +48,7 @@ import {
     startHeartbeat,
     recordAutomationRun,
     recordAutomationFailure,
+    noEvidenceSentence,
     resolveAutomationFailures,
     summarizeResponse,
     sweepKilledRuns,
@@ -160,7 +161,14 @@ const JOB_HANDLERS: Record<string, () => Promise<{ GET: (req: NextRequest) => Pr
 
 interface JobOutcome {
     job: string;
-    status: 'success' | 'failed' | 'skipped';
+    /**
+     * `no_evidence` (R46, 2026-12-24): the job answered 2xx and its own body
+     * names nothing it changed, because the registry declares no work counter
+     * for it. Not success - a 200 only proves something answered - and not
+     * failed either, because nothing here says the job broke. It is the state
+     * that used to be recorded as success and is the reason this rule exists.
+     */
+    status: 'success' | 'failed' | 'skipped' | 'no_evidence';
     httpStatus?: number;
     /**
      * What the job said about itself when it failed.
@@ -707,6 +715,40 @@ async function executeJob(
                 );
                 logger.warn(`[dispatch] ${job.name}: answered but did nothing — ${reason}`);
                 return { job: job.name, status: 'skipped', reason, durationMs };
+            }
+
+            if (work.kind === 'undeclared') {
+                // R46, the run-time half (2026-12-24). The rule is: a green
+                // names what it changed. A job with no declared counter cannot
+                // name anything, so its 200 is recorded as `no_evidence` rather
+                // than as success. Before this, `undeclared` fell through to the
+                // bookkeeping below and wrote `success` - the same green light
+                // that lied for whatsapp-dispatch, in the one place the registry
+                // audit had not reached yet.
+                //
+                // It is as visible as a failure on purpose: the same DLQ row a
+                // failure opens, so it is listed where failures are listed and
+                // somebody owns it. The owner is the registry entry, because the
+                // fix is one line - counts: [...] naming the fields in this job's
+                // body that say what moved. The day that line exists the job is
+                // read like every other job and this row closes itself.
+                const error = noEvidenceSentence(job.name);
+                await safeRecord('no-evidence-run', () =>
+                    recordAutomationRun({
+                        job: job.name,
+                        triggerSource,
+                        status: 'no_evidence',
+                        startedAt,
+                        finishedAt,
+                        durationMs,
+                        summary: withInvocationSpend({ ...summary, noEvidence: true }, spend),
+                        error,
+                        runId: runId ?? undefined,
+                    }),
+                );
+                await safeRecord('no-evidence-dlq', () => recordAutomationFailure(job.name, error, {}));
+                logger.warn(`[dispatch] ${job.name}: answered green and named no evidence`);
+                return { job: job.name, status: 'no_evidence', httpStatus: response.status, error, durationMs };
             }
 
             const bookkeeping = async () => {
