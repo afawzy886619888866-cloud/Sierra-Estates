@@ -46,7 +46,7 @@ import SierraMark from '@/components/brand/SierraMark';
  * before, until their turn comes. Moving a section in is adding its href here
  * and deleting its own wrapper - one list, no flag on each page.
  */
-const MIGRATED = ['/admin/dashboard', '/admin/office', '/admin/reports/commission'] as const;
+const MIGRATED = ['/admin/dashboard', '/admin/office', '/admin/reports/commission', '/admin/queue'] as const;
 
 function isMigrated(pathname: string): boolean {
   return MIGRATED.some((route) => pathname === route || pathname.startsWith(`${route}/`));

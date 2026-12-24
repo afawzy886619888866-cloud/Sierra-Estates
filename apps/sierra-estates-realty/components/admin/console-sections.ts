@@ -45,6 +45,14 @@ export const CONSOLE_SECTIONS: Record<string, ConsoleSection> = {
     lineEn: 'The tasks first, then every agent and bot working for you.',
     lineAr: 'المهام في المقدمة، وبعدها كل وكيل وبوت شغال ليك.',
   },
+  queue: {
+    titleEn: 'Work queue',
+    titleAr: 'طابور الشغل',
+    subtitleEn: 'one queue the bots pull from',
+    subtitleAr: 'طابور واحد البوتات بتسحب منه',
+    lineEn: 'Everything not moving carries the reason it is not moving.',
+    lineAr: 'كل حاجة واقفة مكتوب عليها ليه واقفة.',
+  },
   commission: {
     titleEn: 'Commission report',
     titleAr: 'تقرير العمولة',

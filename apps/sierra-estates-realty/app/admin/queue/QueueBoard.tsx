@@ -193,26 +193,19 @@ export default function QueueBoard() {
   };
 
   return (
-    <div className="q-page" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-      <header className="q-head">
-        <div>
-          <h1>{t('The work queue', 'طابور الشغل')}</h1>
-          <p className="q-sub">
-            {t(
-              'One queue the bots pull from. Everything not moving carries the reason it is not moving.',
-              'طابور واحد البوتات بتسحب منه. كل حاجة واقفة مكتوب عليها ليه واقفة.',
-            )}
-          </p>
-        </div>
-        <div className="q-head-right">
-          <button type="button" className="q-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>
-            {lang === 'ar' ? 'EN' : 'عربي'}
-          </button>
-          <button type="button" className="q-refresh" onClick={() => void load()}>
-            {t('Refresh', 'تحديث')}
-          </button>
-        </div>
-      </header>
+    // The queue is content inside the console's one shell now (owner, 2026-12-24
+    // 02:00: the whole admin page is one page). Its own page header is gone: the
+    // title and the subtitle live in the shell's header, and only the controls
+    // that belong to this section stay here, in a toolbar row.
+    <div className="q-page is-in-shell" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+      <div className="q-toolbar">
+        <button type="button" className="q-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>
+          {lang === 'ar' ? 'EN' : 'عربي'}
+        </button>
+        <button type="button" className="q-refresh" onClick={() => void load()}>
+          {t('Refresh', 'تحديث')}
+        </button>
+      </div>
 
       {error && <div className="q-error">{error}</div>}
       {loading && !data && <div className="q-empty">{t('Reading the queue…', 'بيقرأ الطابور…')}</div>}

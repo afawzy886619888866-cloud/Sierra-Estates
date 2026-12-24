@@ -21,5 +21,11 @@ export const metadata: Metadata = {
  * /api/admin/queue re-checks the caller.
  */
 export default function QueuePage() {
-  return <QueueBoard />;
+  // Content only: the shell in app/admin/layout.tsx owns the rail, the header
+  // and the padding. This page used to be its own page with its own header.
+  return (
+    <div className="iq-content">
+      <QueueBoard />
+    </div>
+  );
 }
