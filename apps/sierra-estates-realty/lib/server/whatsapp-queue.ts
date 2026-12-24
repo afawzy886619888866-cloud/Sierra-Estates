@@ -4,6 +4,7 @@ import {
   getRecord,
   insertRecord,
   updateRecord,
+  getSupabaseAdmin,
 } from '@sierra-estates/db';
 import {
   type WhatsAppMessagePurpose,
@@ -180,99 +181,29 @@ export interface ClaimedNumber {
   e164Phone: string;
 }
 
-interface NumberRow {
-  id: string;
-  e164Phone: string;
-  windowSentCount?: number;
-  dailySentCount?: number;
-  windowResetAt?: string | null;
-  dailyResetAt?: string | null;
-}
-
-/**
- * Picks the claim order across active numbers: lowest windowSentCount first,
- * tie-broken by lowest dailySentCount, then row id for determinism. This is
- * what gives the 4 senders real load balancing — each call prefers whichever
- * number has sent the LEAST so far, rather than always trying number 1 first
- * and only falling through to 2/3/4 once 1 is exhausted (which would just be
- * "fill number 1, then 2, then 3, then 4", not balanced load).
- */
-function orderByLoad(rows: NumberRow[]): NumberRow[] {
-  return [...rows].sort((a, b) => {
-    const windowDiff = (a.windowSentCount ?? 0) - (b.windowSentCount ?? 0);
-    if (windowDiff !== 0) return windowDiff;
-    const dailyDiff = (a.dailySentCount ?? 0) - (b.dailySentCount ?? 0);
-    if (dailyDiff !== 0) return dailyDiff;
-    return a.id.localeCompare(b.id);
-  });
-}
-
-/** timestamptz columns arrive as ISO strings; null/unparseable means "elapsed". */
-function resetElapsed(value: string | null | undefined, nowMs: number): boolean {
-  if (!value) return true;
-  const ms = new Date(value).getTime();
-  return isNaN(ms) || nowMs > ms;
-}
-
 /**
  * Claims one sender number that still has window + daily quota, resetting
  * elapsed windows first, and increments its counters.
  *
- * ⚠️ Atomicity: the Firestore version ran this read-modify-write inside
- * runTransaction, so two concurrent claims could not both take the last slot
- * on a number. Postgres has no equivalent through the record helper layer
- * (there is no compare-and-set), so this is now a plain read followed by an
- * update. Two dispatch runs overlapping could therefore oversend a number by
- * up to the number of concurrent claims. The dispatch cron is a single daily
- * run (see DEFAULT_OUTREACH_CONFIG), which is what keeps this safe in
- * practice; a genuinely concurrent dispatcher needs a Postgres function
- * (`UPDATE … WHERE window_sent_count < $cap RETURNING *`) to restore it.
+ * Reservations are performed by `claim_whatsapp_sender` in Postgres. The
+ * function locks candidates and increments quota counters in one transaction,
+ * so overlapping dispatchers cannot claim the same final slot. Locked rows are
+ * skipped rather than blocking; a later drain can retry if all candidates are
+ * momentarily reserved by other in-flight claims.
  */
 export async function claimEligibleNumber(config: WhatsAppOutreachConfig): Promise<ClaimedNumber | null> {
-  const rows = await listRecords<NumberRow>('whatsapp_numbers', {
-    where: [{ column: 'status', value: 'active' }],
+  const { data, error } = await getSupabaseAdmin().rpc('claim_whatsapp_sender', {
+    p_window_limit: config.batchSizePerNumber,
+    p_window_minutes: config.windowMinutes,
+    p_daily_limit: config.dailyCapPerNumber,
   });
+  if (error) throw new Error(`claim_whatsapp_sender: ${error.message}`);
 
-  for (const row of orderByLoad(rows)) {
-    const nowMs = Date.now();
-    const now = new Date(nowMs).toISOString();
-
-    let windowSent = row.windowSentCount ?? 0;
-    let dailySent = row.dailySentCount ?? 0;
-    const patch: Record<string, unknown> = {};
-
-    if (resetElapsed(row.windowResetAt, nowMs)) {
-      windowSent = 0;
-      patch.windowResetAt = new Date(nowMs + config.windowMinutes * 60_000).toISOString();
-    }
-    if (resetElapsed(row.dailyResetAt, nowMs)) {
-      dailySent = 0;
-      patch.dailyResetAt = new Date(nowMs + 24 * 60 * 60_000).toISOString();
-    }
-
-    if (windowSent >= config.batchSizePerNumber || dailySent >= config.dailyCapPerNumber) {
-      // Persist any window/daily resets even though we can't claim it now.
-      if (Object.keys(patch).length > 0) {
-        await updateRecord('whatsapp_numbers', row.id, {
-          ...patch,
-          windowSentCount: windowSent,
-          dailySentCount: dailySent,
-          updatedAt: now,
-        });
-      }
-      continue;
-    }
-
-    await updateRecord('whatsapp_numbers', row.id, {
-      ...patch,
-      windowSentCount: windowSent + 1,
-      dailySentCount: dailySent + 1,
-      lastSentAt: now,
-      updatedAt: now,
-    });
-    return { id: row.id, e164Phone: row.e164Phone };
-  }
-  return null;
+  const row = (Array.isArray(data) ? data[0] : data) as
+    | { id?: string; e164_phone?: string }
+    | null;
+  if (!row?.id || !row.e164_phone) return null;
+  return { id: row.id, e164Phone: row.e164_phone };
 }
 
 // ─── Owner Negotiations ───────────────────────────────────────────────

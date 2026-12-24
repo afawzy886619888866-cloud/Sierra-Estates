@@ -155,3 +155,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 136 | 20261224_136_admin_run_requests.sql | #909 | merged |
 | 137 | 20261224_137_queue_closed_unverified.sql | #951 | merged |
 | 138 | 20261224_138_queue_needs_a_person.sql | - | open |
+| 139 | 20261224_139_atomic_whatsapp_sender_claim.sql | - | claimed |
