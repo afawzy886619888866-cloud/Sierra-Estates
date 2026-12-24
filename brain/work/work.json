@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-24T23:44:23Z",
-  "generated_at_cairo": "25 Dec 2026, 01:44",
-  "commit": "f3fe10d3d",
+  "generated_at": "2026-12-24T23:51:08Z",
+  "generated_at_cairo": "25 Dec 2026, 01:51",
+  "commit": "31ee65bea",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T12:58:03.306+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T13:08:38.074+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3153,31 +3153,31 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-24T23:38:58.472+00:00",
+      "started_at": "2026-12-24T23:48:41.998+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-24T23:38:53.677+00:00",
+      "started_at": "2026-12-24T23:48:07.713+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-24T23:31:08.216+00:00",
+      "started_at": "2026-12-24T23:46:00.948+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-24T23:31:00.272+00:00",
+      "started_at": "2026-12-24T23:45:58.027+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-24T23:30:56.923+00:00",
+      "started_at": "2026-12-24T23:45:55.928+00:00",
       "error": null
     },
     {
@@ -3190,7 +3190,7 @@
       "job": "memory-consolidation",
       "status": "failed",
       "started_at": "2026-12-24T23:01:00.01+00:00",
-      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the router). Last real run 2026-12-23T10:47:52.7+00:00."
+      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the Cloudflare router). Last real run 2026-12-23T10:47:52.7+00:00."
     },
     {
       "job": "research-sweep",
