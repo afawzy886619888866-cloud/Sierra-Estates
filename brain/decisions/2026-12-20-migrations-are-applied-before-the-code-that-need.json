@@ -1,0 +1,1 @@
+{"at": "2026-12-20", "by": "ahmed", "order": "Migrations are applied before the code that needs them deploys", "area": "migrations", "why": "the ingest insert writes sender_phone; without 076 every WhatsApp listing that arrives fails at the insert", "ref": "#482", "blocked_on": "migration 076 applied on production"}

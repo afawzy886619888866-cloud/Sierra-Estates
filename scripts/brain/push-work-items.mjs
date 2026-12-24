@@ -27,6 +27,7 @@
  * Usage: node scripts/brain/push-work-items.mjs [--dry]
  */
 
+import { readDecisions } from './decisions.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -73,7 +74,8 @@ function defectItems() {
 }
 
 function decisionItems() {
-    return readJsonl('brain/decisions.jsonl')
+    // One file per decision since 2026-12-24 (scripts/brain/decisions.mjs).
+    return readDecisions(process.cwd()).rows
         .filter((d) => d && d.status === 'open' && typeof d.question === 'string' && d.question.trim())
         .map((d) => ({
             source: 'brain/decisions',
