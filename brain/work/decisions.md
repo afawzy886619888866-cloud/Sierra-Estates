@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 24 Dec 2026, 22:15 Cairo · commit `f0bdd2699`. The open questions come from the queue;
+> Generated 24 Dec 2026, 22:39 Cairo · commit `c65569d9e`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -333,6 +333,7 @@
 
 | When | Decision | Area | Why |
 |---|---|---|---|
+| 2026-12-24 | a golden set nobody runs is a document, not a check | ops | The 56-case golden set landed on 2026-12-23 and nothing ran it, so a change to the price reader or the dedupe rule could move the brain's decisions with no number attached. verify-cases needs no model and no secret, which is what makes it gateable. |
 | 2026-12-24 | a source that says no is not a mirror that broke | ops | The run at 13:19Z copied 43 of 51 photos and failed on 8 that static.shared.propertyfinder.eg answers 403 for. Those files are not ours to fetch, so the job would fail every run for work it cannot do, and the red said nothing about the mirror being broken. |
 | 2026-12-24 | ask about the head you are about to merge, not about nothing | ops | #1013 moved the retry into waitForGreen and dropped the sha on the way: mergeOne still computed head, but the reader received undefined, so every candidate pull request died on GET /commits/undefined/check-runs with a 422. Auto-merge on green has merged nothing since 15:13Z. |
 | 2026-12-24 | A mechanism that gives up one second after a check completes is worse than none | ops | The inline version called #944 'not green: missing [Realty app + packages]' one second after that check completed, because the check run had not attached to the commit yet, and nothing re-triggered it. Inline YAML cannot be tested; the two bugs it shipped with (paginate page objects, no retry) were only visible in a run log. |
@@ -347,4 +348,3 @@
 | 2026-12-24 | a secret the platform refuses to store is not a secret anyone can set | ops | GitHub rejects any Actions secret name beginning with GITHUB_ ('Secret names must not start with GITHUB_', HTTP 422), so the secret both workflows asked for could never exist. Every run fell back to GITHUB_TOKEN, which starts no workflow: merges shipped nothing and the brain rebuild opened pull requests whose checks could never attach. |
 | 2026-12-24 | A counter that cannot be read stops the run, not allows it | ops | daily_item_cap is 20 and items_today stood at 42. The check runs and the counter is a view, so a missing run or a reset are excluded; the remaining cause is the read, which was wrapped in a try/catch that logged and continued with items_today = 0, passing the gate on every fire all day. |
 | 2026-12-24 | a generated pull request has to be able to merge, or it is just noise on the board | ops | Nine rebuild pull requests accumulated between 07:58Z and 10:13Z, none of them mergeable: a pull request opened by GITHUB_TOKEN starts no workflow, so neither required check ever attached, and a new one appeared every hour. One branch, one pull request, opened as a real identity. |
-| 2026-12-24 | Write the move before the door opens, and make a half-done move degrade to today's behaviour | site-frontend | 335 photos are hotlinked from Property Finder's CDN and from a Supabase project that answers 402. R2 is not enabled on the account (403, code 10042), so the move cannot run; the owner wanted it ready as one dispatch for the day it can. A photo absent from the map keeps its current host, so a partial upload cannot produce a broken image. |
