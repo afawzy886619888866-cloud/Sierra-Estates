@@ -179,7 +179,14 @@ async function copyAll(work, existing) {
       }
       map[url] = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${encodeURI(key)}`;
       copied += 1;
-      if (copied % 25 === 0) console.log(`  copied ${copied}/${work.length}`);
+      if (copied % 25 === 0) {
+        // Write as we go. A run of 1,776 files can outlive the job's timeout, and
+        // a map written only at the end would be lost entirely - the copies would
+        // be in storage with nothing pointing at them (2026-12-24).
+        const { writeFileSync: writeNow } = await import('node:fs');
+        writeNow(OUT, JSON.stringify(map, null, 2));
+        console.log(`  copied ${copied}/${work.length} (map checkpointed)`);
+      }
     } catch (err) {
       failed.push({ url, detail: err instanceof Error ? err.message : String(err) });
     }
