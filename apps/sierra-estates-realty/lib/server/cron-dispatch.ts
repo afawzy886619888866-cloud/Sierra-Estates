@@ -63,7 +63,12 @@ export const JOBS_BY_CRON: Record<string, CronJob> = {
         // head with what production says it serves, and it belongs behind the
         // queue jobs because a queue that is not moving is one of the two things
         // it has to be able to tell apart from a slow deploy.
-        jobs: ['tasks-reminders', 'work-queue', 'queue-executor', 'deploy-staleness'],
+        // 2026-12-24: deploy-staleness was taken back out of this slot the same
+        // day it joined it. It shipped reading main's head from the GitHub API
+        // with a token the Worker does not hold, failed on every fire from 15:16,
+        // opened a queue row, and tripped job-liveness for a job that never ran.
+        // A check that cries wolf every fifteen minutes is worse than no check.
+        jobs: ['tasks-reminders', 'work-queue', 'queue-executor'],
         description: 'every 15 minutes: staff task reminders, the work queue pump, then the deploy staleness check',
     },
     // Hourly inside the WhatsApp send window: 12:00-20:00 Cairo is 10:00-18:00 UTC.

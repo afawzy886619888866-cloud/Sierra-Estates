@@ -85,17 +85,28 @@ async function readServedCommit(): Promise<string | null> {
  * people learn to scroll past; "HTTP 401: Bad credentials" is one they fix.
  */
 async function readMainHead(): Promise<{ sha: string | null; ageMinutes: number | null; failure: string | null }> {
-    // The dispatcher already holds this token; a missing one is named in the
-    // row rather than retried anonymously every fifteen minutes (2026-12-24).
+    // NO CREDENTIAL FIRST (2026-12-24). This read shipped sending
+    // GITHUB_DISPATCH_TOKEN, which the Worker does not hold: every fire answered
+    // "main's head could not be read", the job went red every fifteen minutes,
+    // and job-liveness reported it as a job that had stopped. The repository is
+    // public, so the read needs no token at all.
+    //
+    // A token, if one is ever set, is a fallback only: an unauthenticated read
+    // that succeeds is the whole proof, and a token that is present but refused
+    // must not turn a working public read into a failure.
     const token = (process.env.GITHUB_DISPATCH_TOKEN ?? process.env.GITHUB_TOKEN ?? '').trim();
     try {
-        const res = await fetch(`https://api.github.com/repos/${repo()}/commits/main`, {
+        const read = (auth: boolean) => fetch(`https://api.github.com/repos/${repo()}/commits/main`, {
             headers: {
                 accept: 'application/vnd.github+json',
-                ...(token ? { authorization: `Bearer ${token}` } : {}),
+                ...(auth && token ? { authorization: `Bearer ${token}` } : {}),
             },
             signal: AbortSignal.timeout(15_000),
         });
+        let res = await read(false);
+        if (!res.ok && token && (res.status === 401 || res.status === 403)) {
+            res = await read(true);
+        }
         if (!res.ok) {
             const detail = await res.text().catch(() => '');
             let message = '';
@@ -133,15 +144,13 @@ async function readMainHead(): Promise<{ sha: string | null; ageMinutes: number 
  * resolving to the reassuring answer.
  */
 async function readDeployQueue(): Promise<{ queued: boolean | null; queuedForMinutes: number | null }> {
-    const token = (process.env.GITHUB_DISPATCH_TOKEN ?? process.env.GITHUB_TOKEN ?? '').trim();
+    // Same rule as readMainHead: the public API, no credential. Workflow runs of
+    // a public repository are readable without one.
     try {
         const res = await fetch(
             `https://api.github.com/repos/${repo()}/actions/workflows/${DEPLOY_WORKFLOW}/runs?branch=main&per_page=20`,
             {
-                headers: {
-                    accept: 'application/vnd.github+json',
-                    ...(token ? { authorization: `Bearer ${token}` } : {}),
-                },
+                headers: { accept: 'application/vnd.github+json' },
                 signal: AbortSignal.timeout(15_000),
             },
         );
