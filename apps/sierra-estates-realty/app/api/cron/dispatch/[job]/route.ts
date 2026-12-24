@@ -273,14 +273,19 @@ function pickDiagnostics(body: unknown): Record<string, unknown> | undefined {
  */
 type WorkReading =
     | { kind: 'undeclared' }
+    // The field is there but it is not a count. That is a broken contract between
+    // the job and this registry, not a failed run: client-followup was recorded as
+    // failed twice an hour because `considered` became an object and nothing said
+    // which side was wrong (2026-12-24).
+    | { kind: 'contract'; fields: string[] }
     | { kind: 'unreadable'; missing: string[] }
     | { kind: 'none'; detail: string }
     | { kind: 'some'; total: number; detail: string };
 
-function readWork(body: unknown, work: AutomationWork | undefined): WorkReading {
+export function readWork(body: unknown, work: AutomationWork | undefined): WorkReading {
     if (!work || !work.counts || work.counts.length === 0) return { kind: 'undeclared' };
 
-    const readPath = (path: string): number | null => {
+    const readPath = (path: string): number | 'contract' | null => {
         let node: unknown = body;
         for (const part of path.split('.')) {
             if (!node || typeof node !== 'object') return null;
@@ -290,15 +295,21 @@ function readWork(body: unknown, work: AutomationWork | undefined): WorkReading 
         // A boolean counter is a count of one thing that either happened or did
         // not (queue-executor's `ran`).
         if (typeof node === 'boolean') return node ? 1 : 0;
+        // An object or an array where a count was declared is a contract
+        // violation: the field exists and is the wrong shape, which is a
+        // different fault from a field that is absent.
+        if (node !== null && node !== undefined && typeof node === 'object') return 'contract';
         return null;
     };
 
     const values = work.counts.map((path) => ({ path, value: readPath(path) }));
+    const contract = values.filter((v) => v.value === 'contract').map((v) => v.path);
+    if (contract.length > 0) return { kind: 'contract', fields: contract };
     const missing = values.filter((v) => v.value === null).map((v) => v.path);
     if (missing.length === values.length) return { kind: 'unreadable', missing };
 
     const detail = values.map((v) => `${v.path}=${v.value === null ? 'missing' : v.value}`).join(' ');
-    const total = values.reduce((sum, v) => sum + (v.value ?? 0), 0);
+    const total = values.reduce((sum, v) => sum + (typeof v.value === 'number' ? v.value : 0), 0);
     return total > 0 ? { kind: 'some', total, detail } : { kind: 'none', detail };
 }
 
@@ -604,6 +615,29 @@ async function executeJob(
 
         if (isRealSuccess(response.status, body)) {
             const work = readWork(body, job.work);
+
+            if (work.kind === 'contract') {
+                // Not a failed run: the job did its work and answered. The registry
+                // declares a count where the job now returns a breakdown, and the
+                // fix is a registry change (or a job change), by a person.
+                const error = `work counter contract violation: ${work.fields.join(
+                    ', ',
+                )} is not a number or a boolean, so the registry's declared counter no longer matches the job's response`;
+                await safeRecord('work-contract-run', () =>
+                    recordAutomationRun({
+                        job: job.name,
+                        triggerSource,
+                        status: 'skipped',
+                        startedAt,
+                        finishedAt,
+                        durationMs,
+                        summary: withInvocationSpend(summary, spend),
+                        error,
+                        runId: runId ?? undefined,
+                    }),
+                );
+                return { job: job.name, status: 'skipped', httpStatus: response.status, error, durationMs };
+            }
 
             if (work.kind === 'unreadable') {
                 const error = `the job answered but its work counter is missing from the response (${work.missing.join(
