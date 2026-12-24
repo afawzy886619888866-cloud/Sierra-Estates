@@ -66,7 +66,11 @@ export type StopReason =
   // The job stopped appearing as a failure and nothing has verified that it
   // recovered: the ingest found no success run to point at. The row stays open
   // with the run it did find, and one read settles it (2026-12-24).
-  | 'recovery_unverified';
+  | 'recovery_unverified'
+  // Folded into another row for the same job (migration 144). A merge is not
+  // work done: it counts in neither the finished number nor the closed-without-
+  // proof number, and the row's evidence names the row it went into.
+  | 'merged';
 
 /** The lanes a row can belong to — the agent ids in agents/fleet.json. */
 export const QUEUE_LANES = [
@@ -140,8 +144,13 @@ export const WAITING_REASONS: readonly StopReason[] = [
 ];
 
 /** The lane on the board a reason falls into. */
-export function laneForReason(reason: StopReason | null): 'working' | 'ready' | 'waiting_on_ahmed' | 'waiting_on_outside' | 'malformed' | 'finished' | 'closed_unverified' {
+export function laneForReason(reason: StopReason | null): 'working' | 'ready' | 'waiting_on_ahmed' | 'waiting_on_outside' | 'malformed' | 'finished' | 'closed_unverified' | 'merged' {
   if (reason === 'finished') return 'finished';
+  // A merge is its own lane too (2026-12-24): it is not progress and it is not a
+  // dismissal. It never reaches this classifier from an ingest - only migration
+  // 144 writes it - but a reason with no lane is exactly the unmapped array the
+  // board had to grow a home for, so it has one here as well.
+  if (reason === 'merged') return 'merged';
   // Its own lane, never the finished one: a row closed on absence of a report is
   // not progress and must not inflate the number that reads as progress.
   if (reason === 'closed_unverified') return 'closed_unverified';
@@ -317,6 +326,7 @@ export const REASON_LABELS: Record<StopReason, { en: string; ar: string }> = {
   model_malformed: { en: 'Model answered badly', ar: 'الموديل رد رد ناقص' },
   recovery_unverified: { en: 'Recovered? Not checked', ar: 'اتصلح؟ مش متأكد' },
   finished: { en: 'Finished', ar: 'خلص' },
+  merged: { en: 'Merged into another row', ar: 'اتدمج في صف تاني' },
 };
 
 export const LANE_LABELS: Record<'working' | 'ready' | 'waiting_on_ahmed' | 'waiting_on_outside' | 'malformed' | 'finished', { en: string; ar: string }> = {

@@ -136,8 +136,10 @@ describe('the board', () => {
     // only evidence was that a report stopped is not progress, so it must not
     // count in the finished lane. It is drawn as its own card, not one of the
     // five.
+    // merged is its own lane (2026-12-24): a row folded into another row is not
+    // progress and is not a dismissal, so it counts in neither number.
     expect(seen).toEqual(
-      new Set(['finished', 'waiting_on_ahmed', 'waiting_on_outside', 'closed_unverified']),
+      new Set(['finished', 'waiting_on_ahmed', 'waiting_on_outside', 'closed_unverified', 'merged']),
     );
     expect(laneForReason('closed_unverified')).toBe('closed_unverified');
     expect(laneForReason('closed_unverified')).not.toBe('finished');

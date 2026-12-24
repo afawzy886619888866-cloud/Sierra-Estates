@@ -161,3 +161,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 142 | 20261224_142_repair_malformed_listing_media_urls.sql | - | open |
 | 143 | 20261224_143_queue_verifies_before_closing.sql | - | open |
 | 144 | 20261224_144_queue_merge_cron_prefix_rows.sql | - | open |
+| 145 | 20261224_145_agent_executions_parked.sql | - | open |

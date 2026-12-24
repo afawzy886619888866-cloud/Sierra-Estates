@@ -408,6 +408,10 @@ export interface ExecutorRun {
     tokensEstimate?: number;
     evidence?: string;
     error?: string;
+    /** Whether this fire reached agent_executions. False means the ledger has no row for it. */
+    logged?: boolean;
+    /** Why the log write failed, when it did. */
+    logError?: string;
     /** What the Arabic-copy backfill did on this fire, if it ran at all. */
     copyArabic?: CopyBackfill;
 }
@@ -517,7 +521,25 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
     const startedAt = Date.now();
 
     // A row past the ceiling is closed, not worked again (2026-12-24).
+    //
+    // TWO THINGS THIS BRANCH GOT WRONG, found 2026-12-24 after cline-automation
+    // ran it 24 times in a row and every one of those fires read as a success:
+    //
+    //   1. It logged status 'waiting', which agent_executions_status_check did
+    //      not allow, so every insert threw and logRun's own catch swallowed it.
+    //      The executor's record stopped at 15:46 while the ledger kept a row per
+    //      fire, which is what made the ledger look like it was inventing runs.
+    //      Migration 145 adds 'parked' - a run that found the row past its
+    //      ceiling and parked it, no model work - and logRun now says whether it
+    //      wrote, so a run that could not be recorded cannot claim it was.
+    //
+    //   2. It reported ran: true even when the row was ALREADY parked and this
+    //      fire only closed it into the state it was already in. The claim
+    //      increments attempts, so attempts > ATTEMPT_CEILING means this fire is
+    //      not the one that crossed the ceiling: something re-queued a parked
+    //      row, and closing it again is not work. That is reported as what it is.
     if (item.attempts >= ATTEMPT_CEILING) {
+        const repark = item.attempts > ATTEMPT_CEILING;
         const note = `Stopped after ${item.attempts} attempts: this needs a person. ${proposedChange(item)}`;
         try {
             await closeWork(item.id, item.claim_token, {
@@ -527,8 +549,19 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
                 waitingOn: 'a person',
                 evidence: (item.last_output ?? item.last_failure ?? '').slice(0, 1000),
             });
-            await logRun(item, 'waiting', { attempts: item.attempts }, { closed: 'needs_a_person', note }, Date.now() - startedAt);
-            return { ran: true, reason: `closed after ${item.attempts} attempts: needs a person`, itemId: item.id, title: item.title, status: 'waiting' };
+            const logged = await logRun(item, 'parked', { attempts: item.attempts, repark }, { closed: 'needs_a_person', note, repark }, Date.now() - startedAt);
+            const reason = repark
+                ? `already past the ceiling at ${item.attempts} attempts: re-parked, nothing changed`
+                : `closed after ${item.attempts} attempts: needs a person`;
+            return {
+                ran: !repark,
+                reason: logged.ok ? reason : `${reason} (the run could not be logged: ${logged.error})`,
+                itemId: item.id,
+                title: item.title,
+                status: 'waiting',
+                logged: logged.ok,
+                logError: logged.ok ? undefined : logged.error,
+            };
         } catch (err) {
             const error = err instanceof Error ? err.message : String(err);
             logger.warn(`[queue-executor] could not close ${item.id} as needs_a_person: ${error}`);
@@ -646,7 +679,7 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
         return { ran: true, reason: 'worked but could not close', itemId: item.id, title: item.title, status: 'none', error };
     }
 
-    await logRun(
+    const logged = await logRun(
         item,
         'success',
         { answeredBy, promptTokens, tokensEstimate },
@@ -654,15 +687,19 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
         Date.now() - startedAt,
     );
 
+    const reason = verdict.outcome === 'done' ? 'worked' : `not finished: ${verdict.reason}`;
+
     return {
         ran: true,
-        reason: verdict.outcome === 'done' ? 'worked' : `not finished: ${verdict.reason}`,
+        reason: logged.ok ? reason : `${reason} (the run could not be logged: ${logged.error})`,
         itemId: item.id,
         title: item.title,
         status: verdict.outcome === 'done' ? 'done' : 'waiting',
         provider: answeredBy,
         tokensEstimate,
         evidence: evidence.slice(0, 200),
+        logged: logged.ok,
+        logError: logged.ok ? undefined : logged.error,
     };
 }
 
@@ -717,13 +754,30 @@ async function safeRequeue(id: string, token: string, reason: string, output?: s
 }
 
 /** One row per attempt, in the table that already records every agent run. */
+/**
+ * Write this fire to agent_executions, and SAY WHETHER IT WROTE (2026-12-24).
+ *
+ * This used to swallow its own failure, so a run whose log insert was rejected
+ * still reported a clean success and the ledger and the executor's own record
+ * drifted apart for an hour and a half. A log that cannot be written is part of
+ * what happened, so the caller gets it back and puts it in the response.
+ *
+ * The status must be one the table allows. 'waiting' was not, and the CHECK
+ * rejected every ceiling close for exactly that reason; migration 145 adds
+ * 'parked' rather than widening the list to accept a status that reads as work.
+ *
+ * From the lane that watched it happen: the executor's run log being empty since
+ * 15:46 was the loudest signal in the system, and it looked exactly like quiet.
+ * A swallowed CHECK rejection is the most expensive kind of failure because it
+ * produces silence, not an error.
+ */
 async function logRun(
     item: { id: string; title: string; source: string; source_ref: string },
-    status: string,
+    status: 'success' | 'failed' | 'parked',
     input: Record<string, unknown>,
     output: Record<string, unknown>,
     latencyMs: number,
-): Promise<void> {
+): Promise<{ ok: boolean; error?: string }> {
     try {
         await insertRecord('agent_executions', {
             agent_name: EXECUTOR_AGENT,
@@ -733,7 +787,10 @@ async function logRun(
             output_payload: output,
             latency_ms: latencyMs,
         });
+        return { ok: true };
     } catch (err) {
-        logger.warn(`[queue-executor] could not log the run: ${err instanceof Error ? err.message : String(err)}`);
+        const error = err instanceof Error ? err.message : String(err);
+        logger.warn(`[queue-executor] could not log the run: ${error}`);
+        return { ok: false, error };
     }
 }

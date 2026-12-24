@@ -67,6 +67,8 @@ interface Payload {
   finishedToday: QueueRow[];
   /** Closed because a failure record stopped, with nothing re-checked. Never counted as finished. */
   closedUnverifiedToday?: QueueRow[];
+  /** Folded into another row for the same job. Not work done, so not counted as finished. */
+  merged?: QueueRow[];
   /** Rows that would still show English on this Arabic board. */
   copyGap: number | null;
   /** True when that count could not be read — a failure, not a clean zero. */
@@ -313,6 +315,29 @@ export default function QueueBoard() {
                 data.closedUnverifiedToday ?? [],
                 t('Nothing closed this way today.', 'مفيش حاجة اتقفلت كده النهاردة.'),
                 'question',
+              )}
+            </div>
+
+            {/* A merge is a state migration 144 created, so it gets a place on
+                the page rather than falling into the unmapped array: two rows
+                for one job became one, and the row that went says where it
+                went. It is not counted as finished and not counted as closed
+                without proof (2026-12-24). */}
+            <div className="q-panel">
+              <h2>
+                {t('Merged into another row', 'اتدمج في صف تاني')}{' '}
+                <span>{fmt((data.merged ?? []).length)}</span>
+              </h2>
+              <div className="q-mini">
+                {t(
+                  'One job, one row. The row here was folded into the row named in its evidence.',
+                  'شغل واحد، صف واحد. الصف ده اتدمج في الصف اللي اسمه في دليله.',
+                )}
+              </div>
+              {rows(
+                data.merged ?? [],
+                t('Nothing was merged today.', 'مفيش حاجة اتدمجت النهاردة.'),
+                'evidence',
               )}
             </div>
           </section>

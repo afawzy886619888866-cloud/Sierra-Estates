@@ -25,7 +25,8 @@
  *
  * IDEMPOTENT BY CONSTRUCTION. The upsert key is (source, source_ref) and the
  * source_ref is the job name, so the fifteen-minute pump rewrites the same row
- * instead of piling up duplicates. A row a bot is holding is never touched.
+ * instead of piling up duplicates. A row a bot is holding is never touched,
+ * and neither is a parked one: see work-queue-park.ts.
  *
  * Runs inside the existing pump (app/api/cron/work-queue), on the Cloudflare
  * slot that already fires every fifteen minutes. No new trigger, no new secret,
@@ -36,6 +37,7 @@
  */
 
 import { getSupabaseAdmin } from '@/lib/supabase';
+import { untouchedByIngest } from '@/lib/server/work-queue-park';
 import { decide, type QueueItemInput } from '@/lib/server/work-queue';
 import {
     LEDGER_SOURCE,
@@ -89,7 +91,7 @@ export async function upsertItems(
     const sources = Array.from(new Set(rows.map((r) => r.source)));
     const { data: existing, error: readError } = await db
         .from('work_queue')
-        .select('id,source,source_ref,status,attempts')
+        .select('id,source,source_ref,status,stop_reason,attempts')
         .in('source', sources);
     if (readError) throw new Error(`read existing: ${readError.message}`);
 
@@ -98,6 +100,7 @@ export async function upsertItems(
         source: string;
         source_ref: string;
         status: string;
+        stop_reason: string | null;
         attempts: number | null;
     }>;
     const byKey = new Map(existingRows.map((r) => [`${r.source}::${r.source_ref}`, r]));
@@ -106,7 +109,7 @@ export async function upsertItems(
     let kept = 0;
     for (const row of rows) {
         const prior = byKey.get(`${row.source}::${row.source_ref}`);
-        if (prior?.status === 'claimed') {
+        if (prior && untouchedByIngest(prior)) {
             kept += 1;
             continue;
         }

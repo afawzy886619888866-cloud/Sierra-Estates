@@ -66,6 +66,7 @@ export type QueueLaneKey =
   | 'runsOnItsOwn'
   | 'finishedToday'
   | 'closedUnverifiedToday'
+  | 'merged'
   | 'closedEarlier'
   | 'unmapped';
 
@@ -97,6 +98,11 @@ export function laneFor(row: QueueRow, sinceCairoMidnight: string): QueueLaneKey
     if (row.stop_reason === 'closed_unverified') {
       return row.closed_at && row.closed_at >= sinceCairoMidnight ? 'closedUnverifiedToday' : 'closedEarlier';
     }
+    // A merge has its own lane and its own number, today or not (2026-12-24).
+    // It is not work done, so it never adds to finishedToday, and it is not a
+    // dismissal, so it never adds to closedUnverifiedToday. The row's evidence
+    // already names the row it merged into.
+    if (row.stop_reason === 'merged') return 'merged';
   }
   return 'unmapped';
 }
@@ -161,6 +167,7 @@ export async function GET(req: NextRequest) {
       runsOnItsOwn: [],
       finishedToday: [],
       closedUnverifiedToday: [],
+      merged: [],
       closedEarlier: [],
       unmapped: [],
     };
@@ -257,6 +264,8 @@ export async function GET(req: NextRequest) {
       // never adds to this number.
       finishedToday: laneRows('finishedToday'),
       closedUnverifiedToday: laneRows('closedUnverifiedToday'),
+      // A merge is not work done: its own list, its own number.
+      merged: laneRows('merged'),
       closedEarlier: laneRows('closedEarlier'),
       unmapped: laneRows('unmapped'),
       // Both numbers for every lane, so a capped lane cannot pass for a short one.
@@ -269,6 +278,7 @@ export async function GET(req: NextRequest) {
         runsOnItsOwn: lane('runsOnItsOwn').total,
         finishedToday: lane('finishedToday').total,
         closedUnverifiedToday: lane('closedUnverifiedToday').total,
+        merged: lane('merged').total,
         closedEarlier: lane('closedEarlier').total,
         unmapped: lane('unmapped').total,
       },
@@ -281,6 +291,7 @@ export async function GET(req: NextRequest) {
         runsOnItsOwn: lane('runsOnItsOwn').truncated,
         finishedToday: lane('finishedToday').truncated,
         closedUnverifiedToday: lane('closedUnverifiedToday').truncated,
+        merged: lane('merged').truncated,
         closedEarlier: lane('closedEarlier').truncated,
         unmapped: lane('unmapped').truncated,
       },
