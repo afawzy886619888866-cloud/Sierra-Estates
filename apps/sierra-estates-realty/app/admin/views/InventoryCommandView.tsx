@@ -330,9 +330,17 @@ export default function InventoryCommandView({
   const loadLive = useCallback(async () => {
     setRefreshing(true);
     try {
-      const res = await fetch("/api/admin/listings?limit=500", {
-        cache: "no-store",
-      });
+      /* ONE RETRY (2026-12-24 18:05). This fired once on mount and a single
+         failed response left the header's counts null, which the KPI printed as
+         "0 active units" beside an API that answers 18,462 in the same session.
+         The count is the only thing on this page that reads the whole table, and
+         it is the one that loses when the pool is busy - the same failure the
+         dashboard card had. A second attempt 400ms later costs nothing. */
+      let res = await fetch("/api/admin/listings?limit=500", { cache: "no-store" });
+      if (!res.ok) {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        res = await fetch("/api/admin/listings?limit=500", { cache: "no-store" });
+      }
       if (res.ok) {
         const payload = (await res.json()) as {
           listings?: any[];
@@ -931,15 +939,16 @@ export default function InventoryCommandView({
                 </div>
               </div>
               <div className="mt-2.5 flex items-baseline gap-2">
+                {/* A COUNT THAT DID NOT COME BACK IS NOT ZERO (2026-12-24
+                    18:03). This printed "0 active units (0% of loaded)" while
+                    GET /api/admin/listings answered 18,462 in the same session.
+                    A zero here reads as an empty portfolio, which is the one
+                    thing it was not; with no count the card says so. */}
                 <span className="text-2xl lg:text-3xl font-extrabold text-white font-mono tracking-tight">
-                  {(catalogTotals ? catalogTotals.active : executiveKpis.totalActive).toLocaleString()}
+                  {catalogTotals ? catalogTotals.active.toLocaleString() : "—"}
                 </span>
                 <span className="text-xs text-emerald-400 font-medium font-mono">
-                  {catalogTotals
-                    ? "(whole table)"
-                    : `(${Math.round(
-                        (executiveKpis.totalActive / (allUnits.length || 1)) * 100,
-                      )}% of loaded)`}
+                  {catalogTotals ? "(whole table)" : "(the table count did not load)"}
                 </span>
               </div>
               <div className="text-[11px] text-slate-400 mt-1 flex items-center gap-1">
@@ -948,7 +957,7 @@ export default function InventoryCommandView({
                 <span className="text-[#E9C176] font-mono">
                   {catalogTotals
                     ? `${catalogTotals.total.toLocaleString()} rows in the table`
-                    : `${allUnits.length.toLocaleString()} total units`}
+                    : "press refresh to count again"}
                 </span>
               </div>
             </div>
