@@ -499,6 +499,14 @@ export default function PropertyDetail({ id }: { id: string }) {
                           <span style={{ color: 'var(--muted)', display: 'block', fontSize: 11 }}>{isAr ? 'الإيجار المتوقع شهرياً' : 'Est. Monthly Rent'}</span>
                           <strong style={{ fontSize: 15, color: '#34D399', fontFamily: 'var(--mono)' }}>
                             +{estMonthlyRent.toLocaleString()} EGP
+                            {/* The assumption sits beside the number, at the
+                                number's own size (2026-12-24). An estimate built
+                                from one flat percentage is read as a calculation
+                                unless it says what it assumed, and this one
+                                assumes 8.5%: estMonthlyRent is baseEGP * 0.085 / 12. */}
+                            <span style={{ fontSize: 15, color: 'var(--muted)', fontWeight: 400, display: 'block' }}>
+                              {isAr ? 'عائد إيجار مفترض ٨٫٥٪' : '8.5% assumed rent yield'}
+                            </span>
                           </strong>
                         </div>
                         <div style={{ padding: 12, borderRadius: 10, background: 'rgba(2, 6, 23, 0.6)', border: '1px solid rgba(255,255,255,0.05)' }}>
