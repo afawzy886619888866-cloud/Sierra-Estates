@@ -236,13 +236,20 @@
       ]
     },
     {
+      "name": "DISPATCH_TOKEN",
+      "kind": "secret",
+      "where": [
+        "github"
+      ],
+      "note": "the Actions secret that lets a workflow act as a real user: push a branch, open a pull request, dispatch another workflow. It is DISPATCH_TOKEN and not GITHUB_DISPATCH_TOKEN because GitHub refuses any secret name beginning with GITHUB_ (422), so the old name could never exist and every reference to it silently fell back to GITHUB_TOKEN, which starts no workflow."
+    },
+    {
       "name": "GITHUB_DISPATCH_TOKEN",
       "kind": "secret",
       "where": [
-        "github",
         "worker"
       ],
-      "note": "asks GitHub to run a workflow from the Worker: the inventory snapshot, the daily brief, and the research sweep (R16). Without it those slots record a skip instead of a run."
+      "note": "the WORKER's binding name for the same token, read by lib/server/dispatch-workflow.ts and the cron routes to ask GitHub to run a workflow (the inventory snapshot, the daily brief, the research sweep, R16). A Worker binding is not an Actions secret name, so the GITHUB_ prefix is fine here; the Actions side is DISPATCH_TOKEN."
     },
     {
       "name": "GITHUB_TOKEN",
