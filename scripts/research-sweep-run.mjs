@@ -418,6 +418,29 @@ async function main() {
   }
   if (!findings.length) console.log('0 new — nothing cleared the quality gates.');
 
+  // 2026-12-24: the ledger row this workflow writes said only "failed", so the
+  // admin board could not tell a provider outage from a broken sweep. The reason
+  // is known here, in the lane errors, and it is thrown away with the log. It
+  // goes to a file the reporting step reads, with a flag for the case that
+  // matters most: every failed lane failed because the provider said no.
+  const outcomeFile = process.env.SWEEP_OUTCOME_FILE;
+  if (outcomeFile) {
+    const failed = result.targets.filter((t) => t.state === 'failed');
+    const cause = failed
+      .map((t) => `${t.id}: ${String(t.error ?? 'unknown').replace(/\s+/g, ' ').slice(0, 120)}`)
+      .join(' | ');
+    const providerOutage = failed.length > 0 && failed.every((t) =>
+      /HTTP (429|5\d\d)|UNAVAILABLE|high demand|rate limit|aborted due to timeout/i.test(String(t.error ?? '')));
+    const { writeFile } = await import('node:fs/promises');
+    await writeFile(outcomeFile, JSON.stringify({
+      status: result.status,
+      provider: result.provider,
+      lanes_failed: failed.map((t) => t.id),
+      provider_outage: providerOutage,
+      cause: cause.slice(0, 400),
+    })).catch(() => undefined);
+  }
+
   return result.status === 'ok' ? 0 : 1;
 }
 
