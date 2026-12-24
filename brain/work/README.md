@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 24 Dec 2026, 21:51 Cairo · commit `91959d584` · read 2026-12-24T19:51:43Z.
+> Generated 24 Dec 2026, 22:00 Cairo · commit `29006bac2` · read 2026-12-24T20:00:52Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -87,8 +87,8 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| llm-catalog-refresh | automation | 26m | 3dd49792-7e0e-4aff-b13f-fd354a019913 |
-| production-smoke | automation | 39m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
+| llm-catalog-refresh | automation | 35m | 3dd49792-7e0e-4aff-b13f-fd354a019913 |
+| production-smoke | automation | 48m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
 | deploy-staleness | automation | 2h | Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] |
 | job-liveness | automation | 2h | Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. [merged into work_queue row 643538b6-f0e7-4b59-9475-43788580bf9e on 2026-12-24] [merged into work_queue row 643538b6-f0e7-4b59-9475-43788580bf9e on 2026-12-24] |
 | client-followup has failed twice in a row | whatsapp-channel | 6h | automation_runs stopped reporting client-followup as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
@@ -97,11 +97,11 @@ Closed with evidence another person can open.
 | cline-automation | automation | 6h | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | stack-health | automation | 6h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] |
 | client-followup | automation | 8h | automation_runs stopped reporting cron:client-followup as a repeated failure (ingest 2026-12-24T11:16:02.059Z) [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] |
-| ingest-tiers | automation | 8h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
+| ingest-tiers | automation | 9h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
 | research-sweep | automation | 10h | automation_runs stopped reporting cron:research-sweep as a repeated failure (ingest 2026-12-24T09:31:01.075Z) [merged into work_queue row c5d27fa3-edd2-4e56-ac16-9e7ace54849b on 2026-12-24] [merged into work_queue row c5d27fa3-edd2-4e56-ac16-9e7ace54849b on 2026-12-24] |
 | check-availability-sla | automation | 10h | automation_runs stopped reporting cron:check-availability-sla as a repeated failure (ingest 2026-12-24T09:15:59.634Z) |
 | tasks-reminders | automation | 12h | automation_runs stopped reporting cron:tasks-reminders as a repeated failure (ingest 2026-12-24T07:45:57.915Z) |
-| lead-timers | automation | 15h | automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T04:00:57.484Z) |
+| lead-timers | automation | 16h | automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T04:00:57.484Z) |
 | llm-catalog-refresh has failed twice in a row | automation | 16h | automation_runs stopped reporting llm-catalog-refresh as a repeated failure (ingest 2026-12-24T03:31:07.412Z) |
 
 ## Malformed rows
@@ -122,15 +122,15 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 6m ago | skipped | — |
-| work-queue | 6m ago | skipped | — |
-| tasks-reminders | 6m ago | skipped | — |
-| production-smoke | 6m ago | success | — |
-| lead-timers | 6m ago | skipped | — |
-| staleness-guard | 21m ago | success | — |
-| llm-catalog-refresh | 26m ago | skipped | — |
-| check-availability-sla | 26m ago | skipped | — |
-| expire-reservations | 51m ago | failed | expire-reservations has not run for 40.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00. |
+| production-smoke | 7m ago | success | — |
+| lead-timers | 7m ago | skipped | — |
+| queue-executor | 15m ago | skipped | — |
+| work-queue | 15m ago | skipped | — |
+| tasks-reminders | 15m ago | skipped | — |
+| staleness-guard | 30m ago | success | — |
+| llm-catalog-refresh | 35m ago | skipped | — |
+| check-availability-sla | 35m ago | skipped | — |
+| expire-reservations | 1h ago | failed | expire-reservations has not run for 40.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00. |
 | maintenance | 1h ago | failed | maintenance has not run for 40.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00. |
 | research-sweep | 1h ago | skipped | — |
 | brain-brief | 1h ago | failed | brain-brief has not run for 36.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00. |
@@ -164,6 +164,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 92 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-23T07:01:11.867+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-23T07:16:04.924+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions.jsonl | ok | 47 lines |
