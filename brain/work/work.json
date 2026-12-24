@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-24T14:21:30Z",
-  "generated_at_cairo": "24 Dec 2026, 16:21",
-  "commit": "a6e548863",
+  "generated_at": "2026-12-24T14:32:47Z",
+  "generated_at_cairo": "24 Dec 2026, 16:32",
+  "commit": "084968176",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-22T20:00:56.661+00:00"
+      "detail": "28 jobs, window back to 2026-12-22T20:31:02.502+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2198,6 +2198,46 @@
     "queued": [],
     "finished": [
       {
+        "id": "ad99cf80-2875-492a-8751-322b2bc1bbde",
+        "source": "automation_runs",
+        "source_ref": "cron:agent-fleet",
+        "title": "agent-fleet",
+        "detail": "the job reported failure with no cause",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix agent-fleet, then force one dispatch of agent-fleet and watch this row close",
+        "priority": 50,
+        "status": "done",
+        "stop_reason": "closed_unverified",
+        "stop_note": "Closed because the ledger stopped reporting this job as a repeated failure. Nothing re-checked the condition: no success row, no live read, no served sha.",
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 2,
+        "evidence": "automation_runs stopped reporting cron:agent-fleet as a repeated failure (ingest 2026-12-24T14:31:09.322Z). Missing: any check that the condition is actually false.",
+        "created_at": "2026-12-22T14:40:18.124976+00:00",
+        "updated_at": "2026-12-24T14:31:09.322+00:00",
+        "closed_at": "2026-12-24T14:31:09.322+00:00",
+        "failure_count": 3,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "أسطول الوكلاء",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح agent-fleet، وبعدين شغّل agent-fleet مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "نحتاج تفاصيل الخطأ الأخير من automation_runs لـ agent-fleet لتشخيص وإصلاح المشكلة.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "nextAction": "Read the last error above and fix agent-fleet, then force one dispatch of agent-fleet and watch this row close"
+      },
+      {
         "id": "569496ef-65c1-4747-8229-19742b102359",
         "source": "automation_runs",
         "source_ref": "cron:work-queue",
@@ -2798,46 +2838,6 @@
         "nextAction": "Read the last error above and fix llm-catalog-refresh, then force one dispatch of llm-catalog-refresh and watch this row close"
       },
       {
-        "id": "ad99cf80-2875-492a-8751-322b2bc1bbde",
-        "source": "automation_runs",
-        "source_ref": "cron:agent-fleet",
-        "title": "agent-fleet",
-        "detail": "the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix agent-fleet, then force one dispatch of agent-fleet and watch this row close",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "No longer failing: the ledger no longer carries this job as a repeated failure.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 2,
-        "evidence": "automation_runs stopped reporting cron:agent-fleet as a repeated failure (ingest 2026-12-24T00:30:57.941Z)",
-        "created_at": "2026-12-22T14:40:18.124976+00:00",
-        "updated_at": "2026-12-24T00:30:57.941+00:00",
-        "closed_at": "2026-12-24T00:30:57.941+00:00",
-        "failure_count": 2,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "أسطول الوكلاء",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح agent-fleet، وبعدين شغّل agent-fleet مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "نحتاج تفاصيل الخطأ الأخير من automation_runs لـ agent-fleet لتشخيص وإصلاح المشكلة.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "nextAction": "Read the last error above and fix agent-fleet, then force one dispatch of agent-fleet and watch this row close"
-      },
-      {
         "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
         "source": "automation_runs",
         "source_ref": "cron:production-smoke",
@@ -3123,34 +3123,40 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-24T14:20:49.402+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-24T14:20:33.561+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "success",
-      "started_at": "2026-12-24T14:15:58.86+00:00",
+      "started_at": "2026-12-24T14:31:13.853+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-24T14:15:56.7+00:00",
+      "started_at": "2026-12-24T14:31:05.713+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-24T14:15:54.746+00:00",
+      "started_at": "2026-12-24T14:30:57.475+00:00",
       "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-24T14:29:38.021+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-24T14:29:22.333+00:00",
+      "error": null
+    },
+    {
+      "job": "agent-fleet",
+      "status": "failed",
+      "started_at": "2026-12-24T14:25:54.81+00:00",
+      "error": "the job reported failure with no cause"
     },
     {
       "job": "client-followup",
@@ -3216,12 +3222,6 @@
       "job": "research-sweep",
       "status": "success",
       "started_at": "2026-12-24T12:25:52.589+00:00",
-      "error": null
-    },
-    {
-      "job": "agent-fleet",
-      "status": "success",
-      "started_at": "2026-12-24T12:12:54.884+00:00",
       "error": null
     },
     {
