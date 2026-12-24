@@ -134,7 +134,9 @@ export async function GET(req: NextRequest) {
       // The old read has no Arabic columns at all, so they are set to null here rather
       // than left off the row: the board then marks the row as untranslated instead of
       // reading a field that is not there.
-      rows = fallback.error
+      // The two reads select different column sets, so their inferred row types
+      // differ; the board reads them as the same QueueRow either way (2026-12-24).
+      rows = (fallback.error
         ? null
         : ((fallback.data ?? []) as Array<Record<string, unknown>>).map(
             (row) =>
@@ -144,7 +146,7 @@ export async function GET(req: NextRequest) {
                 stop_note_ar: null,
                 next_action_ar: null,
               }) as unknown as QueueRow,
-          );
+          )) as typeof rows;
     }
     if (rowsError) throw new Error(rowsError.message);
 
