@@ -1,0 +1,79 @@
+name: Brain golden eval
+
+# WHY (2026-12-24). evals/brain-golden holds 56 real cases, each with the correct
+# answer worked out and a rule a person can read, and no workflow ran them: a
+# golden set nobody runs is a document. Two scripts live there and they answer
+# different questions.
+#
+#   verify-cases.mjs  does THIS REPOSITORY still reproduce the golden answers?
+#                     No model, no key, no network. That is a check a pull
+#                     request can afford, so it is the one wired here.
+#   run-eval.mjs      how does a MODEL score on the same cases? It needs
+#                     EVAL_BASE_URL, EVAL_API_KEY and EVAL_MODEL, and it is a
+#                     measurement somebody asks for, not a toll on every pull
+#                     request. It stays a manual tool, unchanged.
+#
+# WHERE IT RUNS. On the paths that produce those decisions - the Arabic reader,
+# the dedupe rule, the compound gazetteer, the publish surface - and on main, so
+# a merge that moves one of them is measured the same way a branch is.
+#
+# NOT A REQUIRED CHECK YET (owner, 2026-12-24: gate it once it is reliably
+# green). It is green on the day it was written: 19 agree, 3 disagreements that
+# are all cases marked intended_behavior, 34 stages with no code rule yet, exit
+# 0. The moment a case marked current_behavior disagrees it exits non-zero, and
+# that is the day this becomes worth protecting.
+
+on:
+  pull_request:
+    paths:
+      - 'evals/brain-golden/**'
+      - 'packages/arabic-nlp/**'
+      - 'packages/inventory-pipeline/**'
+      - 'apps/sierra-estates-realty/lib/inventory/**'
+      - 'apps/sierra-estates-realty/lib/server/compound-gazetteer.ts'
+  push:
+    branches: [main]
+    paths:
+      - 'evals/brain-golden/**'
+      - 'packages/arabic-nlp/**'
+      - 'packages/inventory-pipeline/**'
+      - 'apps/sierra-estates-realty/lib/inventory/**'
+      - 'apps/sierra-estates-realty/lib/server/compound-gazetteer.ts'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brain-golden-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: The repository still reproduces the golden answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          # verify-cases.mjs runs the dedupe rule straight from TypeScript with
+          # --experimental-strip-types, so the runner needs the same Node the
+          # script documents: 22 or newer, no install step.
+          node-version: '22'
+
+      - name: Check the 56 cases against the rules in this repository
+        run: node evals/brain-golden/verify-cases.mjs
+
+      - name: Say what the number means
+        if: always()
+        run: |
+          echo "agree = the repository's own rule produces the golden answer."
+          echo "DISAGREE = it does not. Marked intended_behavior, that is a fix the code has not made yet and expected."
+          echo "no-rule = no code rule exists for that stage yet; the golden answer rests on the written rule."
+          echo "Exit code 0 means no case marked current_behavior disagrees."
