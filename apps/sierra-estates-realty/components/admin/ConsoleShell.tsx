@@ -47,7 +47,6 @@ import SierraMark from '@/components/brand/SierraMark';
  * and deleting its own wrapper - one list, no flag on each page.
  */
 const MIGRATED = [
-  '/admin',
   '/admin/dashboard',
   '/admin/office',
   '/admin/queue',
@@ -63,6 +62,12 @@ const MIGRATED = [
  * is pulled in for real: own wrapper deleted, and the shell's stylesheet
  * (itqane-console.css) imported, the way dashboard, office, queue and the
  * commission report already do it.
+ *
+ * '/admin' came off the same night, later (owner, 03:30): the overview is the
+ * page he opens first, and it still draws its own command-center rail, so the
+ * shell put a second one beside it. The front door showing two rails undoes
+ * every other section being right. It goes back in when the overview's own rail
+ * is deleted, not before.
  */
 
 /**
