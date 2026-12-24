@@ -2,10 +2,16 @@ name: Auto-merge on green
 
 # Green means merged (owner, 2026-12-24 05:13: "أي حاجة تخلص يتعمل لها دمج").
 # This turns that into a setting instead of a judgment call: every non-draft
-# pull request against main asks GitHub for auto-merge, and GitHub performs the
-# merge the moment the required checks pass. GitHub does the merging, not a
-# token here, so the push to main still starts CI and the deploy that watches
-# it - a merge made with GITHUB_TOKEN would silently skip both.
+# pull request against main asks GitHub for auto-merge, and the merge happens the
+# moment the required checks pass.
+#
+# IT ASKS AS THE PAT, NOT AS GITHUB_TOKEN (2026-12-24). A merge made through
+# GITHUB_TOKEN produces a push that starts no workflow at all, so it starts no
+# CI, so the deploy that watches CI never fires: between 06:06Z and 06:33Z ten
+# pull requests auto-merged and production stayed on 4d1073a3 for an hour while
+# main moved through the RERA removal and the units_studio fix. The earlier note
+# here said GitHub did the merging so the push still counted; the run history
+# says otherwise, and the run history is the one that ships.
 #
 # A red check never merges: the required checks are enforced by branch
 # protection on main (Realty app + packages, One lane one owner), and this
@@ -44,6 +50,11 @@ jobs:
       - name: Ask GitHub to merge this pull request when its checks pass
         uses: actions/github-script@v7
         with:
+          # The PAT, so the merge is a real user's push to main and the CI run
+          # and deploy behind it actually happen. Falls back to the workflow
+          # token when the secret is absent, which is the old behaviour: it
+          # merges, and nothing ships.
+          github-token: ${{ secrets.GITHUB_DISPATCH_TOKEN || secrets.GITHUB_TOKEN }}
           script: |
             const pr = context.payload.pull_request;
             const { owner, repo } = context.repo;
