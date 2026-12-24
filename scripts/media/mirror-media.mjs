@@ -147,12 +147,26 @@ async function copyAll(work, existing) {
   const map = { ...existing };
   const failed = [];
   let copied = 0;
-  for (const url of work) {
+  // Six at a time (2026-12-24). One at a time, 1,776 files at three requests each
+  // outlived the job's hour and the run was cancelled with most of the list still
+  // to do. Each file is independent - a source fetch, an upload, a read-back - so
+  // the work parallelises cleanly; the map is shared, and a JS single thread
+  // cannot interleave two writes to it.
+  const WORKERS = Number(process.env.MIRROR_WORKERS || '6');
+  const queue = [...work];
+  const runWorker = async () => {
+    for (;;) {
+      const url = queue.shift();
+      if (!url) return;
+      await copyOne(url);
+    }
+  };
+  const copyOne = async (url) => {
     try {
       const src = await fetch(url, { redirect: 'follow' });
       if (!src.ok) {
         failed.push({ url, status: src.status });
-        continue;
+        return;
       }
       const body = Buffer.from(await src.arrayBuffer());
       const key = storageKey(url);
@@ -163,19 +177,19 @@ async function copyAll(work, existing) {
       });
       if (!put.ok) {
         failed.push({ url, status: put.status, detail: (await put.text()).slice(0, 160) });
-        continue;
+        return;
       }
       // Verify by reading it back: a 200 on the upload is not proof the object
       // is there, and a map entry pointing at a missing object is a broken image.
       const back = await fetch(`${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${encodeURI(key)}`);
       if (!back.ok) {
         failed.push({ url, status: back.status, detail: 'upload ok, read-back failed' });
-        continue;
+        return;
       }
       const backBytes = Buffer.from(await back.arrayBuffer());
       if (backBytes.length !== body.length) {
         failed.push({ url, detail: `size mismatch ${body.length} vs ${backBytes.length}` });
-        continue;
+        return;
       }
       map[url] = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${encodeURI(key)}`;
       copied += 1;
@@ -190,7 +204,8 @@ async function copyAll(work, existing) {
     } catch (err) {
       failed.push({ url, detail: err instanceof Error ? err.message : String(err) });
     }
-  }
+  };
+  await Promise.all(Array.from({ length: Math.min(WORKERS, work.length || 1) }, () => runWorker()));
   const { writeFileSync } = await import('node:fs');
   writeFileSync(OUT, JSON.stringify(map, null, 2));
   console.log(`copied ${copied} — failed ${failed.length} — map written to ${OUT}`);
