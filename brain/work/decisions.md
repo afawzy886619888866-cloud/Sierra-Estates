@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 25 Dec 2026, 10:37 Cairo · commit `34a300718`. The open questions come from the queue;
+> Generated 25 Dec 2026, 10:44 Cairo · commit `0646fcfd1`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -8,7 +8,7 @@
 ### whatsapp-dispatch
 
 - **The question:** Obtain the error log for the most recent failed whatsapp‑dispatch run and provide it here.
-- **Lane:** automation · **waiting:** 6m · **source:** automation_runs cron:whatsapp-dispatch
+- **Lane:** automation · **waiting:** 14m · **source:** automation_runs cron:whatsapp-dispatch
 - **Next action after his answer:** Read the last error above and fix whatsapp-dispatch, then force one dispatch of whatsapp-dispatch and watch this row close
 
 ### research-sweep has failed twice in a row
