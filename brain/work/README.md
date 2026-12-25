@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 07:52 Cairo · commit `78420ab04` · read 2026-12-25T05:52:32Z.
+> Generated 25 Dec 2026, 07:59 Cairo · commit `21caef287` · read 2026-12-25T05:59:17Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -122,12 +122,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 5m ago | success | — |
+| production-smoke | 4m ago | success | — |
 | lead-timers | 5m ago | skipped | — |
-| queue-executor | 6m ago | skipped | — |
-| work-queue | 7m ago | skipped | — |
-| tasks-reminders | 7m ago | skipped | — |
-| staleness-guard | 21m ago | success | — |
+| queue-executor | 13m ago | skipped | — |
+| work-queue | 13m ago | skipped | — |
+| tasks-reminders | 13m ago | skipped | — |
+| staleness-guard | 28m ago | success | — |
 | inventory-snapshot | 2h ago | success | — |
 | memory-consolidation | 2h ago | success | — |
 | research-sweep | 2h ago | failed | research-sweep has not run for 15.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T03:25:54.736+00:00. |
@@ -164,6 +164,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 96 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-23T20:34:10.17+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-23T20:44:51.081+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
