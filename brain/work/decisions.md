@@ -1,14 +1,20 @@
 # Decisions
 
-> Generated 25 Dec 2026, 10:29 Cairo · commit `996f8702a`. The open questions come from the queue;
+> Generated 25 Dec 2026, 10:37 Cairo · commit `34a300718`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
 
+### whatsapp-dispatch
+
+- **The question:** Obtain the error log for the most recent failed whatsapp‑dispatch run and provide it here.
+- **Lane:** automation · **waiting:** 6m · **source:** automation_runs cron:whatsapp-dispatch
+- **Next action after his answer:** Read the last error above and fix whatsapp-dispatch, then force one dispatch of whatsapp-dispatch and watch this row close
+
 ### research-sweep has failed twice in a row
 
 - **The question:** A person must apply this updated configuration in the automation system and verify that the next scheduled “research‑sweep” run completes successfully.
-- **Lane:** analytics · **waiting:** 1d 1h · **source:** automation_runs research-sweep
+- **Lane:** analytics · **waiting:** 1d 2h · **source:** automation_runs research-sweep
 - **Next action after his answer:** Open the last failed run of research-sweep (2026-12-25T06:25:38.408+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### PR #462 والـmerge queue
