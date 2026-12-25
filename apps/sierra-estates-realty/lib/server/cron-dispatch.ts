@@ -51,13 +51,25 @@ export interface CronJob {
  * wrangler.jsonc `triggers.crons`; the pair is asserted by
  * __tests__/cron-dispatch.test.ts so the two cannot drift.
  */
+/**
+ * The 15-minute trigger (2026-12-25).
+ *
+ * Named because a second thing now rides it: the job watcher runs on this
+ * trigger's :00 fire. The key in JOBS_BY_CRON is this constant, so the mapping
+ * and the reader of it cannot drift.
+ */
+export const TASKS_CRON = '*/15 * * * *';
+
+/** The watcher's name in a fire's outcome list. */
+export const LIVENESS_JOB = 'job-liveness';
+
 export const JOBS_BY_CRON: Record<string, CronJob> = {
     // Every 15 minutes, exactly as the GitHub cron did.
     // 2026-12-22: the work queue pump rides this slot. Fifteen minutes is the
     // right cadence for a lease sweep and a stalled-queue alarm, and a queue
     // pump on its own trigger would be the second scheduler this was meant to
     // avoid.
-    '*/15 * * * *': {
+    [TASKS_CRON]: {
         job: 'tasks-reminders',
         // 2026-12-24 (R47): deploy-staleness rides this slot. It compares main's
         // head with what production says it serves, and it belongs behind the
@@ -110,7 +122,7 @@ export const SNAPSHOT_CRON = '40 3 * * *';
  * scheduled event carries `scheduledTime`, so the slot is read, not guessed.
  *
  * The five declared triggers are therefore:
- *   *\/15 * * * *            tasks-reminders
+ *   *\/15 * * * *            tasks-reminders + work-queue + queue-executor, and the job watcher on the :00 fire
  *   10 10-17 * * *         whatsapp-dispatch + client-followup
  *   25 *\/3 * * *            lead-timers + check-availability-sla + llm-catalog-refresh
  *   5,10,20,35,40 2,3,6,10 * * * this router: ingest-tiers, night, inventory-sync, memory-consolidation, snapshot, brain, morning, sync-leads
@@ -374,11 +386,63 @@ export function dispatchMemoryConsolidationWorkflow(
 }
 
 /**
+ * The job watcher (2026-12-25).
+ *
+ * It is a route - `GET /api/cron/job-liveness` - not a dispatcher job: it
+ * answers 200 when every job with an expectation ran inside its window, and 503
+ * naming the ones that have not. That route used to be called only by
+ * `.github/workflows/job-liveness.yml`, hourly on GitHub's cron, and it was the
+ * last schedule still living there.
+ *
+ * On 25 December GitHub delivered none of five consecutive hourly fires. The
+ * guard that reports silence had gone silent, and nothing said so - the same
+ * fault it exists to catch, one level up. So it moves next to the thing it
+ * watches, for the same reason every other job did.
+ *
+ * It rides the 15-minute trigger and runs on the :00 fire only, which keeps its
+ * hourly cadence without a sixth trigger the free plan does not have, and moves
+ * nothing else: the reminders and the two queue jobs keep every one of their
+ * four fires an hour, at the times they had.
+ *
+ * A 503 here is not a broken watcher, it is the watcher answering: the fire is
+ * reported as failed with the names of the silent jobs in the error, because a
+ * run that did nothing must not report success (R6).
+ */
+export function dispatchJobLiveness(
+    env: CronEnv,
+    fetchImpl: typeof fetch = fetch,
+): Promise<CronResult> {
+    const cron = TASKS_CRON;
+    if (!env.CRON_SECRET) {
+        return Promise.resolve({ cron, ok: false, job: LIVENESS_JOB, error: 'CRON_SECRET is not configured' });
+    }
+    return (async (): Promise<CronResult> => {
+        try {
+            const res = await fetchImpl(`${CRON_DISPATCH_BASE}/api/cron/job-liveness`, {
+                method: 'GET',
+                headers: {
+                    authorization: `Bearer ${env.CRON_SECRET}`,
+                    'x-cron-source': 'cloudflare-cron',
+                },
+            });
+            if (!res.ok) {
+                const detail = await res.text().catch(() => '');
+                return { cron, ok: false, job: LIVENESS_JOB, status: res.status, error: detail.slice(0, 300) };
+            }
+            return { cron, ok: true, job: LIVENESS_JOB, status: res.status };
+        } catch (err) {
+            return { cron, ok: false, job: LIVENESS_JOB, error: err instanceof Error ? err.message : String(err) };
+        }
+    })();
+}
+
+/**
  * Route one scheduled event to the right bridge.
  *
- * `at` is the fire time Cloudflare reports (`scheduledTime`). It only matters
- * for the router trigger, and passing it in — rather than reading the clock
- * inside — is what makes the router testable: a test can fire any slot.
+ * `at` is the fire time Cloudflare reports (`scheduledTime`). It decides which
+ * jobs the router runs and whether the job watcher rides this fire, and passing
+ * it in — rather than reading the clock inside — is what makes both testable: a
+ * test can fire any slot, or any minute of the 15-minute trigger.
  */
 export async function runScheduledCron(
     cron: string,
@@ -399,5 +463,26 @@ export async function runScheduledCron(
         }
         return dispatchCronJob(cron, env, fetchImpl, jobs);
     }
-    return dispatchCronJob(cron, env, fetchImpl);
+    const fire = await dispatchCronJob(cron, env, fetchImpl);
+    // The watcher rides this trigger's :00 fire and nothing else (2026-12-25).
+    if (cron !== TASKS_CRON || at.getUTCMinutes() !== 0) return fire;
+
+    const liveness = await dispatchJobLiveness(env, fetchImpl);
+    const results: CronJobOutcome[] = [
+        ...(fire.results ?? []),
+        { job: LIVENESS_JOB, ok: liveness.ok, status: liveness.status, error: liveness.error },
+    ];
+    const failed = results.filter((entry) => !entry.ok);
+    if (failed.length === 0) return { ...fire, results };
+    const first = failed[0];
+    return {
+        cron,
+        ok: false,
+        // The primary job stays the one a log line points at for this trigger.
+        job: fire.job,
+        status: first.status,
+        error: `${failed.map((entry) => entry.job).join(', ')} failed: ${first.error ?? `HTTP ${first.status ?? 'unknown'}`}`,
+        results,
+        failed: failed.map((entry) => entry.job),
+    };
 }
