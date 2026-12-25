@@ -1,14 +1,20 @@
 # Decisions
 
-> Generated 25 Dec 2026, 23:10 Cairo · commit `faec07d37`. The open questions come from the queue;
+> Generated 25 Dec 2026, 23:17 Cairo · commit `ecedd1b38`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
 
+### expire-reservations
+
+- **The question:** Obtain the latest error message/details from the failed run, access to the codebase/configuration to implement the fix, and permission to execute the forced dispatch command.
+- **Lane:** automation · **waiting:** 1d 2h · **source:** automation_runs cron:expire-reservations
+- **Next action after his answer:** Read the last error above and fix expire-reservations, then force one dispatch of expire-reservations and watch this row close
+
 ### llm-catalog-refresh has failed twice in a row
 
 - **The question:** A person must execute the plan: retrieve the logs, apply the identified fix, and confirm the next run succeeds.
-- **Lane:** automation · **waiting:** 1d 17h · **source:** automation_runs llm-catalog-refresh
+- **Lane:** automation · **waiting:** 1d 18h · **source:** automation_runs llm-catalog-refresh
 - **Next action after his answer:** Open the last failed run of llm-catalog-refresh (2026-12-25T20:01:00.438+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### PR #462 والـmerge queue

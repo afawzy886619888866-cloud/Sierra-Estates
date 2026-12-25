@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-25T21:10:13Z",
-  "generated_at_cairo": "25 Dec 2026, 23:10",
-  "commit": "faec07d37",
+  "generated_at": "2026-12-25T21:17:21Z",
+  "generated_at_cairo": "25 Dec 2026, 23:17",
+  "commit": "ecedd1b38",
   "counts": {
-    "waiting_on_him": 55,
+    "waiting_on_him": 56,
     "blocked_on_system": 0,
-    "queued_unclaimed": 1,
+    "queued_unclaimed": 0,
     "finished_24h": 9,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-24T12:45:58.475+00:00"
+      "detail": "30 jobs, window back to 2026-12-24T12:50:19.893+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2342,10 +2342,7 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Open the last failed run of llm-catalog-refresh (2026-12-25T20:01:00.438+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
-      }
-    ],
-    "blocked": [],
-    "queued": [
+      },
       {
         "id": "ed26d0ca-dadc-4b45-89e6-62d94b64da6a",
         "source": "automation_runs",
@@ -2355,18 +2352,18 @@
         "lane": "automation",
         "next_action": "Read the last error above and fix expire-reservations, then force one dispatch of expire-reservations and watch this row close",
         "priority": 50,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "Obtain the latest error message/details from the failed run, access to the codebase/configuration to implement the fix, and permission to execute the forced dispatch command.",
+        "waiting_on": "Ahmed",
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
-        "attempts": 3,
+        "attempts": 4,
         "evidence": null,
         "created_at": "2026-12-24T19:01:06.206063+00:00",
-        "updated_at": "2026-12-25T21:01:01.770351+00:00",
+        "updated_at": "2026-12-25T21:16:05.972245+00:00",
         "closed_at": null,
         "failure_count": 3,
         "last_failure": null,
@@ -2374,7 +2371,7 @@
         "last_output": null,
         "title_ar": "إنهاء الحجزات",
         "next_action_ar": "اقرا آخر خطأ فوق وصلّح expire-reservations، وبعدين شغّل expire-reservations مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "الحصول على سجل الخطأ الأخير لمهمة expire‑reservations، تطبيق الإصلاح اللازم، وتشغيل المهمة يدوياً للتحقق من إغلاق السطر.",
+        "stop_note_ar": "الحصول على رسالة الخطأ الأخيرة من تشغيل الفشل، والوصول إلى قاعدة الشيفرة/الإعدادات لتطبيق الإصلاح، وصلاحية تنفيذ أمر الإرسال القسري للـexpire‑reservations.",
         "command": null,
         "command_args": {},
         "requested_by": null,
@@ -2389,6 +2386,8 @@
         "nextAction": "Read the last error above and fix expire-reservations, then force one dispatch of expire-reservations and watch this row close"
       }
     ],
+    "blocked": [],
+    "queued": [],
     "finished": [
       {
         "id": "3d81f67a-7970-4cf9-a0d2-d169e1bb0872",
@@ -3026,21 +3025,33 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "success",
+      "started_at": "2026-12-25T21:16:00.175+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-25T21:15:57.473+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-25T21:15:55.756+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-25T21:08:54.054+00:00",
+      "started_at": "2026-12-25T21:15:32.264+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-25T21:08:39.786+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "success",
-      "started_at": "2026-12-25T21:01:02.417+00:00",
+      "started_at": "2026-12-25T21:15:16.913+00:00",
       "error": null
     },
     {
@@ -3054,18 +3065,6 @@
       "status": "failed",
       "started_at": "2026-12-25T21:00:59.909+00:00",
       "error": "maintenance has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-25T02:10:05.922+00:00), and that run does not count as a success."
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-25T21:00:59.063+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-25T21:00:56.305+00:00",
-      "error": null
     },
     {
       "job": "job-liveness",
@@ -3204,12 +3203,6 @@
       "status": "success",
       "started_at": "2026-12-24T13:36:37.73677+00:00",
       "error": null
-    },
-    {
-      "job": "cline-automation",
-      "status": "failed",
-      "started_at": "2026-12-24T12:46:00.025+00:00",
-      "error": "cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC)."
     }
   ],
   "defects": []
