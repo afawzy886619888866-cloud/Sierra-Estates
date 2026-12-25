@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T21:04:09Z",
-  "generated_at_cairo": "25 Dec 2026, 23:04",
-  "commit": "735e033f2",
+  "generated_at": "2026-12-25T21:10:13Z",
+  "generated_at_cairo": "25 Dec 2026, 23:10",
+  "commit": "faec07d37",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-24T12:44:12.731+00:00"
+      "detail": "31 jobs, window back to 2026-12-24T12:45:58.475+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3026,22 +3026,34 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T21:08:54.054+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T21:08:39.786+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "success",
       "started_at": "2026-12-25T21:01:02.417+00:00",
       "error": null
     },
     {
-      "job": "maintenance",
-      "status": "failed",
-      "started_at": "2026-12-25T21:00:59.909+00:00",
-      "error": "maintenance has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-25T02:10:05.922+00:00), and that run does not count as a success."
-    },
-    {
       "job": "expire-reservations",
       "status": "failed",
       "started_at": "2026-12-25T21:00:59.909+00:00",
       "error": "expire-reservations has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-25T02:10:15.02+00:00), and that run does not count as a success."
+    },
+    {
+      "job": "maintenance",
+      "status": "failed",
+      "started_at": "2026-12-25T21:00:59.909+00:00",
+      "error": "maintenance has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-25T02:10:05.922+00:00), and that run does not count as a success."
     },
     {
       "job": "work-queue",
@@ -3053,18 +3065,6 @@
       "job": "tasks-reminders",
       "status": "skipped",
       "started_at": "2026-12-25T21:00:56.305+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T21:00:47.636+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T21:00:30.924+00:00",
       "error": null
     },
     {
