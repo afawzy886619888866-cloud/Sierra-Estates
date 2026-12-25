@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T02:03:42Z",
-  "generated_at_cairo": "25 Dec 2026, 04:03",
-  "commit": "253e9efb5",
+  "generated_at": "2026-12-25T02:12:06Z",
+  "generated_at_cairo": "25 Dec 2026, 04:12",
+  "commit": "3dff78da6",
   "counts": {
     "waiting_on_him": 58,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T15:41:57.2+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T15:54:53.628+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3277,6 +3277,42 @@
   },
   "ledger": [
     {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-25T02:10:33.051+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T02:10:19.713+00:00",
+      "error": null
+    },
+    {
+      "job": "expire-reservations",
+      "status": "skipped",
+      "started_at": "2026-12-25T02:10:15.02+00:00",
+      "error": null
+    },
+    {
+      "job": "maintenance",
+      "status": "skipped",
+      "started_at": "2026-12-25T02:10:05.922+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T02:06:17.928+00:00",
+      "error": null
+    },
+    {
+      "job": "ingest-tiers",
+      "status": "success",
+      "started_at": "2026-12-25T02:05:04.097+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "success",
       "started_at": "2026-12-25T02:01:09.228+00:00",
@@ -3307,46 +3343,16 @@
       "error": null
     },
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T01:59:56.595+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T01:59:42.158+00:00",
-      "error": null
-    },
-    {
       "job": "llm-catalog-refresh",
       "status": "failed",
       "started_at": "2026-12-25T01:25:40.989+00:00",
       "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
     },
     {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-25T01:25:39.436+00:00",
-      "error": null
-    },
-    {
       "job": "job-liveness",
       "status": "failed",
       "started_at": "2026-12-25T01:14:22.89+00:00",
       "error": "6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief"
-    },
-    {
-      "job": "expire-reservations",
-      "status": "failed",
-      "started_at": "2026-12-25T01:14:13.411+00:00",
-      "error": "expire-reservations has not run for 47.0 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00."
-    },
-    {
-      "job": "maintenance",
-      "status": "failed",
-      "started_at": "2026-12-25T01:00:55.669+00:00",
-      "error": "maintenance has not run for 46.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00."
     },
     {
       "job": "research-sweep",
@@ -3431,12 +3437,6 @@
       "status": "success",
       "started_at": "2026-12-24T11:13:29.569+00:00",
       "error": null
-    },
-    {
-      "job": "ingest-tiers",
-      "status": "failed",
-      "started_at": "2026-12-24T10:40:05.358+00:00",
-      "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
     },
     {
       "job": "sync-leads",
