@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 10:37 Cairo · commit `34a300718` · read 2026-12-25T08:37:16Z.
+> Generated 25 Dec 2026, 10:44 Cairo · commit `0646fcfd1` · read 2026-12-25T08:44:41Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -69,7 +69,7 @@ Each row carries the question. Nothing here moves without his word.
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 3d 7h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 3d 7h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
 | research-sweep has failed twice in a row | A person must apply this updated configuration in the automation system and verify that the next scheduled “research‑sweep” run completes successfully. | analytics | 1d 2h | Open the last failed run of research-sweep (2026-12-25T06:25:38.408+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
-| whatsapp-dispatch | Obtain the error log for the most recent failed whatsapp‑dispatch run and provide it here. | automation | 6m | Read the last error above and fix whatsapp-dispatch, then force one dispatch of whatsapp-dispatch and watch this row close |
+| whatsapp-dispatch | Obtain the error log for the most recent failed whatsapp‑dispatch run and provide it here. | automation | 14m | Read the last error above and fix whatsapp-dispatch, then force one dispatch of whatsapp-dispatch and watch this row close |
 
 ## 2. Blocked on a system
 
@@ -124,13 +124,13 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 5m ago | success | — |
 | lead-timers | 5m ago | skipped | — |
-| queue-executor | 6m ago | success | — |
-| whatsapp-dispatch | 6m ago | failed | whatsapp-dispatch has not run for 39.3 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Last real run 2026-12-23T17:10:35.374+00:00, newest row 2026-12-24T17:10:34.263+00:00. |
-| work-queue | 6m ago | skipped | — |
-| tasks-reminders | 6m ago | skipped | — |
-| staleness-guard | 36m ago | success | — |
+| production-smoke | 5m ago | success | — |
+| queue-executor | 14m ago | success | — |
+| whatsapp-dispatch | 14m ago | failed | whatsapp-dispatch has not run for 39.3 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Last real run 2026-12-23T17:10:35.374+00:00, newest row 2026-12-24T17:10:34.263+00:00. |
+| work-queue | 14m ago | skipped | — |
+| tasks-reminders | 14m ago | skipped | — |
+| staleness-guard | 44m ago | success | — |
 | research-sweep | 2h ago | failed | workflow concluded failure — competitors: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai \| operating-method: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai |
 | llm-catalog-refresh | 2h ago | success | — |
 | check-availability-sla | 2h ago | skipped | — |
@@ -139,7 +139,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | sync-listings | 2h ago | success | — |
 | brain-brief | 2h ago | success | — |
 | brain-brief-snapshot | 2h ago | success | — |
-| inventory-snapshot | 4h ago | success | — |
+| inventory-snapshot | 5h ago | success | — |
 | memory-consolidation | 5h ago | success | — |
 | inventory-sync | 5h ago | success | — |
 | expire-reservations | 6h ago | skipped | — |
@@ -152,7 +152,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | stack-health | 18h ago | success | — |
 | agent-fleet | 18h ago | failed | the job reported failure with no cause |
 | protection-check | 18h ago | success | — |
-| mutation-log-guard | 18h ago | success | — |
+| mutation-log-guard | 19h ago | success | — |
 | queue-closed-unverified-move | 19h ago | success | — |
 | cline-automation | 19h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
 
@@ -167,6 +167,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-24T00:10:50.308+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-24T00:16:03.451+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
