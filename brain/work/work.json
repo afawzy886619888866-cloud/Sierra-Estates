@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-25T05:59:17Z",
-  "generated_at_cairo": "25 Dec 2026, 07:59",
-  "commit": "21caef287",
+  "generated_at": "2026-12-25T06:07:23Z",
+  "generated_at_cairo": "25 Dec 2026, 08:07",
+  "commit": "7c974b857",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 14,
+    "finished_24h": 15,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T20:44:51.081+00:00"
+      "detail": "31 jobs, window back to 2026-12-23T21:06:05.154+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2390,6 +2390,48 @@
     "queued": [],
     "finished": [
       {
+        "id": "148705ff-3e2f-4473-82ab-050e94973041",
+        "source": "automation_runs",
+        "source_ref": "cron:brain-brief",
+        "title": "brain-brief",
+        "detail": "brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00.",
+        "lane": "automation",
+        "next_action": "Read the last run of cron:brain-brief in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-25T00:16:04.542+00:00 (run 7fc08251-527e-452a-b337-0b3c5749ba0e) — brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00.. It has not reported a success since, so the failure is not shown to be gone.",
+        "priority": 50,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "resolved after 6 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414",
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 5,
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414",
+        "created_at": "2026-12-22T17:46:08.428467+00:00",
+        "updated_at": "2026-12-25T06:06:17.684743+00:00",
+        "closed_at": "2026-12-25T06:06:17.684743+00:00",
+        "failure_count": 6,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "ملخص دماغي",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح brain-brief، وبعدين شغّل brain-brief مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "يحتاج شخص إلى جلب سجل الخطأ الأخير لـ brain‑brief، وتطبيق الإصلاح، ثم تنفيذ الإرسال القسري والتحقق من إغلاق الصف.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last run of cron:brain-brief in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-25T00:16:04.542+00:00 (run 7fc08251-527e-452a-b337-0b3c5749ba0e) — brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00.. It has not reported a success since, so the failure is not shown to be gone."
+      },
+      {
         "id": "89aec498-33ad-4fbe-8672-2c27c3418485",
         "source": "automation_runs",
         "source_ref": "memory-consolidation",
@@ -3235,33 +3277,51 @@
   },
   "ledger": [
     {
+      "job": "brain-brief",
+      "status": "success",
+      "started_at": "2026-12-25T06:06:16.897+00:00",
+      "error": null
+    },
+    {
+      "job": "brain-brief-snapshot",
+      "status": "success",
+      "started_at": "2026-12-25T06:06:15.567+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-25T05:54:50.682+00:00",
+      "started_at": "2026-12-25T06:03:18.541+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-25T05:54:40.381+00:00",
+      "started_at": "2026-12-25T06:03:01.365+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-25T05:46:12.787+00:00",
+      "started_at": "2026-12-25T06:01:02.326+00:00",
       "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "failed",
+      "started_at": "2026-12-25T06:00:59.901+00:00",
+      "error": "llm-catalog-refresh has not run for 5.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-25T00:25:49.23+00:00, newest row 2026-12-25T03:25:46.238+00:00."
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-25T05:46:02.223+00:00",
+      "started_at": "2026-12-25T06:00:57.976+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-25T05:45:57.789+00:00",
+      "started_at": "2026-12-25T06:00:55.919+00:00",
       "error": null
     },
     {
@@ -3287,12 +3347,6 @@
       "status": "failed",
       "started_at": "2026-12-25T03:31:06.475+00:00",
       "error": "research-sweep has not run for 15.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T03:25:54.736+00:00."
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "failed",
-      "started_at": "2026-12-25T03:25:46.238+00:00",
-      "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
     },
     {
       "job": "check-availability-sla",
@@ -3329,12 +3383,6 @@
       "status": "failed",
       "started_at": "2026-12-25T01:14:22.89+00:00",
       "error": "6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief"
-    },
-    {
-      "job": "brain-brief",
-      "status": "failed",
-      "started_at": "2026-12-25T00:16:04.542+00:00",
-      "error": "brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00."
     },
     {
       "job": "docs-rag-eval",

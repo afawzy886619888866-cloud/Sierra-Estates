@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 07:59 Cairo · commit `21caef287` · read 2026-12-25T05:59:17Z.
+> Generated 25 Dec 2026, 08:07 Cairo · commit `7c974b857` · read 2026-12-25T06:07:23Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**56 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 14 finished in the last 24h**
+**56 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 15 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -89,18 +89,19 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
+| brain-brief | automation | 1m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
 | memory-consolidation has failed twice in a row | automation | 2h | The job's newest run succeeded at 2026-12-25T03:35:57.122+00:00 (run 827c35dc-5d94-40ec-a962-96aae93ee14e), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T03:46:02.159Z. |
 | memory-consolidation | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51717993606 |
 | inventory-sync | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
 | production-smoke | automation | 10h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
-| deploy-staleness | automation | 12h | Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] |
+| deploy-staleness | automation | 13h | Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] |
 | client-followup has failed twice in a row | whatsapp-channel | 16h | automation_runs stopped reporting client-followup as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | research-sweep has failed twice in a row | analytics | 16h | automation_runs stopped reporting research-sweep as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | stack-health has failed twice in a row | automation | 16h | automation_runs stopped reporting stack-health as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | cline-automation | automation | 16h | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | stack-health | automation | 16h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] |
 | client-followup | automation | 18h | automation_runs stopped reporting cron:client-followup as a repeated failure (ingest 2026-12-24T11:16:02.059Z) [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] |
-| ingest-tiers | automation | 18h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
+| ingest-tiers | automation | 19h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
 | check-availability-sla | automation | 20h | automation_runs stopped reporting cron:check-availability-sla as a repeated failure (ingest 2026-12-24T09:15:59.634Z) |
 | tasks-reminders | automation | 22h | automation_runs stopped reporting cron:tasks-reminders as a repeated failure (ingest 2026-12-24T07:45:57.915Z) |
 
@@ -122,23 +123,24 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
+| brain-brief | 1m ago | success | — |
+| brain-brief-snapshot | 1m ago | success | — |
 | production-smoke | 4m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
-| queue-executor | 13m ago | skipped | — |
-| work-queue | 13m ago | skipped | — |
-| tasks-reminders | 13m ago | skipped | — |
-| staleness-guard | 28m ago | success | — |
+| lead-timers | 4m ago | skipped | — |
+| queue-executor | 6m ago | skipped | — |
+| llm-catalog-refresh | 6m ago | failed | llm-catalog-refresh has not run for 5.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-25T00:25:49.23+00:00, newest row 2026-12-25T03:25:46.238+00:00. |
+| work-queue | 6m ago | skipped | — |
+| tasks-reminders | 6m ago | skipped | — |
+| staleness-guard | 36m ago | success | — |
 | inventory-snapshot | 2h ago | success | — |
 | memory-consolidation | 2h ago | success | — |
 | research-sweep | 2h ago | failed | research-sweep has not run for 15.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T03:25:54.736+00:00. |
-| llm-catalog-refresh | 2h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | check-availability-sla | 2h ago | skipped | — |
 | inventory-sync | 2h ago | success | — |
 | expire-reservations | 3h ago | skipped | — |
 | maintenance | 3h ago | skipped | — |
-| ingest-tiers | 3h ago | success | — |
+| ingest-tiers | 4h ago | success | — |
 | job-liveness | 4h ago | failed | 6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief |
-| brain-brief | 5h ago | failed | brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00. |
 | docs-rag-eval | 9h ago | success | — |
 | client-followup | 12h ago | skipped | — |
 | whatsapp-dispatch | 12h ago | skipped | — |
@@ -164,6 +166,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 96 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-23T20:44:51.081+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-23T21:06:05.154+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
