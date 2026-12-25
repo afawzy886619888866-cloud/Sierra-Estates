@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 22:13 Cairo · commit `1f44c3c70` · read 2026-12-25T20:13:10Z.
+> Generated 25 Dec 2026, 22:20 Cairo · commit `c9b0d0140` · read 2026-12-25T20:20:06Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**54 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 8 finished in the last 24h**
+**55 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 7 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -68,6 +68,7 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 3d 19h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 3d 19h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 3d 19h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
+| llm-catalog-refresh has failed twice in a row | A person must execute the plan: retrieve the logs, apply the identified fix, and confirm the next run succeeds. | automation | 1d 17h | Open the last failed run of llm-catalog-refresh (2026-12-25T20:01:00.438+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 
 ## 2. Blocked on a system
 
@@ -89,8 +90,7 @@ Closed with evidence another person can open.
 |---|---|---|---|
 | research-sweep has failed twice in a row | analytics | 1h | The job's newest run succeeded at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T18:46:02.184Z. |
 | research-sweep | automation | 1h | success run |
-| llm-catalog-refresh has failed twice in a row | automation | 3h | The job's newest run succeeded at 2026-12-25T15:25:40.719+00:00 (run 38d37e36-437f-43c3-abd3-4eec3c79e9cb), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T16:30:59.196Z. |
-| brain-brief has failed twice in a row | analytics | 13h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
+| brain-brief has failed twice in a row | analytics | 14h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
 | brain-brief | automation | 14h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
 | memory-consolidation has failed twice in a row | automation | 16h | The job's newest run succeeded at 2026-12-25T03:35:57.122+00:00 (run 827c35dc-5d94-40ec-a962-96aae93ee14e), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T03:46:02.159Z. |
 | memory-consolidation | automation | 16h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51717993606 |
@@ -114,23 +114,23 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 6m ago | success | — |
-| lead-timers | 6m ago | skipped | — |
-| queue-executor | 12m ago | skipped | — |
-| llm-catalog-refresh | 12m ago | failed | llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-25T15:25:40.719+00:00; it has run since (newest row 2026-12-25T18:25:32.671+00:00, status failed), and that run does not count as a success. |
-| work-queue | 12m ago | skipped | — |
-| tasks-reminders | 12m ago | skipped | — |
-| staleness-guard | 27m ago | success | — |
+| queue-executor | 4m ago | success | — |
+| work-queue | 4m ago | skipped | — |
+| tasks-reminders | 4m ago | skipped | — |
+| production-smoke | 4m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| llm-catalog-refresh | 19m ago | failed | llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-25T15:25:40.719+00:00; it has run since (newest row 2026-12-25T18:25:32.671+00:00, status failed), and that run does not count as a success. |
+| staleness-guard | 34m ago | success | — |
 | research-sweep | 1h ago | success | workflow concluded success |
 | check-availability-sla | 1h ago | skipped | — |
 | client-followup | 3h ago | skipped | — |
 | whatsapp-dispatch | 3h ago | skipped | — |
 | job-liveness | 3h ago | failed | 1 scheduled job did not run inside the window its own registry promises: research-sweep |
 | stack-health | 5h ago | success | — |
-| agent-fleet | 5h ago | failed | the job reported failure with no cause |
+| agent-fleet | 6h ago | failed | the job reported failure with no cause |
 | protection-check | 6h ago | success | — |
 | mutation-log-guard | 6h ago | success | — |
-| docs-rag-eval | 8h ago | success | — |
+| docs-rag-eval | 9h ago | success | — |
 | ingest-tiers | 9h ago | success | — |
 | sync-leads | 10h ago | skipped | — |
 | client-matches | 14h ago | success | — |
@@ -157,6 +157,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-24T11:57:36.925+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-24T12:01:05.522+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |

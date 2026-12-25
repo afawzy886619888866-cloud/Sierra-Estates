@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-25T20:13:10Z",
-  "generated_at_cairo": "25 Dec 2026, 22:13",
-  "commit": "1f44c3c70",
+  "generated_at": "2026-12-25T20:20:06Z",
+  "generated_at_cairo": "25 Dec 2026, 22:20",
+  "commit": "c9b0d0140",
   "counts": {
-    "waiting_on_him": 54,
+    "waiting_on_him": 55,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 8,
+    "finished_24h": 7,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-24T11:57:36.925+00:00"
+      "detail": "31 jobs, window back to 2026-12-24T12:01:05.522+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2300,6 +2300,48 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
+      },
+      {
+        "id": "5e560e0c-ee62-497e-88da-548afef42e21",
+        "source": "automation_runs",
+        "source_ref": "llm-catalog-refresh",
+        "title": "llm-catalog-refresh has failed twice in a row",
+        "detail": "Last failure 2026-12-25T20:01:00.438+00:00. Ledger says: llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-25T15:25:40.719+00:00; it has run since (newest row 2026-12-25T18:25:32.671+00:00, status failed), and that run does not count as a success.",
+        "lane": "automation",
+        "next_action": "Open the last failed run of llm-catalog-refresh (2026-12-25T20:01:00.438+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "priority": 0,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "A person must execute the plan: retrieve the logs, apply the identified fix, and confirm the next run succeeds.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 4,
+        "evidence": null,
+        "created_at": "2026-12-24T03:16:01.456776+00:00",
+        "updated_at": "2026-12-25T20:16:19.167598+00:00",
+        "closed_at": "2026-12-25T16:30:59.196+00:00",
+        "failure_count": 0,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "llm-catalog-refresh فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فاشل للـ llm-catalog-refresh (2026-12-24T03:00:56.774+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت كده. لو مش قادر تصلحه دلوقتي، اقفل كـ waiting وادي السبب.",
+        "stop_note_ar": "شخص يحتاج إلى تنفيذ الخطة: جلب السجلات، تطبيق الإصلاح، ومراقبة تشغيل التالي.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Open the last failed run of llm-catalog-refresh (2026-12-25T20:01:00.438+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       }
     ],
     "blocked": [],
@@ -2388,48 +2430,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last run of cron:research-sweep in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is handed_off at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545). It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
-        "id": "5e560e0c-ee62-497e-88da-548afef42e21",
-        "source": "automation_runs",
-        "source_ref": "llm-catalog-refresh",
-        "title": "llm-catalog-refresh has failed twice in a row",
-        "detail": "Last failure 2026-12-25T14:00:58.701+00:00. Ledger says: llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-25T09:25:33.949+00:00; it has run since (newest row 2026-12-25T12:25:42.778+00:00, status failed), and that run does not count as a success.",
-        "lane": "automation",
-        "next_action": "Open the last failed run of llm-catalog-refresh (2026-12-25T14:00:58.701+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
-        "priority": 0,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 3,
-        "evidence": "The job's newest run succeeded at 2026-12-25T15:25:40.719+00:00 (run 38d37e36-437f-43c3-abd3-4eec3c79e9cb), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T16:30:59.196Z.",
-        "created_at": "2026-12-24T03:16:01.456776+00:00",
-        "updated_at": "2026-12-25T16:30:59.196+00:00",
-        "closed_at": "2026-12-25T16:30:59.196+00:00",
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "llm-catalog-refresh فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فاشل للـ llm-catalog-refresh (2026-12-24T03:00:56.774+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت كده. لو مش قادر تصلحه دلوقتي، اقفل كـ waiting وادي السبب.",
-        "stop_note_ar": "شخص يحتاج إلى الدخول إلى نظام الأتمتة، فتح سجلات التشغيل الفاشل، تحديد السبب الجذري، تطبيق الإصلاح اللازم، والتأكد من نجاح التشغيل المجدول التالي.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Open the last failed run of llm-catalog-refresh (2026-12-25T14:00:58.701+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       },
       {
         "id": "b23d78c5-97ee-4efb-932f-d8142ba11930",
@@ -2899,21 +2899,33 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "success",
+      "started_at": "2026-12-25T20:16:07+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-25T20:15:58.63+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-25T20:15:56.355+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-25T20:07:09.688+00:00",
+      "started_at": "2026-12-25T20:15:49.478+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-25T20:06:42.806+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-25T20:01:03.338+00:00",
+      "started_at": "2026-12-25T20:15:34.607+00:00",
       "error": null
     },
     {
@@ -2921,18 +2933,6 @@
       "status": "failed",
       "started_at": "2026-12-25T20:01:00.438+00:00",
       "error": "llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-25T15:25:40.719+00:00; it has run since (newest row 2026-12-25T18:25:32.671+00:00, status failed), and that run does not count as a success."
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-25T20:00:58.648+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-25T20:00:56.339+00:00",
-      "error": null
     },
     {
       "job": "staleness-guard",
