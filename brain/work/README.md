@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 11:54 Cairo · commit `5dc682ab0` · read 2026-12-25T09:54:20Z.
+> Generated 25 Dec 2026, 12:02 Cairo · commit `3e3dd4799` · read 2026-12-25T10:02:49Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -101,7 +101,7 @@ Closed with evidence another person can open.
 | cline-automation | automation | 20h | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | stack-health | automation | 20h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] |
 | client-followup | automation | 22h | automation_runs stopped reporting cron:client-followup as a repeated failure (ingest 2026-12-24T11:16:02.059Z) [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] |
-| ingest-tiers | automation | 22h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
+| ingest-tiers | automation | 23h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
 
 ## Malformed rows
 
@@ -121,15 +121,15 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 0m ago | success | — |
-| lead-timers | 1m ago | skipped | — |
-| queue-executor | 8m ago | skipped | — |
-| research-sweep | 8m ago | failed | research-sweep has not run for 21.3 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T09:25:35.838+00:00. |
-| staleness-guard | 8m ago | success | — |
-| work-queue | 8m ago | skipped | — |
-| tasks-reminders | 8m ago | skipped | — |
-| llm-catalog-refresh | 29m ago | success | — |
-| check-availability-sla | 29m ago | skipped | — |
+| queue-executor | 2m ago | skipped | — |
+| work-queue | 2m ago | skipped | — |
+| tasks-reminders | 2m ago | skipped | — |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| staleness-guard | 17m ago | success | — |
+| research-sweep | 17m ago | failed | research-sweep has not run for 21.3 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T09:25:35.838+00:00. |
+| llm-catalog-refresh | 37m ago | success | — |
+| check-availability-sla | 37m ago | skipped | — |
 | job-liveness | 1h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: whatsapp-dispatch, research-sweep |
 | whatsapp-dispatch | 1h ago | failed | whatsapp-dispatch has not run for 39.3 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Last real run 2026-12-23T17:10:35.374+00:00, newest row 2026-12-24T17:10:34.263+00:00. |
 | client-matches | 3h ago | success | — |
@@ -164,6 +164,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-24T01:45:58.682+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-24T02:05:26.059+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
