@@ -14,14 +14,17 @@ import { AUTOMATION_JOBS, getAutomationJob } from '@/lib/server/automation-jobs'
  *
  *   - sync-master-sheet: runs in the Worker, so the dispatcher's new branch
  *     records it as `no_evidence` the first time it answers after the deploy.
- *   - research-sweep: handed to GitHub Actions, so its outcome arrives at
- *     /api/cron/job-outcome, which applies the same rule to a workflow report.
+ *
+ * research-sweep was the second name until 2026-12-25. Its green runs were
+ * closed as `no_evidence`, so the staleness guard could never see it succeed and
+ * called a working job dead - a permanent false alarm, and the reason this list
+ * got smaller instead of staying at two.
  *
  * The list is asserted in both directions. A third job appearing without a
  * counter fails this test, and fixing one of these two without updating the
  * list fails it too - which is how the baseline gets smaller instead of rotting.
  */
-const DECLARES_NO_COUNTER = ['sync-master-sheet', 'research-sweep'];
+const DECLARES_NO_COUNTER = ['sync-master-sheet'];
 
 describe('a job with no declared counter cannot be read as a success', () => {
   it('names exactly the jobs that declare no counter today', () => {
@@ -40,6 +43,18 @@ describe('a job with no declared counter cannot be read as a success', () => {
       // A 200 that says nothing: {ok: true} is what an empty answer looks like.
       expect(readWork({ ok: true }, job?.work)).toEqual({ kind: 'undeclared' });
     }
+  });
+
+  it('counts a sweep that runs green and finds nothing as life', () => {
+    // 2026-12-25, his condition on the fix: the counter must not have to be
+    // non-zero to count. `declaresEvidence` (the rule closeHandoffRun applies)
+    // asks only whether the job declares a counter, never what the number is, so
+    // a run that reports findings: 0 closes as success. readWork calls it
+    // "none" - declared, and nothing moved - which is a result, not an absence.
+    const sweep = getAutomationJob('research-sweep');
+    expect(sweep?.work?.counts).toEqual(['findings']);
+    expect(readWork({ findings: 0 }, sweep?.work).kind).toBe('none');
+    expect(readWork({ findings: 6 }, sweep?.work).kind).toBe('some');
   });
 
   it('still reads a job that declares a counter as work, not as undeclared', () => {

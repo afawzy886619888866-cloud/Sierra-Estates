@@ -93,16 +93,24 @@ jobs:
           # The sweep leaves its own reason in SWEEP_OUTCOME_FILE; this reads it
           # and puts it in the row, with the outage called by its name.
           CAUSE=""
+          # 2026-12-25: the findings count the sweep already computes rides with
+          # the outcome, because research-sweep now declares `findings` as its
+          # counter (R46) and a declared counter that is never reported is the
+          # same silence in a new place. A run that finds nothing sends 0, which
+          # is a result, not an absence.
+          FINDINGS=0
           if [ -f /tmp/research-sweep-outcome.json ]; then
             CAUSE=$(jq -r 'if .provider_outage then "provider outage — " + (.cause // "") else (.cause // "") end' /tmp/research-sweep-outcome.json 2>/dev/null || true)
             [ -n "${CAUSE}" ] && echo "cause: ${CAUSE}"
+            FINDINGS=$(jq -r '(.findings // 0) | if type == "number" then . else 0 end' /tmp/research-sweep-outcome.json 2>/dev/null || echo 0)
           fi
+          echo "findings: ${FINDINGS}"
           # jq builds the body so a cause containing a quote cannot break the JSON.
           if [ -z "${RUN_ID:-}" ]; then
             echo "No run_id was handed off with this dispatch; recording the outcome as a standalone row instead of reporting nothing."
-            BODY=$(jq -nc --arg status "$STATUS" --arg error "workflow concluded ${JOB_RESULT} with no run_id${CAUSE:+ — ${CAUSE}}" '{job:"research-sweep",status:$status,error:$error}')
+            BODY=$(jq -nc --arg status "$STATUS" --arg error "workflow concluded ${JOB_RESULT} with no run_id${CAUSE:+ — ${CAUSE}}" --argjson findings "${FINDINGS}" '{job:"research-sweep",status:$status,error:$error,findings:$findings}')
           else
-            BODY=$(jq -nc --arg runId "$RUN_ID" --arg status "$STATUS" --arg error "workflow concluded ${JOB_RESULT}${CAUSE:+ — ${CAUSE}}" '{runId:$runId,status:$status,error:$error}')
+            BODY=$(jq -nc --arg runId "$RUN_ID" --arg status "$STATUS" --arg error "workflow concluded ${JOB_RESULT}${CAUSE:+ — ${CAUSE}}" --argjson findings "${FINDINGS}" '{runId:$runId,status:$status,error:$error,findings:$findings}')
           fi
           curl -sS --fail-with-body --show-error --max-time 20 \
             -X POST "${SITE_URL}/api/cron/job-outcome" \
