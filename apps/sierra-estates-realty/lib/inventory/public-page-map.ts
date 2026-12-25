@@ -172,6 +172,11 @@ export function mapPublicInventoryPage(listingsData: any[], compoundsData: any[]
         // the concierge contact (same doctrine as the download route).
         description: scrubOwnerContactText(listing.description),
         updatedAt: listing.updated_at,
+        // The dates the card prints. published_at is when the ad went live;
+        // reconfirmed_at is the last human confirmation and is absent unless a
+        // person actually made one. Never a fabricated "today".
+        listedAt: listing.published_at ?? null,
+        reconfirmedAt: listing.reconfirmed_at ?? null,
       };
     });
 

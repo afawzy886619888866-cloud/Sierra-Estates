@@ -98,3 +98,61 @@ export function isListingExpired(row: FreshnessFields | null | undefined, now: D
 export function isListingServable(row: FreshnessFields | null | undefined, now: Date = new Date()): boolean {
   return !isListingExpired(row, now);
 }
+
+/**
+ * THE DATE A BUYER READS.
+ *
+ * Two forms, one source: "Listed 15 Nov 2026" / "أُضيفت ١٥ نوفمبر ٢٠٢٦". The
+ * locale is pinned (en-GB, ar-EG) and so is the timezone (Africa/Cairo) so the
+ * server-rendered HTML and the client hydration print the same characters: an
+ * unpinned formatter is how a date becomes a hydration mismatch and then a
+ * blank card.
+ *
+ * Arabic uses the Arabic month names and Arabic-Indic digits, which is what a
+ * Cairo buyer reads on Property Finder and Bayut. It is not a transliteration
+ * of the English string.
+ */
+const DATE_LOCALE = { en: 'en-GB', ar: 'ar-EG' } as const;
+
+export function formatListingDate(value: unknown, lang: 'en' | 'ar' = 'en'): string | null {
+  const date = toDate(value);
+  if (!date) return null;
+  try {
+    return new Intl.DateTimeFormat(DATE_LOCALE[lang], {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'Africa/Cairo',
+    }).format(date);
+  } catch {
+    // A runtime without full ICU still prints a real date, in ISO, rather than
+    // an empty string or a made-up one.
+    return date.toISOString().slice(0, 10);
+  }
+}
+
+export interface ListingDateLabels {
+  /** "Listed 15 Nov 2026" — always present when the row carries a date. */
+  listed: string | null;
+  /** "Checked 25 Dec 2026" — only when a person actually confirmed it. */
+  checked: string | null;
+}
+
+/**
+ * The label pair the card and the unit page print.
+ *
+ * `checked` stays null unless a human confirmation exists. The site never
+ * invents a "checked today": a date that nobody set is the same defect as a
+ * badge that nobody earned.
+ */
+export function listingDateLabels(
+  row: FreshnessFields | null | undefined,
+  lang: 'en' | 'ar' = 'en',
+): ListingDateLabels {
+  const published = formatListingDate(listingPublishedAt(row), lang);
+  const reconfirmed = formatListingDate(listingReconfirmedAt(row), lang);
+  return {
+    listed: published ? (lang === 'ar' ? `أُضيفت ${published}` : `Listed ${published}`) : null,
+    checked: reconfirmed ? (lang === 'ar' ? `آخر تأكيد ${reconfirmed}` : `Checked ${reconfirmed}`) : null,
+  };
+}

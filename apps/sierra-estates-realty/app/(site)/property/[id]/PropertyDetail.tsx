@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import SiteShell from '@/components/site/SiteShell';
 import PropertyCard, { type CardListing } from '@/components/site/PropertyCard';
+import { listingDateLabels } from '@/lib/inventory/freshness';
 import { Reveal } from '@/components/site/Reveal';
 import { useSite } from '@/lib/site/SiteContext';
 import { HZDATA } from '@/lib/site/data';
@@ -67,6 +68,12 @@ export default function PropertyDetail({ id }: { id: string }) {
           mode,
           agent: 'Sierra Advisor Desk',
           ago: u.ago || 'Live sync',
+          // The real dates the page prints. `listedAt` is published_at, the
+          // day the ad went live; `reconfirmedAt` is the last time a person
+          // confirmed the unit is still available, and is null when nobody
+          // has. Never a fabricated "checked today".
+          listedAt: typeof u.listedAt === 'string' ? u.listedAt : null,
+          reconfirmedAt: typeof u.reconfirmedAt === 'string' ? u.reconfirmedAt : null,
           finishing: u.finishing || undefined,
           img: (u.img && !isStockPhotoUrl(u.img)) ? u.img : (Array.isArray(u.images) && u.images[0] && !isStockPhotoUrl(u.images[0])) ? u.images[0] : '',
           images: Array.isArray(u.images) ? u.images.filter((x: unknown) => typeof x === 'string' && String(x).startsWith('http') && !isStockPhotoUrl(String(x)) && !String(x).includes('placeholder')) : [],
@@ -347,6 +354,25 @@ export default function PropertyDetail({ id }: { id: string }) {
               <span>·</span>
               <span style={{ fontFamily: 'var(--mono)' }}>{p.code}</span>
             </div>
+            {/* THE DATE (2026-12-25). "Listed on" is when the ad went live;
+                "Checked on" appears only when a person confirmed the unit is
+                still available. Both come from the row, never from a guess:
+                a listing with no date prints nothing rather than a made-up
+                one. This is the line a buyer uses to judge whether the price
+                is current. */}
+            {(() => {
+              const labels = listingDateLabels(
+                { publishedAt: p.listedAt, reconfirmedAt: p.reconfirmedAt },
+                isAr ? 'ar' : 'en',
+              );
+              if (!labels.listed && !labels.checked) return null;
+              return (
+                <div className="pdetail-date" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
+                  {labels.listed && <span>{labels.listed}</span>}
+                  {labels.checked && <span>· {labels.checked}</span>}
+                </div>
+              );
+            })()}
           </div>
 
           <div className="pdetail-layout">
