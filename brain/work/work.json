@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-25T09:09:12Z",
-  "generated_at_cairo": "25 Dec 2026, 11:09",
-  "commit": "a457932ab",
+  "generated_at": "2026-12-25T09:17:45Z",
+  "generated_at_cairo": "25 Dec 2026, 11:17",
+  "commit": "fe5b2d308",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 16,
+    "finished_24h": 15,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-24T00:30:57.026+00:00"
+      "detail": "31 jobs, window back to 2026-12-24T00:46:00.244+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2976,48 +2976,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of ingest-tiers and watch this row close"
-      },
-      {
-        "id": "7bee5ab5-fd27-45cc-976f-107784b10f9a",
-        "source": "automation_runs",
-        "source_ref": "cron:check-availability-sla",
-        "title": "check-availability-sla",
-        "detail": "check-availability-sla has not succeeded for 11 h (expected at least every 3 h, 3-hourly, 25 */3). Last success 2026-12-23T22:25:36.359+00:00, newest row 2026-12-24T06:25:32.794+00:00.",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix check-availability-sla, then force one dispatch of check-availability-sla and watch this row close",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "No longer failing: the ledger no longer carries this job as a repeated failure.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 1,
-        "evidence": "automation_runs stopped reporting cron:check-availability-sla as a repeated failure (ingest 2026-12-24T09:15:59.634Z)",
-        "created_at": "2026-12-24T03:00:57.324283+00:00",
-        "updated_at": "2026-12-24T09:15:59.634+00:00",
-        "closed_at": "2026-12-24T09:15:59.634+00:00",
-        "failure_count": 2,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "اتأكد من التوافر SLA",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح check-availability-sla، وبعدين شغّل check-availability-sla مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "استخرج سجل الخطأ لأحدث تشغيل فاشل لـ `check-availability-sla`، حل المشكلة، ثم شغّل يدويًا `check-availability-sla` وتأكد من إغلاق السطر.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix check-availability-sla, then force one dispatch of check-availability-sla and watch this row close"
       }
     ],
     "malformed": [
@@ -3277,33 +3235,33 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T09:05:16.295+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T09:04:54.243+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-25T09:01:07.623+00:00",
+      "started_at": "2026-12-25T09:16:05.236+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-25T09:01:00.195+00:00",
+      "started_at": "2026-12-25T09:15:59.509+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-25T09:00:57.008+00:00",
+      "started_at": "2026-12-25T09:15:56.899+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T09:11:19.602+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T09:11:03.398+00:00",
       "error": null
     },
     {
