@@ -24,6 +24,10 @@ type ListingRow = {
   img?: unknown;
   images?: unknown;
   publish_to_client?: unknown;
+  /** The freshness anchor (2026-12-25): when the ad went live, and the last
+   *  time a person confirmed the unit is still available. */
+  published_at?: string | null;
+  reconfirmed_at?: string | null;
 };
 
 /**
