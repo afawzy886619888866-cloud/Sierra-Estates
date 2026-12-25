@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-25T21:54:58Z",
-  "generated_at_cairo": "25 Dec 2026, 23:54",
-  "commit": "1aa4d251f",
+  "generated_at": "2026-12-25T22:02:02Z",
+  "generated_at_cairo": "26 Dec 2026, 00:02",
+  "commit": "4d622658e",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 9,
+    "finished_24h": 8,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-24T13:25:15.607+00:00"
+      "detail": "30 jobs, window back to 2026-12-24T13:30:33.393+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2390,48 +2390,6 @@
     "queued": [],
     "finished": [
       {
-        "id": "3d81f67a-7970-4cf9-a0d2-d169e1bb0872",
-        "source": "automation_runs",
-        "source_ref": "cron:job-liveness",
-        "title": "job-liveness",
-        "detail": "1 scheduled job did not run inside the window its own registry promises: llm-catalog-refresh",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix job-liveness, then force one dispatch of job-liveness and watch this row close",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 8 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51845274527",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 9,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51845274527",
-        "created_at": "2026-12-24T14:47:03.521791+00:00",
-        "updated_at": "2026-12-25T20:43:18.476078+00:00",
-        "closed_at": "2026-12-25T20:43:18.476078+00:00",
-        "failure_count": 8,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "حيوية الشغل",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح job-liveness، وبعدين شغّل job-liveness مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "قفلناها لأن السجل مبقاش يبلّغ عن الفشل المتكرر للشغل. مفيش حد راجع الحالة: مفيش صف نجاح، ولا قراءة حية، ولا SHA متقدَّم.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix job-liveness, then force one dispatch of job-liveness and watch this row close"
-      },
-      {
         "id": "842aec4b-9858-4635-9817-6a4c9597cbfb",
         "source": "automation_runs",
         "source_ref": "cron:llm-catalog-refresh",
@@ -3025,34 +2983,40 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T21:49:42.461+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T21:49:11.417+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-25T21:45:58.977+00:00",
+      "started_at": "2026-12-25T22:01:02.533+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-25T21:45:57.257+00:00",
+      "started_at": "2026-12-25T22:00:57.84+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-25T21:45:56.167+00:00",
+      "started_at": "2026-12-25T22:00:55.374+00:00",
       "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T21:58:39.354+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T21:58:19.429+00:00",
+      "error": null
+    },
+    {
+      "job": "job-liveness",
+      "status": "failed",
+      "started_at": "2026-12-25T21:55:16.536+00:00",
+      "error": "2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations"
     },
     {
       "job": "staleness-guard",
@@ -3089,12 +3053,6 @@
       "status": "failed",
       "started_at": "2026-12-25T21:00:59.909+00:00",
       "error": "maintenance has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-25T02:10:05.922+00:00), and that run does not count as a success."
-    },
-    {
-      "job": "job-liveness",
-      "status": "success",
-      "started_at": "2026-12-25T20:43:16.972+00:00",
-      "error": null
     },
     {
       "job": "client-followup",
