@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 07:36 Cairo · commit `165c0025b` · read 2026-12-25T05:36:04Z.
+> Generated 25 Dec 2026, 07:44 Cairo · commit `70156d94d` · read 2026-12-25T05:44:40Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -122,13 +122,13 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 4m ago | success | — |
+| production-smoke | 3m ago | success | — |
 | lead-timers | 4m ago | skipped | — |
-| queue-executor | 5m ago | skipped | — |
-| staleness-guard | 5m ago | success | — |
-| work-queue | 5m ago | skipped | — |
-| tasks-reminders | 5m ago | skipped | — |
-| inventory-snapshot | 1h ago | success | — |
+| queue-executor | 14m ago | skipped | — |
+| staleness-guard | 14m ago | success | — |
+| work-queue | 14m ago | skipped | — |
+| tasks-reminders | 14m ago | skipped | — |
+| inventory-snapshot | 2h ago | success | — |
 | memory-consolidation | 2h ago | success | — |
 | research-sweep | 2h ago | failed | research-sweep has not run for 15.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T03:25:54.736+00:00. |
 | llm-catalog-refresh | 2h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
@@ -146,8 +146,8 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | stack-health | 15h ago | success | — |
 | agent-fleet | 15h ago | failed | the job reported failure with no cause |
 | protection-check | 15h ago | success | — |
-| mutation-log-guard | 15h ago | success | — |
-| queue-closed-unverified-move | 15h ago | success | — |
+| mutation-log-guard | 16h ago | success | — |
+| queue-closed-unverified-move | 16h ago | success | — |
 | cline-automation | 16h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
 | sync-leads | 19h ago | skipped | — |
 | client-matches | 23h ago | skipped | — |
@@ -164,6 +164,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 96 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-23T20:30:56.978+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-23T20:31:00.492+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
