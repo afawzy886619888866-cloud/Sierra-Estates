@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T22:26:44Z",
-  "generated_at_cairo": "26 Dec 2026, 00:26",
-  "commit": "725eeb98d",
+  "generated_at": "2026-12-25T22:35:15Z",
+  "generated_at_cairo": "26 Dec 2026, 00:35",
+  "commit": "54ec4e43a",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-24T13:47:10.417+00:00"
+      "detail": "29 jobs, window back to 2026-12-24T13:58:15.569+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2983,6 +2983,36 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-25T22:30:59+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-25T22:30:56.575+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-25T22:30:55.857+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T22:30:37.067+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T22:30:28.596+00:00",
+      "error": null
+    },
+    {
       "job": "llm-catalog-refresh",
       "status": "skipped",
       "started_at": "2026-12-25T22:26:05.698+00:00",
@@ -2995,39 +3025,9 @@
       "error": null
     },
     {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T22:26:03.088+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T22:21:15.991+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-25T22:16:05.981+00:00",
-      "error": null
-    },
-    {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-25T22:16:02.669+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-25T22:16:00.38+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-25T22:15:56.804+00:00",
       "error": null
     },
     {
