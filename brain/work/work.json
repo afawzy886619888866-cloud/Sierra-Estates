@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T09:17:45Z",
-  "generated_at_cairo": "25 Dec 2026, 11:17",
-  "commit": "fe5b2d308",
+  "generated_at": "2026-12-25T09:26:39Z",
+  "generated_at_cairo": "25 Dec 2026, 11:26",
+  "commit": "59e609524",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-24T00:46:00.244+00:00"
+      "detail": "31 jobs, window back to 2026-12-24T01:00:56.53+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3235,6 +3235,36 @@
   },
   "ledger": [
     {
+      "job": "research-sweep",
+      "status": "handed_off",
+      "started_at": "2026-12-25T09:25:35.838+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2026-12-25T09:25:33.949+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-25T09:25:32.812+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T09:25:28.659+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T09:20:34.399+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "skipped",
       "started_at": "2026-12-25T09:16:05.236+00:00",
@@ -3250,18 +3280,6 @@
       "job": "tasks-reminders",
       "status": "skipped",
       "started_at": "2026-12-25T09:15:56.899+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T09:11:19.602+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T09:11:03.398+00:00",
       "error": null
     },
     {
@@ -3281,24 +3299,6 @@
       "status": "failed",
       "started_at": "2026-12-25T08:30:59.247+00:00",
       "error": "whatsapp-dispatch has not run for 39.3 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Last real run 2026-12-23T17:10:35.374+00:00, newest row 2026-12-24T17:10:34.263+00:00."
-    },
-    {
-      "job": "research-sweep",
-      "status": "failed",
-      "started_at": "2026-12-25T06:25:38.408+00:00",
-      "error": "workflow concluded failure — competitors: HTTP 404 after 1 attempt(s): [{ \"error\": { \"code\": 404, \"message\": \"This model models/gemini-2.5-flash is no longer avai | operating-method: HTTP 404 after 1 attempt(s): [{ \"error\": { \"code\": 404, \"message\": \"This model models/gemini-2.5-flash is no longer avai"
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2026-12-25T06:25:35.746+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-25T06:25:34.327+00:00",
-      "error": null
     },
     {
       "job": "client-matches",
