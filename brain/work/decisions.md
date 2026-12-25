@@ -1,21 +1,9 @@
 # Decisions
 
-> Generated 25 Dec 2026, 04:12 Cairo · commit `3dff78da6`. The open questions come from the queue;
+> Generated 25 Dec 2026, 04:20 Cairo · commit `feb940b8b`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
-
-### inventory-sync
-
-- **The question:** Retrieve the latest error log for `inventory‑sync`, apply the identified fix, execute the forced dispatch command, and verify that the job completes successfully so the row closes.
-- **Lane:** automation · **waiting:** 2d 8h · **source:** automation_runs cron:inventory-sync
-- **Next action after his answer:** Read the last error above and fix inventory-sync, then force one dispatch of inventory-sync and watch this row close
-
-### expire-reservations has failed twice in a row
-
-- **The question:** A person must open the failed run log, identify the exact error, apply the appropriate fix, and confirm that the next scheduled run (02:10 UTC) succeeds.
-- **Lane:** automation · **waiting:** 56m · **source:** automation_runs expire-reservations
-- **Next action after his answer:** Open the last failed run of expire-reservations (2026-12-25T01:14:13.411+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### brain-brief has failed twice in a row
 
@@ -26,7 +14,7 @@
 ### memory-consolidation has failed twice in a row
 
 - **The question:** Obtain the log files and error details from the failed run (2026-12-24T23:01:00.01+00:00) to determine the root cause and apply the appropriate fix.
-- **Lane:** automation · **waiting:** 2h · **source:** automation_runs memory-consolidation
+- **Lane:** automation · **waiting:** 3h · **source:** automation_runs memory-consolidation
 - **Next action after his answer:** Open the last failed run of memory-consolidation (2026-12-24T23:01:00.01+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### PR #462 والـmerge queue

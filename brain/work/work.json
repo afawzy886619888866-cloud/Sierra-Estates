@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-25T02:12:06Z",
-  "generated_at_cairo": "25 Dec 2026, 04:12",
-  "commit": "3dff78da6",
+  "generated_at": "2026-12-25T02:20:34Z",
+  "generated_at_cairo": "25 Dec 2026, 04:20",
+  "commit": "feb940b8b",
   "counts": {
-    "waiting_on_him": 58,
+    "waiting_on_him": 56,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
     "finished_24h": 13,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T15:54:53.628+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T16:00:59.225+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2302,48 +2302,6 @@
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       },
       {
-        "id": "dea8f0b5-5752-420f-b5d1-34759eb2cf72",
-        "source": "automation_runs",
-        "source_ref": "cron:inventory-sync",
-        "title": "inventory-sync",
-        "detail": "inventory-sync has not run for 36.2 h (expected at least every 24 h, daily 03:20 UTC via the router). Last real run 2026-12-23T13:46:15.922+00:00.",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix inventory-sync, then force one dispatch of inventory-sync and watch this row close",
-        "priority": 50,
-        "status": "waiting",
-        "stop_reason": "needs_ahmed_decision",
-        "stop_note": "Retrieve the latest error log for `inventory‑sync`, apply the identified fix, execute the forced dispatch command, and verify that the job completes successfully so the row closes.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 2,
-        "evidence": null,
-        "created_at": "2026-12-22T17:46:04.965378+00:00",
-        "updated_at": "2026-12-25T02:01:17.848463+00:00",
-        "closed_at": null,
-        "failure_count": 4,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "مزامنة المخزون",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-sync، وبعدين شغّل inventory-sync مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "استرجاع سجل الخطأ الأخير لـ `inventory‑sync`، تطبيق الإصلاح المحدد، تنفيذ أمر الإرسال القسري، والتحقق من إكمال المهمة بنجاح لإغلاق الصف.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix inventory-sync, then force one dispatch of inventory-sync and watch this row close"
-      },
-      {
         "id": "89aec498-33ad-4fbe-8672-2c27c3418485",
         "source": "automation_runs",
         "source_ref": "memory-consolidation",
@@ -2426,48 +2384,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Open the last failed run of brain-brief (2026-12-25T00:16:04.542+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
-      },
-      {
-        "id": "4f92ecbe-e38a-4922-bc9c-a75c2694cd67",
-        "source": "automation_runs",
-        "source_ref": "expire-reservations",
-        "title": "expire-reservations has failed twice in a row",
-        "detail": "Last failure 2026-12-25T01:14:13.411+00:00. Ledger says: expire-reservations has not run for 47.0 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00.",
-        "lane": "automation",
-        "next_action": "Open the last failed run of expire-reservations (2026-12-25T01:14:13.411+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
-        "priority": 0,
-        "status": "waiting",
-        "stop_reason": "needs_ahmed_decision",
-        "stop_note": "A person must open the failed run log, identify the exact error, apply the appropriate fix, and confirm that the next scheduled run (02:10 UTC) succeeds.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 1,
-        "evidence": null,
-        "created_at": "2026-12-25T01:15:57.454914+00:00",
-        "updated_at": "2026-12-25T01:16:16.950947+00:00",
-        "closed_at": null,
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "expire-reservations فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فشل لـ expire-reservations (2026-12-25T01:14:13.411+00:00)، صلّح السبب، وخلي التشغيل اللي جاي يثبت كده. لو مش قادر تصلحه دلوقتي، اقفل الموضوع كـ waiting مع السبب.",
-        "stop_note_ar": "شخص لازم يفتح سجل التشغيل الفاشل، يحدد الخطأ بالضبط، يطبق الإصلاح المناسب، ويتأكد إن تشغيل “expire‑reservations” الجاي ينجح.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Open the last failed run of expire-reservations (2026-12-25T01:14:13.411+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       }
     ],
     "blocked": [],
@@ -3277,15 +3193,39 @@
   },
   "ledger": [
     {
-      "job": "check-availability-sla",
+      "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-25T02:10:33.051+00:00",
+      "started_at": "2026-12-25T02:16:12.142+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T02:16:10.978+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-25T02:15:59.489+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-25T02:15:57.068+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-25T02:10:19.713+00:00",
+      "started_at": "2026-12-25T02:15:51.242+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-25T02:10:33.051+00:00",
       "error": null
     },
     {
@@ -3301,27 +3241,9 @@
       "error": null
     },
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T02:06:17.928+00:00",
-      "error": null
-    },
-    {
       "job": "ingest-tiers",
       "status": "success",
       "started_at": "2026-12-25T02:05:04.097+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "success",
-      "started_at": "2026-12-25T02:01:09.228+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-25T02:01:04.712+00:00",
       "error": null
     },
     {
@@ -3331,15 +3253,9 @@
       "error": "inventory-sync has not run for 36.2 h (expected at least every 24 h, daily 03:20 UTC via the router). Last real run 2026-12-23T13:46:15.922+00:00."
     },
     {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-25T02:00:59.921+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-25T02:00:57.004+00:00",
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-25T02:01:04.712+00:00",
       "error": null
     },
     {
@@ -3370,7 +3286,7 @@
       "job": "memory-consolidation",
       "status": "failed",
       "started_at": "2026-12-24T23:01:00.01+00:00",
-      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the router). Last real run 2026-12-23T10:47:52.7+00:00."
+      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the Cloudflare router). Last real run 2026-12-23T10:47:52.7+00:00."
     },
     {
       "job": "docs-rag-eval",
