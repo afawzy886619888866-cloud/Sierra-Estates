@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 09:39 Cairo · commit `6c262f626` · read 2026-12-25T07:39:20Z.
+> Generated 25 Dec 2026, 09:47 Cairo · commit `094995e17` · read 2026-12-25T07:47:57Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**55 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 17 finished in the last 24h**
+**55 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 16 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -92,19 +92,18 @@ Closed with evidence another person can open.
 | llm-catalog-refresh | automation | 1h | 706c4557-bedf-46a4-9962-4fa9212c3470 |
 | brain-brief has failed twice in a row | analytics | 1h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
 | brain-brief | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
-| memory-consolidation has failed twice in a row | automation | 3h | The job's newest run succeeded at 2026-12-25T03:35:57.122+00:00 (run 827c35dc-5d94-40ec-a962-96aae93ee14e), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T03:46:02.159Z. |
+| memory-consolidation has failed twice in a row | automation | 4h | The job's newest run succeeded at 2026-12-25T03:35:57.122+00:00 (run 827c35dc-5d94-40ec-a962-96aae93ee14e), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T03:46:02.159Z. |
 | memory-consolidation | automation | 4h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51717993606 |
 | inventory-sync | automation | 4h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
 | production-smoke | automation | 12h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
 | deploy-staleness | automation | 14h | Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] |
-| client-followup has failed twice in a row | whatsapp-channel | 17h | automation_runs stopped reporting client-followup as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
-| stack-health has failed twice in a row | automation | 17h | automation_runs stopped reporting stack-health as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
-| cline-automation | automation | 17h | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
+| client-followup has failed twice in a row | whatsapp-channel | 18h | automation_runs stopped reporting client-followup as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
+| stack-health has failed twice in a row | automation | 18h | automation_runs stopped reporting stack-health as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
+| cline-automation | automation | 18h | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | stack-health | automation | 18h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] |
 | client-followup | automation | 20h | automation_runs stopped reporting cron:client-followup as a repeated failure (ingest 2026-12-24T11:16:02.059Z) [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] |
 | ingest-tiers | automation | 20h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
 | check-availability-sla | automation | 22h | automation_runs stopped reporting cron:check-availability-sla as a repeated failure (ingest 2026-12-24T09:15:59.634Z) |
-| tasks-reminders | automation | 23h | automation_runs stopped reporting cron:tasks-reminders as a repeated failure (ingest 2026-12-24T07:45:57.915Z) |
 
 ## Malformed rows
 
@@ -124,12 +123,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 8m ago | skipped | — |
-| work-queue | 8m ago | skipped | — |
-| tasks-reminders | 8m ago | skipped | — |
-| production-smoke | 10m ago | success | — |
-| lead-timers | 10m ago | skipped | — |
-| staleness-guard | 23m ago | success | — |
+| queue-executor | 2m ago | skipped | — |
+| work-queue | 2m ago | skipped | — |
+| tasks-reminders | 2m ago | skipped | — |
+| production-smoke | 3m ago | success | — |
+| lead-timers | 3m ago | skipped | — |
+| staleness-guard | 32m ago | success | — |
 | research-sweep | 1h ago | failed | workflow concluded failure — competitors: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai \| operating-method: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
@@ -138,7 +137,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | sync-listings | 1h ago | success | — |
 | brain-brief | 1h ago | success | — |
 | brain-brief-snapshot | 1h ago | success | — |
-| inventory-snapshot | 3h ago | success | — |
+| inventory-snapshot | 4h ago | success | — |
 | memory-consolidation | 4h ago | success | — |
 | inventory-sync | 4h ago | success | — |
 | expire-reservations | 5h ago | skipped | — |
@@ -148,13 +147,13 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | docs-rag-eval | 10h ago | success | — |
 | client-followup | 14h ago | skipped | — |
 | whatsapp-dispatch | 14h ago | skipped | — |
-| deploy-staleness | 14h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
+| deploy-staleness | 15h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
 | stack-health | 17h ago | success | — |
 | agent-fleet | 17h ago | failed | the job reported failure with no cause |
-| protection-check | 17h ago | success | — |
-| mutation-log-guard | 17h ago | success | — |
+| protection-check | 18h ago | success | — |
+| mutation-log-guard | 18h ago | success | — |
 | queue-closed-unverified-move | 18h ago | success | — |
-| cline-automation | 18h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
+| cline-automation | 19h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
 
 ## Known defects
 
@@ -167,6 +166,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 96 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-23T23:00:59.184+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-23T23:20:58.085+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |

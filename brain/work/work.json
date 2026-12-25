@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-25T07:39:20Z",
-  "generated_at_cairo": "25 Dec 2026, 09:39",
-  "commit": "6c262f626",
+  "generated_at": "2026-12-25T07:47:57Z",
+  "generated_at_cairo": "25 Dec 2026, 09:47",
+  "commit": "094995e17",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 17,
+    "finished_24h": 16,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-23T23:00:59.184+00:00"
+      "detail": "31 jobs, window back to 2026-12-23T23:20:58.085+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3018,48 +3018,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last error above and fix check-availability-sla, then force one dispatch of check-availability-sla and watch this row close"
-      },
-      {
-        "id": "85df67b3-d45f-4e05-99ab-c5f7f9dc59d7",
-        "source": "automation_runs",
-        "source_ref": "cron:tasks-reminders",
-        "title": "tasks-reminders",
-        "detail": "tasks-reminders has not succeeded for 8 h (expected at least every 0 h, every 15 minutes, */15). Last success 2026-12-24T00:00:54.717+00:00, newest row 2026-12-24T07:30:55.761+00:00.",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix tasks-reminders, then force one dispatch of tasks-reminders and watch this row close",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "No longer failing: the ledger no longer carries this job as a repeated failure.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 2,
-        "evidence": "automation_runs stopped reporting cron:tasks-reminders as a repeated failure (ingest 2026-12-24T07:45:57.915Z)",
-        "created_at": "2026-12-24T01:31:01.311044+00:00",
-        "updated_at": "2026-12-24T07:45:57.915+00:00",
-        "closed_at": "2026-12-24T07:45:57.915+00:00",
-        "failure_count": 2,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "تذكيرات المهام",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح tasks-reminders، وبعدين شغّل tasks-reminders مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "احصل على سجل الخطأ الأخير لمهمة tasks‑reminders ثم شخص ما يجب أن يعيد تشغيل/يفرض تنفيذ المهمة ويتأكد من نجاحها.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix tasks-reminders, then force one dispatch of tasks-reminders and watch this row close"
       }
     ],
     "malformed": [
@@ -3321,31 +3279,31 @@
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-25T07:31:00.86+00:00",
+      "started_at": "2026-12-25T07:46:02.335+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-25T07:30:58.072+00:00",
+      "started_at": "2026-12-25T07:45:58.33+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-25T07:30:56.463+00:00",
+      "started_at": "2026-12-25T07:45:56.774+00:00",
       "error": null
     },
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-25T07:29:10.462+00:00",
+      "started_at": "2026-12-25T07:45:16.347+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-25T07:29:00.294+00:00",
+      "started_at": "2026-12-25T07:44:55.89+00:00",
       "error": null
     },
     {
