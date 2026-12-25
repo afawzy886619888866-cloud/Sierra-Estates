@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-24T23:58:30Z",
-  "generated_at_cairo": "25 Dec 2026, 01:58",
-  "commit": "e8c908c3f",
+  "generated_at": "2026-12-25T00:27:12Z",
+  "generated_at_cairo": "25 Dec 2026, 02:27",
+  "commit": "a5f33e834",
   "counts": {
-    "waiting_on_him": 55,
+    "waiting_on_him": 56,
     "blocked_on_system": 0,
-    "queued_unclaimed": 0,
+    "queued_unclaimed": 1,
     "finished_24h": 13,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T13:10:37.825+00:00"
+      "detail": "29 jobs, window back to 2026-12-23T13:50:30.271+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2302,6 +2302,48 @@
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       },
       {
+        "id": "148705ff-3e2f-4473-82ab-050e94973041",
+        "source": "automation_runs",
+        "source_ref": "cron:brain-brief",
+        "title": "brain-brief",
+        "detail": "brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00.",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix brain-brief, then force one dispatch of brain-brief and watch this row close",
+        "priority": 50,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "A person must pull the latest error log for brain‑brief, apply the identified fix, and execute the forced dispatch.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 4,
+        "evidence": null,
+        "created_at": "2026-12-22T17:46:08.428467+00:00",
+        "updated_at": "2026-12-25T00:16:56.601079+00:00",
+        "closed_at": null,
+        "failure_count": 6,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "ملخص دماغي",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح brain-brief، وبعدين شغّل brain-brief مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "يحتاج شخص إلى جلب سجل الخطأ الأخير لـ brain‑brief، وتطبيق الإصلاح، ثم تنفيذ الإرسال القسري والتحقق من إغلاق الصف.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix brain-brief, then force one dispatch of brain-brief and watch this row close"
+      },
+      {
         "id": "89aec498-33ad-4fbe-8672-2c27c3418485",
         "source": "automation_runs",
         "source_ref": "memory-consolidation",
@@ -2345,8 +2387,93 @@
       }
     ],
     "blocked": [],
-    "queued": [],
+    "queued": [
+      {
+        "id": "5e560e0c-ee62-497e-88da-548afef42e21",
+        "source": "automation_runs",
+        "source_ref": "llm-catalog-refresh",
+        "title": "llm-catalog-refresh has failed twice in a row",
+        "detail": "Last failure 2026-12-25T00:00:58.949+00:00. Ledger says: llm-catalog-refresh has not run for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-24T19:25:55.91+00:00, newest row 2026-12-24T21:25:40.011+00:00.",
+        "lane": "automation",
+        "next_action": "Open the last failed run of llm-catalog-refresh (2026-12-25T00:00:58.949+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "priority": 0,
+        "status": "queued",
+        "stop_reason": null,
+        "stop_note": null,
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 1,
+        "evidence": null,
+        "created_at": "2026-12-24T03:16:01.456776+00:00",
+        "updated_at": "2026-12-25T00:16:01.105+00:00",
+        "closed_at": "2026-12-24T03:31:07.412+00:00",
+        "failure_count": 0,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "llm-catalog-refresh فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فاشل للـ llm-catalog-refresh (2026-12-24T03:00:56.774+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت كده. لو مش قادر تصلحه دلوقتي، اقفل كـ waiting وادي السبب.",
+        "stop_note_ar": "بقت ما بترجعش فشل: السجل مبقاش شايل الشغل ده كفشل متكرر.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Open the last failed run of llm-catalog-refresh (2026-12-25T00:00:58.949+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
+      }
+    ],
     "finished": [
+      {
+        "id": "842aec4b-9858-4635-9817-6a4c9597cbfb",
+        "source": "automation_runs",
+        "source_ref": "cron:llm-catalog-refresh",
+        "title": "llm-catalog-refresh",
+        "detail": "llm-catalog-refresh has not run for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-24T19:25:55.91+00:00, newest row 2026-12-24T21:25:40.011+00:00.",
+        "lane": "automation",
+        "next_action": "Read the last run of cron:llm-catalog-refresh in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-25T00:00:58.949+00:00 (run 0fd44fe6-f467-49bc-8c5c-ab60d6c6e6e3) — llm-catalog-refresh has not run for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-24T19:25:55.91+00:00, newest row 2026-12-24T21:25:40.011+00:00.. It has not reported a success since, so the failure is not shown to be gone.",
+        "priority": 50,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "resolved after 5 failures by a success run: 166dec90-96ed-4b8f-a467-198e33c752cc",
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 5,
+        "evidence": "166dec90-96ed-4b8f-a467-198e33c752cc",
+        "created_at": "2026-12-24T00:30:55.082498+00:00",
+        "updated_at": "2026-12-25T00:25:53.216193+00:00",
+        "closed_at": "2026-12-25T00:25:53.216193+00:00",
+        "failure_count": 5,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "تحديث كاتالوج LLM",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح llm-catalog-refresh، وبعدين شغّل llm-catalog-refresh مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "استخرج سجل الخطأ الأخير لـ llm‑catalog‑refresh ثم نفّذ الأمر `dispatch llm-catalog-refresh --force` لتشغيله ومراقبة إغلاق السطر.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last run of cron:llm-catalog-refresh in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-25T00:00:58.949+00:00 (run 0fd44fe6-f467-49bc-8c5c-ab60d6c6e6e3) — llm-catalog-refresh has not run for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-24T19:25:55.91+00:00, newest row 2026-12-24T21:25:40.011+00:00.. It has not reported a success since, so the failure is not shown to be gone."
+      },
       {
         "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
         "source": "automation_runs",
@@ -2850,48 +2977,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last error above and fix lead-timers, then force one dispatch of lead-timers and watch this row close"
-      },
-      {
-        "id": "5e560e0c-ee62-497e-88da-548afef42e21",
-        "source": "automation_runs",
-        "source_ref": "llm-catalog-refresh",
-        "title": "llm-catalog-refresh has failed twice in a row",
-        "detail": "Last failure 2026-12-24T03:00:56.774+00:00. Ledger says: llm-catalog-refresh has not succeeded for 5 h (expected at least every 3 h, 3-hourly, 25 */3). Last success 2026-12-23T22:25:37.353+00:00, newest row 2026-12-24T00:25:44.958+00:00.",
-        "lane": "automation",
-        "next_action": "Open the last failed run of llm-catalog-refresh (2026-12-24T03:00:56.774+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
-        "priority": 0,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "No longer failing: the ledger no longer carries this job as a repeated failure.",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 1,
-        "evidence": "automation_runs stopped reporting llm-catalog-refresh as a repeated failure (ingest 2026-12-24T03:31:07.412Z)",
-        "created_at": "2026-12-24T03:16:01.456776+00:00",
-        "updated_at": "2026-12-24T17:21:53.537906+00:00",
-        "closed_at": "2026-12-24T03:31:07.412+00:00",
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "llm-catalog-refresh فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فاشل للـ llm-catalog-refresh (2026-12-24T03:00:56.774+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت كده. لو مش قادر تصلحه دلوقتي، اقفل كـ waiting وادي السبب.",
-        "stop_note_ar": "بقت ما بترجعش فشل: السجل مبقاش شايل الشغل ده كفشل متكرر.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Open the last failed run of llm-catalog-refresh (2026-12-24T03:00:56.774+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       }
     ],
     "malformed": [
@@ -3151,39 +3236,63 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
+      "job": "research-sweep",
+      "status": "handed_off",
+      "started_at": "2026-12-25T00:25:54.418+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
       "status": "success",
-      "started_at": "2026-12-24T23:56:57.49+00:00",
+      "started_at": "2026-12-25T00:25:49.23+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-25T00:25:44.684+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-24T23:56:41.088+00:00",
+      "started_at": "2026-12-25T00:25:30.524+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T00:18:46.856+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-24T23:46:00.948+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-24T23:45:58.027+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-24T23:45:55.928+00:00",
+      "status": "success",
+      "started_at": "2026-12-25T00:16:09.096+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
-      "started_at": "2026-12-24T23:16:03.961+00:00",
+      "started_at": "2026-12-25T00:16:04.542+00:00",
+      "error": null
+    },
+    {
+      "job": "brain-brief",
+      "status": "failed",
+      "started_at": "2026-12-25T00:16:04.542+00:00",
+      "error": "brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00."
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-25T00:15:58.788+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-25T00:15:56.713+00:00",
       "error": null
     },
     {
@@ -3191,24 +3300,6 @@
       "status": "failed",
       "started_at": "2026-12-24T23:01:00.01+00:00",
       "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the Cloudflare router). Last real run 2026-12-23T10:47:52.7+00:00."
-    },
-    {
-      "job": "research-sweep",
-      "status": "failed",
-      "started_at": "2026-12-24T21:31:02.332+00:00",
-      "error": "research-sweep has not run for 9.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-24T21:25:46.524+00:00."
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "failed",
-      "started_at": "2026-12-24T21:25:40.011+00:00",
-      "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-24T21:25:36.762+00:00",
-      "error": null
     },
     {
       "job": "docs-rag-eval",
@@ -3233,12 +3324,6 @@
       "status": "failed",
       "started_at": "2026-12-24T18:46:00.703+00:00",
       "error": "maintenance has not run for 40.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00."
-    },
-    {
-      "job": "brain-brief",
-      "status": "failed",
-      "started_at": "2026-12-24T18:15:58.576+00:00",
-      "error": "brain-brief has not run for 36.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00."
     },
     {
       "job": "client-followup",
@@ -3322,12 +3407,6 @@
       "job": "sync-listings",
       "status": "skipped",
       "started_at": "2026-12-24T06:10:04.727+00:00",
-      "error": null
-    },
-    {
-      "job": "inventory-sync",
-      "status": "success",
-      "started_at": "2026-12-23T13:46:15.922+00:00",
       "error": null
     }
   ],
