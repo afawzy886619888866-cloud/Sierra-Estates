@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 04:55 Cairo · commit `cbeffa57e` · read 2026-12-25T02:55:34Z.
+> Generated 25 Dec 2026, 05:03 Cairo · commit `88512c5d9` · read 2026-12-25T03:03:55Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -98,10 +98,10 @@ Closed with evidence another person can open.
 | cline-automation | automation | 13h | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | stack-health | automation | 13h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] |
 | client-followup | automation | 15h | automation_runs stopped reporting cron:client-followup as a repeated failure (ingest 2026-12-24T11:16:02.059Z) [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] |
-| ingest-tiers | automation | 15h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
+| ingest-tiers | automation | 16h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
 | check-availability-sla | automation | 17h | automation_runs stopped reporting cron:check-availability-sla as a repeated failure (ingest 2026-12-24T09:15:59.634Z) |
 | tasks-reminders | automation | 19h | automation_runs stopped reporting cron:tasks-reminders as a repeated failure (ingest 2026-12-24T07:45:57.915Z) |
-| lead-timers | automation | 22h | automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T04:00:57.484Z) |
+| lead-timers | automation | 23h | automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T04:00:57.484Z) |
 
 ## Malformed rows
 
@@ -121,22 +121,22 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 6m ago | success | — |
-| lead-timers | 7m ago | skipped | — |
-| queue-executor | 9m ago | skipped | — |
-| work-queue | 10m ago | skipped | — |
-| tasks-reminders | 10m ago | skipped | — |
-| check-availability-sla | 45m ago | skipped | — |
-| expire-reservations | 45m ago | skipped | — |
-| maintenance | 45m ago | skipped | — |
-| ingest-tiers | 51m ago | success | — |
-| inventory-sync | 55m ago | failed | inventory-sync has not run for 36.2 h (expected at least every 24 h, daily 03:20 UTC via the router). Last real run 2026-12-23T13:46:15.922+00:00. |
-| staleness-guard | 55m ago | success | — |
+| queue-executor | 3m ago | skipped | — |
+| staleness-guard | 3m ago | success | — |
+| work-queue | 3m ago | skipped | — |
+| tasks-reminders | 3m ago | skipped | — |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| check-availability-sla | 53m ago | skipped | — |
+| expire-reservations | 54m ago | skipped | — |
+| maintenance | 54m ago | skipped | — |
+| ingest-tiers | 59m ago | success | — |
+| inventory-sync | 1h ago | failed | inventory-sync has not run for 36.2 h (expected at least every 24 h, daily 03:20 UTC via the router). Last real run 2026-12-23T13:46:15.922+00:00. |
 | llm-catalog-refresh | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | job-liveness | 1h ago | failed | 6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief |
 | research-sweep | 2h ago | no_evidence | no evidence: research-sweep declares no work counter in lib/server/automation-jobs.ts, so its answer proves only that something responded. Owner: the registry entry - add counts: [...] naming the fields in this job's body that say what moved. |
 | brain-brief | 2h ago | failed | brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00. |
-| memory-consolidation | 3h ago | failed | memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the Cloudflare router). Last real run 2026-12-23T10:47:52.7+00:00. |
+| memory-consolidation | 4h ago | failed | memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the Cloudflare router). Last real run 2026-12-23T10:47:52.7+00:00. |
 | docs-rag-eval | 6h ago | success | — |
 | client-followup | 9h ago | skipped | — |
 | whatsapp-dispatch | 9h ago | skipped | — |
@@ -163,6 +163,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 96 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-23T16:20:05.677+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-23T16:31:00.149+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
