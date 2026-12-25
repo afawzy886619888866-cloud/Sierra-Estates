@@ -43,6 +43,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
+import { MASTER } from '../config/sierra-config.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -233,9 +234,9 @@ async function loadRecords() {
 async function resolveSheetPhoneMap() {
   const map = new Map();
   try {
-    const sheetId = process.env.UNITS_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
-    const gid = process.env.UNITS_SHEET_GID || '1127958606';
-    const res = await fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&gid=${gid}`, {
+    // Workbook and tab come from config/sierra.config.json; UNITS_SHEET_ID /
+    // UNITS_SHEET_GID still override them (config/README.md).
+    const res = await fetch(MASTER.gvizUrl, {
       signal: AbortSignal.timeout(10000),
     });
     if (res.ok) {

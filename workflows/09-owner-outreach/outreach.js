@@ -23,11 +23,12 @@
  *   (top) + host B (bottom) converge in the middle from opposite ends.
  *
  * Data flow (service-account read, same credential path as the inventory sync):
- *   Google Sheet (owner inventory tab gid 1127958606, read through the Sheets
+ *   Google Sheet (Master_Inventory — workbook and gid from config/sierra.config.json,
+ *   read through the Sheets
  *   API as the Google service account — the sheet stays private; the old
  *   public gviz CSV is only a no-credentials fallback —
- *   the gid 341562911 default was WRONG: that tab is the broker inbox
- *   and has no Mobile column, so outreach exited UNCONFIGURED with zero
+ *   an earlier default pointed at the broker-inbox tab of a retired workbook,
+ *   which has no Mobile column, so outreach exited UNCONFIGURED with zero
  *   sends; fixed 2026-10-17)
  *     → rows with Code + Mobile + outreach-able Availability
  *     → personalized Arabic intro via the OpenWA gateway (session pool)
@@ -78,6 +79,7 @@ const { GatewayClient } = require('../lib/gateway-client');
 const { normalizePhone, toWesternDigits, toLocalPhone } = require('../lib/phone-utils');
 const { getMergedOptOutDigits, isOptedOutDigits } = require('../lib/opt-out-guard');
 const { alertFailure } = require('../lib/alert');
+const { MASTER, ownerLane } = require('../../config/sierra-config.cjs');
 const { loadFeedbackExcludeSet } = require('../lib/owner-feedback-registry');
 const { loadAllClaimedPhones, readLocalLedgers, claimOutreachPhone, releaseOutreachClaim } = require('../lib/outreach-dedupe');
 
@@ -221,8 +223,14 @@ function appendOutreachSpreadsheet(cand, session, dateStr) {
   }
 }
 
-const SHEET_ID = process.env.UNITS_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
-const SHEET_GID = process.env.UNITS_SHEET_GID || '1127958606';
+// The lane reads the master tab and keeps only the rows that belong to it
+// (Advertiser Type = Direct Owner, config/sierra.config.json). Before
+// 2026-12-26 it read every row, so brokers received the owner intro.
+const OWNER_LANE = ownerLane();
+const SHEET_ID = OWNER_LANE.workbookId;
+const SHEET_GID = OWNER_LANE.tabGid;
+const LANE_FILTER_COLUMN = OWNER_LANE.filter.column;
+const LANE_FILTER_VALUE = OWNER_LANE.filter.equals;
 
 // ── Supabase audit trail (G2 queue item 4, 2026-10-19) ─────────────────────
 // One row per REAL send in public.owner_outreach_log (migration 033) — the
@@ -809,7 +817,9 @@ async function main() {
     // Last-contact write-back column ("تاريخ اخر تواصل") — the cross-host
     // dedupe source. 'تواصل' uniquely matches it ("تاريخ اخر تحديث" = update
     // date does NOT contain 'تواصل').
-    iLastContact = col(['تواصل', 'contacted', 'last_contact', 'last contact']);
+    iLastContact = col(['تواصل', 'contacted', 'last_contact', 'last contact']),
+    // The lane's own column (config/sierra.config.json → ownerLane.filter).
+    iAdvertiser = LANE_FILTER_COLUMN ? col([LANE_FILTER_COLUMN.toLowerCase()]) : -1;
   if (iMob < 0) {
     console.log(`UNCONFIGURED: no Mobile column in sheet. Found headers: [${headers.join(', ')}]`);
     process.exit(2);
@@ -835,6 +845,13 @@ async function main() {
     // host). Collected before the candidate filters so history is never lost.
     if (phone && iLastContact >= 0 && String(r[iLastContact] || '').trim()) {
       sheetContacted.add(phone);
+    }
+    // Owner-outreach lane filter, proposed 2026-12-26 and awaiting Ahmed's
+    // decision: Master_Inventory rows whose Advertiser Type is Direct Owner.
+    // Broker rows are not this lane's work.
+    if (LANE_FILTER_VALUE && iAdvertiser >= 0) {
+      const advertiser = String(r[iAdvertiser] || '').trim().toLowerCase();
+      if (advertiser !== LANE_FILTER_VALUE.toLowerCase()) continue;
     }
     const avail = (iAvail >= 0 ? (r[iAvail] || '') : 'available').trim().toLowerCase();
     if (!phone || !/^201[0125]\d{8}$/.test(phone)) continue; // no usable Egyptian mobile

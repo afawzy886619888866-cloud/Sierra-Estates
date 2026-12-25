@@ -1,0 +1,48 @@
+{
+  "_comment": "The one place a Sierra Estates identity is written down. Read it through config/sierra-config.mjs (ESM), config/sierra-config.cjs (CommonJS), scripts/data-pipelines/sierra_config.py (Python) or scripts/gateway/sierra-config.ps1 (PowerShell) — never by hand, and never by copying a value out of it into code. Every value here can be overridden by an environment variable; see config/README.md for the exact names and their precedence.",
+  "version": 1,
+  "master": {
+    "workbookId": "1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY",
+    "workbookTitle": "King Master",
+    "tabName": "Master_Inventory",
+    "tabGid": "1734301610",
+    "columnRange": "A:Y"
+  },
+  "views": {
+    "ownersRent": {
+      "tabName": "Owners_Rent",
+      "tabGid": "397063109",
+      "note": "Human-readable view only. No code reads it as a source."
+    },
+    "ownersResale": {
+      "tabName": "Owners_Resale",
+      "tabGid": "508843675",
+      "note": "Human-readable view only. No code reads it as a source."
+    }
+  },
+  "ownerLane": {
+    "note": "The owner-outreach lane (workflows 09 and 13) reads the master tab and keeps only these rows. PROPOSED 2026-12-26; it is NOT approved yet and awaits Ahmed's decision. It drops 407 broker numbers from the lane, so it stays off the ready line until he says yes.",
+    "filter": {
+      "column": "Advertiser Type",
+      "equals": "Direct Owner"
+    }
+  },
+  "supabase": {
+    "url": "https://tyubilswpgmyjiaiyogh.supabase.co",
+    "ref": "tyubilswpgmyjiaiyogh"
+  },
+  "retired": {
+    "_comment": "Identities that must not come back. The config loader refuses them and scripts/guards/r47-one-sheet-identity.mjs fails the build if one is written into code.",
+    "workbookIds": [
+      "1sBOc09lZja4pUxhsjlMuIukCt-xMWB0VBqFfJljOa5c"
+    ],
+    "tabGids": [
+      "1127958606",
+      "341562911",
+      "586486576"
+    ],
+    "supabaseRefs": [
+      "gaxfqcietzoonlmatiot"
+    ]
+  }
+}

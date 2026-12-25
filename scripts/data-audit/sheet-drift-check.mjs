@@ -20,9 +20,9 @@
  * their rejection reason only.
  *
  * Paths are repo-relative (path.resolve(__dirname, '..', '..')) — no
- * hardcoded /home/... anywhere. Env overrides:
- *   GOOGLE_SHEET_ID (default = owner inventory sheet)
- *   GOOGLE_SHEET_GID (default 1127958606 = owner units tab)
+ * hardcoded /home/... anywhere. Env overrides (resolved by
+ * config/sierra-config.mjs — see config/README.md):
+ *   GOOGLE_SHEET_ID / GOOGLE_SHEET_GID (aliases for the master workbook and tab)
  *   WF_STATE_DIR    (default <repo>/workflows/.state — gitignored)
  *
  * Usage: node scripts/data-audit/sheet-drift-check.mjs [--json]
@@ -33,6 +33,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { MASTER } from '../../config/sierra-config.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -44,8 +45,8 @@ const canonical = require(path.join(REPO_ROOT, 'workflows', 'lib', 'compound-can
 const { normalizePhone, toWesternDigits } = phoneUtils;
 const { resolveCanonicalCompound, isKnownCompound } = canonical;
 
-const SHEET_ID = process.env.GOOGLE_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
-const SHEET_GID = process.env.GOOGLE_SHEET_GID || '1127958606';
+const SHEET_ID = MASTER.workbookId;
+const SHEET_GID = MASTER.tabGid;
 const STATE_DIR = process.env.WF_STATE_DIR || path.join(REPO_ROOT, 'workflows', '.state');
 
 function parseCsv(text) {

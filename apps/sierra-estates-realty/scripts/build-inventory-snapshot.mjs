@@ -11,7 +11,10 @@
  *
  * Usage:
  *   node scripts/build-inventory-snapshot.mjs
- *   INVENTORY_SHEET_ID=... INVENTORY_SHEET_GID=... node scripts/build-inventory-snapshot.mjs
+ *
+ * The workbook and tab come from config/sierra.config.json (config/sierra-config.mjs).
+ * INVENTORY_SHEET_ID / INVENTORY_SHEET_GID still override them, and are the same
+ * aliases the other readers accept — see config/README.md.
  *
  * Keep the normalization rules here in sync with lib/inventory/normalize.ts —
  * both turn a raw sheet row into the same InventoryUnit shape.
@@ -21,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { GAZETTEER, resolveLocation } from '../lib/inventory/gazetteer.js';
 import { normalizeRows } from '../lib/inventory/normalize.js';
+import { MASTER } from '../../../config/sierra-config.mjs';
 
 /**
  * Minimal RFC-4180 CSV → array-of-objects parser. Self-contained so the
@@ -56,10 +60,9 @@ function parseCsv(text) {
   });
 }
 
-const SHEET_ID =
-  process.env.INVENTORY_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
-const SHEET_GID = process.env.INVENTORY_SHEET_GID || '1127958606';
-const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${SHEET_GID}`;
+const SHEET_ID = MASTER.workbookId;
+const SHEET_GID = MASTER.tabGid;
+const CSV_URL = MASTER.gvizUrl;
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(__dirname, '../lib/inventory/snapshot.json');

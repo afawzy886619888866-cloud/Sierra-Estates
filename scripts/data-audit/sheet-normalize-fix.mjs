@@ -30,9 +30,9 @@
  *   configured gid, and values.batchUpdate ONLY the three columns, keeping
  *   original values for every unchanged cell.
  *
- * Env overrides (same defaults as sheet-drift-check.mjs):
- *   GOOGLE_SHEET_ID (default = owner inventory sheet)
- *   GOOGLE_SHEET_GID (default 1127958606 = owner units tab)
+ * Env overrides (resolved by config/sierra-config.mjs, the same resolution
+ * sheet-drift-check.mjs uses — see config/README.md):
+ *   GOOGLE_SHEET_ID / GOOGLE_SHEET_GID (aliases for the master workbook and tab)
  *   WF_STATE_DIR    (default <repo>/workflows/.state — gitignored)
  *
  * Usage:
@@ -44,6 +44,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { MASTER } from '../../config/sierra-config.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -55,8 +56,8 @@ const { resolveCanonicalCompound, isKnownCompound } = canonical;
 
 const APPLY = process.argv.includes('--apply');
 const AS_JSON = process.argv.includes('--json');
-const SHEET_ID = process.env.GOOGLE_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
-const SHEET_GID = process.env.GOOGLE_SHEET_GID || '1127958606';
+const SHEET_ID = MASTER.workbookId;
+const SHEET_GID = MASTER.tabGid;
 const STATE_DIR = process.env.WF_STATE_DIR || path.join(REPO_ROOT, 'workflows', '.state');
 
 function parseCsv(text) {

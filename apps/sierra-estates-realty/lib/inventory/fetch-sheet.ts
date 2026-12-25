@@ -28,9 +28,9 @@ import {
   type MasterHeader,
 } from '@/lib/services/master-sheet-schema';
 import { logger } from '@/lib/logger';
+import sierraConfig from '../../../../config/sierra.config.json';
 
-export const SHEET_ID =
-  process.env.INVENTORY_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
+export const SHEET_ID = sierraConfig.master.workbookId;
 
 /**
  * Allow-list of columns that may reach normalization. Contact Name, Phone,

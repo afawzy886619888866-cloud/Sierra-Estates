@@ -42,7 +42,8 @@
  *   for fresh owner follow-up campaigns. Confirmed 'Sold' / 'Rented' units
  *   are KEPT archived (never resurrected).
  *
- * Env: GOOGLE_SHEET_ID | TELEGRAM_MASTER_SHEET_ID | UNITS_SHEET_ID,
+ * Env: GOOGLE_SHEET_ID | TELEGRAM_MASTER_SHEET_ID | UNITS_SHEET_ID (aliases for the
+ *      master workbook in config/sierra.config.json),
  *      GOOGLE_SERVICE_ACCOUNT_JSON/_KEY, SUPABASE_URL,
  *      SUPABASE_SERVICE_ROLE_KEY, SYNC_BATCH_SIZE (50),
  *      MASTER_INVENTORY_TAB (Master_Inventory), REAL_AVAILABLE_TAB
@@ -53,6 +54,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadWorkflowEnv, createSheetsClient } = require('../lib/google-sheets');
+const { MASTER, supabase: supabaseConfig } = require('../../config/sierra-config.cjs');
 
 loadWorkflowEnv(path.join(__dirname, '..'));
 
@@ -68,7 +70,9 @@ const WRITE_SECRET = (process.env.WF_SHEET_WRITE_SECRET || '').trim();
 const APPS_SCRIPT_MAX_ROWS = parseInt(process.env.APPS_SCRIPT_MAX_ROWS || '250', 10);
 const STATE_DIR = process.env.WF_STATE_DIR || path.join(__dirname, '..', '.state');
 
-const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+// allowDefault:false keeps this writer fail-closed (no SUPABASE_URL, no run);
+// the alias chain itself lives in config/sierra-config.cjs.
+const SUPABASE_URL = supabaseConfig({ allowDefault: false }).url;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const summary = {
@@ -102,9 +106,7 @@ async function withBackoff(fn, label, attempts = 5) {
 
 // ── sheet client ───────────────────────────────────────────────────────────
 function sheetCtx() {
-  const spreadsheetId = (process.env.GOOGLE_SHEET_ID
-    || process.env.TELEGRAM_MASTER_SHEET_ID
-    || process.env.UNITS_SHEET_ID || '').trim();
+  const spreadsheetId = MASTER.workbookId;
   const sheets = createSheetsClient(['https://www.googleapis.com/auth/spreadsheets']);
   if (!sheets || !spreadsheetId) return null;
   return { sheets, spreadsheetId };
@@ -244,14 +246,9 @@ async function readPublicSheetCsv(opts = {}) {
   if (typeof opts.csvText === 'string') {
     return parseCsvText(opts.csvText);
   }
-  const sheetId = String(
-    opts.sheetId ||
-    process.env.UNITS_SHEET_ID ||
-    process.env.MASTER_SHEET_ID ||
-    process.env.GOOGLE_SHEET_ID ||
-    ''
-  ).trim();
-  const gid = String(opts.gid || process.env.UNITS_SHEET_GID || '1127958606').trim();
+  // Workbook and tab come from config/sierra.config.json (config/sierra-config.cjs).
+  const sheetId = String(opts.sheetId || MASTER.workbookId).trim();
+  const gid = String(opts.gid || MASTER.tabGid).trim();
   if (!sheetId) return [];
 
   const fetchImpl = opts.fetchImpl || globalThis.fetch;
