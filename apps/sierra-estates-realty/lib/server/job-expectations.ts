@@ -239,6 +239,7 @@ export function findSilentJobs(
     lastRuns: ReadonlyMap<string, string | null>,
     expectations: readonly JobExpectation[] = expectedJobs(),
     lastSuccess?: ReadonlyMap<string, string | null>,
+    lastStatus?: ReadonlyMap<string, string | null>,
 ): SilentJob[] {
     const silent: SilentJob[] = [];
     for (const expectation of expectations) {
@@ -285,6 +286,16 @@ export function findSilentJobs(
         if (!Number.isFinite(startedMs)) continue;
         const silentMinutes = Math.floor((now.getTime() - startedMs) / 60_000);
         if (silentMinutes <= allowed) continue;
+        // A run is not a success (2026-12-25). On 25 December research-sweep ran
+        // green at 03:25Z and this line still read "has not run for 20.5 h",
+        // because the clock runs from the last success and the newest row was a
+        // run that did not count. Two different faults were wearing one sentence:
+        // "nothing has run" and "it keeps running and never succeeding". The
+        // second is a provider outage, a dead rung in a model ladder, or a lane
+        // that keeps failing - and a reader cannot act on it without being told
+        // which of the two they have.
+        const ranSince = lastStartedAt && lastStartedAt !== lastSuccessAt ? lastStartedAt : null;
+        const status = ranSince ? (lastStatus?.get(expectation.job) ?? null) : null;
         silent.push({
             job: expectation.job,
             source: expectation.source,
@@ -292,11 +303,14 @@ export function findSilentJobs(
             everyMinutes: expectation.everyMinutes,
             silentMinutes,
             lastStartedAt: lastSuccessAt,
-            message:
-                `${expectation.job} has not run for ${formatSpan(silentMinutes)} ` +
-                `(expected at least every ${formatSpan(expectation.everyMinutes)}, ${expectation.schedule}). ` +
-                `Last real run ${lastSuccessAt}` +
-                `${lastStartedAt && lastStartedAt !== lastSuccessAt ? `, newest row ${lastStartedAt}` : ''}.`,
+            message: ranSince
+                ? `${expectation.job} has not succeeded for ${formatSpan(silentMinutes)} ` +
+                  `(expected at least every ${formatSpan(expectation.everyMinutes)}, ${expectation.schedule}). ` +
+                  `Its last success was ${lastSuccessAt}; it has run since (newest row ${ranSince}` +
+                  `${status ? `, status ${status}` : ''}), and that run does not count as a success.`
+                : `${expectation.job} has not run for ${formatSpan(silentMinutes)} ` +
+                  `(expected at least every ${formatSpan(expectation.everyMinutes)}, ${expectation.schedule}). ` +
+                  `Last real run ${lastSuccessAt}.`,
         });
     }
     return silent;
@@ -333,6 +347,7 @@ export async function raiseStalenessAlarms(now: Date = new Date()): Promise<Sile
     // view carries the last success only, so the newest row that counts as life
     // is read from the rows themselves and wins when it is newer. Fail-soft: a
     // read that does not work leaves the view's answer standing.
+    const newestStatus = new Map<string, string | null>();
     try {
         const since = new Date(now.getTime() - LIFE_WINDOW_MS).toISOString();
         const lifeRows = await listRecords<{
@@ -347,6 +362,10 @@ export async function raiseStalenessAlarms(now: Date = new Date()): Promise<Sile
             limit: 500,
         });
         for (const row of lifeRows ?? []) {
+            // The rows come newest-first, so the first row seen for a job is its
+            // newest one. Its status is what the alarm names when that newest row
+            // is a run that did not succeed (2026-12-25).
+            if (!newestStatus.has(row.job)) newestStatus.set(row.job, row.status ?? null);
             if (!countsAsLife(row) || !row.startedAt) continue;
             const known = lastSuccess.get(row.job) ?? null;
             if (!known || new Date(row.startedAt).getTime() > new Date(known).getTime()) {
@@ -382,7 +401,9 @@ export async function raiseStalenessAlarms(now: Date = new Date()): Promise<Sile
 
     // The guard cannot alarm on its own death: if it is running, it is alive, and
     // if it is not running, nothing here executes. Its row above is the evidence.
-    const silent = findSilentJobs(now, lastRuns, expectedJobs(), lastSuccess).filter((entry) => entry.job !== GUARD_JOB);
+    const silent = findSilentJobs(now, lastRuns, expectedJobs(), lastSuccess, newestStatus).filter(
+        (entry) => entry.job !== GUARD_JOB,
+    );
     if (silent.length === 0) return [];
 
     // One alarm per job per ALARM_REPEAT_MS, so a quiet night is one row, not 96.

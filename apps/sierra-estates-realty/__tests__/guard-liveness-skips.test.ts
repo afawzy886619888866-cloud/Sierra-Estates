@@ -102,17 +102,37 @@ describe('a quiet night is not an outage', () => {
     });
 
     it('reports a job whose newest run that counts as life is hours old, in minutes and hours', () => {
+        // 2026-12-25: the row at 1 minute ago is newer than the last success, so
+        // the job has RUN - it just has not succeeded. Saying "has not run" about
+        // a job with a fresh row is what made research-sweep's 03:25Z green run
+        // read as a job that had not fired in 20 hours.
         const silent = findSilentJobs(
             NOW,
             new Map([['work-queue', minutesAgo(1)]]),
             [WORK_QUEUE],
             new Map([['work-queue', minutesAgo(480)]]),
+            new Map([['work-queue', 'failed']]),
+        );
+        expect(silent).toHaveLength(1);
+        expect(silent[0].message).toContain('has not succeeded for 8 h');
+        expect(silent[0].message).toContain('it has run since');
+        expect(silent[0].message).toContain('status failed');
+        expect(silent[0].message).toContain('expected at least every 15 min');
+        expect(silent[0].message).not.toContain('every 0 h');
+        expect(silent[0].message).toContain('Its last success was');
+    });
+
+    it('says "has not run" only when nothing has run since the last success', () => {
+        const silent = findSilentJobs(
+            NOW,
+            new Map([['work-queue', minutesAgo(480)]]),
+            [WORK_QUEUE],
+            new Map([['work-queue', minutesAgo(480)]]),
         );
         expect(silent).toHaveLength(1);
         expect(silent[0].message).toContain('has not run for 8 h');
-        expect(silent[0].message).toContain('expected at least every 15 min');
-        expect(silent[0].message).not.toContain('every 0 h');
         expect(silent[0].message).toContain('Last real run');
+        expect(silent[0].message).not.toContain('it has run since');
     });
 
     it('reports a job that has only ever deduped or failed, and says why', () => {
