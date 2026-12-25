@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T04:27:17Z",
-  "generated_at_cairo": "25 Dec 2026, 06:27",
-  "commit": "84a238ca1",
+  "generated_at": "2026-12-25T04:35:09Z",
+  "generated_at_cairo": "25 Dec 2026, 06:35",
+  "commit": "b1a4f8e9f",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T18:30:58.373+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T18:45:59.364+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3235,33 +3235,33 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T04:21:50.334+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T04:21:30.231+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-25T04:16:00.632+00:00",
+      "started_at": "2026-12-25T04:31:02.285+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-25T04:15:57.866+00:00",
+      "started_at": "2026-12-25T04:30:56.996+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-25T04:15:56.067+00:00",
+      "started_at": "2026-12-25T04:30:55.306+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T04:30:01.817+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T04:29:03.358+00:00",
       "error": null
     },
     {
