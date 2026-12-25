@@ -28,6 +28,11 @@
 ALTER TABLE public.listings
   ADD COLUMN IF NOT EXISTS reconfirmed_at TIMESTAMPTZ;
 
+-- The reason, when the person who confirmed it gave one. Same doctrine as the
+-- stamp: it records a human decision, and it is never derived or backfilled.
+ALTER TABLE public.listings
+  ADD COLUMN IF NOT EXISTS reconfirm_note TEXT;
+
 COMMENT ON COLUMN public.listings.reconfirmed_at IS
   'When a person last confirmed this unit is still available. With published_at it forms the freshness anchor: a listing is served while now() <= GREATEST(published_at, reconfirmed_at) + 30 days. NULL = never confirmed, and NULL is served, never expired.';
 
