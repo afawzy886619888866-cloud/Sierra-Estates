@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 08:15 Cairo · commit `6b0792740` · read 2026-12-25T06:15:17Z.
+> Generated 25 Dec 2026, 08:23 Cairo · commit `bf19f7496` · read 2026-12-25T06:23:58Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**56 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 15 finished in the last 24h**
+**55 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 16 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -68,8 +68,7 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 3d 5h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 3d 5h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 3d 5h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| llm-catalog-refresh has failed twice in a row | A person must execute the plan: pull the logs, apply the timeout/retry adjustments in the job definition, redeploy, and verify that the next scheduled run completes successfully. | automation | 1d 2h | Open the last failed run of llm-catalog-refresh (2026-12-25T03:25:46.238+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
-| brain-brief has failed twice in a row | A person must execute the investigation steps, apply the | analytics | 5h | Open the last failed run of brain-brief (2026-12-25T00:16:04.542+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
+| llm-catalog-refresh has failed twice in a row | A person must execute the plan: pull the logs, apply the timeout/retry adjustments in the job definition, redeploy, and verify that the next scheduled run completes successfully. | automation | 1d 3h | Open the last failed run of llm-catalog-refresh (2026-12-25T03:25:46.238+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 
 ## 2. Blocked on a system
 
@@ -89,10 +88,11 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| brain-brief | automation | 9m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
+| brain-brief has failed twice in a row | analytics | 8m | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
+| brain-brief | automation | 18m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
 | memory-consolidation has failed twice in a row | automation | 2h | The job's newest run succeeded at 2026-12-25T03:35:57.122+00:00 (run 827c35dc-5d94-40ec-a962-96aae93ee14e), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T03:46:02.159Z. |
 | memory-consolidation | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51717993606 |
-| inventory-sync | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
+| inventory-sync | automation | 3h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
 | production-smoke | automation | 11h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
 | deploy-staleness | automation | 13h | Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] |
 | client-followup has failed twice in a row | whatsapp-channel | 16h | automation_runs stopped reporting client-followup as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
@@ -100,9 +100,9 @@ Closed with evidence another person can open.
 | stack-health has failed twice in a row | automation | 16h | automation_runs stopped reporting stack-health as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | cline-automation | automation | 16h | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | stack-health | automation | 17h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] |
-| client-followup | automation | 18h | automation_runs stopped reporting cron:client-followup as a repeated failure (ingest 2026-12-24T11:16:02.059Z) [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] |
+| client-followup | automation | 19h | automation_runs stopped reporting cron:client-followup as a repeated failure (ingest 2026-12-24T11:16:02.059Z) [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] |
 | ingest-tiers | automation | 19h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
-| check-availability-sla | automation | 20h | automation_runs stopped reporting cron:check-availability-sla as a repeated failure (ingest 2026-12-24T09:15:59.634Z) |
+| check-availability-sla | automation | 21h | automation_runs stopped reporting cron:check-availability-sla as a repeated failure (ingest 2026-12-24T09:15:59.634Z) |
 | tasks-reminders | automation | 22h | automation_runs stopped reporting cron:tasks-reminders as a repeated failure (ingest 2026-12-24T07:45:57.915Z) |
 
 ## Malformed rows
@@ -125,21 +125,21 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 |---|---|---|---|
 | production-smoke | 5m ago | success | — |
 | lead-timers | 5m ago | skipped | — |
-| client-matches | 5m ago | success | — |
-| sync-leads | 5m ago | success | — |
-| sync-listings | 5m ago | success | — |
-| brain-brief | 9m ago | success | — |
-| brain-brief-snapshot | 9m ago | success | — |
-| queue-executor | 14m ago | skipped | — |
-| llm-catalog-refresh | 14m ago | failed | llm-catalog-refresh has not run for 5.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-25T00:25:49.23+00:00, newest row 2026-12-25T03:25:46.238+00:00. |
-| work-queue | 14m ago | skipped | — |
-| tasks-reminders | 14m ago | skipped | — |
-| staleness-guard | 44m ago | success | — |
+| queue-executor | 8m ago | skipped | — |
+| work-queue | 8m ago | skipped | — |
+| tasks-reminders | 8m ago | skipped | — |
+| client-matches | 14m ago | success | — |
+| sync-leads | 14m ago | success | — |
+| sync-listings | 14m ago | success | — |
+| brain-brief | 18m ago | success | — |
+| brain-brief-snapshot | 18m ago | success | — |
+| llm-catalog-refresh | 23m ago | failed | llm-catalog-refresh has not run for 5.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-25T00:25:49.23+00:00, newest row 2026-12-25T03:25:46.238+00:00. |
+| staleness-guard | 53m ago | success | — |
 | inventory-snapshot | 2h ago | success | — |
 | memory-consolidation | 2h ago | success | — |
 | research-sweep | 2h ago | failed | research-sweep has not run for 15.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T03:25:54.736+00:00. |
 | check-availability-sla | 2h ago | skipped | — |
-| inventory-sync | 2h ago | success | — |
+| inventory-sync | 3h ago | success | — |
 | expire-reservations | 4h ago | skipped | — |
 | maintenance | 4h ago | skipped | — |
 | ingest-tiers | 4h ago | success | — |
@@ -166,6 +166,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 96 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-23T21:16:52.857+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-23T21:25:34.666+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
