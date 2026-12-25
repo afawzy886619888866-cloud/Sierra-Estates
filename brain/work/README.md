@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 09:17 Cairo · commit `08a1987ca` · read 2026-12-25T07:17:05Z.
+> Generated 25 Dec 2026, 09:24 Cairo · commit `598deae4b` · read 2026-12-25T07:24:00Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -88,13 +88,13 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| llm-catalog-refresh has failed twice in a row | automation | 46m | The job's newest run succeeded at 2026-12-25T06:25:35.746+00:00 (run 706c4557-bedf-46a4-9962-4fa9212c3470), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:30:59.991Z. |
-| llm-catalog-refresh | automation | 51m | 706c4557-bedf-46a4-9962-4fa9212c3470 |
+| llm-catalog-refresh has failed twice in a row | automation | 53m | The job's newest run succeeded at 2026-12-25T06:25:35.746+00:00 (run 706c4557-bedf-46a4-9962-4fa9212c3470), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:30:59.991Z. |
+| llm-catalog-refresh | automation | 58m | 706c4557-bedf-46a4-9962-4fa9212c3470 |
 | brain-brief has failed twice in a row | analytics | 1h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
 | brain-brief | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
 | memory-consolidation has failed twice in a row | automation | 3h | The job's newest run succeeded at 2026-12-25T03:35:57.122+00:00 (run 827c35dc-5d94-40ec-a962-96aae93ee14e), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T03:46:02.159Z. |
 | memory-consolidation | automation | 3h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51717993606 |
-| inventory-sync | automation | 3h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
+| inventory-sync | automation | 4h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
 | production-smoke | automation | 12h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
 | deploy-staleness | automation | 14h | Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] |
 | client-followup has failed twice in a row | whatsapp-channel | 17h | automation_runs stopped reporting client-followup as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
@@ -124,15 +124,15 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 1m ago | skipped | — |
-| staleness-guard | 1m ago | success | — |
-| work-queue | 1m ago | skipped | — |
-| tasks-reminders | 1m ago | skipped | — |
-| production-smoke | 27m ago | success | — |
-| lead-timers | 27m ago | skipped | — |
-| research-sweep | 51m ago | failed | workflow concluded failure — competitors: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai \| operating-method: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai |
-| llm-catalog-refresh | 52m ago | success | — |
-| check-availability-sla | 52m ago | skipped | — |
+| production-smoke | 3m ago | success | — |
+| lead-timers | 4m ago | skipped | — |
+| queue-executor | 8m ago | skipped | — |
+| staleness-guard | 8m ago | success | — |
+| work-queue | 8m ago | skipped | — |
+| tasks-reminders | 8m ago | skipped | — |
+| research-sweep | 58m ago | failed | workflow concluded failure — competitors: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai \| operating-method: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai |
+| llm-catalog-refresh | 58m ago | success | — |
+| check-availability-sla | 58m ago | skipped | — |
 | client-matches | 1h ago | success | — |
 | sync-leads | 1h ago | success | — |
 | sync-listings | 1h ago | success | — |
@@ -140,7 +140,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | brain-brief-snapshot | 1h ago | success | — |
 | inventory-snapshot | 3h ago | success | — |
 | memory-consolidation | 3h ago | success | — |
-| inventory-sync | 3h ago | success | — |
+| inventory-sync | 4h ago | success | — |
 | expire-reservations | 5h ago | skipped | — |
 | maintenance | 5h ago | skipped | — |
 | ingest-tiers | 5h ago | success | — |
@@ -167,6 +167,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 96 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-23T22:30:58.235+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-23T22:31:00.29+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
