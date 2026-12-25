@@ -3,6 +3,7 @@ import { getSupabase } from '@sierra-estates/db';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
 import { readSnapshotJson } from '@/lib/server/inventory-snapshot';
 import { hasPublicPhoto, isClientPublished, isPublishableCode } from '@/lib/inventory/public-surface';
+import { isListingExpired } from '@/lib/inventory/freshness';
 
 const SITE_URL = process.env.NEXT_PUBLIC_CLIENT_URL || 'https://sierra-estates.net';
 
@@ -93,7 +94,7 @@ async function listableUnitsFromDatabase(): Promise<MetadataRoute.Sitemap> {
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     const { data, error } = await supabase
       .from('listings')
-      .select('code,sbr_code,ref_id,updated_at,price,area_sqm,price_currency,img,images,publish_to_client')
+      .select('code,sbr_code,ref_id,updated_at,published_at,reconfirmed_at,price,area_sqm,price_currency,img,images,publish_to_client')
       .eq('publish_status', 'PUBLISHABLE')
       .in('status', ['active', 'available'])
       .order('code', { ascending: true })
@@ -115,6 +116,11 @@ async function listableUnitsFromDatabase(): Promise<MetadataRoute.Sitemap> {
       if (!hasPublicPhoto(row)) continue;
       if (!isPublishableCode(code)) continue;
       if (!isClientPublished(row)) continue;
+      // The same 30-day clock the page itself applies (lib/inventory/freshness.ts):
+      // a URL the site would 404 must not be advertised to a crawler. The
+      // sitemap used to list 364 pages of which 22 answered 404, and that is the
+      // defect this line prevents recurring.
+      if (isListingExpired(row)) continue;
       if (isPriceImpossible({ price: row.price, areaSqm: row.area_sqm, currency: row.price_currency })) continue;
       seen.add(code);
       urls.push({
