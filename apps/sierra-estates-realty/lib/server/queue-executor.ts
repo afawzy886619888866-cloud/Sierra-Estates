@@ -40,9 +40,6 @@ import { translateMissingCopy, type CopyBackfill } from '@/lib/server/queue-copy
 /** The name this worker claims under, and the agent name its runs are logged as. */
 export const EXECUTOR_AGENT = 'queue-executor';
 
-/** The one lane this worker claims. Every other lane belongs to a fleet agent. */
-const EXECUTOR_LANE = 'automation';
-
 /** The lease an item gets. Long enough for one model call, short enough to recover. */
 const LEASE_MINUTES = 15;
 
@@ -517,17 +514,12 @@ export async function runQueueExecutor(): Promise<ExecutorRun> {
     const standDown = yieldReason(pressure);
     if (standDown) return { ran: false, reason: standDown, copyArabic: copy ?? undefined };
 
-    // ONE LANE (2026-12-25). This claimed every lane, so the moment a fleet
-    // agent starts it would race the executor for the same row: two workers, one
-    // claim token, and whichever loses gets a row taken under it. The executor
-    // keeps `automation` - the cron-failure rows it has actually been working -
-    // and the fleet agents own the rest. Nothing here starts an agent; it only
-    // stops the executor taking work that belongs to one.
-    const claimed = await claimWork(EXECUTOR_AGENT, {
-        limit: 1,
-        leaseMinutes: LEASE_MINUTES,
-        lanes: [EXECUTOR_LANE],
-    });
+    // ONE LANE, LATER (2026-12-25). #1157 narrowed this to `automation` while no
+    // fleet agent claims anything: with no runner for the other six lanes, a row
+    // filed there would go from "claimed and no-oped" to never claimed at all.
+    // The executor keeps claiming every lane until the first fleet runner exists;
+    // the narrowing lands with it.
+    const claimed = await claimWork(EXECUTOR_AGENT, { limit: 1, leaseMinutes: LEASE_MINUTES });
     const item = claimed[0];
     if (!item) return { ran: false, reason: 'nothing ready to claim', copyArabic: copy ?? undefined };
 
