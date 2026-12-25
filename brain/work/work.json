@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T22:10:47Z",
-  "generated_at_cairo": "26 Dec 2026, 00:10",
-  "commit": "b00b5d212",
+  "generated_at": "2026-12-25T22:18:43Z",
+  "generated_at_cairo": "26 Dec 2026, 00:18",
+  "commit": "2542afaeb",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-24T13:30:56.77+00:00"
+      "detail": "29 jobs, window back to 2026-12-24T13:41:40.025+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2983,33 +2983,39 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T22:05:39.141+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T22:05:27.831+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-25T22:01:02.533+00:00",
+      "started_at": "2026-12-25T22:16:05.981+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-25T22:16:02.669+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-25T22:00:57.84+00:00",
+      "started_at": "2026-12-25T22:16:00.38+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-25T22:00:55.374+00:00",
+      "started_at": "2026-12-25T22:15:56.804+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T22:11:51.444+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T22:11:29.395+00:00",
       "error": null
     },
     {
@@ -3017,12 +3023,6 @@
       "status": "failed",
       "started_at": "2026-12-25T21:55:16.536+00:00",
       "error": "2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations"
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-25T21:30:57.646+00:00",
-      "error": null
     },
     {
       "job": "research-sweep",
@@ -3155,12 +3155,6 @@
       "status": "failed",
       "started_at": "2026-12-24T16:46:09.051+00:00",
       "error": "main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: \r\nRequest forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass."
-    },
-    {
-      "job": "queue-closed-unverified-move",
-      "status": "success",
-      "started_at": "2026-12-24T13:36:37.73677+00:00",
-      "error": null
     }
   ],
   "defects": []
