@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 09:56 Cairo · commit `d8c9c18c9` · read 2026-12-25T07:56:39Z.
+> Generated 25 Dec 2026, 10:03 Cairo · commit `21730acee` · read 2026-12-25T08:03:45Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -102,7 +102,7 @@ Closed with evidence another person can open.
 | cline-automation | automation | 18h | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | stack-health | automation | 18h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] |
 | client-followup | automation | 20h | automation_runs stopped reporting cron:client-followup as a repeated failure (ingest 2026-12-24T11:16:02.059Z) [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] |
-| ingest-tiers | automation | 20h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
+| ingest-tiers | automation | 21h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
 | check-availability-sla | automation | 22h | automation_runs stopped reporting cron:check-availability-sla as a repeated failure (ingest 2026-12-24T09:15:59.634Z) |
 
 ## Malformed rows
@@ -123,12 +123,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 5m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
-| queue-executor | 11m ago | skipped | — |
-| work-queue | 11m ago | skipped | — |
-| tasks-reminders | 11m ago | skipped | — |
-| staleness-guard | 41m ago | success | — |
+| queue-executor | 2m ago | skipped | — |
+| staleness-guard | 3m ago | success | — |
+| work-queue | 3m ago | skipped | — |
+| tasks-reminders | 3m ago | skipped | — |
+| production-smoke | 4m ago | success | — |
+| lead-timers | 4m ago | skipped | — |
 | research-sweep | 1h ago | failed | workflow concluded failure — competitors: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai \| operating-method: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
@@ -166,6 +166,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 96 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-23T23:30:55.666+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-23T23:45:55.607+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
