@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T19:55:35Z",
-  "generated_at_cairo": "25 Dec 2026, 21:55",
-  "commit": "c493630e6",
+  "generated_at": "2026-12-25T20:04:42Z",
+  "generated_at_cairo": "25 Dec 2026, 22:04",
+  "commit": "6a94a1b4d",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-24T11:43:47.111+00:00"
+      "detail": "31 jobs, window back to 2026-12-24T11:52:17.941+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2899,21 +2899,39 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-25T20:01:03.338+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "failed",
+      "started_at": "2026-12-25T20:01:00.438+00:00",
+      "error": "llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-25T15:25:40.719+00:00; it has run since (newest row 2026-12-25T18:25:32.671+00:00, status failed), and that run does not count as a success."
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-25T20:00:58.648+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-25T20:00:56.339+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-25T19:49:25.075+00:00",
+      "started_at": "2026-12-25T19:58:18.648+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-25T19:49:04.319+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-25T19:46:07.763+00:00",
+      "started_at": "2026-12-25T19:58:04.747+00:00",
       "error": null
     },
     {
@@ -2923,28 +2941,10 @@
       "error": null
     },
     {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-25T19:45:59.85+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-25T19:45:56.641+00:00",
-      "error": null
-    },
-    {
       "job": "research-sweep",
       "status": "success",
       "started_at": "2026-12-25T18:25:37.033+00:00",
       "error": "workflow concluded success"
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "failed",
-      "started_at": "2026-12-25T18:25:32.671+00:00",
-      "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
     },
     {
       "job": "check-availability-sla",
