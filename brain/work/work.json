@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T02:55:34Z",
-  "generated_at_cairo": "25 Dec 2026, 04:55",
-  "commit": "cbeffa57e",
+  "generated_at": "2026-12-25T03:03:55Z",
+  "generated_at_cairo": "25 Dec 2026, 05:03",
+  "commit": "88512c5d9",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T16:20:05.677+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T16:31:00.149+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3193,33 +3193,39 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T02:49:18.364+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T02:49:01.239+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-25T02:46:07.505+00:00",
+      "started_at": "2026-12-25T03:01:05.775+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-25T03:01:03.858+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-25T02:45:59.902+00:00",
+      "started_at": "2026-12-25T03:00:59.432+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-25T02:45:56.075+00:00",
+      "started_at": "2026-12-25T03:00:57.038+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T02:59:08.803+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T02:58:54.367+00:00",
       "error": null
     },
     {
@@ -3251,12 +3257,6 @@
       "status": "failed",
       "started_at": "2026-12-25T02:01:04.712+00:00",
       "error": "inventory-sync has not run for 36.2 h (expected at least every 24 h, daily 03:20 UTC via the router). Last real run 2026-12-23T13:46:15.922+00:00."
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-25T02:01:04.712+00:00",
-      "error": null
     },
     {
       "job": "llm-catalog-refresh",
