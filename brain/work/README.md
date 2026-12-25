@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 22:57 Cairo · commit `416ed59f2` · read 2026-12-25T20:57:09Z.
+> Generated 25 Dec 2026, 23:04 Cairo · commit `735e033f2` · read 2026-12-25T21:04:09Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**55 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 9 finished in the last 24h**
+**55 waiting on him · 0 blocked on a system · 1 queued with nobody on them · 9 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -80,7 +80,9 @@ _Nothing here._
 
 Queued for more than an hour. Any bot may pull these.
 
-_Nothing here._
+| What | Lane | Waiting | Next action |
+|---|---|---|---|
+| expire-reservations | automation | 1d 2h | Read the last error above and fix expire-reservations, then force one dispatch of expire-reservations and watch this row close |
 
 ## 4. Finished in the last 24h
 
@@ -88,8 +90,8 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| job-liveness | automation | 14m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51845274527 |
-| llm-catalog-refresh | automation | 15m | 85e0a11c-891d-4377-9066-6ec9bb957867 |
+| job-liveness | automation | 21m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51845274527 |
+| llm-catalog-refresh | automation | 22m | 85e0a11c-891d-4377-9066-6ec9bb957867 |
 | research-sweep has failed twice in a row | analytics | 2h | The job's newest run succeeded at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T18:46:02.184Z. |
 | research-sweep | automation | 2h | success run |
 | brain-brief has failed twice in a row | analytics | 14h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
@@ -116,14 +118,16 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
+| queue-executor | 3m ago | success | — |
+| maintenance | 3m ago | failed | maintenance has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-25T02:10:05.922+00:00), and that run does not count as a success. |
+| expire-reservations | 3m ago | failed | expire-reservations has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-25T02:10:15.02+00:00), and that run does not count as a success. |
+| work-queue | 3m ago | skipped | — |
+| tasks-reminders | 3m ago | skipped | — |
 | production-smoke | 3m ago | success | — |
-| lead-timers | 3m ago | skipped | — |
-| queue-executor | 11m ago | skipped | — |
-| work-queue | 11m ago | skipped | — |
-| tasks-reminders | 11m ago | skipped | — |
-| job-liveness | 14m ago | success | — |
-| llm-catalog-refresh | 15m ago | success | — |
-| staleness-guard | 26m ago | success | — |
+| lead-timers | 4m ago | skipped | — |
+| job-liveness | 21m ago | success | — |
+| llm-catalog-refresh | 22m ago | success | — |
+| staleness-guard | 33m ago | success | — |
 | research-sweep | 2h ago | success | workflow concluded success |
 | check-availability-sla | 2h ago | skipped | — |
 | client-followup | 3h ago | skipped | — |
@@ -142,8 +146,6 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | inventory-snapshot | 17h ago | success | — |
 | memory-consolidation | 17h ago | success | — |
 | inventory-sync | 17h ago | success | — |
-| expire-reservations | 18h ago | skipped | — |
-| maintenance | 18h ago | skipped | — |
 | deploy-staleness | 1d 4h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
 | queue-closed-unverified-move | 1d 7h ago | success | — |
 | cline-automation | 1d 8h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
@@ -159,6 +161,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-24T12:26:19.758+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-24T12:44:12.731+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
