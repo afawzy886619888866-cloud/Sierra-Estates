@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 20:57 Cairo · commit `491e7399e` · read 2026-12-25T18:57:13Z.
+> Generated 25 Dec 2026, 21:04 Cairo · commit `91f9083fa` · read 2026-12-25T19:04:09Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -87,8 +87,8 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| research-sweep has failed twice in a row | analytics | 11m | The job's newest run succeeded at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T18:46:02.184Z. |
-| research-sweep | automation | 25m | success run |
+| research-sweep has failed twice in a row | analytics | 18m | The job's newest run succeeded at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T18:46:02.184Z. |
+| research-sweep | automation | 32m | success run |
 | llm-catalog-refresh has failed twice in a row | automation | 2h | The job's newest run succeeded at 2026-12-25T15:25:40.719+00:00 (run 38d37e36-437f-43c3-abd3-4eec3c79e9cb), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T16:30:59.196Z. |
 | brain-brief has failed twice in a row | analytics | 12h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
 | brain-brief | automation | 12h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
@@ -115,15 +115,15 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 6m ago | success | — |
-| lead-timers | 7m ago | skipped | — |
-| queue-executor | 11m ago | skipped | — |
-| work-queue | 11m ago | skipped | — |
-| tasks-reminders | 11m ago | skipped | — |
-| research-sweep | 32m ago | success | workflow concluded success |
-| llm-catalog-refresh | 32m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| check-availability-sla | 32m ago | skipped | — |
-| staleness-guard | 56m ago | success | — |
+| production-smoke | 3m ago | success | — |
+| lead-timers | 3m ago | skipped | — |
+| queue-executor | 3m ago | skipped | — |
+| staleness-guard | 3m ago | success | — |
+| work-queue | 3m ago | skipped | — |
+| tasks-reminders | 3m ago | skipped | — |
+| research-sweep | 39m ago | success | workflow concluded success |
+| llm-catalog-refresh | 39m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 39m ago | skipped | — |
 | client-followup | 1h ago | skipped | — |
 | whatsapp-dispatch | 1h ago | skipped | — |
 | job-liveness | 2h ago | failed | 1 scheduled job did not run inside the window its own registry promises: research-sweep |
@@ -158,6 +158,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-24T10:46:02.62+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-24T11:11:20.49+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
