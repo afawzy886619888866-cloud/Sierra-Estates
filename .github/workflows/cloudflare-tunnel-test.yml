@@ -1,0 +1,83 @@
+# Temporary test: run the sierra-whatsapp-station Cloudflare Tunnel connector
+# from a GitHub Actions runner instead of the PC.
+#
+# The tunnel token lives only in the repository secret CLOUDFLARE_TUNNEL_TOKEN
+# and is passed to cloudflared through the TUNNEL_TOKEN environment variable.
+# It is never printed and never written into this file.
+#
+# This is a test, not hosting: Actions jobs are capped at 6 hours, and nothing
+# is listening on localhost:2785 or localhost:18789 on a runner, so the public
+# hostnames answer with an origin error while this job runs.
+name: Cloudflare tunnel (temporary test)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_minutes:
+        description: Minutes to keep the tunnel connector up (1-300)
+        required: false
+        default: "10"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-tunnel-test
+  cancel-in-progress: false
+
+jobs:
+  tunnel:
+    name: Run cloudflared connector
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Install cloudflared
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /usr/local/bin/cloudflared \
+            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /usr/local/bin/cloudflared
+          cloudflared --version
+
+      - name: Run tunnel and hold it open
+        env:
+          TUNNEL_TOKEN: ${{ secrets.CLOUDFLARE_TUNNEL_TOKEN }}
+        run: |
+          set -uo pipefail
+          if [ -z "${TUNNEL_TOKEN:-}" ]; then
+            echo "CLOUDFLARE_TUNNEL_TOKEN secret is empty or not set"
+            exit 1
+          fi
+
+          mins="${{ inputs.run_minutes }}"
+          case "$mins" in
+            ''|*[!0-9]*) mins=10 ;;
+          esac
+          if [ "$mins" -lt 1 ] || [ "$mins" -gt 300 ]; then mins=10; fi
+
+          nohup cloudflared tunnel --no-autoupdate run > /tmp/cloudflared.log 2>&1 &
+          echo "cloudflared pid $!"
+
+          registered=no
+          for i in $(seq 1 45); do
+            if grep -q "Registered tunnel connection" /tmp/cloudflared.log 2>/dev/null; then
+              registered=yes
+              break
+            fi
+            sleep 2
+          done
+          echo "registered=$registered"
+          grep -E "Registered tunnel connection|Connection .* registered|Initial protocol" /tmp/cloudflared.log | tail -10 || true
+
+          echo "--- probing https://wa.sierra-estates.net from this runner ---"
+          code=$(curl -s -o /tmp/wa.body -w '%{http_code}' --max-time 25 https://wa.sierra-estates.net/ || echo "curl-failed")
+          echo "wa.sierra-estates.net HTTP status: $code"
+          echo "wa.sierra-estates.net body (first 300 bytes):"
+          head -c 300 /tmp/wa.body 2>/dev/null || true
+          echo
+
+          echo "--- holding tunnel open for ${mins} minute(s) ---"
+          sleep $((mins * 60))
+
+          echo "--- last 30 lines of cloudflared log ---"
+          tail -30 /tmp/cloudflared.log || true
