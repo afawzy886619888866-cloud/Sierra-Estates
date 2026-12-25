@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-25T06:15:17Z",
-  "generated_at_cairo": "25 Dec 2026, 08:15",
-  "commit": "6b0792740",
+  "generated_at": "2026-12-25T06:23:58Z",
+  "generated_at_cairo": "25 Dec 2026, 08:23",
+  "commit": "bf19f7496",
   "counts": {
-    "waiting_on_him": 56,
+    "waiting_on_him": 55,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 15,
+    "finished_24h": 16,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-23T21:16:52.857+00:00"
+      "detail": "31 jobs, window back to 2026-12-23T21:25:34.666+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2342,7 +2342,11 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Open the last failed run of llm-catalog-refresh (2026-12-25T03:25:46.238+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
-      },
+      }
+    ],
+    "blocked": [],
+    "queued": [],
+    "finished": [
       {
         "id": "b23d78c5-97ee-4efb-932f-d8142ba11930",
         "source": "automation_runs",
@@ -2352,19 +2356,19 @@
         "lane": "analytics",
         "next_action": "Open the last failed run of brain-brief (2026-12-25T00:16:04.542+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
         "priority": 0,
-        "status": "waiting",
-        "stop_reason": "needs_ahmed_decision",
-        "stop_note": "A person must execute the investigation steps, apply the",
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
         "waiting_on": "Ahmed",
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
         "attempts": 1,
-        "evidence": null,
+        "evidence": "The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z.",
         "created_at": "2026-12-25T00:31:02.917355+00:00",
-        "updated_at": "2026-12-25T00:46:03.706462+00:00",
-        "closed_at": null,
+        "updated_at": "2026-12-25T06:15:58.97+00:00",
+        "closed_at": "2026-12-25T06:15:58.97+00:00",
         "failure_count": 0,
         "last_failure": null,
         "last_failure_at": null,
@@ -2384,11 +2388,7 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Open the last failed run of brain-brief (2026-12-25T00:16:04.542+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
-      }
-    ],
-    "blocked": [],
-    "queued": [],
-    "finished": [
+      },
       {
         "id": "148705ff-3e2f-4473-82ab-050e94973041",
         "source": "automation_runs",
@@ -3279,13 +3279,31 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-25T06:10:41.57+00:00",
+      "started_at": "2026-12-25T06:19:11.15+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-25T06:10:29.672+00:00",
+      "started_at": "2026-12-25T06:18:57.621+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-25T06:16:06.755+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-25T06:15:57.618+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-25T06:15:54.83+00:00",
       "error": null
     },
     {
@@ -3319,28 +3337,10 @@
       "error": null
     },
     {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-25T06:01:02.326+00:00",
-      "error": null
-    },
-    {
       "job": "llm-catalog-refresh",
       "status": "failed",
       "started_at": "2026-12-25T06:00:59.901+00:00",
       "error": "llm-catalog-refresh has not run for 5.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-25T00:25:49.23+00:00, newest row 2026-12-25T03:25:46.238+00:00."
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-25T06:00:57.976+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-25T06:00:55.919+00:00",
-      "error": null
     },
     {
       "job": "staleness-guard",
