@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T01:49:53Z",
-  "generated_at_cairo": "25 Dec 2026, 03:49",
-  "commit": "9def1bc1f",
+  "generated_at": "2026-12-25T01:56:29Z",
+  "generated_at_cairo": "25 Dec 2026, 03:56",
+  "commit": "d2b1e322f",
   "counts": {
     "waiting_on_him": 57,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-23T15:25:34.151+00:00"
+      "detail": "29 jobs, window back to 2026-12-23T15:25:46.298+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3235,6 +3235,18 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T01:55:18.451+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T01:54:58.83+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "skipped",
       "started_at": "2026-12-25T01:46:05.348+00:00",
@@ -3250,18 +3262,6 @@
       "job": "tasks-reminders",
       "status": "skipped",
       "started_at": "2026-12-25T01:45:57.676+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T01:44:58.841+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T01:44:41.433+00:00",
       "error": null
     },
     {
@@ -3283,16 +3283,16 @@
       "error": "6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief"
     },
     {
-      "job": "expire-reservations",
-      "status": "failed",
-      "started_at": "2026-12-25T01:14:13.411+00:00",
-      "error": "expire-reservations has not run for 47.0 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00."
-    },
-    {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-25T01:14:13.411+00:00",
       "error": null
+    },
+    {
+      "job": "expire-reservations",
+      "status": "failed",
+      "started_at": "2026-12-25T01:14:13.411+00:00",
+      "error": "expire-reservations has not run for 47.0 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00."
     },
     {
       "job": "maintenance",
@@ -3316,7 +3316,7 @@
       "job": "memory-consolidation",
       "status": "failed",
       "started_at": "2026-12-24T23:01:00.01+00:00",
-      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the Cloudflare router). Last real run 2026-12-23T10:47:52.7+00:00."
+      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the router). Last real run 2026-12-23T10:47:52.7+00:00."
     },
     {
       "job": "docs-rag-eval",

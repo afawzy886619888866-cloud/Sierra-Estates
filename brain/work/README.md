@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 03:49 Cairo · commit `9def1bc1f` · read 2026-12-25T01:49:53Z.
+> Generated 25 Dec 2026, 03:56 Cairo · commit `d2b1e322f` · read 2026-12-25T01:56:29Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -70,7 +70,7 @@ Each row carries the question. Nothing here moves without his word.
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 3d 0h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
 | memory-consolidation has failed twice in a row | Obtain the log files and error details from the failed run (2026-12-24T23:01:00.01+00:00) to determine the root cause and apply the appropriate fix. | automation | 2h | Open the last failed run of memory-consolidation (2026-12-24T23:01:00.01+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 | brain-brief has failed twice in a row | A person must execute the investigation steps, apply the | analytics | 1h | Open the last failed run of brain-brief (2026-12-25T00:16:04.542+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
-| expire-reservations has failed twice in a row | A person must open the failed run log, identify the exact error, apply the appropriate fix, and confirm that the next scheduled run (02:10 UTC) succeeds. | automation | 34m | Open the last failed run of expire-reservations (2026-12-25T01:14:13.411+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
+| expire-reservations has failed twice in a row | A person must open the failed run log, identify the exact error, apply the appropriate fix, and confirm that the next scheduled run (02:10 UTC) succeeds. | automation | 41m | Open the last failed run of expire-reservations (2026-12-25T01:14:13.411+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 
 ## 2. Blocked on a system
 
@@ -122,21 +122,21 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 4m ago | skipped | — |
-| work-queue | 4m ago | skipped | — |
-| tasks-reminders | 4m ago | skipped | — |
-| production-smoke | 5m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
-| llm-catalog-refresh | 24m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| check-availability-sla | 24m ago | skipped | — |
-| job-liveness | 36m ago | failed | 6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief |
-| expire-reservations | 36m ago | failed | expire-reservations has not run for 47.0 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00. |
-| staleness-guard | 36m ago | success | — |
-| maintenance | 49m ago | failed | maintenance has not run for 46.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00. |
+| production-smoke | 1m ago | success | — |
+| lead-timers | 2m ago | skipped | — |
+| queue-executor | 10m ago | skipped | — |
+| work-queue | 10m ago | skipped | — |
+| tasks-reminders | 11m ago | skipped | — |
+| llm-catalog-refresh | 31m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 31m ago | skipped | — |
+| job-liveness | 42m ago | failed | 6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief |
+| staleness-guard | 42m ago | success | — |
+| expire-reservations | 42m ago | failed | expire-reservations has not run for 47.0 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00. |
+| maintenance | 56m ago | failed | maintenance has not run for 46.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00. |
 | research-sweep | 1h ago | no_evidence | no evidence: research-sweep declares no work counter in lib/server/automation-jobs.ts, so its answer proves only that something responded. Owner: the registry entry - add counts: [...] naming the fields in this job's body that say what moved. |
 | brain-brief | 1h ago | failed | brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00. |
-| memory-consolidation | 2h ago | failed | memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the Cloudflare router). Last real run 2026-12-23T10:47:52.7+00:00. |
-| docs-rag-eval | 4h ago | success | — |
+| memory-consolidation | 2h ago | failed | memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the router). Last real run 2026-12-23T10:47:52.7+00:00. |
+| docs-rag-eval | 5h ago | success | — |
 | client-followup | 8h ago | skipped | — |
 | whatsapp-dispatch | 8h ago | skipped | — |
 | deploy-staleness | 9h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
@@ -163,6 +163,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 96 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-23T15:25:34.151+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-23T15:25:46.298+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
