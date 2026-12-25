@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 11:46 Cairo · commit `18f9a91e8` · read 2026-12-25T09:46:59Z.
+> Generated 25 Dec 2026, 11:54 Cairo · commit `5dc682ab0` · read 2026-12-25T09:54:20Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -121,16 +121,16 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 1m ago | skipped | — |
-| research-sweep | 1m ago | failed | research-sweep has not run for 21.3 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T09:25:35.838+00:00. |
-| staleness-guard | 1m ago | success | — |
-| work-queue | 1m ago | skipped | — |
-| tasks-reminders | 1m ago | skipped | — |
-| production-smoke | 2m ago | success | — |
-| lead-timers | 2m ago | skipped | — |
-| llm-catalog-refresh | 21m ago | success | — |
-| check-availability-sla | 21m ago | skipped | — |
-| job-liveness | 53m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: whatsapp-dispatch, research-sweep |
+| production-smoke | 0m ago | success | — |
+| lead-timers | 1m ago | skipped | — |
+| queue-executor | 8m ago | skipped | — |
+| research-sweep | 8m ago | failed | research-sweep has not run for 21.3 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T09:25:35.838+00:00. |
+| staleness-guard | 8m ago | success | — |
+| work-queue | 8m ago | skipped | — |
+| tasks-reminders | 8m ago | skipped | — |
+| llm-catalog-refresh | 29m ago | success | — |
+| check-availability-sla | 29m ago | skipped | — |
+| job-liveness | 1h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: whatsapp-dispatch, research-sweep |
 | whatsapp-dispatch | 1h ago | failed | whatsapp-dispatch has not run for 39.3 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Last real run 2026-12-23T17:10:35.374+00:00, newest row 2026-12-24T17:10:34.263+00:00. |
 | client-matches | 3h ago | success | — |
 | sync-leads | 3h ago | success | — |
@@ -143,7 +143,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | expire-reservations | 7h ago | skipped | — |
 | maintenance | 7h ago | skipped | — |
 | ingest-tiers | 7h ago | success | — |
-| docs-rag-eval | 12h ago | success | — |
+| docs-rag-eval | 13h ago | success | — |
 | client-followup | 16h ago | skipped | — |
 | deploy-staleness | 17h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
 | stack-health | 19h ago | success | — |
@@ -164,6 +164,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-24T01:31:00.234+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-24T01:45:58.682+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
