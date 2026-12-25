@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-25T01:56:29Z",
-  "generated_at_cairo": "25 Dec 2026, 03:56",
-  "commit": "d2b1e322f",
+  "generated_at": "2026-12-25T02:03:42Z",
+  "generated_at_cairo": "25 Dec 2026, 04:03",
+  "commit": "253e9efb5",
   "counts": {
-    "waiting_on_him": 57,
+    "waiting_on_him": 58,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
     "finished_24h": 13,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-23T15:25:46.298+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T15:41:57.2+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2302,6 +2302,48 @@
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       },
       {
+        "id": "dea8f0b5-5752-420f-b5d1-34759eb2cf72",
+        "source": "automation_runs",
+        "source_ref": "cron:inventory-sync",
+        "title": "inventory-sync",
+        "detail": "inventory-sync has not run for 36.2 h (expected at least every 24 h, daily 03:20 UTC via the router). Last real run 2026-12-23T13:46:15.922+00:00.",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix inventory-sync, then force one dispatch of inventory-sync and watch this row close",
+        "priority": 50,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "Retrieve the latest error log for `inventory‑sync`, apply the identified fix, execute the forced dispatch command, and verify that the job completes successfully so the row closes.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 2,
+        "evidence": null,
+        "created_at": "2026-12-22T17:46:04.965378+00:00",
+        "updated_at": "2026-12-25T02:01:17.848463+00:00",
+        "closed_at": null,
+        "failure_count": 4,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "مزامنة المخزون",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-sync، وبعدين شغّل inventory-sync مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "استرجاع سجل الخطأ الأخير لـ `inventory‑sync`، تطبيق الإصلاح المحدد، تنفيذ أمر الإرسال القسري، والتحقق من إكمال المهمة بنجاح لإغلاق الصف.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix inventory-sync, then force one dispatch of inventory-sync and watch this row close"
+      },
+      {
         "id": "89aec498-33ad-4fbe-8672-2c27c3418485",
         "source": "automation_runs",
         "source_ref": "memory-consolidation",
@@ -3235,33 +3277,45 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T01:55:18.451+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T01:54:58.83+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-25T01:46:05.348+00:00",
+      "status": "success",
+      "started_at": "2026-12-25T02:01:09.228+00:00",
       "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-25T02:01:04.712+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-sync",
+      "status": "failed",
+      "started_at": "2026-12-25T02:01:04.712+00:00",
+      "error": "inventory-sync has not run for 36.2 h (expected at least every 24 h, daily 03:20 UTC via the router). Last real run 2026-12-23T13:46:15.922+00:00."
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-25T01:46:00.033+00:00",
+      "started_at": "2026-12-25T02:00:59.921+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-25T01:45:57.676+00:00",
+      "started_at": "2026-12-25T02:00:57.004+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T01:59:56.595+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T01:59:42.158+00:00",
       "error": null
     },
     {
@@ -3281,12 +3335,6 @@
       "status": "failed",
       "started_at": "2026-12-25T01:14:22.89+00:00",
       "error": "6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief"
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-25T01:14:13.411+00:00",
-      "error": null
     },
     {
       "job": "expire-reservations",
