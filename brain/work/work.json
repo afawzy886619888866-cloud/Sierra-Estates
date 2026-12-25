@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-25T18:41:29Z",
-  "generated_at_cairo": "25 Dec 2026, 20:41",
-  "commit": "cfdcd8611",
+  "generated_at": "2026-12-25T18:49:50Z",
+  "generated_at_cairo": "25 Dec 2026, 20:49",
+  "commit": "d121df0b2",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 8,
+    "finished_24h": 9,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-24T10:31:01.063+00:00"
+      "detail": "31 jobs, window back to 2026-12-24T10:45:56.304+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2306,6 +2306,48 @@
     "queued": [],
     "finished": [
       {
+        "id": "c5d27fa3-edd2-4e56-ac16-9e7ace54849b",
+        "source": "automation_runs",
+        "source_ref": "research-sweep",
+        "title": "research-sweep has failed twice in a row",
+        "detail": "Last failure 2026-12-25T06:25:38.408+00:00. Ledger says: workflow concluded failure — competitors: HTTP 404 after 1 attempt(s): [{ \"error\": { \"code\": 404, \"message\": \"This model models/gemini-2.5-flash is no longer avai | operating-method: HTTP 404 after 1 attempt(s): [{ \"error\": { \"code\": 404, \"message\": \"This model models/gemini-2.5-flash is no longer avai",
+        "lane": "analytics",
+        "next_action": "Read the last run of research-sweep in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is handed_off at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545). It has not reported a success since, so the failure is not shown to be gone.",
+        "priority": 0,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 2,
+        "evidence": "The job's newest run succeeded at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T18:46:02.184Z.",
+        "created_at": "2026-12-24T06:31:01.870286+00:00",
+        "updated_at": "2026-12-25T18:46:02.184+00:00",
+        "closed_at": "2026-12-25T18:46:02.184+00:00",
+        "failure_count": 0,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "research-sweep فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فاشل للـ research-sweep (2026-12-24T06:25:35.467+00:00)، صلح السبب، وخلي التشغيل اللي مجدول بعد كده يثبت إن المشكلة اتحلت. لو مش هتقدر تصلحه دلوقتي، اقفل ده كـ waiting واكتب السبب.",
+        "stop_note_ar": "شخص لازم يطبق التحديث",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last run of research-sweep in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is handed_off at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545). It has not reported a success since, so the failure is not shown to be gone."
+      },
+      {
         "id": "66c1a910-823c-472b-9a43-4dbe97068a7b",
         "source": "automation_runs",
         "source_ref": "cron:research-sweep",
@@ -2899,33 +2941,33 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T18:36:28.048+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T18:36:18.364+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-25T18:31:03.6+00:00",
+      "started_at": "2026-12-25T18:46:07.923+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-25T18:30:57.485+00:00",
+      "started_at": "2026-12-25T18:46:00.449+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-25T18:30:55.09+00:00",
+      "started_at": "2026-12-25T18:45:57.364+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T18:43:18.083+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T18:42:55.374+00:00",
       "error": null
     },
     {
