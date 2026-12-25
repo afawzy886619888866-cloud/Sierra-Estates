@@ -69,8 +69,19 @@ const TELEGRAM_CHAT = process.env.TELEGRAM_CHAT_ID || process.env.TELEGRAM_ADMIN
  * the run.
  */
 const MODEL = 'gemini-helium';
-/** Free-tier models to try, in order, when MODEL is unavailable. Override with SWEEP_FALLBACK_MODELS. */
-const FALLBACK_MODELS = (process.env.SWEEP_FALLBACK_MODELS || 'gemini-2.5-flash,gemini-flash-latest')
+/**
+ * Free-tier models to try, in order, when MODEL is unavailable. Override with
+ * SWEEP_FALLBACK_MODELS.
+ *
+ * 2026-12-25: the first rung was `gemini-2.5-flash`, and Google has switched it
+ * off. The 06:25Z sweep failed both lanes that reached the ladder with
+ * `404 ... "This model models/gemini-2.5-flash is no longer available to new
+ * users. Please update your code to use models/gemini-3.5-flash-lite"`, so the
+ * rung that was meant to catch a failure was itself the failure. The rung is now
+ * the model the vendor names as the replacement; the primary above is untouched,
+ * so this changes no run the primary still serves.
+ */
+const FALLBACK_MODELS = (process.env.SWEEP_FALLBACK_MODELS || 'gemini-3.5-flash-lite,gemini-flash-latest')
   .split(',')
   .map((m) => m.trim())
   .filter(Boolean);
