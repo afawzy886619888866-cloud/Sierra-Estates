@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T04:57:32Z",
-  "generated_at_cairo": "25 Dec 2026, 06:57",
-  "commit": "5e9642c36",
+  "generated_at": "2026-12-25T05:05:23Z",
+  "generated_at_cairo": "25 Dec 2026, 07:05",
+  "commit": "6b091e6f4",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T19:25:32.769+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T19:30:56.296+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3235,39 +3235,39 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-25T05:01:00.692+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-25T05:00:57.658+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-25T05:00:56.013+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-25T04:54:54.62+00:00",
+      "started_at": "2026-12-25T05:00:10.438+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-25T04:54:42.33+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-25T04:46:03.731+00:00",
+      "started_at": "2026-12-25T05:00:01.95+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-25T04:46:01.139+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-25T04:45:58.123+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-25T04:45:56.116+00:00",
       "error": null
     },
     {
