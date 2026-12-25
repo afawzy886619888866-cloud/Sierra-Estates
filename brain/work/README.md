@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 20:11 Cairo · commit `c9acee36f` · read 2026-12-25T18:11:30Z.
+> Generated 25 Dec 2026, 20:17 Cairo · commit `b47df4bca` · read 2026-12-25T18:17:29Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -89,12 +89,12 @@ Closed with evidence another person can open.
 |---|---|---|---|
 | llm-catalog-refresh has failed twice in a row | automation | 1h | The job's newest run succeeded at 2026-12-25T15:25:40.719+00:00 (run 38d37e36-437f-43c3-abd3-4eec3c79e9cb), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T16:30:59.196Z. |
 | llm-catalog-refresh | automation | 2h | 38d37e36-437f-43c3-abd3-4eec3c79e9cb |
-| brain-brief has failed twice in a row | analytics | 11h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
+| brain-brief has failed twice in a row | analytics | 12h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
 | brain-brief | automation | 12h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
 | memory-consolidation has failed twice in a row | automation | 14h | The job's newest run succeeded at 2026-12-25T03:35:57.122+00:00 (run 827c35dc-5d94-40ec-a962-96aae93ee14e), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T03:46:02.159Z. |
 | memory-consolidation | automation | 14h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51717993606 |
 | inventory-sync | automation | 14h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
-| production-smoke | automation | 22h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
+| production-smoke | automation | 23h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
 
 ## Malformed rows
 
@@ -114,12 +114,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
+| queue-executor | 1m ago | skipped | — |
+| work-queue | 1m ago | skipped | — |
+| tasks-reminders | 2m ago | skipped | — |
 | production-smoke | 4m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
-| queue-executor | 10m ago | skipped | — |
-| staleness-guard | 10m ago | success | — |
-| work-queue | 11m ago | skipped | — |
-| tasks-reminders | 11m ago | skipped | — |
+| lead-timers | 5m ago | skipped | — |
+| staleness-guard | 16m ago | success | — |
 | client-followup | 1h ago | skipped | — |
 | whatsapp-dispatch | 1h ago | skipped | — |
 | job-liveness | 1h ago | failed | 1 scheduled job did not run inside the window its own registry promises: research-sweep |
@@ -157,6 +157,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-24T09:46:02.068+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-24T10:01:06.891+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
