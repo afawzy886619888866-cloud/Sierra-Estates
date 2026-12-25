@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 01:51 Cairo · commit `31ee65bea` · read 2026-12-24T23:51:08Z.
+> Generated 25 Dec 2026, 01:58 Cairo · commit `e8c908c3f` · read 2026-12-24T23:58:30Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -68,7 +68,7 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 2d 22h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 2d 22h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 2d 22h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| memory-consolidation has failed twice in a row | Obtain the log files and error details from the failed run (2026-12-24T23:01:00.01+00:00) to determine the root cause and apply the appropriate fix. | automation | 35m | Open the last failed run of memory-consolidation (2026-12-24T23:01:00.01+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
+| memory-consolidation has failed twice in a row | Obtain the log files and error details from the failed run (2026-12-24T23:01:00.01+00:00) to determine the root cause and apply the appropriate fix. | automation | 42m | Open the last failed run of memory-consolidation (2026-12-24T23:01:00.01+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 
 ## 2. Blocked on a system
 
@@ -121,12 +121,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | Job | Last run | Status | Error |
 |---|---|---|---|
 | production-smoke | 2m ago | success | — |
-| lead-timers | 3m ago | skipped | — |
-| queue-executor | 5m ago | skipped | — |
-| work-queue | 5m ago | skipped | — |
-| tasks-reminders | 5m ago | skipped | — |
-| staleness-guard | 35m ago | success | — |
-| memory-consolidation | 50m ago | failed | memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the Cloudflare router). Last real run 2026-12-23T10:47:52.7+00:00. |
+| lead-timers | 2m ago | skipped | — |
+| queue-executor | 12m ago | skipped | — |
+| work-queue | 13m ago | skipped | — |
+| tasks-reminders | 13m ago | skipped | — |
+| staleness-guard | 42m ago | success | — |
+| memory-consolidation | 58m ago | failed | memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the Cloudflare router). Last real run 2026-12-23T10:47:52.7+00:00. |
 | research-sweep | 2h ago | failed | research-sweep has not run for 9.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-24T21:25:46.524+00:00. |
 | llm-catalog-refresh | 2h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | check-availability-sla | 2h ago | skipped | — |
@@ -162,6 +162,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 93 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-23T13:08:38.074+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-23T13:10:37.825+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
