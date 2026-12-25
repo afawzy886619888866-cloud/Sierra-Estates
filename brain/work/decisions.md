@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 25 Dec 2026, 09:24 Cairo · commit `598deae4b`. The open questions come from the queue;
+> Generated 25 Dec 2026, 09:31 Cairo · commit `a0461172a`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -8,7 +8,7 @@
 ### research-sweep has failed twice in a row
 
 - **The question:** A person must apply this updated configuration in the automation system and verify that the next scheduled “research‑sweep” run completes successfully.
-- **Lane:** analytics · **waiting:** 1d 0h · **source:** automation_runs research-sweep
+- **Lane:** analytics · **waiting:** 1d 1h · **source:** automation_runs research-sweep
 - **Next action after his answer:** Open the last failed run of research-sweep (2026-12-25T06:25:38.408+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### PR #462 والـmerge queue
