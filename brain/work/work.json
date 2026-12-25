@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-25T01:15:21Z",
-  "generated_at_cairo": "25 Dec 2026, 03:15",
-  "commit": "b3f967590",
+  "generated_at": "2026-12-25T01:24:05Z",
+  "generated_at_cairo": "25 Dec 2026, 03:24",
+  "commit": "5a4ea2df1",
   "counts": {
     "waiting_on_him": 57,
     "blocked_on_system": 0,
-    "queued_unclaimed": 2,
+    "queued_unclaimed": 0,
     "finished_24h": 14,
     "malformed": 6
   },
@@ -13,12 +13,12 @@
     {
       "name": "work_queue",
       "ok": true,
-      "detail": "94 rows"
+      "detail": "96 rows"
     },
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-23T14:24:55.009+00:00"
+      "detail": "29 jobs, window back to 2026-12-23T14:42:55.422+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2302,48 +2302,6 @@
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       },
       {
-        "id": "fc0608e0-db53-489e-b854-4060784e8ed5",
-        "source": "automation_runs",
-        "source_ref": "cron:maintenance",
-        "title": "maintenance",
-        "detail": "maintenance has not run for 46.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00.",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix maintenance, then force one dispatch of maintenance and watch this row close",
-        "priority": 50,
-        "status": "waiting",
-        "stop_reason": "needs_ahmed_decision",
-        "stop_note": "Obtain the error details or log entry for the most recent failed maintenance run so it can be analyzed and the issue fixed, then dispatch a manual run.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 3,
-        "evidence": null,
-        "created_at": "2026-12-24T18:46:01.979135+00:00",
-        "updated_at": "2026-12-25T01:01:00.990988+00:00",
-        "closed_at": null,
-        "failure_count": 2,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "صيانة",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح maintenance، وبعدين شغّل maintenance مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "احصل على تفاصيل الخطأ أو سجل الإدخال لأحدث تشغيل صيانة فاشل حتى يمكن تحليله وإصلاح المشكلة، ثم نفّذ تشغيلًا يدويًا.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix maintenance, then force one dispatch of maintenance and watch this row close"
-      },
-      {
         "id": "89aec498-33ad-4fbe-8672-2c27c3418485",
         "source": "automation_runs",
         "source_ref": "memory-consolidation",
@@ -2426,95 +2384,52 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Open the last failed run of brain-brief (2026-12-25T00:16:04.542+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
+      },
+      {
+        "id": "4f92ecbe-e38a-4922-bc9c-a75c2694cd67",
+        "source": "automation_runs",
+        "source_ref": "expire-reservations",
+        "title": "expire-reservations has failed twice in a row",
+        "detail": "Last failure 2026-12-25T01:14:13.411+00:00. Ledger says: expire-reservations has not run for 47.0 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00.",
+        "lane": "automation",
+        "next_action": "Open the last failed run of expire-reservations (2026-12-25T01:14:13.411+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "priority": 0,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "A person must open the failed run log, identify the exact error, apply the appropriate fix, and confirm that the next scheduled run (02:10 UTC) succeeds.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 1,
+        "evidence": null,
+        "created_at": "2026-12-25T01:15:57.454914+00:00",
+        "updated_at": "2026-12-25T01:16:16.950947+00:00",
+        "closed_at": null,
+        "failure_count": 0,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "expire-reservations فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فشل لـ expire-reservations (2026-12-25T01:14:13.411+00:00)، صلّح السبب، وخلي التشغيل اللي جاي يثبت كده. لو مش قادر تصلحه دلوقتي، اقفل الموضوع كـ waiting مع السبب.",
+        "stop_note_ar": "شخص لازم يفتح سجل التشغيل الفاشل، يحدد الخطأ بالضبط، يطبق الإصلاح المناسب، ويتأكد إن تشغيل “expire‑reservations” الجاي ينجح.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Open the last failed run of expire-reservations (2026-12-25T01:14:13.411+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       }
     ],
     "blocked": [],
-    "queued": [
-      {
-        "id": "3d81f67a-7970-4cf9-a0d2-d169e1bb0872",
-        "source": "automation_runs",
-        "source_ref": "cron:job-liveness",
-        "title": "job-liveness",
-        "detail": "6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix job-liveness, then force one dispatch of job-liveness and watch this row close",
-        "priority": 50,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 6,
-        "evidence": null,
-        "created_at": "2026-12-24T14:47:03.521791+00:00",
-        "updated_at": "2026-12-25T01:14:25.519091+00:00",
-        "closed_at": null,
-        "failure_count": 5,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "حيوية الشغل",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح job-liveness، وبعدين شغّل job-liveness مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "قفلناها لأن السجل مبقاش يبلّغ عن الفشل المتكرر للشغل. مفيش حد راجع الحالة: مفيش صف نجاح، ولا قراءة حية، ولا SHA متقدَّم.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix job-liveness, then force one dispatch of job-liveness and watch this row close"
-      },
-      {
-        "id": "ed26d0ca-dadc-4b45-89e6-62d94b64da6a",
-        "source": "automation_runs",
-        "source_ref": "cron:expire-reservations",
-        "title": "expire-reservations",
-        "detail": "expire-reservations has not run for 47.0 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00.",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix expire-reservations, then force one dispatch of expire-reservations and watch this row close",
-        "priority": 50,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 2,
-        "evidence": null,
-        "created_at": "2026-12-24T19:01:06.206063+00:00",
-        "updated_at": "2026-12-25T01:14:17.694176+00:00",
-        "closed_at": null,
-        "failure_count": 2,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "إنهاء الحجزات",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح expire-reservations، وبعدين شغّل expire-reservations مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "الحصول على سجل الخطأ الأخير لمهمة expire‑reservations، تطبيق الإصلاح اللازم، وتشغيل المهمة يدوياً للتحقق من إغلاق السطر.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix expire-reservations, then force one dispatch of expire-reservations and watch this row close"
-      }
-    ],
+    "queued": [],
     "finished": [
       {
         "id": "5e560e0c-ee62-497e-88da-548afef42e21",
@@ -3362,16 +3277,40 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T01:17:03.843+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T01:16:47.736+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "success",
+      "started_at": "2026-12-25T01:15:59.343+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-25T01:15:56.454+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-25T01:15:54.874+00:00",
+      "error": null
+    },
+    {
       "job": "job-liveness",
       "status": "failed",
       "started_at": "2026-12-25T01:14:22.89+00:00",
       "error": "6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief"
-    },
-    {
-      "job": "expire-reservations",
-      "status": "failed",
-      "started_at": "2026-12-25T01:14:13.411+00:00",
-      "error": "expire-reservations has not run for 47.0 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00."
     },
     {
       "job": "staleness-guard",
@@ -3380,40 +3319,16 @@
       "error": null
     },
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T01:11:20.195+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T01:11:01.261+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "success",
-      "started_at": "2026-12-25T01:00:57.346+00:00",
-      "error": null
+      "job": "expire-reservations",
+      "status": "failed",
+      "started_at": "2026-12-25T01:14:13.411+00:00",
+      "error": "expire-reservations has not run for 47.0 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00."
     },
     {
       "job": "maintenance",
       "status": "failed",
       "started_at": "2026-12-25T01:00:55.669+00:00",
       "error": "maintenance has not run for 46.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00."
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-25T01:00:54.833+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-25T01:00:54.287+00:00",
-      "error": null
     },
     {
       "job": "research-sweep",
@@ -3443,7 +3358,7 @@
       "job": "memory-consolidation",
       "status": "failed",
       "started_at": "2026-12-24T23:01:00.01+00:00",
-      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the router). Last real run 2026-12-23T10:47:52.7+00:00."
+      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the Cloudflare router). Last real run 2026-12-23T10:47:52.7+00:00."
     },
     {
       "job": "docs-rag-eval",
