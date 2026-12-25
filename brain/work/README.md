@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 21:46 Cairo · commit `117ba7423` · read 2026-12-25T19:46:52Z.
+> Generated 25 Dec 2026, 21:55 Cairo · commit `c493630e6` · read 2026-12-25T19:55:35Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -114,12 +114,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 1m ago | skipped | — |
-| staleness-guard | 1m ago | success | — |
-| work-queue | 1m ago | skipped | — |
-| tasks-reminders | 1m ago | skipped | — |
-| production-smoke | 5m ago | success | — |
-| lead-timers | 6m ago | skipped | — |
+| production-smoke | 6m ago | success | — |
+| lead-timers | 7m ago | skipped | — |
+| queue-executor | 9m ago | skipped | — |
+| staleness-guard | 10m ago | success | — |
+| work-queue | 10m ago | skipped | — |
+| tasks-reminders | 10m ago | skipped | — |
 | research-sweep | 1h ago | success | workflow concluded success |
 | llm-catalog-refresh | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | check-availability-sla | 1h ago | skipped | — |
@@ -157,6 +157,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-24T11:40:00.443+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-24T11:43:47.111+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
