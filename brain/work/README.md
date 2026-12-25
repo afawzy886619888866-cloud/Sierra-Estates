@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 23:46 Cairo · commit `3a6a50531` · read 2026-12-25T21:46:30Z.
+> Generated 25 Dec 2026, 23:54 Cairo · commit `1aa4d251f` · read 2026-12-25T21:54:58Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -117,17 +117,17 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 1m ago | skipped | — |
-| work-queue | 1m ago | skipped | — |
-| tasks-reminders | 1m ago | skipped | — |
-| production-smoke | 4m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
-| staleness-guard | 16m ago | success | — |
-| research-sweep | 21m ago | skipped | — |
-| llm-catalog-refresh | 21m ago | skipped | — |
-| check-availability-sla | 21m ago | skipped | — |
-| maintenance | 46m ago | failed | maintenance has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-25T02:10:05.922+00:00), and that run does not count as a success. |
-| expire-reservations | 46m ago | failed | expire-reservations has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-25T02:10:15.02+00:00), and that run does not count as a success. |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 6m ago | skipped | — |
+| queue-executor | 9m ago | skipped | — |
+| work-queue | 9m ago | skipped | — |
+| tasks-reminders | 9m ago | skipped | — |
+| staleness-guard | 24m ago | success | — |
+| research-sweep | 29m ago | skipped | — |
+| llm-catalog-refresh | 29m ago | skipped | — |
+| check-availability-sla | 29m ago | skipped | — |
+| expire-reservations | 54m ago | failed | expire-reservations has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-25T02:10:15.02+00:00), and that run does not count as a success. |
+| maintenance | 54m ago | failed | maintenance has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-25T02:10:05.922+00:00), and that run does not count as a success. |
 | job-liveness | 1h ago | success | — |
 | client-followup | 4h ago | skipped | — |
 | whatsapp-dispatch | 4h ago | skipped | — |
@@ -159,6 +159,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-24T13:23:15.151+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-24T13:25:15.607+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
