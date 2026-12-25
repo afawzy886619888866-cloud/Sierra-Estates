@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-25T00:59:29Z",
-  "generated_at_cairo": "25 Dec 2026, 02:59",
-  "commit": "5e472404e",
+  "generated_at": "2026-12-25T01:06:48Z",
+  "generated_at_cairo": "25 Dec 2026, 03:06",
+  "commit": "eb4c73e4c",
   "counts": {
-    "waiting_on_him": 56,
+    "waiting_on_him": 57,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
     "finished_24h": 14,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-23T14:09:12.21+00:00"
+      "detail": "29 jobs, window back to 2026-12-23T14:15:56.383+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2302,6 +2302,48 @@
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       },
       {
+        "id": "fc0608e0-db53-489e-b854-4060784e8ed5",
+        "source": "automation_runs",
+        "source_ref": "cron:maintenance",
+        "title": "maintenance",
+        "detail": "maintenance has not run for 46.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00.",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix maintenance, then force one dispatch of maintenance and watch this row close",
+        "priority": 50,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "Obtain the error details or log entry for the most recent failed maintenance run so it can be analyzed and the issue fixed, then dispatch a manual run.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 3,
+        "evidence": null,
+        "created_at": "2026-12-24T18:46:01.979135+00:00",
+        "updated_at": "2026-12-25T01:01:00.990988+00:00",
+        "closed_at": null,
+        "failure_count": 2,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "صيانة",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح maintenance، وبعدين شغّل maintenance مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "احصل على تفاصيل الخطأ أو سجل الإدخال لأحدث تشغيل صيانة فاشل حتى يمكن تحليله وإصلاح المشكلة، ثم نفّذ تشغيلًا يدويًا.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix maintenance, then force one dispatch of maintenance and watch this row close"
+      },
+      {
         "id": "89aec498-33ad-4fbe-8672-2c27c3418485",
         "source": "automation_runs",
         "source_ref": "memory-consolidation",
@@ -3235,33 +3277,39 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T00:54:51.617+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T00:54:36.676+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-25T00:45:58.217+00:00",
+      "status": "success",
+      "started_at": "2026-12-25T01:00:57.346+00:00",
       "error": null
+    },
+    {
+      "job": "maintenance",
+      "status": "failed",
+      "started_at": "2026-12-25T01:00:55.669+00:00",
+      "error": "maintenance has not run for 46.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00."
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-25T00:45:56.744+00:00",
+      "started_at": "2026-12-25T01:00:54.833+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-25T00:45:55.223+00:00",
+      "started_at": "2026-12-25T01:00:54.287+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T01:00:45.148+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T01:00:29.381+00:00",
       "error": null
     },
     {
@@ -3317,12 +3365,6 @@
       "status": "failed",
       "started_at": "2026-12-24T19:01:04.275+00:00",
       "error": "expire-reservations has not run for 40.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00."
-    },
-    {
-      "job": "maintenance",
-      "status": "failed",
-      "started_at": "2026-12-24T18:46:00.703+00:00",
-      "error": "maintenance has not run for 40.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00."
     },
     {
       "job": "client-followup",
