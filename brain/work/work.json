@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T02:40:04Z",
-  "generated_at_cairo": "25 Dec 2026, 04:40",
-  "commit": "316c883f5",
+  "generated_at": "2026-12-25T02:47:12Z",
+  "generated_at_cairo": "25 Dec 2026, 04:47",
+  "commit": "de2992065",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T16:10:38.867+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T16:16:04.823+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3193,6 +3193,24 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-25T02:46:07.505+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-25T02:45:59.902+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-25T02:45:56.075+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
       "started_at": "2026-12-25T02:38:33.46+00:00",
@@ -3202,24 +3220,6 @@
       "job": "lead-timers",
       "status": "skipped",
       "started_at": "2026-12-25T02:38:14.841+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-25T02:31:08.151+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-25T02:31:00.254+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-25T02:30:57.36+00:00",
       "error": null
     },
     {
@@ -3286,7 +3286,7 @@
       "job": "memory-consolidation",
       "status": "failed",
       "started_at": "2026-12-24T23:01:00.01+00:00",
-      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the router). Last real run 2026-12-23T10:47:52.7+00:00."
+      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the Cloudflare router). Last real run 2026-12-23T10:47:52.7+00:00."
     },
     {
       "job": "docs-rag-eval",
