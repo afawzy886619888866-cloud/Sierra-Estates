@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T00:42:45Z",
-  "generated_at_cairo": "25 Dec 2026, 02:42",
-  "commit": "8815371c2",
+  "generated_at": "2026-12-25T00:51:02Z",
+  "generated_at_cairo": "25 Dec 2026, 02:51",
+  "commit": "be55ac758",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-23T14:00:55.988+00:00"
+      "detail": "29 jobs, window back to 2026-12-23T14:02:50.793+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2363,7 +2363,7 @@
         "attempts": 1,
         "evidence": null,
         "created_at": "2026-12-25T00:31:02.917355+00:00",
-        "updated_at": "2026-12-25T00:31:27.878316+00:00",
+        "updated_at": "2026-12-25T00:46:03.706462+00:00",
         "closed_at": null,
         "failure_count": 0,
         "last_failure": null,
@@ -2371,7 +2371,7 @@
         "last_output": null,
         "title_ar": "brain-brief فشل مرتين ورا بعض",
         "next_action_ar": "افتح آخر تشغيل فشل للـ brain-brief (2026-12-25T00:16:04.542+00:00)، عدّل السبب، وسيب التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو ما تقدرش تحلها دلوقتي، اقفلها كـ waiting واذكر السبب.",
-        "stop_note_ar": null,
+        "stop_note_ar": "لازم حد ينفّذ خطوات التحقيق، يطبّق الـ",
         "command": null,
         "command_args": {},
         "requested_by": null,
@@ -3235,33 +3235,33 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T00:37:56.596+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T00:37:19.992+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
-      "status": "success",
-      "started_at": "2026-12-25T00:31:09.162+00:00",
+      "status": "skipped",
+      "started_at": "2026-12-25T00:45:58.217+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-25T00:31:00.253+00:00",
+      "started_at": "2026-12-25T00:45:56.744+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-25T00:30:57.059+00:00",
+      "started_at": "2026-12-25T00:45:55.223+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T00:45:43.929+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T00:45:40.109+00:00",
       "error": null
     },
     {
@@ -3283,22 +3283,22 @@
       "error": null
     },
     {
-      "job": "brain-brief",
-      "status": "failed",
-      "started_at": "2026-12-25T00:16:04.542+00:00",
-      "error": "brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00."
-    },
-    {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-25T00:16:04.542+00:00",
       "error": null
     },
     {
+      "job": "brain-brief",
+      "status": "failed",
+      "started_at": "2026-12-25T00:16:04.542+00:00",
+      "error": "brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00."
+    },
+    {
       "job": "memory-consolidation",
       "status": "failed",
       "started_at": "2026-12-24T23:01:00.01+00:00",
-      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the Cloudflare router). Last real run 2026-12-23T10:47:52.7+00:00."
+      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the router). Last real run 2026-12-23T10:47:52.7+00:00."
     },
     {
       "job": "docs-rag-eval",
