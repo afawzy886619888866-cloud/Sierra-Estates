@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 26 Dec 2026, 00:18 Cairo · commit `2542afaeb` · read 2026-12-25T22:18:43Z.
+> Generated 26 Dec 2026, 00:26 Cairo · commit `725eeb98d` · read 2026-12-25T22:26:44Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -96,7 +96,7 @@ Closed with evidence another person can open.
 | brain-brief | automation | 16h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
 | memory-consolidation has failed twice in a row | automation | 18h | The job's newest run succeeded at 2026-12-25T03:35:57.122+00:00 (run 827c35dc-5d94-40ec-a962-96aae93ee14e), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T03:46:02.159Z. |
 | memory-consolidation | automation | 18h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51717993606 |
-| inventory-sync | automation | 18h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
+| inventory-sync | automation | 19h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
 
 ## Malformed rows
 
@@ -116,25 +116,25 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 3m ago | skipped | — |
-| staleness-guard | 3m ago | success | — |
-| work-queue | 3m ago | skipped | — |
-| tasks-reminders | 3m ago | skipped | — |
-| production-smoke | 7m ago | success | — |
-| lead-timers | 7m ago | skipped | — |
-| job-liveness | 23m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations |
-| research-sweep | 53m ago | skipped | — |
-| llm-catalog-refresh | 53m ago | skipped | — |
-| check-availability-sla | 53m ago | skipped | — |
-| expire-reservations | 1h ago | failed | expire-reservations has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-25T02:10:15.02+00:00), and that run does not count as a success. |
+| llm-catalog-refresh | 1m ago | skipped | — |
+| check-availability-sla | 1m ago | skipped | — |
+| lead-timers | 1m ago | skipped | — |
+| production-smoke | 5m ago | success | — |
+| queue-executor | 11m ago | skipped | — |
+| staleness-guard | 11m ago | success | — |
+| work-queue | 11m ago | skipped | — |
+| tasks-reminders | 11m ago | skipped | — |
+| job-liveness | 31m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations |
+| research-sweep | 1h ago | skipped | — |
 | maintenance | 1h ago | failed | maintenance has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-25T02:10:05.922+00:00), and that run does not count as a success. |
+| expire-reservations | 1h ago | failed | expire-reservations has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-25T02:10:15.02+00:00), and that run does not count as a success. |
 | client-followup | 5h ago | skipped | — |
 | whatsapp-dispatch | 5h ago | skipped | — |
-| stack-health | 7h ago | success | — |
-| agent-fleet | 7h ago | failed | the job reported failure with no cause |
+| stack-health | 8h ago | success | — |
+| agent-fleet | 8h ago | failed | the job reported failure with no cause |
 | protection-check | 8h ago | success | — |
 | mutation-log-guard | 8h ago | success | — |
-| docs-rag-eval | 10h ago | success | — |
+| docs-rag-eval | 11h ago | success | — |
 | ingest-tiers | 11h ago | success | — |
 | sync-leads | 12h ago | skipped | — |
 | client-matches | 16h ago | success | — |
@@ -143,7 +143,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | brain-brief-snapshot | 16h ago | success | — |
 | inventory-snapshot | 18h ago | success | — |
 | memory-consolidation | 18h ago | success | — |
-| inventory-sync | 18h ago | success | — |
+| inventory-sync | 19h ago | success | — |
 | deploy-staleness | 1d 5h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
 
 ## Known defects
@@ -157,6 +157,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-24T13:41:40.025+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-24T13:47:10.417+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
