@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T08:53:24Z",
-  "generated_at_cairo": "25 Dec 2026, 10:53",
-  "commit": "f4ae3bb01",
+  "generated_at": "2026-12-25T09:02:08Z",
+  "generated_at_cairo": "25 Dec 2026, 11:02",
+  "commit": "de0bda4f3",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-24T00:18:37.704+00:00"
+      "detail": "31 jobs, window back to 2026-12-24T00:25:50.349+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3277,33 +3277,45 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T08:47:05.497+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T08:46:46.919+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-25T08:46:05.683+00:00",
+      "started_at": "2026-12-25T09:01:07.623+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-25T08:46:00.045+00:00",
+      "started_at": "2026-12-25T09:01:00.195+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-25T08:45:57.025+00:00",
+      "started_at": "2026-12-25T09:00:57.008+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T08:57:21.426+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T08:57:07.415+00:00",
+      "error": null
+    },
+    {
+      "job": "job-liveness",
+      "status": "failed",
+      "started_at": "2026-12-25T08:54:11.222+00:00",
+      "error": "2 scheduled jobs did not run inside the window its own registry promises: whatsapp-dispatch, research-sweep"
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-25T08:54:04.511+00:00",
       "error": null
     },
     {
@@ -3311,12 +3323,6 @@
       "status": "failed",
       "started_at": "2026-12-25T08:30:59.247+00:00",
       "error": "whatsapp-dispatch has not run for 39.3 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Last real run 2026-12-23T17:10:35.374+00:00, newest row 2026-12-24T17:10:34.263+00:00."
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-25T08:01:11.459+00:00",
-      "error": null
     },
     {
       "job": "research-sweep",
@@ -3401,12 +3407,6 @@
       "status": "success",
       "started_at": "2026-12-25T02:05:04.097+00:00",
       "error": null
-    },
-    {
-      "job": "job-liveness",
-      "status": "failed",
-      "started_at": "2026-12-25T01:14:22.89+00:00",
-      "error": "6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief"
     },
     {
       "job": "docs-rag-eval",
