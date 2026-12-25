@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 11:17 Cairo · commit `fe5b2d308` · read 2026-12-25T09:17:45Z.
+> Generated 25 Dec 2026, 11:26 Cairo · commit `59e609524` · read 2026-12-25T09:26:39Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -89,12 +89,12 @@ Closed with evidence another person can open.
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
 | llm-catalog-refresh has failed twice in a row | automation | 2h | The job's newest run succeeded at 2026-12-25T06:25:35.746+00:00 (run 706c4557-bedf-46a4-9962-4fa9212c3470), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:30:59.991Z. |
-| llm-catalog-refresh | automation | 2h | 706c4557-bedf-46a4-9962-4fa9212c3470 |
+| llm-catalog-refresh | automation | 3h | 706c4557-bedf-46a4-9962-4fa9212c3470 |
 | brain-brief has failed twice in a row | analytics | 3h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
 | brain-brief | automation | 3h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
 | memory-consolidation has failed twice in a row | automation | 5h | The job's newest run succeeded at 2026-12-25T03:35:57.122+00:00 (run 827c35dc-5d94-40ec-a962-96aae93ee14e), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T03:46:02.159Z. |
 | memory-consolidation | automation | 5h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51717993606 |
-| inventory-sync | automation | 5h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
+| inventory-sync | automation | 6h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
 | production-smoke | automation | 14h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
 | deploy-staleness | automation | 16h | Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] |
 | client-followup has failed twice in a row | whatsapp-channel | 19h | automation_runs stopped reporting client-followup as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
@@ -122,17 +122,17 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 2m ago | skipped | — |
-| work-queue | 2m ago | skipped | — |
-| tasks-reminders | 2m ago | skipped | — |
+| research-sweep | 1m ago | handed_off | — |
+| llm-catalog-refresh | 1m ago | success | — |
+| check-availability-sla | 1m ago | skipped | — |
+| lead-timers | 1m ago | skipped | — |
 | production-smoke | 6m ago | success | — |
-| lead-timers | 7m ago | skipped | — |
-| job-liveness | 24m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: whatsapp-dispatch, research-sweep |
-| staleness-guard | 24m ago | success | — |
-| whatsapp-dispatch | 47m ago | failed | whatsapp-dispatch has not run for 39.3 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Last real run 2026-12-23T17:10:35.374+00:00, newest row 2026-12-24T17:10:34.263+00:00. |
-| research-sweep | 2h ago | failed | workflow concluded failure — competitors: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai \| operating-method: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai |
-| llm-catalog-refresh | 2h ago | success | — |
-| check-availability-sla | 2h ago | skipped | — |
+| queue-executor | 11m ago | skipped | — |
+| work-queue | 11m ago | skipped | — |
+| tasks-reminders | 11m ago | skipped | — |
+| job-liveness | 32m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: whatsapp-dispatch, research-sweep |
+| staleness-guard | 33m ago | success | — |
+| whatsapp-dispatch | 56m ago | failed | whatsapp-dispatch has not run for 39.3 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Last real run 2026-12-23T17:10:35.374+00:00, newest row 2026-12-24T17:10:34.263+00:00. |
 | client-matches | 3h ago | success | — |
 | sync-leads | 3h ago | success | — |
 | sync-listings | 3h ago | success | — |
@@ -140,7 +140,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | brain-brief-snapshot | 3h ago | success | — |
 | inventory-snapshot | 5h ago | success | — |
 | memory-consolidation | 5h ago | success | — |
-| inventory-sync | 5h ago | success | — |
+| inventory-sync | 6h ago | success | — |
 | expire-reservations | 7h ago | skipped | — |
 | maintenance | 7h ago | skipped | — |
 | ingest-tiers | 7h ago | success | — |
@@ -148,7 +148,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | client-followup | 16h ago | skipped | — |
 | deploy-staleness | 16h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
 | stack-health | 18h ago | success | — |
-| agent-fleet | 18h ago | failed | the job reported failure with no cause |
+| agent-fleet | 19h ago | failed | the job reported failure with no cause |
 | protection-check | 19h ago | success | — |
 | mutation-log-guard | 19h ago | success | — |
 | queue-closed-unverified-move | 19h ago | success | — |
@@ -165,6 +165,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-24T00:46:00.244+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-24T01:00:56.53+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
