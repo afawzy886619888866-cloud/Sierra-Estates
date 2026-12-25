@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-25T03:39:10Z",
-  "generated_at_cairo": "25 Dec 2026, 05:39",
-  "commit": "61021441e",
+  "generated_at": "2026-12-25T03:47:31Z",
+  "generated_at_cairo": "25 Dec 2026, 05:47",
+  "commit": "1585c974e",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
-    "queued_unclaimed": 1,
-    "finished_24h": 14,
+    "queued_unclaimed": 0,
+    "finished_24h": 15,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T17:15:59.343+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T17:45:57.49+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2302,34 +2302,34 @@
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       },
       {
-        "id": "89aec498-33ad-4fbe-8672-2c27c3418485",
+        "id": "5e560e0c-ee62-497e-88da-548afef42e21",
         "source": "automation_runs",
-        "source_ref": "memory-consolidation",
-        "title": "memory-consolidation has failed twice in a row",
-        "detail": "Last failure 2026-12-24T23:01:00.01+00:00. Ledger says: memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the router). Last real run 2026-12-23T10:47:52.7+00:00.",
+        "source_ref": "llm-catalog-refresh",
+        "title": "llm-catalog-refresh has failed twice in a row",
+        "detail": "Last failure 2026-12-25T03:25:46.238+00:00. Ledger says: worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger",
         "lane": "automation",
-        "next_action": "Open the last failed run of memory-consolidation (2026-12-24T23:01:00.01+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "next_action": "Open the last failed run of llm-catalog-refresh (2026-12-25T03:25:46.238+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
         "priority": 0,
         "status": "waiting",
         "stop_reason": "needs_ahmed_decision",
-        "stop_note": "Obtain the log files and error details from the failed run (2026-12-24T23:01:00.01+00:00) to determine the root cause and apply the appropriate fix.",
+        "stop_note": "A person must execute the plan: pull the logs, apply the timeout/retry adjustments in the job definition, redeploy, and verify that the next scheduled run completes successfully.",
         "waiting_on": "Ahmed",
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
-        "attempts": 1,
+        "attempts": 2,
         "evidence": null,
-        "created_at": "2026-12-24T23:16:01.380089+00:00",
-        "updated_at": "2026-12-24T23:16:22.597774+00:00",
-        "closed_at": null,
+        "created_at": "2026-12-24T03:16:01.456776+00:00",
+        "updated_at": "2026-12-25T03:46:14.870683+00:00",
+        "closed_at": "2026-12-25T00:31:03.044+00:00",
         "failure_count": 0,
         "last_failure": null,
         "last_failure_at": null,
         "last_output": null,
-        "title_ar": "memory-consolidation فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فاشل للـ memory-consolidation (2026-12-24T23:01:00.01+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت كده. لو ما تقدرش تصلحه دلوقتي، اقفل الموضوع كـ waiting واذكر السبب.",
-        "stop_note_ar": "الحصول على ملفات السجل وتفاصيل الخطأ من الفشل الأخير (2026-12-24T23:01:00.01+00:00) لتحديد السبب الجذري وتطبيق الإصلاح المناسب.",
+        "title_ar": "llm-catalog-refresh فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فاشل للـ llm-catalog-refresh (2026-12-24T03:00:56.774+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت كده. لو مش قادر تصلحه دلوقتي، اقفل كـ waiting وادي السبب.",
+        "stop_note_ar": "شخص لازم ينفذ الخطة: يجلب سجلات التشغيل، يطبق تعديل مهلة الانتظار أو منطق إعادة المحاولة في تعريف المهمة، يعيد نشرها، ويتأكد إنّ التشغيل المجدول التالي ينجح.",
         "command": null,
         "command_args": {},
         "requested_by": null,
@@ -2341,7 +2341,7 @@
         "duration_ms": null,
         "dismissed_by": null,
         "dismissed_at": null,
-        "nextAction": "Open the last failed run of memory-consolidation (2026-12-24T23:01:00.01+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
+        "nextAction": "Open the last failed run of llm-catalog-refresh (2026-12-25T03:25:46.238+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       },
       {
         "id": "b23d78c5-97ee-4efb-932f-d8142ba11930",
@@ -2387,36 +2387,37 @@
       }
     ],
     "blocked": [],
-    "queued": [
+    "queued": [],
+    "finished": [
       {
-        "id": "5e560e0c-ee62-497e-88da-548afef42e21",
+        "id": "89aec498-33ad-4fbe-8672-2c27c3418485",
         "source": "automation_runs",
-        "source_ref": "llm-catalog-refresh",
-        "title": "llm-catalog-refresh has failed twice in a row",
-        "detail": "Last failure 2026-12-25T03:25:46.238+00:00. Ledger says: worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger",
+        "source_ref": "memory-consolidation",
+        "title": "memory-consolidation has failed twice in a row",
+        "detail": "Last failure 2026-12-24T23:01:00.01+00:00. Ledger says: memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the router). Last real run 2026-12-23T10:47:52.7+00:00.",
         "lane": "automation",
-        "next_action": "Open the last failed run of llm-catalog-refresh (2026-12-25T03:25:46.238+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "next_action": "Open the last failed run of memory-consolidation (2026-12-24T23:01:00.01+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
         "priority": 0,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
+        "waiting_on": "Ahmed",
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
         "attempts": 1,
-        "evidence": null,
-        "created_at": "2026-12-24T03:16:01.456776+00:00",
-        "updated_at": "2026-12-25T03:31:02.935+00:00",
-        "closed_at": "2026-12-25T00:31:03.044+00:00",
+        "evidence": "The job's newest run succeeded at 2026-12-25T03:35:57.122+00:00 (run 827c35dc-5d94-40ec-a962-96aae93ee14e), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T03:46:02.159Z.",
+        "created_at": "2026-12-24T23:16:01.380089+00:00",
+        "updated_at": "2026-12-25T03:46:02.159+00:00",
+        "closed_at": "2026-12-25T03:46:02.159+00:00",
         "failure_count": 0,
         "last_failure": null,
         "last_failure_at": null,
         "last_output": null,
-        "title_ar": "llm-catalog-refresh فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فاشل للـ llm-catalog-refresh (2026-12-24T03:00:56.774+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت كده. لو مش قادر تصلحه دلوقتي، اقفل كـ waiting وادي السبب.",
-        "stop_note_ar": "بقت ما بترجعش فشل: السجل مبقاش شايل الشغل ده كفشل متكرر.",
+        "title_ar": "memory-consolidation فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فاشل للـ memory-consolidation (2026-12-24T23:01:00.01+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت كده. لو ما تقدرش تصلحه دلوقتي، اقفل الموضوع كـ waiting واذكر السبب.",
+        "stop_note_ar": "الحصول على ملفات السجل وتفاصيل الخطأ من الفشل الأخير (2026-12-24T23:01:00.01+00:00) لتحديد السبب الجذري وتطبيق الإصلاح المناسب.",
         "command": null,
         "command_args": {},
         "requested_by": null,
@@ -2428,10 +2429,8 @@
         "duration_ms": null,
         "dismissed_by": null,
         "dismissed_at": null,
-        "nextAction": "Open the last failed run of llm-catalog-refresh (2026-12-25T03:25:46.238+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
-      }
-    ],
-    "finished": [
+        "nextAction": "Open the last failed run of memory-consolidation (2026-12-24T23:01:00.01+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
+      },
       {
         "id": "ef4b922a-fed6-4d40-aac9-54d1d64c66db",
         "source": "automation_runs",
@@ -3278,15 +3277,45 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "success",
+      "started_at": "2026-12-25T03:46:08.638+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-25T03:46:05.489+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-25T03:46:00.234+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-25T03:45:57.39+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-25T03:36:48.108+00:00",
+      "started_at": "2026-12-25T03:42:20.31+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-25T03:36:36.741+00:00",
+      "started_at": "2026-12-25T03:41:49.941+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-snapshot",
+      "status": "success",
+      "started_at": "2026-12-25T03:40:50.624+00:00",
       "error": null
     },
     {
@@ -3296,28 +3325,10 @@
       "error": null
     },
     {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-25T03:31:10.53+00:00",
-      "error": null
-    },
-    {
       "job": "research-sweep",
       "status": "failed",
       "started_at": "2026-12-25T03:31:06.475+00:00",
       "error": "research-sweep has not run for 15.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T03:25:54.736+00:00."
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-25T03:31:01.709+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-25T03:30:59.335+00:00",
-      "error": null
     },
     {
       "job": "llm-catalog-refresh",
@@ -3335,12 +3346,6 @@
       "job": "inventory-sync",
       "status": "success",
       "started_at": "2026-12-25T03:24:03.201+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-25T03:01:03.858+00:00",
       "error": null
     },
     {
@@ -3432,12 +3437,6 @@
       "status": "failed",
       "started_at": "2026-12-24T12:46:00.025+00:00",
       "error": "cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC)."
-    },
-    {
-      "job": "inventory-snapshot",
-      "status": "success",
-      "started_at": "2026-12-24T11:13:29.569+00:00",
-      "error": null
     },
     {
       "job": "sync-leads",
