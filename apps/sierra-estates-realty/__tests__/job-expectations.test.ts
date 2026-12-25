@@ -13,6 +13,7 @@ import {
     expectedJobs,
     findSilentJobs,
     graceMinutes,
+    uniqueExpectations,
 } from '../lib/server/job-expectations';
 
 const NOW = new Date('2026-12-22T06:00:00.000Z');
@@ -49,6 +50,26 @@ describe('expected jobs', () => {
         // else reading job_last_runs.
         const self = expectedJobs().find((j) => j.job === 'staleness-guard');
         expect(self).toMatchObject({ everyMinutes: 60, source: 'worker' });
+    });
+
+    it('watches each job once, so the count it reports is the count it means', () => {
+        // 2026-12-25: memory-consolidation is both a dispatcher job and a
+        // workflow the router dispatches, so it was declared in both lists and
+        // the liveness body read "6 scheduled jobs" for five, naming it twice.
+        const names = expectedJobs().map((j) => j.job);
+        expect(new Set(names).size).toBe(names.length);
+        expect(names.filter((name) => name === 'memory-consolidation')).toHaveLength(1);
+    });
+
+    it('keeps the tighter interval when one name is declared twice', () => {
+        // A duplicate may never loosen an alarm: the shorter expectation wins.
+        const merged = uniqueExpectations([
+            { job: 'twice', everyMinutes: 1440, source: 'worker', schedule: 'daily' },
+            { job: 'twice', everyMinutes: 60, source: 'github', schedule: 'hourly' },
+            { job: 'once', everyMinutes: 180, source: 'worker', schedule: '3-hourly' },
+        ]);
+        expect(merged.map((j) => j.job)).toEqual(['twice', 'once']);
+        expect(merged.find((j) => j.job === 'twice')).toMatchObject({ everyMinutes: 60 });
     });
 
     it('gives every expected job a positive interval', () => {
