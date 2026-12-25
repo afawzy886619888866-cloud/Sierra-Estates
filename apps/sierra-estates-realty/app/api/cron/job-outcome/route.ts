@@ -37,6 +37,12 @@ interface OutcomeBody {
     error?: string;
     durationMs?: number;
     startedAt?: string;
+    /**
+     * What the run counted, when the job declares a counter (R46). research-sweep
+     * sends `findings` since 2026-12-25: declaring a counter and never reporting
+     * it is the same silence the counter exists to end.
+     */
+    findings?: number;
 }
 
 export async function POST(req: NextRequest) {
@@ -78,6 +84,9 @@ export async function POST(req: NextRequest) {
             error: recordedError,
             summary: {
                 error: typeof body?.error === 'string' ? body.error.slice(0, 500) : undefined,
+                ...(typeof body?.findings === 'number' && Number.isFinite(body.findings)
+                    ? { findings: body.findings }
+                    : {}),
                 note: 'reported without a run id: the dispatch carried none, so the row was opened and closed here',
             },
         });
@@ -95,12 +104,18 @@ export async function POST(req: NextRequest) {
         );
     }
 
+    const findings =
+        typeof body?.findings === 'number' && Number.isFinite(body.findings) ? body.findings : undefined;
+
     const closed = await closeHandoffRun(runId, {
         ok: status === 'success',
         // A success report for a job with no declared counter closes as
         // `no_evidence` inside closeHandoffRun, which reads the job from the row.
         error: typeof body?.error === 'string' ? body.error.slice(0, 500) : undefined,
         durationMs: typeof body?.durationMs === 'number' && Number.isFinite(body.durationMs) ? body.durationMs : undefined,
+        // The counter the run reported, kept on the row so a reader can see what
+        // the green means without opening the workflow log.
+        summary: findings === undefined ? undefined : { findings },
     });
 
     if (!closed) {

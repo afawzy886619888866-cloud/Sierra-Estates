@@ -525,6 +525,11 @@ async function main() {
     await writeOutcome({
       status: result.status,
       provider: result.provider,
+      // 2026-12-25: the number the run prints, carried to the ledger. A job
+      // that declares a counter and never reports it is the same silence in a
+      // new place, and this is the counter research-sweep declares.
+      findings: findings.length,
+      dropped: result.dropped.count,
       lanes_failed: failed.map((t) => t.id),
       provider_outage: providerOutage,
       cause: cause.slice(0, 400),
@@ -547,6 +552,7 @@ main()
     await writeOutcome({
       status: 'threw',
       provider: null,
+      findings: 0,
       lanes_failed: [],
       provider_outage: /HTTP (429|5\d\d)|UNAVAILABLE|high demand|rate limit|aborted due to timeout/i.test(message),
       cause: message.slice(0, 400),

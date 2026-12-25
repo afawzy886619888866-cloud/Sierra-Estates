@@ -59,6 +59,30 @@ describe('POST /api/cron/job-outcome', () => {
     );
   });
 
+  it('carries the counter the run reported into the row', async () => {
+    // 2026-12-25: research-sweep declares `findings` as its counter, so the
+    // number rides with the outcome. Without it the row would be a green that
+    // names nothing, which is the state R46 exists to keep out of the ledger.
+    closeHandoffRun.mockResolvedValue(true);
+
+    const res = await POST(makeRequest({ runId: 'run-findings', status: 'success', findings: 6 }));
+
+    expect(res.status).toBe(200);
+    expect(closeHandoffRun).toHaveBeenCalledWith(
+      'run-findings',
+      expect.objectContaining({ ok: true, summary: { findings: 6 } }),
+    );
+  });
+
+  it('sends no summary when the run reported no counter', async () => {
+    closeHandoffRun.mockResolvedValue(true);
+
+    await POST(makeRequest({ runId: 'run-plain', status: 'success' }));
+
+    const [, outcome] = closeHandoffRun.mock.calls[0] as [string, { summary?: unknown }];
+    expect(outcome.summary).toBeUndefined();
+  });
+
   it('refuses a body without a runId or a usable status', async () => {
     const res = await POST(makeRequest({ status: 'success' }));
 

@@ -373,6 +373,12 @@ export async function closeHandoffRun(
          * the handoff worked, the run said nothing about what it changed.
          */
         status?: 'success' | 'failed' | 'no_evidence';
+        /**
+         * What the run counted, when the job declares a counter (R46). Merged
+         * into the row's summary beside `reportedBy`, so the number the run
+         * reported is readable from the ledger rather than only from the log.
+         */
+        summary?: Record<string, unknown>;
     },
 ): Promise<boolean> {
     try {
@@ -403,7 +409,7 @@ export async function closeHandoffRun(
             finishedAt: finishedAt.toISOString(),
             durationMs,
             error,
-            summary: { reportedBy: 'workflow' },
+            summary: { reportedBy: 'workflow', ...(outcome.summary ?? {}) },
         });
         if (status === 'success') {
             await resolveAutomationFailures(row.job);

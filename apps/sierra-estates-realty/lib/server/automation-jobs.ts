@@ -330,6 +330,13 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         // slot, so the job runs about four times a day and a retry inside the
         // window collapses into an honest skip.
         name: 'research-sweep',
+        // 2026-12-25: it declares the counter it already computes. Without one,
+        // R46 closed every green sweep as `no_evidence`, which is deliberately
+        // not life, so the staleness guard called a working job dead and would
+        // have gone on doing so for ever. `findings` is the number the run
+        // prints ("findings 6") and now carries in its outcome post; a run that
+        // finds nothing still counts, because the counter exists and says zero.
+        work: { counts: ['findings'], idleReason: 'nothing new cleared the quality gates' },
         window: null,
         dedupeHours: 6,
         expectedEveryMinutes: 360,
