@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T10:02:49Z",
-  "generated_at_cairo": "25 Dec 2026, 12:02",
-  "commit": "3e3dd4799",
+  "generated_at": "2026-12-25T10:12:03Z",
+  "generated_at_cairo": "25 Dec 2026, 12:12",
+  "commit": "13ca34385",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-24T02:05:26.059+00:00"
+      "detail": "31 jobs, window back to 2026-12-24T02:15:57.823+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3193,6 +3193,36 @@
   },
   "ledger": [
     {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T10:11:59.758+00:00",
+      "error": null
+    },
+    {
+      "job": "client-followup",
+      "status": "success",
+      "started_at": "2026-12-25T10:10:41.805+00:00",
+      "error": null
+    },
+    {
+      "job": "whatsapp-dispatch",
+      "status": "skipped",
+      "started_at": "2026-12-25T10:10:36.931+00:00",
+      "error": null
+    },
+    {
+      "job": "sync-leads",
+      "status": "skipped",
+      "started_at": "2026-12-25T10:10:04.64+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T10:04:42.279+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "skipped",
       "started_at": "2026-12-25T10:01:16.134+00:00",
@@ -3211,28 +3241,16 @@
       "error": null
     },
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T09:57:52.964+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T09:57:34.585+00:00",
-      "error": null
+      "job": "research-sweep",
+      "status": "failed",
+      "started_at": "2026-12-25T09:46:01.325+00:00",
+      "error": "research-sweep has not run for 21.3 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T09:25:35.838+00:00."
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-25T09:46:01.325+00:00",
       "error": null
-    },
-    {
-      "job": "research-sweep",
-      "status": "failed",
-      "started_at": "2026-12-25T09:46:01.325+00:00",
-      "error": "research-sweep has not run for 21.3 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T09:25:35.838+00:00."
     },
     {
       "job": "llm-catalog-refresh",
@@ -3253,21 +3271,9 @@
       "error": "2 scheduled jobs did not run inside the window its own registry promises: whatsapp-dispatch, research-sweep"
     },
     {
-      "job": "whatsapp-dispatch",
-      "status": "failed",
-      "started_at": "2026-12-25T08:30:59.247+00:00",
-      "error": "whatsapp-dispatch has not run for 39.3 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Last real run 2026-12-23T17:10:35.374+00:00, newest row 2026-12-24T17:10:34.263+00:00."
-    },
-    {
       "job": "client-matches",
       "status": "success",
       "started_at": "2026-12-25T06:10:15.12+00:00",
-      "error": null
-    },
-    {
-      "job": "sync-leads",
-      "status": "success",
-      "started_at": "2026-12-25T06:10:13.094+00:00",
       "error": null
     },
     {
@@ -3328,12 +3334,6 @@
       "job": "docs-rag-eval",
       "status": "success",
       "started_at": "2026-12-24T20:51:36.337+00:00",
-      "error": null
-    },
-    {
-      "job": "client-followup",
-      "status": "skipped",
-      "started_at": "2026-12-24T17:10:37.424+00:00",
       "error": null
     },
     {
