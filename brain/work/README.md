@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 10:11 Cairo · commit `4a81846f4` · read 2026-12-25T08:11:02Z.
+> Generated 25 Dec 2026, 10:20 Cairo · commit `e0cac1c84` · read 2026-12-25T08:20:27Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -90,20 +90,20 @@ Closed with evidence another person can open.
 |---|---|---|---|
 | llm-catalog-refresh has failed twice in a row | automation | 1h | The job's newest run succeeded at 2026-12-25T06:25:35.746+00:00 (run 706c4557-bedf-46a4-9962-4fa9212c3470), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:30:59.991Z. |
 | llm-catalog-refresh | automation | 1h | 706c4557-bedf-46a4-9962-4fa9212c3470 |
-| brain-brief has failed twice in a row | analytics | 1h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
+| brain-brief has failed twice in a row | analytics | 2h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
 | brain-brief | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
 | memory-consolidation has failed twice in a row | automation | 4h | The job's newest run succeeded at 2026-12-25T03:35:57.122+00:00 (run 827c35dc-5d94-40ec-a962-96aae93ee14e), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T03:46:02.159Z. |
 | memory-consolidation | automation | 4h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51717993606 |
 | inventory-sync | automation | 4h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
-| production-smoke | automation | 12h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
+| production-smoke | automation | 13h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
 | deploy-staleness | automation | 15h | Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] |
 | client-followup has failed twice in a row | whatsapp-channel | 18h | automation_runs stopped reporting client-followup as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | stack-health has failed twice in a row | automation | 18h | automation_runs stopped reporting stack-health as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
 | cline-automation | automation | 18h | automation_runs stopped reporting cron:cline-automation as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
-| stack-health | automation | 18h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] |
-| client-followup | automation | 20h | automation_runs stopped reporting cron:client-followup as a repeated failure (ingest 2026-12-24T11:16:02.059Z) [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] |
+| stack-health | automation | 19h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] [merged into work_queue row 9ec4c225-7509-4b05-b830-bd9d74d4ca04 on 2026-12-24] |
+| client-followup | automation | 21h | automation_runs stopped reporting cron:client-followup as a repeated failure (ingest 2026-12-24T11:16:02.059Z) [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] [merged into work_queue row b4577f12-557e-45b4-ba8d-a86f7056a046 on 2026-12-24] |
 | ingest-tiers | automation | 21h | automation_runs stopped reporting cron:ingest-tiers as a repeated failure (ingest 2026-12-24T11:01:07.468Z) |
-| check-availability-sla | automation | 22h | automation_runs stopped reporting cron:check-availability-sla as a repeated failure (ingest 2026-12-24T09:15:59.634Z) |
+| check-availability-sla | automation | 23h | automation_runs stopped reporting cron:check-availability-sla as a repeated failure (ingest 2026-12-24T09:15:59.634Z) |
 
 ## Malformed rows
 
@@ -123,12 +123,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 3m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
-| queue-executor | 10m ago | skipped | — |
-| staleness-guard | 10m ago | success | — |
-| work-queue | 10m ago | skipped | — |
-| tasks-reminders | 10m ago | skipped | — |
+| queue-executor | 4m ago | skipped | — |
+| work-queue | 5m ago | skipped | — |
+| tasks-reminders | 5m ago | skipped | — |
+| production-smoke | 6m ago | success | — |
+| lead-timers | 6m ago | success | — |
+| staleness-guard | 19m ago | success | — |
 | research-sweep | 1h ago | failed | workflow concluded failure — competitors: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai \| operating-method: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
@@ -143,7 +143,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | expire-reservations | 6h ago | skipped | — |
 | maintenance | 6h ago | skipped | — |
 | ingest-tiers | 6h ago | success | — |
-| job-liveness | 6h ago | failed | 6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief |
+| job-liveness | 7h ago | failed | 6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief |
 | docs-rag-eval | 11h ago | success | — |
 | client-followup | 15h ago | skipped | — |
 | whatsapp-dispatch | 15h ago | skipped | — |
@@ -166,6 +166,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 96 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-23T23:46:03.635+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-24T00:06:10.674+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
