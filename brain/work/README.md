@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 10:20 Cairo · commit `e0cac1c84` · read 2026-12-25T08:20:27Z.
+> Generated 25 Dec 2026, 10:29 Cairo · commit `996f8702a` · read 2026-12-25T08:29:24Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -89,12 +89,12 @@ Closed with evidence another person can open.
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
 | llm-catalog-refresh has failed twice in a row | automation | 1h | The job's newest run succeeded at 2026-12-25T06:25:35.746+00:00 (run 706c4557-bedf-46a4-9962-4fa9212c3470), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:30:59.991Z. |
-| llm-catalog-refresh | automation | 1h | 706c4557-bedf-46a4-9962-4fa9212c3470 |
+| llm-catalog-refresh | automation | 2h | 706c4557-bedf-46a4-9962-4fa9212c3470 |
 | brain-brief has failed twice in a row | analytics | 2h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
 | brain-brief | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
 | memory-consolidation has failed twice in a row | automation | 4h | The job's newest run succeeded at 2026-12-25T03:35:57.122+00:00 (run 827c35dc-5d94-40ec-a962-96aae93ee14e), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T03:46:02.159Z. |
 | memory-consolidation | automation | 4h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51717993606 |
-| inventory-sync | automation | 4h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
+| inventory-sync | automation | 5h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
 | production-smoke | automation | 13h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
 | deploy-staleness | automation | 15h | Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] |
 | client-followup has failed twice in a row | whatsapp-channel | 18h | automation_runs stopped reporting client-followup as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
@@ -123,15 +123,15 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 4m ago | skipped | — |
-| work-queue | 5m ago | skipped | — |
-| tasks-reminders | 5m ago | skipped | — |
-| production-smoke | 6m ago | success | — |
-| lead-timers | 6m ago | success | — |
-| staleness-guard | 19m ago | success | — |
-| research-sweep | 1h ago | failed | workflow concluded failure — competitors: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai \| operating-method: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai |
-| llm-catalog-refresh | 1h ago | success | — |
-| check-availability-sla | 1h ago | skipped | — |
+| production-smoke | 8m ago | success | — |
+| lead-timers | 9m ago | skipped | — |
+| queue-executor | 13m ago | skipped | — |
+| work-queue | 13m ago | skipped | — |
+| tasks-reminders | 13m ago | skipped | — |
+| staleness-guard | 28m ago | success | — |
+| research-sweep | 2h ago | failed | workflow concluded failure — competitors: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai \| operating-method: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai |
+| llm-catalog-refresh | 2h ago | success | — |
+| check-availability-sla | 2h ago | skipped | — |
 | client-matches | 2h ago | success | — |
 | sync-leads | 2h ago | success | — |
 | sync-listings | 2h ago | success | — |
@@ -139,7 +139,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | brain-brief-snapshot | 2h ago | success | — |
 | inventory-snapshot | 4h ago | success | — |
 | memory-consolidation | 4h ago | success | — |
-| inventory-sync | 4h ago | success | — |
+| inventory-sync | 5h ago | success | — |
 | expire-reservations | 6h ago | skipped | — |
 | maintenance | 6h ago | skipped | — |
 | ingest-tiers | 6h ago | success | — |
@@ -149,7 +149,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | whatsapp-dispatch | 15h ago | skipped | — |
 | deploy-staleness | 15h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
 | stack-health | 17h ago | success | — |
-| agent-fleet | 17h ago | failed | the job reported failure with no cause |
+| agent-fleet | 18h ago | failed | the job reported failure with no cause |
 | protection-check | 18h ago | success | — |
 | mutation-log-guard | 18h ago | success | — |
 | queue-closed-unverified-move | 18h ago | success | — |
@@ -166,6 +166,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 96 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-24T00:06:10.674+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-24T00:10:36.863+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
