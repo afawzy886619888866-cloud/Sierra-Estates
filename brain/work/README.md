@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 10:29 Cairo · commit `996f8702a` · read 2026-12-25T08:29:24Z.
+> Generated 25 Dec 2026, 10:37 Cairo · commit `34a300718` · read 2026-12-25T08:37:16Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**55 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 16 finished in the last 24h**
+**56 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 16 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -68,7 +68,8 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 3d 7h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 3d 7h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 3d 7h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| research-sweep has failed twice in a row | A person must apply this updated configuration in the automation system and verify that the next scheduled “research‑sweep” run completes successfully. | analytics | 1d 1h | Open the last failed run of research-sweep (2026-12-25T06:25:38.408+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
+| research-sweep has failed twice in a row | A person must apply this updated configuration in the automation system and verify that the next scheduled “research‑sweep” run completes successfully. | analytics | 1d 2h | Open the last failed run of research-sweep (2026-12-25T06:25:38.408+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
+| whatsapp-dispatch | Obtain the error log for the most recent failed whatsapp‑dispatch run and provide it here. | automation | 6m | Read the last error above and fix whatsapp-dispatch, then force one dispatch of whatsapp-dispatch and watch this row close |
 
 ## 2. Blocked on a system
 
@@ -88,12 +89,12 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| llm-catalog-refresh has failed twice in a row | automation | 1h | The job's newest run succeeded at 2026-12-25T06:25:35.746+00:00 (run 706c4557-bedf-46a4-9962-4fa9212c3470), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:30:59.991Z. |
+| llm-catalog-refresh has failed twice in a row | automation | 2h | The job's newest run succeeded at 2026-12-25T06:25:35.746+00:00 (run 706c4557-bedf-46a4-9962-4fa9212c3470), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:30:59.991Z. |
 | llm-catalog-refresh | automation | 2h | 706c4557-bedf-46a4-9962-4fa9212c3470 |
 | brain-brief has failed twice in a row | analytics | 2h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
 | brain-brief | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
 | memory-consolidation has failed twice in a row | automation | 4h | The job's newest run succeeded at 2026-12-25T03:35:57.122+00:00 (run 827c35dc-5d94-40ec-a962-96aae93ee14e), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T03:46:02.159Z. |
-| memory-consolidation | automation | 4h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51717993606 |
+| memory-consolidation | automation | 5h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51717993606 |
 | inventory-sync | automation | 5h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
 | production-smoke | automation | 13h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
 | deploy-staleness | automation | 15h | Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] |
@@ -123,12 +124,13 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 8m ago | success | — |
-| lead-timers | 9m ago | skipped | — |
-| queue-executor | 13m ago | skipped | — |
-| work-queue | 13m ago | skipped | — |
-| tasks-reminders | 13m ago | skipped | — |
-| staleness-guard | 28m ago | success | — |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| queue-executor | 6m ago | success | — |
+| whatsapp-dispatch | 6m ago | failed | whatsapp-dispatch has not run for 39.3 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Last real run 2026-12-23T17:10:35.374+00:00, newest row 2026-12-24T17:10:34.263+00:00. |
+| work-queue | 6m ago | skipped | — |
+| tasks-reminders | 6m ago | skipped | — |
+| staleness-guard | 36m ago | success | — |
 | research-sweep | 2h ago | failed | workflow concluded failure — competitors: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai \| operating-method: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai |
 | llm-catalog-refresh | 2h ago | success | — |
 | check-availability-sla | 2h ago | skipped | — |
@@ -138,7 +140,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | brain-brief | 2h ago | success | — |
 | brain-brief-snapshot | 2h ago | success | — |
 | inventory-snapshot | 4h ago | success | — |
-| memory-consolidation | 4h ago | success | — |
+| memory-consolidation | 5h ago | success | — |
 | inventory-sync | 5h ago | success | — |
 | expire-reservations | 6h ago | skipped | — |
 | maintenance | 6h ago | skipped | — |
@@ -146,13 +148,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | job-liveness | 7h ago | failed | 6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief |
 | docs-rag-eval | 11h ago | success | — |
 | client-followup | 15h ago | skipped | — |
-| whatsapp-dispatch | 15h ago | skipped | — |
 | deploy-staleness | 15h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
-| stack-health | 17h ago | success | — |
+| stack-health | 18h ago | success | — |
 | agent-fleet | 18h ago | failed | the job reported failure with no cause |
 | protection-check | 18h ago | success | — |
 | mutation-log-guard | 18h ago | success | — |
-| queue-closed-unverified-move | 18h ago | success | — |
+| queue-closed-unverified-move | 19h ago | success | — |
 | cline-automation | 19h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
 
 ## Known defects
@@ -165,7 +166,7 @@ _Nothing here._
 
 | Source | Read | Detail |
 |---|---|---|
-| work_queue | ok | 96 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-24T00:10:36.863+00:00 |
+| work_queue | ok | 97 rows |
+| automation_runs | ok | 31 jobs, window back to 2026-12-24T00:10:50.308+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
