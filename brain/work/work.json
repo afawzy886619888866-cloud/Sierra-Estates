@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T10:12:03Z",
-  "generated_at_cairo": "25 Dec 2026, 12:12",
-  "commit": "13ca34385",
+  "generated_at": "2026-12-25T10:22:47Z",
+  "generated_at_cairo": "25 Dec 2026, 12:22",
+  "commit": "5b5f43916",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-24T02:15:57.823+00:00"
+      "detail": "31 jobs, window back to 2026-12-24T02:45:57.117+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3193,9 +3193,33 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T10:21:50.988+00:00",
+      "error": null
+    },
+    {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-25T10:11:59.758+00:00",
+      "started_at": "2026-12-25T10:21:39.249+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-25T10:16:02.563+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-25T10:15:58.494+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-25T10:15:56.711+00:00",
       "error": null
     },
     {
@@ -3217,27 +3241,9 @@
       "error": null
     },
     {
-      "job": "production-smoke",
+      "job": "staleness-guard",
       "status": "success",
-      "started_at": "2026-12-25T10:04:42.279+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-25T10:01:16.134+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-25T10:01:01.92+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-25T10:00:56.826+00:00",
+      "started_at": "2026-12-25T09:46:01.325+00:00",
       "error": null
     },
     {
@@ -3245,12 +3251,6 @@
       "status": "failed",
       "started_at": "2026-12-25T09:46:01.325+00:00",
       "error": "research-sweep has not run for 21.3 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T09:25:35.838+00:00."
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-25T09:46:01.325+00:00",
-      "error": null
     },
     {
       "job": "llm-catalog-refresh",
