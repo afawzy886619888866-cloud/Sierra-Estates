@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-25T03:17:45Z",
-  "generated_at_cairo": "25 Dec 2026, 05:17",
-  "commit": "f24eb0590",
+  "generated_at": "2026-12-25T03:25:34Z",
+  "generated_at_cairo": "25 Dec 2026, 05:25",
+  "commit": "8031eaf0d",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 13,
+    "finished_24h": 14,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T16:46:05.349+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T17:00:14.861+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2390,6 +2390,48 @@
     "queued": [],
     "finished": [
       {
+        "id": "dea8f0b5-5752-420f-b5d1-34759eb2cf72",
+        "source": "automation_runs",
+        "source_ref": "cron:inventory-sync",
+        "title": "inventory-sync",
+        "detail": "inventory-sync has not run for 36.2 h (expected at least every 24 h, daily 03:20 UTC via the router). Last real run 2026-12-23T13:46:15.922+00:00.",
+        "lane": "automation",
+        "next_action": "Read the last run of cron:inventory-sync in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-25T02:01:04.712+00:00 (run efe5841a-15e1-487e-ade6-232493527981) — inventory-sync has not run for 36.2 h (expected at least every 24 h, daily 03:20 UTC via the router). Last real run 2026-12-23T13:46:15.922+00:00.. It has not reported a success since, so the failure is not shown to be gone.",
+        "priority": 50,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "resolved after 4 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628",
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 3,
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628",
+        "created_at": "2026-12-22T17:46:04.965378+00:00",
+        "updated_at": "2026-12-25T03:24:03.758789+00:00",
+        "closed_at": "2026-12-25T03:24:03.758789+00:00",
+        "failure_count": 4,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "مزامنة المخزون",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-sync، وبعدين شغّل inventory-sync مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "استرجاع سجل الخطأ الأخير لـ `inventory‑sync`، تطبيق الإصلاح المحدد، تنفيذ أمر الإرسال القسري، والتحقق من إكمال المهمة بنجاح لإغلاق الصف.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last run of cron:inventory-sync in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-25T02:01:04.712+00:00 (run efe5841a-15e1-487e-ade6-232493527981) — inventory-sync has not run for 36.2 h (expected at least every 24 h, daily 03:20 UTC via the router). Last real run 2026-12-23T13:46:15.922+00:00.. It has not reported a success since, so the failure is not shown to be gone."
+      },
+      {
         "id": "5e560e0c-ee62-497e-88da-548afef42e21",
         "source": "automation_runs",
         "source_ref": "llm-catalog-refresh",
@@ -3193,15 +3235,21 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T03:16:29.414+00:00",
+      "job": "lead-timers",
+      "status": "in_flight",
+      "started_at": "2026-12-25T03:25:30.623+00:00",
       "error": null
     },
     {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T03:16:02.69+00:00",
+      "job": "inventory-sync",
+      "status": "success",
+      "started_at": "2026-12-25T03:24:03.201+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T03:21:18.726+00:00",
       "error": null
     },
     {
@@ -3251,12 +3299,6 @@
       "status": "success",
       "started_at": "2026-12-25T02:05:04.097+00:00",
       "error": null
-    },
-    {
-      "job": "inventory-sync",
-      "status": "failed",
-      "started_at": "2026-12-25T02:01:04.712+00:00",
-      "error": "inventory-sync has not run for 36.2 h (expected at least every 24 h, daily 03:20 UTC via the router). Last real run 2026-12-23T13:46:15.922+00:00."
     },
     {
       "job": "llm-catalog-refresh",
