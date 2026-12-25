@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 22:50 Cairo · commit `0c8896705` · read 2026-12-25T20:50:22Z.
+> Generated 25 Dec 2026, 22:57 Cairo · commit `416ed59f2` · read 2026-12-25T20:57:09Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -88,8 +88,8 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| job-liveness | automation | 7m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51845274527 |
-| llm-catalog-refresh | automation | 8m | 85e0a11c-891d-4377-9066-6ec9bb957867 |
+| job-liveness | automation | 14m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51845274527 |
+| llm-catalog-refresh | automation | 15m | 85e0a11c-891d-4377-9066-6ec9bb957867 |
 | research-sweep has failed twice in a row | analytics | 2h | The job's newest run succeeded at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T18:46:02.184Z. |
 | research-sweep | automation | 2h | success run |
 | brain-brief has failed twice in a row | analytics | 14h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
@@ -117,13 +117,13 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | Job | Last run | Status | Error |
 |---|---|---|---|
 | production-smoke | 3m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
-| queue-executor | 4m ago | skipped | — |
-| work-queue | 4m ago | skipped | — |
-| tasks-reminders | 4m ago | skipped | — |
-| job-liveness | 7m ago | success | — |
-| llm-catalog-refresh | 8m ago | success | — |
-| staleness-guard | 19m ago | success | — |
+| lead-timers | 3m ago | skipped | — |
+| queue-executor | 11m ago | skipped | — |
+| work-queue | 11m ago | skipped | — |
+| tasks-reminders | 11m ago | skipped | — |
+| job-liveness | 14m ago | success | — |
+| llm-catalog-refresh | 15m ago | success | — |
+| staleness-guard | 26m ago | success | — |
 | research-sweep | 2h ago | success | workflow concluded success |
 | check-availability-sla | 2h ago | skipped | — |
 | client-followup | 3h ago | skipped | — |
@@ -159,6 +159,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-24T12:25:52.589+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-24T12:26:19.758+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
