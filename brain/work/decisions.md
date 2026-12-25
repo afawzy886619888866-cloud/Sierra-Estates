@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 25 Dec 2026, 05:10 Cairo · commit `59dd8beb0`. The open questions come from the queue;
+> Generated 25 Dec 2026, 05:17 Cairo · commit `f24eb0590`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -14,7 +14,7 @@
 ### memory-consolidation has failed twice in a row
 
 - **The question:** Obtain the log files and error details from the failed run (2026-12-24T23:01:00.01+00:00) to determine the root cause and apply the appropriate fix.
-- **Lane:** automation · **waiting:** 3h · **source:** automation_runs memory-consolidation
+- **Lane:** automation · **waiting:** 4h · **source:** automation_runs memory-consolidation
 - **Next action after his answer:** Open the last failed run of memory-consolidation (2026-12-24T23:01:00.01+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### PR #462 والـmerge queue
