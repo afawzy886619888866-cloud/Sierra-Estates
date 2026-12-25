@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 19:42 Cairo · commit `5d3fd43d0` · read 2026-12-25T17:42:14Z.
+> Generated 25 Dec 2026, 19:49 Cairo · commit `bd5e5d56b` · read 2026-12-25T17:49:48Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -91,7 +91,7 @@ Closed with evidence another person can open.
 | llm-catalog-refresh | automation | 2h | 38d37e36-437f-43c3-abd3-4eec3c79e9cb |
 | brain-brief has failed twice in a row | analytics | 11h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
 | brain-brief | automation | 11h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
-| memory-consolidation has failed twice in a row | automation | 13h | The job's newest run succeeded at 2026-12-25T03:35:57.122+00:00 (run 827c35dc-5d94-40ec-a962-96aae93ee14e), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T03:46:02.159Z. |
+| memory-consolidation has failed twice in a row | automation | 14h | The job's newest run succeeded at 2026-12-25T03:35:57.122+00:00 (run 827c35dc-5d94-40ec-a962-96aae93ee14e), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T03:46:02.159Z. |
 | memory-consolidation | automation | 14h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51717993606 |
 | inventory-sync | automation | 14h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
 | production-smoke | automation | 22h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
@@ -114,12 +114,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 11m ago | skipped | — |
-| work-queue | 11m ago | skipped | — |
-| tasks-reminders | 11m ago | skipped | — |
-| client-followup | 32m ago | skipped | — |
-| whatsapp-dispatch | 32m ago | skipped | — |
-| staleness-guard | 41m ago | success | — |
+| queue-executor | 4m ago | skipped | — |
+| work-queue | 4m ago | skipped | — |
+| tasks-reminders | 4m ago | skipped | — |
+| client-followup | 39m ago | skipped | — |
+| whatsapp-dispatch | 39m ago | skipped | — |
+| staleness-guard | 49m ago | success | — |
 | job-liveness | 1h ago | failed | 1 scheduled job did not run inside the window its own registry promises: research-sweep |
 | research-sweep | 1h ago | failed | research-sweep has not succeeded for 27.6 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Its last success was 2026-12-24T12:25:52.589+00:00; it has run since (newest row 2026-12-25T15:25:44.653+00:00, status no_evidence), and that run does not count as a success. |
 | llm-catalog-refresh | 2h ago | success | — |
@@ -142,9 +142,9 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | inventory-sync | 14h ago | success | — |
 | expire-reservations | 15h ago | skipped | — |
 | maintenance | 15h ago | skipped | — |
-| deploy-staleness | 1d 0h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
+| deploy-staleness | 1d 1h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
 | queue-closed-unverified-move | 1d 4h ago | success | — |
-| cline-automation | 1d 4h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
+| cline-automation | 1d 5h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
 
 ## Known defects
 
@@ -157,6 +157,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-24T09:16:01.313+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-24T09:25:29.621+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
