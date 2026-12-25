@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 19:56 Cairo · commit `1d2edbd70` · read 2026-12-25T17:56:22Z.
+> Generated 25 Dec 2026, 20:02 Cairo · commit `6e424589f` · read 2026-12-25T18:02:51Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -114,16 +114,16 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 6m ago | success | — |
-| lead-timers | 6m ago | success | — |
-| queue-executor | 10m ago | skipped | — |
-| work-queue | 10m ago | skipped | — |
-| tasks-reminders | 10m ago | skipped | — |
-| client-followup | 46m ago | skipped | — |
-| whatsapp-dispatch | 46m ago | skipped | — |
-| staleness-guard | 55m ago | success | — |
+| queue-executor | 2m ago | skipped | — |
+| staleness-guard | 2m ago | success | — |
+| work-queue | 2m ago | skipped | — |
+| production-smoke | 2m ago | success | — |
+| tasks-reminders | 2m ago | skipped | — |
+| lead-timers | 2m ago | skipped | — |
+| client-followup | 52m ago | skipped | — |
+| whatsapp-dispatch | 52m ago | skipped | — |
 | job-liveness | 1h ago | failed | 1 scheduled job did not run inside the window its own registry promises: research-sweep |
-| research-sweep | 1h ago | failed | research-sweep has not succeeded for 27.6 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Its last success was 2026-12-24T12:25:52.589+00:00; it has run since (newest row 2026-12-25T15:25:44.653+00:00, status no_evidence), and that run does not count as a success. |
+| research-sweep | 2h ago | failed | research-sweep has not succeeded for 27.6 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Its last success was 2026-12-24T12:25:52.589+00:00; it has run since (newest row 2026-12-25T15:25:44.653+00:00, status no_evidence), and that run does not count as a success. |
 | llm-catalog-refresh | 2h ago | success | — |
 | check-availability-sla | 2h ago | skipped | — |
 | stack-health | 3h ago | success | — |
@@ -157,6 +157,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-24T09:25:36.13+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-24T09:45:56.495+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
