@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 25 Dec 2026, 06:10 Cairo · commit `26610b972`. The open questions come from the queue;
+> Generated 25 Dec 2026, 06:18 Cairo · commit `13d4c84d1`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -8,7 +8,7 @@
 ### llm-catalog-refresh has failed twice in a row
 
 - **The question:** A person must execute the plan: pull the logs, apply the timeout/retry adjustments in the job definition, redeploy, and verify that the next scheduled run completes successfully.
-- **Lane:** automation · **waiting:** 1d 0h · **source:** automation_runs llm-catalog-refresh
+- **Lane:** automation · **waiting:** 1d 1h · **source:** automation_runs llm-catalog-refresh
 - **Next action after his answer:** Open the last failed run of llm-catalog-refresh (2026-12-25T03:25:46.238+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### brain-brief has failed twice in a row
