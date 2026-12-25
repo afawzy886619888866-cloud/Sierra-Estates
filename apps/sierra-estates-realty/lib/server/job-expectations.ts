@@ -125,6 +125,28 @@ export function graceMinutes(everyMinutes: number): number {
     return Math.max(60, Math.round(everyMinutes / 2));
 }
 
+/**
+ * One expectation per job name (2026-12-25).
+ *
+ * `memory-consolidation` is both a dispatcher job and a workflow the router
+ * dispatches, so it was declared in both lists and the guard watched it twice:
+ * the 503 body named five jobs as "6 scheduled jobs" and listed
+ * memory-consolidation twice, which is the kind of number that makes a reader
+ * stop believing the rest of the alarm. The name is the identity the ledger
+ * uses, so a second declaration cannot watch anything the first did not.
+ *
+ * When two declarations of one name disagree, the TIGHTER interval wins: a
+ * duplicate must never loosen an alarm.
+ */
+export function uniqueExpectations(entries: readonly JobExpectation[]): JobExpectation[] {
+    const byJob = new Map<string, JobExpectation>();
+    for (const entry of entries) {
+        const existing = byJob.get(entry.job);
+        if (!existing || entry.everyMinutes < existing.everyMinutes) byJob.set(entry.job, entry);
+    }
+    return [...byJob.values()];
+}
+
 /** Every job the guard watches: the Worker registry plus the GitHub workflows. */
 export function expectedJobs(): JobExpectation[] {
     const fromRegistry: JobExpectation[] = AUTOMATION_JOBS
@@ -142,7 +164,7 @@ export function expectedJobs(): JobExpectation[] {
     const self: JobExpectation[] = [
         { job: GUARD_JOB, everyMinutes: 60, source: 'worker', schedule: 'inside the 15-minute work-queue pump' },
     ];
-    return [...fromRegistry, ...fromGithub, ...self];
+    return uniqueExpectations([...fromRegistry, ...fromGithub, ...self]);
 }
 
 export interface LastRun {
