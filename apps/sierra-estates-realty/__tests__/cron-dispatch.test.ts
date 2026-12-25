@@ -197,6 +197,9 @@ describe('every trigger has a job', () => {
     );
     expect(declared.size).toBe(5);
 
+    // Collected, then asserted once: jest's expect takes one argument (R45), and
+    // an empty list names the trigger that dispatched nothing in the diff itself.
+    const dispatchedNothing: string[] = [];
     for (const expression of declared) {
       const called: string[] = [];
       const fakeFetch = (async (url: string) => {
@@ -205,8 +208,9 @@ describe('every trigger has a job', () => {
       }) as unknown as typeof fetch;
       // A fire time that the router maps, so a router trigger is not skipped.
       await runScheduledCron(expression, { CRON_SECRET: 'cron-s3cret', GITHUB_DISPATCH_TOKEN: 'gh' }, fakeFetch, new Date('2026-12-25T03:20:00Z'));
-      expect(called.length, `${expression} dispatched nothing`).toBeGreaterThan(0);
+      if (called.length === 0) dispatchedNothing.push(expression);
     }
+    expect(dispatchedNothing).toEqual([]);
   });
 
   it('names the watcher as its own job in the fire it rides', () => {
