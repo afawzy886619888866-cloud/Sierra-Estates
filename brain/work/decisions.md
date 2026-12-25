@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 25 Dec 2026, 03:24 Cairo · commit `5a4ea2df1`. The open questions come from the queue;
+> Generated 25 Dec 2026, 03:33 Cairo · commit `e7648a45a`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -8,13 +8,13 @@
 ### expire-reservations has failed twice in a row
 
 - **The question:** A person must open the failed run log, identify the exact error, apply the appropriate fix, and confirm that the next scheduled run (02:10 UTC) succeeds.
-- **Lane:** automation · **waiting:** 8m · **source:** automation_runs expire-reservations
+- **Lane:** automation · **waiting:** 18m · **source:** automation_runs expire-reservations
 - **Next action after his answer:** Open the last failed run of expire-reservations (2026-12-25T01:14:13.411+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### brain-brief has failed twice in a row
 
 - **The question:** A person must execute the investigation steps, apply the
-- **Lane:** analytics · **waiting:** 53m · **source:** automation_runs brain-brief
+- **Lane:** analytics · **waiting:** 1h · **source:** automation_runs brain-brief
 - **Next action after his answer:** Open the last failed run of brain-brief (2026-12-25T00:16:04.542+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### memory-consolidation has failed twice in a row

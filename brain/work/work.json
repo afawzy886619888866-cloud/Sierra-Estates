@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-25T01:24:05Z",
-  "generated_at_cairo": "25 Dec 2026, 03:24",
-  "commit": "5a4ea2df1",
+  "generated_at": "2026-12-25T01:33:46Z",
+  "generated_at_cairo": "25 Dec 2026, 03:33",
+  "commit": "e7648a45a",
   "counts": {
     "waiting_on_him": 57,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 14,
+    "finished_24h": 13,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-23T14:42:55.422+00:00"
+      "detail": "29 jobs, window back to 2026-12-23T15:01:05.683+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2474,48 +2474,6 @@
         "nextAction": "Open the last failed run of llm-catalog-refresh (2026-12-25T00:00:58.949+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       },
       {
-        "id": "842aec4b-9858-4635-9817-6a4c9597cbfb",
-        "source": "automation_runs",
-        "source_ref": "cron:llm-catalog-refresh",
-        "title": "llm-catalog-refresh",
-        "detail": "llm-catalog-refresh has not run for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-24T19:25:55.91+00:00, newest row 2026-12-24T21:25:40.011+00:00.",
-        "lane": "automation",
-        "next_action": "Read the last run of cron:llm-catalog-refresh in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-25T00:00:58.949+00:00 (run 0fd44fe6-f467-49bc-8c5c-ab60d6c6e6e3) — llm-catalog-refresh has not run for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-24T19:25:55.91+00:00, newest row 2026-12-24T21:25:40.011+00:00.. It has not reported a success since, so the failure is not shown to be gone.",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 5 failures by a success run: 166dec90-96ed-4b8f-a467-198e33c752cc",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 5,
-        "evidence": "166dec90-96ed-4b8f-a467-198e33c752cc",
-        "created_at": "2026-12-24T00:30:55.082498+00:00",
-        "updated_at": "2026-12-25T00:25:53.216193+00:00",
-        "closed_at": "2026-12-25T00:25:53.216193+00:00",
-        "failure_count": 5,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "تحديث كاتالوج LLM",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح llm-catalog-refresh، وبعدين شغّل llm-catalog-refresh مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "استخرج سجل الخطأ الأخير لـ llm‑catalog‑refresh ثم نفّذ الأمر `dispatch llm-catalog-refresh --force` لتشغيله ومراقبة إغلاق السطر.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last run of cron:llm-catalog-refresh in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-25T00:00:58.949+00:00 (run 0fd44fe6-f467-49bc-8c5c-ab60d6c6e6e3) — llm-catalog-refresh has not run for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-24T19:25:55.91+00:00, newest row 2026-12-24T21:25:40.011+00:00.. It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
         "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
         "source": "automation_runs",
         "source_ref": "cron:production-smoke",
@@ -3277,33 +3235,45 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T01:17:03.843+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T01:16:47.736+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "success",
-      "started_at": "2026-12-25T01:15:59.343+00:00",
+      "started_at": "2026-12-25T01:31:00.798+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-25T01:15:56.454+00:00",
+      "started_at": "2026-12-25T01:30:58.009+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-25T01:15:54.874+00:00",
+      "started_at": "2026-12-25T01:30:56.487+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T01:26:06.654+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T01:25:46.282+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "failed",
+      "started_at": "2026-12-25T01:25:40.989+00:00",
+      "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-25T01:25:39.436+00:00",
       "error": null
     },
     {
@@ -3313,16 +3283,16 @@
       "error": "6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief"
     },
     {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-25T01:14:13.411+00:00",
-      "error": null
-    },
-    {
       "job": "expire-reservations",
       "status": "failed",
       "started_at": "2026-12-25T01:14:13.411+00:00",
       "error": "expire-reservations has not run for 47.0 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:56.772+00:00, newest row 2026-12-24T02:10:57.75+00:00."
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-25T01:14:13.411+00:00",
+      "error": null
     },
     {
       "job": "maintenance",
@@ -3335,18 +3305,6 @@
       "status": "no_evidence",
       "started_at": "2026-12-25T00:25:54.418+00:00",
       "error": "no evidence: research-sweep declares no work counter in lib/server/automation-jobs.ts, so its answer proves only that something responded. Owner: the registry entry - add counts: [...] naming the fields in this job's body that say what moved."
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2026-12-25T00:25:49.23+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-25T00:25:44.684+00:00",
-      "error": null
     },
     {
       "job": "brain-brief",
