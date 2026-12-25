@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 25 Dec 2026, 04:20 Cairo · commit `feb940b8b`. The open questions come from the queue;
+> Generated 25 Dec 2026, 04:31 Cairo · commit `6d958a5c0`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -8,7 +8,7 @@
 ### brain-brief has failed twice in a row
 
 - **The question:** A person must execute the investigation steps, apply the
-- **Lane:** analytics · **waiting:** 1h · **source:** automation_runs brain-brief
+- **Lane:** analytics · **waiting:** 2h · **source:** automation_runs brain-brief
 - **Next action after his answer:** Open the last failed run of brain-brief (2026-12-25T00:16:04.542+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### memory-consolidation has failed twice in a row
