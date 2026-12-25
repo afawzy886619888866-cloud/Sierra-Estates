@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T00:35:43Z",
-  "generated_at_cairo": "25 Dec 2026, 02:35",
-  "commit": "29c90826d",
+  "generated_at": "2026-12-25T00:42:45Z",
+  "generated_at_cairo": "25 Dec 2026, 02:42",
+  "commit": "8815371c2",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-23T13:54:53.665+00:00"
+      "detail": "29 jobs, window back to 2026-12-23T14:00:55.988+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3235,6 +3235,18 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T00:37:56.596+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T00:37:19.992+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "success",
       "started_at": "2026-12-25T00:31:09.162+00:00",
@@ -3271,28 +3283,16 @@
       "error": null
     },
     {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T00:25:30.524+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T00:18:46.856+00:00",
-      "error": null
+      "job": "brain-brief",
+      "status": "failed",
+      "started_at": "2026-12-25T00:16:04.542+00:00",
+      "error": "brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00."
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-25T00:16:04.542+00:00",
       "error": null
-    },
-    {
-      "job": "brain-brief",
-      "status": "failed",
-      "started_at": "2026-12-25T00:16:04.542+00:00",
-      "error": "brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00."
     },
     {
       "job": "memory-consolidation",
