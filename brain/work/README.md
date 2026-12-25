@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 12:37 Cairo · commit `7cb41e265` · read 2026-12-25T10:37:31Z.
+> Generated 25 Dec 2026, 12:44 Cairo · commit `a63b96ac1` · read 2026-12-25T10:44:24Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -121,16 +121,17 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 6m ago | skipped | — |
-| staleness-guard | 6m ago | success | — |
-| work-queue | 7m ago | skipped | — |
-| tasks-reminders | 7m ago | skipped | — |
-| production-smoke | 9m ago | success | — |
-| lead-timers | 9m ago | skipped | — |
-| client-followup | 27m ago | success | — |
-| whatsapp-dispatch | 27m ago | skipped | — |
-| sync-leads | 27m ago | skipped | — |
-| research-sweep | 52m ago | failed | research-sweep has not run for 21.3 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T09:25:35.838+00:00. |
+| production-smoke | 3m ago | success | — |
+| lead-timers | 3m ago | skipped | — |
+| ingest-tiers | 4m ago | in_flight | — |
+| queue-executor | 13m ago | skipped | — |
+| staleness-guard | 13m ago | success | — |
+| work-queue | 13m ago | skipped | — |
+| tasks-reminders | 13m ago | skipped | — |
+| client-followup | 34m ago | success | — |
+| whatsapp-dispatch | 34m ago | skipped | — |
+| sync-leads | 34m ago | skipped | — |
+| research-sweep | 58m ago | failed | research-sweep has not run for 21.3 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T09:25:35.838+00:00. |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
 | job-liveness | 1h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: whatsapp-dispatch, research-sweep |
@@ -138,18 +139,17 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | sync-listings | 4h ago | success | — |
 | brain-brief | 4h ago | success | — |
 | brain-brief-snapshot | 4h ago | success | — |
-| inventory-snapshot | 6h ago | success | — |
+| inventory-snapshot | 7h ago | success | — |
 | memory-consolidation | 7h ago | success | — |
 | inventory-sync | 7h ago | success | — |
 | expire-reservations | 8h ago | skipped | — |
 | maintenance | 8h ago | skipped | — |
-| ingest-tiers | 8h ago | success | — |
 | docs-rag-eval | 13h ago | success | — |
 | deploy-staleness | 17h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
 | stack-health | 20h ago | success | — |
 | agent-fleet | 20h ago | failed | the job reported failure with no cause |
 | protection-check | 20h ago | success | — |
-| mutation-log-guard | 20h ago | success | — |
+| mutation-log-guard | 21h ago | success | — |
 | queue-closed-unverified-move | 21h ago | success | — |
 | cline-automation | 21h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
 
@@ -164,6 +164,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-24T03:00:56.774+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-24T03:16:00.086+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
