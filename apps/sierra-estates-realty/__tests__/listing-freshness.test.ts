@@ -3,7 +3,8 @@
  * on the site. Each case here is a way the site could silently empty itself or
  * keep serving a dead ad, so the assertions are about behaviour, not shape.
  */
-import { describe, expect, it } from 'vitest';
+// This app runs jest (jest.config.js), not vitest: testMatch picks up
+// __tests__/**/*.test.ts and the globals below are jest's.
 import {
   LISTING_FRESH_DAYS,
   formatListingDate,
