@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 23:24 Cairo · commit `db1138e74` · read 2026-12-25T21:24:13Z.
+> Generated 25 Dec 2026, 23:30 Cairo · commit `3e2ef3560` · read 2026-12-25T21:30:57Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -89,8 +89,8 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| job-liveness | automation | 41m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51845274527 |
-| llm-catalog-refresh | automation | 42m | 85e0a11c-891d-4377-9066-6ec9bb957867 |
+| job-liveness | automation | 48m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51845274527 |
+| llm-catalog-refresh | automation | 48m | 85e0a11c-891d-4377-9066-6ec9bb957867 |
 | research-sweep has failed twice in a row | analytics | 2h | The job's newest run succeeded at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T18:46:02.184Z. |
 | research-sweep | automation | 2h | success run |
 | brain-brief has failed twice in a row | analytics | 15h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
@@ -117,21 +117,21 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 4m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
-| queue-executor | 8m ago | success | — |
-| work-queue | 8m ago | skipped | — |
-| tasks-reminders | 8m ago | skipped | — |
-| maintenance | 23m ago | failed | maintenance has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-25T02:10:05.922+00:00), and that run does not count as a success. |
-| expire-reservations | 23m ago | failed | expire-reservations has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-25T02:10:15.02+00:00), and that run does not count as a success. |
-| job-liveness | 41m ago | success | — |
-| llm-catalog-refresh | 42m ago | success | — |
-| staleness-guard | 53m ago | success | — |
-| research-sweep | 2h ago | success | workflow concluded success |
-| check-availability-sla | 2h ago | skipped | — |
+| staleness-guard | 0m ago | success | — |
+| work-queue | 0m ago | skipped | — |
+| tasks-reminders | 0m ago | skipped | — |
+| production-smoke | 3m ago | success | — |
+| lead-timers | 3m ago | skipped | — |
+| research-sweep | 5m ago | skipped | — |
+| llm-catalog-refresh | 5m ago | skipped | — |
+| check-availability-sla | 5m ago | skipped | — |
+| queue-executor | 15m ago | success | — |
+| maintenance | 30m ago | failed | maintenance has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-25T02:10:05.922+00:00), and that run does not count as a success. |
+| expire-reservations | 30m ago | failed | expire-reservations has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-25T02:10:15.02+00:00), and that run does not count as a success. |
+| job-liveness | 48m ago | success | — |
 | client-followup | 4h ago | skipped | — |
 | whatsapp-dispatch | 4h ago | skipped | — |
-| stack-health | 6h ago | success | — |
+| stack-health | 7h ago | success | — |
 | agent-fleet | 7h ago | failed | the job reported failure with no cause |
 | protection-check | 7h ago | success | — |
 | mutation-log-guard | 7h ago | success | — |
@@ -159,6 +159,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-24T12:55:22.45+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-24T13:12:42.919+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
