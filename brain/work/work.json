@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-25T09:26:39Z",
-  "generated_at_cairo": "25 Dec 2026, 11:26",
-  "commit": "59e609524",
+  "generated_at": "2026-12-25T09:39:41Z",
+  "generated_at_cairo": "25 Dec 2026, 11:39",
+  "commit": "d5f97afb5",
   "counts": {
-    "waiting_on_him": 55,
+    "waiting_on_him": 54,
     "blocked_on_system": 0,
-    "queued_unclaimed": 0,
+    "queued_unclaimed": 1,
     "finished_24h": 15,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-24T01:00:56.53+00:00"
+      "detail": "31 jobs, window back to 2026-12-24T01:15:57.047+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2300,36 +2300,39 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
-      },
+      }
+    ],
+    "blocked": [],
+    "queued": [
       {
-        "id": "c5d27fa3-edd2-4e56-ac16-9e7ace54849b",
+        "id": "66c1a910-823c-472b-9a43-4dbe97068a7b",
         "source": "automation_runs",
-        "source_ref": "research-sweep",
-        "title": "research-sweep has failed twice in a row",
-        "detail": "Last failure 2026-12-25T06:25:38.408+00:00. Ledger says: workflow concluded failure — competitors: HTTP 404 after 1 attempt(s): [{ \"error\": { \"code\": 404, \"message\": \"This model models/gemini-2.5-flash is no longer avai | operating-method: HTTP 404 after 1 attempt(s): [{ \"error\": { \"code\": 404, \"message\": \"This model models/gemini-2.5-flash is no longer avai",
-        "lane": "analytics",
-        "next_action": "Open the last failed run of research-sweep (2026-12-25T06:25:38.408+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
-        "priority": 0,
-        "status": "waiting",
-        "stop_reason": "needs_ahmed_decision",
-        "stop_note": "A person must apply this updated configuration in the automation system and verify that the next scheduled “research‑sweep” run completes successfully.",
-        "waiting_on": "Ahmed",
+        "source_ref": "cron:research-sweep",
+        "title": "research-sweep",
+        "detail": "workflow concluded failure — operating-method: HTTP 404 after 1 attempt(s): [{ \"error\": { \"code\": 404, \"message\": \"This model models/gemini-2.5-flash is no longer avai",
+        "lane": "automation",
+        "next_action": "The runner refused the request: check the route and CRON_SECRET, then force one dispatch of research-sweep and watch this row close",
+        "priority": 50,
+        "status": "queued",
+        "stop_reason": null,
+        "stop_note": null,
+        "waiting_on": null,
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
-        "attempts": 1,
+        "attempts": 10,
         "evidence": null,
-        "created_at": "2026-12-24T06:31:01.870286+00:00",
-        "updated_at": "2026-12-25T06:46:06.964831+00:00",
-        "closed_at": "2026-12-24T13:45:55.562+00:00",
-        "failure_count": 0,
+        "created_at": "2026-12-22T15:27:12.706629+00:00",
+        "updated_at": "2026-12-25T09:33:50.631436+00:00",
+        "closed_at": null,
+        "failure_count": 18,
         "last_failure": null,
         "last_failure_at": null,
         "last_output": null,
-        "title_ar": "research-sweep فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فاشل للـ research-sweep (2026-12-24T06:25:35.467+00:00)، صلح السبب، وخلي التشغيل اللي مجدول بعد كده يثبت إن المشكلة اتحلت. لو مش هتقدر تصلحه دلوقتي، اقفل ده كـ waiting واكتب السبب.",
-        "stop_note_ar": "شخص لازم يطبق التحديث",
+        "title_ar": "مسح بحث",
+        "next_action_ar": "اللي بيشغّل رفض الطلب: بص على المسار والـCRON_SECRET، وبعدين شغّل research-sweep مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "استخرج سجل الخطأ الأخير لتشغيل research‑sweep من سجلات automation_runs أو نظام المراقبة حتى يمكن تحليله وإصلاح المشكلة.",
         "command": null,
         "command_args": {},
         "requested_by": null,
@@ -2341,11 +2344,9 @@
         "duration_ms": null,
         "dismissed_by": null,
         "dismissed_at": null,
-        "nextAction": "Open the last failed run of research-sweep (2026-12-25T06:25:38.408+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
+        "nextAction": "The runner refused the request: check the route and CRON_SECRET, then force one dispatch of research-sweep and watch this row close"
       }
     ],
-    "blocked": [],
-    "queued": [],
     "finished": [
       {
         "id": "5e560e0c-ee62-497e-88da-548afef42e21",
@@ -3235,10 +3236,40 @@
   },
   "ledger": [
     {
-      "job": "research-sweep",
-      "status": "handed_off",
-      "started_at": "2026-12-25T09:25:35.838+00:00",
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T09:39:33.537+00:00",
       "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T09:35:50.965+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-25T09:31:00.05+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-25T09:30:57.26+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-25T09:30:56.298+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "failed",
+      "started_at": "2026-12-25T09:25:35.838+00:00",
+      "error": "workflow concluded failure — operating-method: HTTP 404 after 1 attempt(s): [{ \"error\": { \"code\": 404, \"message\": \"This model models/gemini-2.5-flash is no longer avai"
     },
     {
       "job": "llm-catalog-refresh",
@@ -3250,36 +3281,6 @@
       "job": "check-availability-sla",
       "status": "skipped",
       "started_at": "2026-12-25T09:25:32.812+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T09:25:28.659+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T09:20:34.399+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-25T09:16:05.236+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-25T09:15:59.509+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-25T09:15:56.899+00:00",
       "error": null
     },
     {
