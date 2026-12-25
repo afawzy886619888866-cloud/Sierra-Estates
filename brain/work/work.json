@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-25T08:44:41Z",
-  "generated_at_cairo": "25 Dec 2026, 10:44",
-  "commit": "0646fcfd1",
+  "generated_at": "2026-12-25T08:53:24Z",
+  "generated_at_cairo": "25 Dec 2026, 10:53",
+  "commit": "f4ae3bb01",
   "counts": {
-    "waiting_on_him": 56,
+    "waiting_on_him": 55,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
     "finished_24h": 16,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-24T00:16:03.451+00:00"
+      "detail": "31 jobs, window back to 2026-12-24T00:18:37.704+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2342,48 +2342,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Open the last failed run of research-sweep (2026-12-25T06:25:38.408+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
-      },
-      {
-        "id": "ae7c3505-5437-4476-9424-8310da6d9119",
-        "source": "automation_runs",
-        "source_ref": "cron:whatsapp-dispatch",
-        "title": "whatsapp-dispatch",
-        "detail": "whatsapp-dispatch has not run for 39.3 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Last real run 2026-12-23T17:10:35.374+00:00, newest row 2026-12-24T17:10:34.263+00:00.",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix whatsapp-dispatch, then force one dispatch of whatsapp-dispatch and watch this row close",
-        "priority": 50,
-        "status": "waiting",
-        "stop_reason": "needs_ahmed_decision",
-        "stop_note": "Obtain the error log for the most recent failed whatsapp‑dispatch run and provide it here.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 1,
-        "evidence": null,
-        "created_at": "2026-12-25T08:31:00.007423+00:00",
-        "updated_at": "2026-12-25T08:31:14.026181+00:00",
-        "closed_at": null,
-        "failure_count": 1,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "إرسال واتساب",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح whatsapp-dispatch، وبعدين شغّل whatsapp-dispatch مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "احصل على سجل الخطأ لأحدث تشغيل فاشل لـ whatsapp‑dispatch وقدمه هنا.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix whatsapp-dispatch, then force one dispatch of whatsapp-dispatch and watch this row close"
       }
     ],
     "blocked": [],
@@ -3319,21 +3277,33 @@
   },
   "ledger": [
     {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T08:39:29.94+00:00",
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T08:47:05.497+00:00",
       "error": null
     },
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T08:39:29.258+00:00",
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T08:46:46.919+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
-      "status": "success",
-      "started_at": "2026-12-25T08:31:01.209+00:00",
+      "status": "skipped",
+      "started_at": "2026-12-25T08:46:05.683+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-25T08:46:00.045+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-25T08:45:57.025+00:00",
       "error": null
     },
     {
@@ -3341,18 +3311,6 @@
       "status": "failed",
       "started_at": "2026-12-25T08:30:59.247+00:00",
       "error": "whatsapp-dispatch has not run for 39.3 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Last real run 2026-12-23T17:10:35.374+00:00, newest row 2026-12-24T17:10:34.263+00:00."
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-25T08:30:57.66+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-25T08:30:55.744+00:00",
-      "error": null
     },
     {
       "job": "staleness-guard",
