@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-25T03:25:34Z",
-  "generated_at_cairo": "25 Dec 2026, 05:25",
-  "commit": "8031eaf0d",
+  "generated_at": "2026-12-25T03:32:56Z",
+  "generated_at_cairo": "25 Dec 2026, 05:32",
+  "commit": "6f2c828a2",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
-    "queued_unclaimed": 0,
-    "finished_24h": 14,
+    "queued_unclaimed": 1,
+    "finished_24h": 13,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T17:00:14.861+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T17:13:53.929+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2387,7 +2387,50 @@
       }
     ],
     "blocked": [],
-    "queued": [],
+    "queued": [
+      {
+        "id": "5e560e0c-ee62-497e-88da-548afef42e21",
+        "source": "automation_runs",
+        "source_ref": "llm-catalog-refresh",
+        "title": "llm-catalog-refresh has failed twice in a row",
+        "detail": "Last failure 2026-12-25T03:25:46.238+00:00. Ledger says: worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger",
+        "lane": "automation",
+        "next_action": "Open the last failed run of llm-catalog-refresh (2026-12-25T03:25:46.238+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "priority": 0,
+        "status": "queued",
+        "stop_reason": null,
+        "stop_note": null,
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 1,
+        "evidence": null,
+        "created_at": "2026-12-24T03:16:01.456776+00:00",
+        "updated_at": "2026-12-25T03:31:02.935+00:00",
+        "closed_at": "2026-12-25T00:31:03.044+00:00",
+        "failure_count": 0,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "llm-catalog-refresh فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فاشل للـ llm-catalog-refresh (2026-12-24T03:00:56.774+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت كده. لو مش قادر تصلحه دلوقتي، اقفل كـ waiting وادي السبب.",
+        "stop_note_ar": "بقت ما بترجعش فشل: السجل مبقاش شايل الشغل ده كفشل متكرر.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Open the last failed run of llm-catalog-refresh (2026-12-25T03:25:46.238+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
+      }
+    ],
     "finished": [
       {
         "id": "dea8f0b5-5752-420f-b5d1-34759eb2cf72",
@@ -2430,48 +2473,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last run of cron:inventory-sync in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-25T02:01:04.712+00:00 (run efe5841a-15e1-487e-ade6-232493527981) — inventory-sync has not run for 36.2 h (expected at least every 24 h, daily 03:20 UTC via the router). Last real run 2026-12-23T13:46:15.922+00:00.. It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
-        "id": "5e560e0c-ee62-497e-88da-548afef42e21",
-        "source": "automation_runs",
-        "source_ref": "llm-catalog-refresh",
-        "title": "llm-catalog-refresh has failed twice in a row",
-        "detail": "Last failure 2026-12-25T00:00:58.949+00:00. Ledger says: llm-catalog-refresh has not run for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-24T19:25:55.91+00:00, newest row 2026-12-24T21:25:40.011+00:00.",
-        "lane": "automation",
-        "next_action": "Open the last failed run of llm-catalog-refresh (2026-12-25T00:00:58.949+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
-        "priority": 0,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 1,
-        "evidence": "The job's newest run succeeded at 2026-12-25T00:25:49.23+00:00 (run 166dec90-96ed-4b8f-a467-198e33c752cc), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T00:31:03.044Z.",
-        "created_at": "2026-12-24T03:16:01.456776+00:00",
-        "updated_at": "2026-12-25T00:31:03.044+00:00",
-        "closed_at": "2026-12-25T00:31:03.044+00:00",
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "llm-catalog-refresh فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فاشل للـ llm-catalog-refresh (2026-12-24T03:00:56.774+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت كده. لو مش قادر تصلحه دلوقتي، اقفل كـ waiting وادي السبب.",
-        "stop_note_ar": "بقت ما بترجعش فشل: السجل مبقاش شايل الشغل ده كفشل متكرر.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Open the last failed run of llm-catalog-refresh (2026-12-25T00:00:58.949+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       },
       {
         "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
@@ -3235,9 +3236,51 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-25T03:31:10.53+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "failed",
+      "started_at": "2026-12-25T03:31:06.475+00:00",
+      "error": "research-sweep has not run for 15.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T03:25:54.736+00:00."
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-25T03:31:01.709+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-25T03:30:59.335+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T03:28:09.611+00:00",
+      "error": null
+    },
+    {
       "job": "lead-timers",
-      "status": "in_flight",
-      "started_at": "2026-12-25T03:25:30.623+00:00",
+      "status": "skipped",
+      "started_at": "2026-12-25T03:27:51.136+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "failed",
+      "started_at": "2026-12-25T03:25:46.238+00:00",
+      "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-25T03:25:40.461+00:00",
       "error": null
     },
     {
@@ -3247,39 +3290,9 @@
       "error": null
     },
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T03:21:18.726+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-25T03:16:01.253+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-25T03:15:57.165+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-25T03:15:55.371+00:00",
-      "error": null
-    },
-    {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-25T03:01:03.858+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-25T02:10:33.051+00:00",
       "error": null
     },
     {
@@ -3301,22 +3314,10 @@
       "error": null
     },
     {
-      "job": "llm-catalog-refresh",
-      "status": "failed",
-      "started_at": "2026-12-25T01:25:40.989+00:00",
-      "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
-    },
-    {
       "job": "job-liveness",
       "status": "failed",
       "started_at": "2026-12-25T01:14:22.89+00:00",
       "error": "6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief"
-    },
-    {
-      "job": "research-sweep",
-      "status": "no_evidence",
-      "started_at": "2026-12-25T00:25:54.418+00:00",
-      "error": "no evidence: research-sweep declares no work counter in lib/server/automation-jobs.ts, so its answer proves only that something responded. Owner: the registry entry - add counts: [...] naming the fields in this job's body that say what moved."
     },
     {
       "job": "brain-brief",
@@ -3328,7 +3329,7 @@
       "job": "memory-consolidation",
       "status": "failed",
       "started_at": "2026-12-24T23:01:00.01+00:00",
-      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the Cloudflare router). Last real run 2026-12-23T10:47:52.7+00:00."
+      "error": "memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the router). Last real run 2026-12-23T10:47:52.7+00:00."
     },
     {
       "job": "docs-rag-eval",
