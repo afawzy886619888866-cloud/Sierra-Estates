@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 26 Dec 2026, 00:55 Cairo · commit `0625605b9` · read 2026-12-25T22:55:27Z.
+> Generated 26 Dec 2026, 01:04 Cairo · commit `da8f29504` · read 2026-12-25T23:04:04Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -69,7 +69,7 @@ Each row carries the question. Nothing here moves without his word.
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 3d 21h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 3d 21h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
 | llm-catalog-refresh has failed twice in a row | A person must execute the plan: retrieve the logs, apply the identified fix, and confirm the next run succeeds. | automation | 1d 19h | Open the last failed run of llm-catalog-refresh (2026-12-25T20:01:00.438+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
-| expire-reservations | Obtain the latest error message/details from the failed run, access to the codebase/configuration to implement the fix, and permission to execute the forced dispatch command. | automation | 1d 3h | Read the last error above and fix expire-reservations, then force one dispatch of expire-reservations and watch this row close |
+| expire-reservations | Obtain the latest error message/details from the failed run, access to the codebase/configuration to implement the fix, and permission to execute the forced dispatch command. | automation | 1d 4h | Read the last error above and fix expire-reservations, then force one dispatch of expire-reservations and watch this row close |
 
 ## 2. Blocked on a system
 
@@ -116,18 +116,18 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 1m ago | success | — |
-| lead-timers | 1m ago | skipped | — |
-| queue-executor | 9m ago | skipped | — |
-| work-queue | 9m ago | skipped | — |
-| tasks-reminders | 10m ago | skipped | — |
-| llm-catalog-refresh | 29m ago | skipped | — |
-| check-availability-sla | 29m ago | skipped | — |
-| staleness-guard | 39m ago | success | — |
+| production-smoke | 3m ago | success | — |
+| staleness-guard | 3m ago | success | — |
+| lead-timers | 3m ago | skipped | — |
+| queue-executor | 3m ago | skipped | — |
+| work-queue | 3m ago | skipped | — |
+| tasks-reminders | 3m ago | skipped | — |
+| llm-catalog-refresh | 38m ago | skipped | — |
+| check-availability-sla | 38m ago | skipped | — |
 | job-liveness | 1h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations |
 | research-sweep | 1h ago | skipped | — |
-| maintenance | 1h ago | failed | maintenance has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-25T02:10:05.922+00:00), and that run does not count as a success. |
-| expire-reservations | 1h ago | failed | expire-reservations has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-25T02:10:15.02+00:00), and that run does not count as a success. |
+| maintenance | 2h ago | failed | maintenance has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-25T02:10:05.922+00:00), and that run does not count as a success. |
+| expire-reservations | 2h ago | failed | expire-reservations has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-25T02:10:15.02+00:00), and that run does not count as a success. |
 | client-followup | 5h ago | skipped | — |
 | whatsapp-dispatch | 5h ago | skipped | — |
 | stack-health | 8h ago | success | — |
@@ -157,6 +157,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-24T14:10:35.353+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-24T14:15:56.7+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
