@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 26 Dec 2026, 01:35 Cairo · commit `e3354f5b5` · read 2026-12-25T23:35:02Z.
+> Generated 26 Dec 2026, 01:42 Cairo · commit `adcd06e77` · read 2026-12-25T23:42:55Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -89,13 +89,13 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| llm-catalog-refresh | automation | 2h | 85e0a11c-891d-4377-9066-6ec9bb957867 |
+| llm-catalog-refresh | automation | 3h | 85e0a11c-891d-4377-9066-6ec9bb957867 |
 | research-sweep has failed twice in a row | analytics | 4h | The job's newest run succeeded at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T18:46:02.184Z. |
 | research-sweep | automation | 5h | success run |
 | brain-brief has failed twice in a row | analytics | 17h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
 | brain-brief | automation | 17h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
 | memory-consolidation has failed twice in a row | automation | 19h | The job's newest run succeeded at 2026-12-25T03:35:57.122+00:00 (run 827c35dc-5d94-40ec-a962-96aae93ee14e), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T03:46:02.159Z. |
-| memory-consolidation | automation | 19h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51717993606 |
+| memory-consolidation | automation | 20h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51717993606 |
 | inventory-sync | automation | 20h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
 
 ## Malformed rows
@@ -116,12 +116,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 4m ago | skipped | — |
-| work-queue | 4m ago | skipped | — |
-| tasks-reminders | 4m ago | skipped | — |
-| production-smoke | 5m ago | success | — |
+| production-smoke | 6m ago | success | — |
 | lead-timers | 6m ago | skipped | — |
-| staleness-guard | 34m ago | success | — |
+| queue-executor | 12m ago | skipped | — |
+| work-queue | 12m ago | skipped | — |
+| tasks-reminders | 12m ago | skipped | — |
+| staleness-guard | 42m ago | success | — |
 | llm-catalog-refresh | 1h ago | skipped | — |
 | check-availability-sla | 1h ago | skipped | — |
 | job-liveness | 1h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations |
@@ -132,17 +132,17 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | whatsapp-dispatch | 6h ago | skipped | — |
 | stack-health | 9h ago | success | — |
 | agent-fleet | 9h ago | failed | the job reported failure with no cause |
-| protection-check | 9h ago | success | — |
+| protection-check | 10h ago | success | — |
 | mutation-log-guard | 10h ago | success | — |
 | docs-rag-eval | 12h ago | success | — |
-| ingest-tiers | 12h ago | success | — |
+| ingest-tiers | 13h ago | success | — |
 | sync-leads | 13h ago | skipped | — |
 | client-matches | 17h ago | success | — |
 | sync-listings | 17h ago | success | — |
 | brain-brief | 17h ago | success | — |
 | brain-brief-snapshot | 17h ago | success | — |
-| inventory-snapshot | 19h ago | success | — |
-| memory-consolidation | 19h ago | success | — |
+| inventory-snapshot | 20h ago | success | — |
+| memory-consolidation | 20h ago | success | — |
 | inventory-sync | 20h ago | success | — |
 | deploy-staleness | 1d 6h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
 
@@ -157,6 +157,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-24T14:33:37.058+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-24T14:40:50.592+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
