@@ -132,6 +132,14 @@
       "note": "wrangler deploy token."
     },
     {
+      "name": "CLOUDFLARE_TUNNEL_TOKEN",
+      "kind": "secret",
+      "where": [
+        "github"
+      ],
+      "note": "cloudflared tunnel token for the sierra-whatsapp-station tunnel; read only by .github/workflows/cloudflare-tunnel-test.yml."
+    },
+    {
       "name": "COOKIE_DOMAIN",
       "kind": "secret",
       "where": [
