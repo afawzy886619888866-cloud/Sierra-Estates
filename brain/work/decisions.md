@@ -1,26 +1,26 @@
 # Decisions
 
-> Generated 25 Dec 2026, 03:15 Cairo · commit `b3f967590`. The open questions come from the queue;
+> Generated 25 Dec 2026, 03:24 Cairo · commit `5a4ea2df1`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
 
-### maintenance
+### expire-reservations has failed twice in a row
 
-- **The question:** Obtain the error details or log entry for the most recent failed maintenance run so it can be analyzed and the issue fixed, then dispatch a manual run.
-- **Lane:** automation · **waiting:** 6h · **source:** automation_runs cron:maintenance
-- **Next action after his answer:** Read the last error above and fix maintenance, then force one dispatch of maintenance and watch this row close
+- **The question:** A person must open the failed run log, identify the exact error, apply the appropriate fix, and confirm that the next scheduled run (02:10 UTC) succeeds.
+- **Lane:** automation · **waiting:** 8m · **source:** automation_runs expire-reservations
+- **Next action after his answer:** Open the last failed run of expire-reservations (2026-12-25T01:14:13.411+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### brain-brief has failed twice in a row
 
 - **The question:** A person must execute the investigation steps, apply the
-- **Lane:** analytics · **waiting:** 44m · **source:** automation_runs brain-brief
+- **Lane:** analytics · **waiting:** 53m · **source:** automation_runs brain-brief
 - **Next action after his answer:** Open the last failed run of brain-brief (2026-12-25T00:16:04.542+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### memory-consolidation has failed twice in a row
 
 - **The question:** Obtain the log files and error details from the failed run (2026-12-24T23:01:00.01+00:00) to determine the root cause and apply the appropriate fix.
-- **Lane:** automation · **waiting:** 1h · **source:** automation_runs memory-consolidation
+- **Lane:** automation · **waiting:** 2h · **source:** automation_runs memory-consolidation
 - **Next action after his answer:** Open the last failed run of memory-consolidation (2026-12-24T23:01:00.01+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### PR #462 والـmerge queue
