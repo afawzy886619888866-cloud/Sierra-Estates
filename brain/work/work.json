@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-25T09:39:41Z",
-  "generated_at_cairo": "25 Dec 2026, 11:39",
-  "commit": "d5f97afb5",
+  "generated_at": "2026-12-25T09:46:59Z",
+  "generated_at_cairo": "25 Dec 2026, 11:46",
+  "commit": "18f9a91e8",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
-    "queued_unclaimed": 1,
+    "queued_unclaimed": 0,
     "finished_24h": 15,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-24T01:15:57.047+00:00"
+      "detail": "31 jobs, window back to 2026-12-24T01:31:00.234+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2303,50 +2303,7 @@
       }
     ],
     "blocked": [],
-    "queued": [
-      {
-        "id": "66c1a910-823c-472b-9a43-4dbe97068a7b",
-        "source": "automation_runs",
-        "source_ref": "cron:research-sweep",
-        "title": "research-sweep",
-        "detail": "workflow concluded failure — operating-method: HTTP 404 after 1 attempt(s): [{ \"error\": { \"code\": 404, \"message\": \"This model models/gemini-2.5-flash is no longer avai",
-        "lane": "automation",
-        "next_action": "The runner refused the request: check the route and CRON_SECRET, then force one dispatch of research-sweep and watch this row close",
-        "priority": 50,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 10,
-        "evidence": null,
-        "created_at": "2026-12-22T15:27:12.706629+00:00",
-        "updated_at": "2026-12-25T09:33:50.631436+00:00",
-        "closed_at": null,
-        "failure_count": 18,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "مسح بحث",
-        "next_action_ar": "اللي بيشغّل رفض الطلب: بص على المسار والـCRON_SECRET، وبعدين شغّل research-sweep مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "استخرج سجل الخطأ الأخير لتشغيل research‑sweep من سجلات automation_runs أو نظام المراقبة حتى يمكن تحليله وإصلاح المشكلة.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "The runner refused the request: check the route and CRON_SECRET, then force one dispatch of research-sweep and watch this row close"
-      }
-    ],
+    "queued": [],
     "finished": [
       {
         "id": "5e560e0c-ee62-497e-88da-548afef42e21",
@@ -3236,40 +3193,46 @@
   },
   "ledger": [
     {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-25T09:39:33.537+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T09:35:50.965+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-25T09:31:00.05+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-25T09:30:57.26+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-25T09:30:56.298+00:00",
+      "started_at": "2026-12-25T09:46:05.25+00:00",
       "error": null
     },
     {
       "job": "research-sweep",
       "status": "failed",
-      "started_at": "2026-12-25T09:25:35.838+00:00",
-      "error": "workflow concluded failure — operating-method: HTTP 404 after 1 attempt(s): [{ \"error\": { \"code\": 404, \"message\": \"This model models/gemini-2.5-flash is no longer avai"
+      "started_at": "2026-12-25T09:46:01.325+00:00",
+      "error": "research-sweep has not run for 21.3 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T09:25:35.838+00:00."
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-25T09:46:01.325+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-25T09:45:58.068+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-25T09:45:56.014+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-25T09:44:59.714+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-25T09:44:44.832+00:00",
+      "error": null
     },
     {
       "job": "llm-catalog-refresh",
@@ -3288,12 +3251,6 @@
       "status": "failed",
       "started_at": "2026-12-25T08:54:11.222+00:00",
       "error": "2 scheduled jobs did not run inside the window its own registry promises: whatsapp-dispatch, research-sweep"
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-25T08:54:04.511+00:00",
-      "error": null
     },
     {
       "job": "whatsapp-dispatch",
