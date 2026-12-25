@@ -1,15 +1,15 @@
 # Decisions
 
-> Generated 25 Dec 2026, 02:27 Cairo · commit `a5f33e834`. The open questions come from the queue;
+> Generated 25 Dec 2026, 02:35 Cairo · commit `29c90826d`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
 
-### brain-brief
+### brain-brief has failed twice in a row
 
-- **The question:** A person must pull the latest error log for brain‑brief, apply the identified fix, and execute the forced dispatch.
-- **Lane:** automation · **waiting:** 2d 6h · **source:** automation_runs cron:brain-brief
-- **Next action after his answer:** Read the last error above and fix brain-brief, then force one dispatch of brain-brief and watch this row close
+- **The question:** A person must execute the investigation steps, apply the
+- **Lane:** analytics · **waiting:** 5m · **source:** automation_runs brain-brief
+- **Next action after his answer:** Open the last failed run of brain-brief (2026-12-25T00:16:04.542+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### memory-consolidation has failed twice in a row
 
