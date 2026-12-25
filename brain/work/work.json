@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-25T03:55:07Z",
-  "generated_at_cairo": "25 Dec 2026, 05:55",
-  "commit": "2e9844391",
+  "generated_at": "2026-12-25T04:02:35Z",
+  "generated_at_cairo": "25 Dec 2026, 06:02",
+  "commit": "8345cede0",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 15,
+    "finished_24h": 14,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-23T17:46:12.023+00:00"
+      "detail": "30 jobs, window back to 2026-12-23T18:15:58.31+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2976,48 +2976,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last error above and fix tasks-reminders, then force one dispatch of tasks-reminders and watch this row close"
-      },
-      {
-        "id": "54accc41-7550-461d-83a7-72b71587cc03",
-        "source": "automation_runs",
-        "source_ref": "cron:lead-timers",
-        "title": "lead-timers",
-        "detail": "lead-timers has not succeeded for 5 h (expected at least every 3 h, 3-hourly, 25 */3). Last success 2026-12-23T23:03:40.229+00:00, newest row 2026-12-24T03:40:21.095+00:00.",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix lead-timers, then force one dispatch of lead-timers and watch this row close",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "No longer failing: the ledger no longer carries this job as a repeated failure.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 4,
-        "evidence": "automation_runs stopped reporting cron:lead-timers as a repeated failure (ingest 2026-12-24T04:00:57.484Z)",
-        "created_at": "2026-12-23T02:30:57.812677+00:00",
-        "updated_at": "2026-12-24T04:00:57.484+00:00",
-        "closed_at": "2026-12-24T04:00:57.484+00:00",
-        "failure_count": 5,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "موقتات الليد",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح lead-timers، وبعدين شغّل lead-timers مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "الحصول على رسالة الخطأ الدقيقة من آخر تشغيل فاشل لـ lead‑timers وتنفيذ الإصلاح وتشغيل الإرسال القسري.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix lead-timers, then force one dispatch of lead-timers and watch this row close"
       }
     ],
     "malformed": [
@@ -3277,39 +3235,39 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-25T04:01:00.543+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-25T04:00:57.585+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-25T04:00:55.627+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-25T03:48:44.232+00:00",
+      "started_at": "2026-12-25T03:59:50.073+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-25T03:48:27.99+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "success",
-      "started_at": "2026-12-25T03:46:08.638+00:00",
+      "started_at": "2026-12-25T03:59:33.569+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-25T03:46:05.489+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-25T03:46:00.234+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-25T03:45:57.39+00:00",
       "error": null
     },
     {
