@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 09:47 Cairo · commit `094995e17` · read 2026-12-25T07:47:57Z.
+> Generated 25 Dec 2026, 09:56 Cairo · commit `d8c9c18c9` · read 2026-12-25T07:56:39Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -123,12 +123,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 2m ago | skipped | — |
-| work-queue | 2m ago | skipped | — |
-| tasks-reminders | 2m ago | skipped | — |
-| production-smoke | 3m ago | success | — |
-| lead-timers | 3m ago | skipped | — |
-| staleness-guard | 32m ago | success | — |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| queue-executor | 11m ago | skipped | — |
+| work-queue | 11m ago | skipped | — |
+| tasks-reminders | 11m ago | skipped | — |
+| staleness-guard | 41m ago | success | — |
 | research-sweep | 1h ago | failed | workflow concluded failure — competitors: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai \| operating-method: HTTP 404 after 1 attempt(s): [{ "error": { "code": 404, "message": "This model models/gemini-2.5-flash is no longer avai |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
@@ -144,7 +144,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | maintenance | 5h ago | skipped | — |
 | ingest-tiers | 5h ago | success | — |
 | job-liveness | 6h ago | failed | 6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief |
-| docs-rag-eval | 10h ago | success | — |
+| docs-rag-eval | 11h ago | success | — |
 | client-followup | 14h ago | skipped | — |
 | whatsapp-dispatch | 14h ago | skipped | — |
 | deploy-staleness | 15h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
@@ -166,6 +166,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 96 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-23T23:20:58.085+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-23T23:30:55.666+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
