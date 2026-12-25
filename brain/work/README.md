@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 05:32 Cairo · commit `6f2c828a2` · read 2026-12-25T03:32:56Z.
+> Generated 25 Dec 2026, 05:39 Cairo · commit `61021441e` · read 2026-12-25T03:39:10Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**56 waiting on him · 0 blocked on a system · 1 queued with nobody on them · 13 finished in the last 24h**
+**56 waiting on him · 0 blocked on a system · 1 queued with nobody on them · 14 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -91,7 +91,8 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| inventory-sync | automation | 9m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
+| memory-consolidation | automation | 3m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51717993606 |
+| inventory-sync | automation | 15m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51716087628 |
 | production-smoke | automation | 8h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51650486398 |
 | deploy-staleness | automation | 10h | Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] [merged into work_queue row e55e6777-3e70-4344-98f3-43b51a68e239 on 2026-12-24] |
 | client-followup has failed twice in a row | whatsapp-channel | 13h | automation_runs stopped reporting client-followup as a repeated failure (ingest 2026-12-24T13:45:55.562Z). Missing: any check that the condition is actually false. |
@@ -123,22 +124,22 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 2m ago | skipped | — |
-| research-sweep | 2m ago | failed | research-sweep has not run for 15.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T03:25:54.736+00:00. |
-| work-queue | 2m ago | skipped | — |
-| tasks-reminders | 2m ago | skipped | — |
-| production-smoke | 5m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
-| llm-catalog-refresh | 7m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| check-availability-sla | 7m ago | skipped | — |
-| inventory-sync | 9m ago | success | — |
-| staleness-guard | 32m ago | success | — |
+| production-smoke | 2m ago | success | — |
+| lead-timers | 3m ago | skipped | — |
+| memory-consolidation | 3m ago | success | — |
+| queue-executor | 8m ago | skipped | — |
+| research-sweep | 8m ago | failed | research-sweep has not run for 15.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Last real run 2026-12-24T12:25:52.589+00:00, newest row 2026-12-25T03:25:54.736+00:00. |
+| work-queue | 8m ago | skipped | — |
+| tasks-reminders | 8m ago | skipped | — |
+| llm-catalog-refresh | 13m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 13m ago | skipped | — |
+| inventory-sync | 15m ago | success | — |
+| staleness-guard | 38m ago | success | — |
 | expire-reservations | 1h ago | skipped | — |
 | maintenance | 1h ago | skipped | — |
 | ingest-tiers | 1h ago | success | — |
 | job-liveness | 2h ago | failed | 6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief |
 | brain-brief | 3h ago | failed | brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00. |
-| memory-consolidation | 4h ago | failed | memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the router). Last real run 2026-12-23T10:47:52.7+00:00. |
 | docs-rag-eval | 6h ago | success | — |
 | client-followup | 10h ago | skipped | — |
 | whatsapp-dispatch | 10h ago | skipped | — |
@@ -147,7 +148,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | agent-fleet | 13h ago | failed | the job reported failure with no cause |
 | protection-check | 13h ago | success | — |
 | mutation-log-guard | 13h ago | success | — |
-| queue-closed-unverified-move | 13h ago | success | — |
+| queue-closed-unverified-move | 14h ago | success | — |
 | cline-automation | 14h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
 | inventory-snapshot | 16h ago | success | — |
 | sync-leads | 17h ago | skipped | — |
@@ -165,6 +166,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 96 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-23T17:13:53.929+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-23T17:15:59.343+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
