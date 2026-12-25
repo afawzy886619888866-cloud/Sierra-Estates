@@ -303,14 +303,12 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Record the snapshot outcome
-        if: always() && steps.brief.outputs.exit != '1'
-        uses: ./.github/actions/report-outcome
-        with:
-          job: brain-brief-snapshot
-          result: ${{ steps.snapshot.outcome == 'success' && 'success' || 'failed' }}
-          error: ${{ steps.snapshot.outputs.error }}
-          cron_secret: ${{ secrets.CRON_SECRET }}
+      # ONE ROW PER BRIEF (2026-12-25). This step wrote a second ledger row -
+      # `brain-brief-snapshot` - for the snapshot half of the same run, so one
+      # morning brief appeared twice on the board and counted twice in every
+      # total. The snapshot's outcome is folded into the single brain-brief row
+      # below: a failed snapshot makes that row failed, which is the signal this
+      # step existed to carry, without a second row claiming to be a second job.
 
       # Loud last: the brief was built, the snapshot was written, and nobody got
       # it. That is a failed run, not a quiet one.
@@ -329,5 +327,8 @@ jobs:
         uses: ./.github/actions/report-outcome
         with:
           job: brain-brief
-          result: ${{ job.status }}
+          # The snapshot is part of this run, not a job of its own: a snapshot
+          # that failed makes the brief failed, and there is still one row.
+          result: ${{ steps.snapshot.outcome == 'success' && job.status || 'failed' }}
+          error: "${{ steps.snapshot.outcome != 'success' && format('snapshot: {0}', steps.snapshot.outputs.error) || '' }}"
           cron_secret: ${{ secrets.CRON_SECRET }}

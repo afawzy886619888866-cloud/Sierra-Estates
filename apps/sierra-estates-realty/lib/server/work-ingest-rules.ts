@@ -108,6 +108,15 @@ export function verification(runs: RunRow[], scheduled: boolean): Verification {
 /** Which lane owns a job's failure. A lane is who fixes it, not what broke. */
 export function laneForJob(job: string): string {
     const name = job.toLowerCase();
+    // The three lanes that had no mapping until 2026-12-25. Without these a
+    // listing or publish failure landed in `automation`, and the listings-growth
+    // agent could never be handed its own work. site-frontend and admin-console
+    // get only these narrow prefixes: no registry job is a frontend or console
+    // job today, and inventing one would file work with an owner who does not
+    // exist.
+    if (name.startsWith('listing') || name.startsWith('publish') || name.includes('photo') || name.includes('media-mirror')) return 'listings-growth';
+    if (name.startsWith('site-') || name.startsWith('frontend') || name.includes('preview-cloudflare')) return 'site-frontend';
+    if (name.startsWith('admin-') || name.startsWith('console') || name.includes('copy-ar')) return 'admin-console';
     if (name.startsWith('whatsapp') || name.includes('owner-outreach') || name.includes('client-followup')) return 'whatsapp-channel';
     if (name.startsWith('ingest') || name.startsWith('sync') || name.startsWith('inventory') || name.includes('master-sheet')) return 'data-core';
     if (name.includes('brain') || name.includes('research') || name.includes('price-index') || name.includes('docs-rag')) return 'analytics';
