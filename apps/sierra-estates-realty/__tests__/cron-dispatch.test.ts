@@ -20,9 +20,12 @@ import {
   SNAPSHOT_TARGET,
   BRAIN_TARGET,
   INVENTORY_SYNC_TARGET,
+  LIVENESS_JOB,
   MEMORY_CONSOLIDATION_TARGET,
+  TASKS_CRON,
   dispatchBrainWorkflow,
   dispatchCronJob,
+  dispatchJobLiveness,
   dispatchSnapshotWorkflow,
   jobForCron,
   runScheduledCron,
@@ -180,6 +183,114 @@ describe('dispatching a cron fire', () => {
     const result = await dispatchCronJob('*/15 * * * *', ENV, fakeFetch);
     expect(result.ok).toBe(false);
     expect(result.error).toContain('connection reset');
+  });
+});
+
+describe('every trigger has a job', () => {
+  it('resolves each declared cron to at least one job', async () => {
+    // The whole point of the mapping: a trigger that fires and dispatches
+    // nothing is a schedule that lies. Checked through runScheduledCron, not
+    // through the table, so the reader of the table is exercised too.
+    const raw = readFileSync(join(__dirname, '..', 'wrangler.jsonc'), 'utf8');
+    const declared = new Set(
+      [...raw.matchAll(/"([0-9*/,\-\s]+)"/g)].map((m) => m[1].trim()).filter((s) => s.split(' ').length === 5),
+    );
+    expect(declared.size).toBe(5);
+
+    for (const expression of declared) {
+      const called: string[] = [];
+      const fakeFetch = (async (url: string) => {
+        called.push(String(url));
+        return okResponse(200);
+      }) as unknown as typeof fetch;
+      // A fire time that the router maps, so a router trigger is not skipped.
+      await runScheduledCron(expression, { CRON_SECRET: 'cron-s3cret', GITHUB_DISPATCH_TOKEN: 'gh' }, fakeFetch, new Date('2026-12-25T03:20:00Z'));
+      expect(called.length, `${expression} dispatched nothing`).toBeGreaterThan(0);
+    }
+  });
+
+  it('names the watcher as its own job in the fire it rides', () => {
+    expect(TASKS_CRON).toBe('*/15 * * * *');
+    expect(LIVENESS_JOB).toBe('job-liveness');
+    expect(jobForCron(TASKS_CRON)).not.toBeNull();
+  });
+});
+
+describe('the job watcher rides the Worker schedule', () => {
+  it('runs on the :00 fire of the 15-minute trigger, after the queue jobs', async () => {
+    // 2026-12-25: job-liveness was the last hourly schedule on GitHub's cron and
+    // GitHub delivered none of five consecutive fires, so the guard that
+    // reports silence had gone silent. It moves next to the thing it watches.
+    const called: string[] = [];
+    const fakeFetch = (async (url: string) => {
+      called.push(String(url));
+      return okResponse(200);
+    }) as unknown as typeof fetch;
+
+    const result = await runScheduledCron(TASKS_CRON, ENV, fakeFetch, new Date('2026-12-25T07:00:00Z'));
+
+    expect(called.map((url) => url.split('/').pop())).toEqual([
+      'tasks-reminders',
+      'work-queue',
+      'queue-executor',
+      'job-liveness',
+    ]);
+    expect(called[3]).toBe(`${CRON_DISPATCH_BASE}/api/cron/job-liveness`);
+    expect(result).toMatchObject({ ok: true, job: 'tasks-reminders' });
+  });
+
+  it('leaves the other three fires of the hour exactly as they were', async () => {
+    for (const minute of [15, 30, 45]) {
+      const called: string[] = [];
+      const fakeFetch = (async (url: string) => {
+        called.push(String(url));
+        return okResponse(200);
+      }) as unknown as typeof fetch;
+      const result = await runScheduledCron(
+        TASKS_CRON,
+        ENV,
+        fakeFetch,
+        new Date(`2026-12-25T07:${String(minute).padStart(2, '0')}:00Z`),
+      );
+      expect(called.map((url) => url.split('/').pop())).toEqual(['tasks-reminders', 'work-queue', 'queue-executor']);
+      expect(result.ok).toBe(true);
+    }
+  });
+
+  it('turns the fire red when a job is silent, and still ran every other job', async () => {
+    // A 503 here is the watcher answering, not a broken watcher: it is reported
+    // as a failed fire with the silent job named, because a run that did nothing
+    // must not report success (R6).
+    const fakeFetch = (async (url: string) =>
+      String(url).endsWith('/api/cron/job-liveness')
+        ? badResponse(503, '{"ok":false,"silent":[{"job":"maintenance"}]}')
+        : okResponse(200)) as unknown as typeof fetch;
+
+    const result = await runScheduledCron(TASKS_CRON, ENV, fakeFetch, new Date('2026-12-25T07:00:00Z'));
+
+    expect(result.ok).toBe(false);
+    expect(result.job).toBe('tasks-reminders');
+    expect(result.status).toBe(503);
+    expect(result.failed).toEqual([LIVENESS_JOB]);
+    expect(result.error).toContain('maintenance');
+    expect(result.results?.map((entry) => `${entry.job}:${entry.ok}`)).toEqual([
+      'tasks-reminders:true',
+      'work-queue:true',
+      'queue-executor:true',
+      'job-liveness:false',
+    ]);
+  });
+
+  it('fails honestly when there is no CRON_SECRET to call it with', async () => {
+    let called = false;
+    const fakeFetch = (async () => {
+      called = true;
+      return okResponse(200);
+    }) as unknown as typeof fetch;
+    const result = await dispatchJobLiveness({}, fakeFetch);
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('CRON_SECRET');
+    expect(called).toBe(false);
   });
 });
 
