@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 25 Dec 2026, 04:31 Cairo · commit `6d958a5c0` · read 2026-12-25T02:31:31Z.
+> Generated 25 Dec 2026, 04:40 Cairo · commit `316c883f5` · read 2026-12-25T02:40:04Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -121,31 +121,31 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 0m ago | skipped | — |
-| work-queue | 1m ago | skipped | — |
-| tasks-reminders | 1m ago | skipped | — |
-| production-smoke | 9m ago | success | — |
-| lead-timers | 9m ago | skipped | — |
-| check-availability-sla | 21m ago | skipped | — |
-| expire-reservations | 21m ago | skipped | — |
-| maintenance | 21m ago | skipped | — |
-| ingest-tiers | 26m ago | success | — |
-| staleness-guard | 30m ago | success | — |
-| inventory-sync | 30m ago | failed | inventory-sync has not run for 36.2 h (expected at least every 24 h, daily 03:20 UTC via the router). Last real run 2026-12-23T13:46:15.922+00:00. |
+| production-smoke | 2m ago | success | — |
+| lead-timers | 2m ago | skipped | — |
+| queue-executor | 9m ago | skipped | — |
+| work-queue | 9m ago | skipped | — |
+| tasks-reminders | 9m ago | skipped | — |
+| check-availability-sla | 30m ago | skipped | — |
+| expire-reservations | 30m ago | skipped | — |
+| maintenance | 30m ago | skipped | — |
+| ingest-tiers | 35m ago | success | — |
+| staleness-guard | 39m ago | success | — |
+| inventory-sync | 39m ago | failed | inventory-sync has not run for 36.2 h (expected at least every 24 h, daily 03:20 UTC via the router). Last real run 2026-12-23T13:46:15.922+00:00. |
 | llm-catalog-refresh | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | job-liveness | 1h ago | failed | 6 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, memory-consolidation, research-sweep, memory-consolidation, brain-brief |
 | research-sweep | 2h ago | no_evidence | no evidence: research-sweep declares no work counter in lib/server/automation-jobs.ts, so its answer proves only that something responded. Owner: the registry entry - add counts: [...] naming the fields in this job's body that say what moved. |
 | brain-brief | 2h ago | failed | brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00. |
-| memory-consolidation | 3h ago | failed | memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the Cloudflare router). Last real run 2026-12-23T10:47:52.7+00:00. |
+| memory-consolidation | 3h ago | failed | memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the router). Last real run 2026-12-23T10:47:52.7+00:00. |
 | docs-rag-eval | 5h ago | success | — |
 | client-followup | 9h ago | skipped | — |
 | whatsapp-dispatch | 9h ago | skipped | — |
 | deploy-staleness | 9h ago | failed | main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass. |
-| stack-health | 11h ago | success | — |
+| stack-health | 12h ago | success | — |
 | agent-fleet | 12h ago | failed | the job reported failure with no cause |
 | protection-check | 12h ago | success | — |
 | mutation-log-guard | 12h ago | success | — |
-| queue-closed-unverified-move | 12h ago | success | — |
+| queue-closed-unverified-move | 13h ago | success | — |
 | cline-automation | 13h ago | failed | cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC). |
 | inventory-snapshot | 15h ago | success | — |
 | sync-leads | 16h ago | skipped | — |
@@ -163,6 +163,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 96 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-23T16:08:23.016+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-23T16:10:38.867+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
