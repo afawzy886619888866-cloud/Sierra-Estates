@@ -43,6 +43,8 @@ import { writeFile } from 'node:fs/promises';
 import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
 import { buildAtlasLiveData } from '@/lib/atlas/aggregate';
 import { selectPublicSurface } from '@/lib/inventory/public-selection';
+import { hasPublicPhoto, isClientPublished, isPublishableCode } from '@/lib/inventory/public-surface';
+import { isPriceImpossible } from '@/lib/server/price-sanity';
 
 /** Identical to app/api/inventory/v2/route.ts — the public column set. */
 const COLUMNS =
@@ -50,7 +52,14 @@ const COLUMNS =
 
 /** The publish gate in PostgREST syntax: the same two predicates the public
  *  endpoints serve from. */
-const PREDICATE = 'status=eq.active&publish_status=eq.PUBLISHABLE';
+/**
+ * AVAILABLE NOW IS ONE RULE (2026-12-26). This was `status=eq.active`, while
+ * lib/inventory/public-surface.ts declares the surface as status in (active,
+ * available) and the property page already serves both. Two answers to one
+ * question: a row stored as 'available' had a page and was absent from the
+ * catalogue and the map. The predicate now matches the module.
+ */
+const PREDICATE = 'status=in.(active,available)&publish_status=eq.PUBLISHABLE';
 const PAGE = 1000;
 /** 15,000 rows today; 60 pages is 60,000 — a runaway loop fails, never loops. */
 const MAX_PAGES = 60;
@@ -258,10 +267,34 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
     Number(Boolean((b as { curated?: boolean }).curated)) - Number(Boolean((a as { curated?: boolean }).curated))
     || Number(Boolean(b.hasPhoto)) - Number(Boolean(a.hasPhoto))
     || (b.price || 0) - (a.price || 0));
-  const segments: Record<string, number> = { total: units.length, owners_rent: 0, owners_buy: 0, broker_rent: 0, broker_buy: 0, unknown: 0 };
+
+  // WHAT THE SITE ACTUALLY SERVES (2026-12-26). Every consumer applies four
+  // tests on top of the photographed set: a real photo, a URL-safe code, the
+  // client switch, and a sane price (/api/listings/count, app/sitemap.ts and
+  // readPublicListing all do exactly these). The payload used to carry the
+  // pre-filter set and report count = units.length, which is why the snapshot
+  // said 226 while the site served 225. The same four tests run here, so the
+  // payload, its count, the catalogue, the sitemap and the home figure agree by
+  // construction instead of by coincidence.
+  const served = units.filter((u) => {
+    const row = u as unknown as Record<string, unknown>;
+    return hasPublicPhoto({ img: row.img, images: row.images })
+      && isPublishableCode(String(row.code ?? row.id ?? ''))
+      && isClientPublished({ publishToClient: row.publishToClient })
+      && !isPriceImpossible({
+        price: (row.price as number | null) ?? null,
+        areaSqm: (row.area as number | null) ?? null,
+        currency: (row.priceCurrency as string | null) ?? null,
+      });
+  });
+  if (served.length !== units.length) {
+    log(`surface filters dropped ${units.length - served.length} of ${units.length} photographed units (photo, code, client switch, price)`);
+  }
+
+  const segments: Record<string, number> = { total: served.length, owners_rent: 0, owners_buy: 0, broker_rent: 0, broker_buy: 0, unknown: 0 };
   const compoundCounts: Record<string, number> = {};
   const compoundSheetCounts: Record<string, number> = {};
-  for (const u of units) {
+  for (const u of served) {
     const segment = u.segment && u.segment in segments ? u.segment : 'unknown';
     segments[segment]++;
     const key = u.compound || u.location || 'Unknown';
@@ -272,12 +305,12 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
   return { mappedCount: mapped.length, dedupedUnits: deduped, payload: {
     generatedAt: new Date().toISOString(),
     source: 'snapshot',
-    count: units.length,
+    count: served.length,
     complete: true,
     segments,
     compoundCounts,
     compoundSheetCounts,
-    observedUniqueTotal: units.length,
+    observedUniqueTotal: served.length,
     hiddenWithoutPhoto: deduped.length - selection.poolCount,
     selection: {
       rule: 'the whole available-with-photos surface; the map curates owner-direct first, then the best 100 of the rest',
@@ -288,7 +321,7 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
       leftOutToSheet: selection.leftOut,
     },
     subset: false,
-    units,
+    units: served,
   } };
 }
 

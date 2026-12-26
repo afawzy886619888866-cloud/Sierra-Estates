@@ -13,8 +13,13 @@ function database(rows: any[], failure = false) {
     let after = ''; const predicates: Record<string,unknown> = {};
     const chain: any = {
       select: jest.fn(() => chain), eq: jest.fn((column,value) => { calls.push({column,value}); predicates[column]=value; return chain; }),
+      // The real Supabase client has `in`; this stub only had `eq`, so a route
+      // that asks for a list of statuses threw into its own catch and every
+      // assertion downstream read undefined. The column and the list are
+      // recorded so the predicate itself can be asserted.
+      in: jest.fn((column: string, values: unknown[]) => { calls.push({column,value:values}); predicates[column]=values; return chain; }),
       ilike: jest.fn(() => chain), gt: jest.fn((_column,value) => { after=value; return chain; }), order: jest.fn(() => chain),
-      limit: jest.fn(async (n: number) => { limits.push(n); return table === 'compounds' ? {data:[],error:null} : failure ? {data:null,error:{message:'offline'}} : {data:rows.filter(r => r.id > after && Object.entries(predicates).every(([k,v]) => r[k]===v)).slice(0,n),error:null}; }),
+      limit: jest.fn(async (n: number) => { limits.push(n); return table === 'compounds' ? {data:[],error:null} : failure ? {data:null,error:{message:'offline'}} : {data:rows.filter(r => r.id > after && Object.entries(predicates).every(([k,v]) => Array.isArray(v) ? v.includes(r[k]) : r[k]===v)).slice(0,n),error:null}; }),
     }; return chain;
   }) };
   (getSupabase as jest.Mock).mockReturnValue(db); return {db,calls,limits};
@@ -139,7 +144,7 @@ describe('bounded live inventory v2', () => {
     const {calls,limits}=database([...Array.from({length:210},(_,i)=>row(i)),{...row(500),publish_status:'REVIEW_REQUIRED'},{...row(501),status:'inactive'}]);
     const response=await GET(new Request('https://local.invalid/api/inventory/v2?pageSize=100'));
     const first=await response.json();expect(first.units).toHaveLength(100);expect(first.traversalComplete).toBe(false);expect(limits[0]).toBe(101);
-    expect(calls).toEqual(expect.arrayContaining([{column:'status',value:'active'},{column:'publish_status',value:'PUBLISHABLE'}]));
+    expect(calls).toEqual(expect.arrayContaining([{column:'status',value:['active','available']},{column:'publish_status',value:'PUBLISHABLE'}]));
     const next=await GET(new Request(`https://local.invalid/api/inventory/v2?pageSize=100&cursor=${first.nextCursor}`));expect((await next.json()).units[0].id).toBe(row(100).id);
     expect((await GET(new Request(`https://local.invalid/api/inventory/v2?pageSize=99&cursor=${first.nextCursor}`))).status).toBe(400);
     expect((await GET(new Request(`https://local.invalid/api/inventory/v2?pageSize=100&compound=other&cursor=${first.nextCursor}`))).status).toBe(400);
