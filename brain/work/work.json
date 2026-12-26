@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-26T05:34:17Z",
-  "generated_at_cairo": "26 Dec 2026, 07:34",
-  "commit": "d3ba9021e",
+  "generated_at": "2026-12-26T05:58:15Z",
+  "generated_at_cairo": "26 Dec 2026, 07:58",
+  "commit": "9713ccd86",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-24T19:30:55.791+00:00"
+      "detail": "28 jobs, window back to 2026-12-24T19:45:55.881+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3025,39 +3025,39 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-26T05:55:39.157+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-26T05:55:11.278+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-26T05:31:09.163+00:00",
+      "started_at": "2026-12-26T05:45:59.599+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-26T05:45:56.816+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-26T05:45:55.584+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-26T05:31:04.796+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-26T05:31:02.821+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-26T05:30:58.182+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-26T05:29:57.328+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-26T05:29:52.246+00:00",
       "error": null
     },
     {
