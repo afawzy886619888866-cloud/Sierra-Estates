@@ -368,11 +368,23 @@ export default function Board({ stats, trends, lang }: Props) {
       {missing.length > 0 ? (
         <section className="bd-missing bd-span-12">
           <span className="bd-missing-tag">{t('NOT ON THE BOARD YET', 'مش على اللوحة لسه')}</span>
-          <ul>
-            {missing.slice(0, 4).map((statement) => (
-              <li key={statement.en}>{lang === 'ar' ? statement.ar : statement.en}</li>
-            ))}
-          </ul>
+          {/* The statements name database columns, which is developer copy, not
+              something to print to whoever opens the board. The board says only
+              that a figure could not be read; the detail is one click away. */}
+          <p className="bd-missing-note">
+            {t(
+              'Some figures could not be read just now. Nothing on this board is estimated.',
+              'فيه أرقام مقدرناش نقراها دلوقتي. ومفيش رقم على اللوحة ده تقديري.',
+            )}
+          </p>
+          <details className="bd-missing-detail">
+            <summary>{t('Which figures, and why', 'أنهي أرقام، وليه')}</summary>
+            <ul>
+              {missing.slice(0, 4).map((statement) => (
+                <li key={statement.en}>{lang === 'ar' ? statement.ar : statement.en}</li>
+              ))}
+            </ul>
+          </details>
           {catalogue.available ? (
             <p className="bd-missing-note">
               {t(

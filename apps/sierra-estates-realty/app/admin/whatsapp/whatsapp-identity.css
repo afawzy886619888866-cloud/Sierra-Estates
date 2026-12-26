@@ -127,3 +127,76 @@ html[data-clay='on'] .iq-six-content .iq-root .iq-btn-ghost,
   color: var(--iq-text);
   border-color: var(--iq-edge);
 }
+
+/* ── FORM CONTROLS ON THE STATION'S GROUND ────────────────────────────────
+   itqane-console.css paints .iq-input/.iq-select/.iq-textarea with a light
+   ground (#f8fafd) and colours their text with --iq-text. Inside the station
+   --iq-text is ivory, so every field and select rendered as a white pill with
+   invisible text - the blank pills in the station's header. The ground follows
+   the theme now instead of the stylesheet's default. */
+html[data-clay='on'] .iq-six-content .iq-root .iq-input,
+html[data-clay='on'] .iq-six-content .iq-root .iq-select,
+html[data-clay='on'] .iq-six-content .iq-root .iq-textarea,
+.iq-six-content .iq-root .iq-input,
+.iq-six-content .iq-root .iq-select,
+.iq-six-content .iq-root .iq-textarea {
+  background: #191a3a;
+  color: var(--iq-text);
+  border-color: var(--iq-edge);
+}
+
+html[data-clay='on'] .iq-six-content .iq-root .iq-input::placeholder,
+html[data-clay='on'] .iq-six-content .iq-root .iq-textarea::placeholder,
+.iq-six-content .iq-root .iq-input::placeholder,
+.iq-six-content .iq-root .iq-textarea::placeholder {
+  color: var(--iq-faint);
+}
+
+/* ── THE BLANK PILLS ──────────────────────────────────────────────────────
+   The station is dark in both themes (see the header), but admin-portal.css
+   paints .iq-lang-btn and .iq-btn-ghost with var(--clay-bg-pill), which in the
+   light theme is #f7fafd. The station's own text colour is ivory, so the two
+   language buttons in the header and the three ghost buttons beside "Sync
+   Sheet" rendered as white pills with invisible labels.
+
+   The pill ground is dropped inside the station instead of being re-coloured,
+   so the control reads on the station's ground in either theme. Scoped one
+   class deeper than admin-portal.css's html[data-clay='on'] rule, which is what
+   it takes to win without !important. */
+html[data-clay='on'] .iq-six-content .iq-root .iq-lang-btn,
+html[data-clay='on'] .iq-six-content .iq-root .iq-btn-ghost,
+.iq-six-content .iq-root .iq-lang-btn,
+.iq-six-content .iq-root .iq-btn-ghost {
+  background: transparent;
+  border-color: var(--iq-edge);
+  color: var(--iq-dim);
+}
+
+html[data-clay='on'] .iq-six-content .iq-root .iq-lang-btn:hover,
+html[data-clay='on'] .iq-six-content .iq-root .iq-btn-ghost:hover,
+.iq-six-content .iq-root .iq-lang-btn:hover,
+.iq-six-content .iq-root .iq-btn-ghost:hover {
+  color: var(--iq-text);
+}
+
+html[data-clay='on'] .iq-six-content .iq-root .iq-lang-btn.is-active,
+.iq-six-content .iq-root .iq-lang-btn.is-active {
+  color: var(--iq-gold-hi);
+  border-color: var(--iq-gold);
+  background: rgba(240, 192, 64, 0.1);
+}
+
+/* ── THE PANEL HEADER THAT COULD NOT SHRINK ───────────────────────────────
+   .iq-panel-hd already wraps, but .iq-panel-meta is one flex item with
+   min-width:auto, so it never shrank below its content: on the Outbox & Queue
+   panel the meta row (All / 24h / 48h / 7d / Select visible / Approve selected)
+   measured 825px inside a 579px panel, and .iq-panel's overflow:hidden cut the
+   right-hand controls off with no way to scroll to them. Allowing the meta row
+   to shrink and wrap keeps every control reachable at any width. */
+html[data-clay='on'] .iq-six-content .iq-root .iq-panel-hd .iq-panel-meta,
+.iq-six-content .iq-root .iq-panel-hd .iq-panel-meta {
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 6px;
+}

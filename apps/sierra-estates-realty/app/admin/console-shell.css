@@ -46,6 +46,31 @@
   min-height: 100vh;
 }
 
+/* ── THE LIGHT PALETTE ──────────────────────────────────────────────────────
+   Owner, 2026-12-23 22:09 and again 2026-12-26: light English is the default,
+   the dark console is not the base. This file was written navy-only, so every
+   frame it paints stayed navy in light mode while the pages inside it went
+   white - the half-built theme.
+
+   The frame reads exactly five variables, so the light theme is a token swap,
+   not a second stylesheet: the two grounds become white, the ink becomes the
+   same navy the dark theme used as a ground, and gold darkens to stay legible
+   on white (#d4af37 on #ffffff is 2.1:1; #8a6a12 is 4.6:1). Nothing below this
+   block changes, and the dark theme is untouched because the selector requires
+   data-theme='light'. */
+html[data-theme='light'] .iq-six {
+  --ss-navy: #ffffff;
+  --ss-navy-deep: #f2f5fa;
+  --ss-navy-raised: #ffffff;
+  --ss-gold: #8a6a12;
+  --ss-gold-lt: #6f5508;
+  --ss-ivory: #0a192f;
+  --ss-ivory-muted: rgba(10, 25, 47, 0.68);
+  --ss-ivory-faint: rgba(10, 25, 47, 0.45);
+  --ss-hair: rgba(10, 25, 47, 0.14);
+  --ss-hair-soft: rgba(10, 25, 47, 0.07);
+}
+
 /* ── the rail ──────────────────────────────────────────────────────────── */
 .iq-six .iq-six-rail {
   width: 268px;
@@ -420,5 +445,22 @@
   .iq-six-sub,
   .iq-six-foot {
     display: none;
+  }
+}
+
+/* ── THE RAIL'S LABELS ON A PHONE ─────────────────────────────────────────
+   Below 960px the rail becomes a horizontal, scrollable strip (see the media
+   query above). The items themselves stayed shrinkable, and .iq-six-labels is a
+   grid with min-width:0, so each item was squeezed to a few pixels and the
+   label was clipped to a sliver: at 390px every rail label measured 0-24px wide
+   against 23-107px of text, so "المخزون / INVENTORY" read as "م" and "W…".
+   The strip already scrolls, so the items keep their natural width now. */
+@media (max-width: 960px) {
+  .iq-six .iq-six-item {
+    flex: 0 0 auto;
+  }
+
+  .iq-six .iq-six-labels {
+    min-width: max-content;
   }
 }
