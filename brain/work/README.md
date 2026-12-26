@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 26 Dec 2026, 23:17 Cairo · commit `0c4a33e0c` · read 2026-12-26T21:17:00Z.
+> Generated 26 Dec 2026, 23:25 Cairo · commit `95a0120bb` · read 2026-12-26T21:25:03Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -87,7 +87,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| job-liveness | automation | 30m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52006362456 |
+| job-liveness | automation | 38m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52006362456 |
 | llm-catalog-refresh has failed twice in a row | automation | 5h | The job's newest run succeeded at 2026-12-26T15:25:34.189+00:00 (run b7880bfe-4216-4f41-b9e3-e88c4bc04212), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T16:15:55.933Z. |
 | research-sweep | automation | 8h | success run |
 | llm-catalog-refresh | automation | 8h | 9634afe7-2cd5-4fc1-a68d-c8a8aeefa6a1 |
@@ -114,15 +114,15 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 1m ago | skipped | — |
-| work-queue | 1m ago | skipped | — |
-| tasks-reminders | 1m ago | skipped | — |
-| production-smoke | 5m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
-| expire-reservations | 16m ago | failed | expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success. |
-| maintenance | 16m ago | failed | maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success. |
-| job-liveness | 30m ago | success | — |
-| staleness-guard | 46m ago | success | — |
+| production-smoke | 4m ago | success | — |
+| lead-timers | 4m ago | skipped | — |
+| queue-executor | 9m ago | skipped | — |
+| work-queue | 9m ago | skipped | — |
+| tasks-reminders | 9m ago | skipped | — |
+| maintenance | 24m ago | failed | maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success. |
+| expire-reservations | 24m ago | failed | expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success. |
+| job-liveness | 38m ago | success | — |
+| staleness-guard | 54m ago | success | — |
 | expire-photo-requests | 2h ago | skipped | — |
 | research-sweep | 2h ago | skipped | — |
 | llm-catalog-refresh | 2h ago | success | — |
@@ -141,7 +141,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | brain-brief | 15h ago | success | — |
 | inventory-snapshot | 16h ago | success | — |
 | memory-consolidation | 17h ago | success | — |
-| inventory-sync | 17h ago | success | — |
+| inventory-sync | 18h ago | success | — |
 
 ## Known defects
 
@@ -154,6 +154,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 102 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T07:45:16.347+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T07:45:58.33+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
