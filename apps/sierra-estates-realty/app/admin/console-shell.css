@@ -447,3 +447,20 @@ html[data-theme='light'] .iq-six {
     display: none;
   }
 }
+
+/* ── THE RAIL'S LABELS ON A PHONE ─────────────────────────────────────────
+   Below 960px the rail becomes a horizontal, scrollable strip (see the media
+   query above). The items themselves stayed shrinkable, and .iq-six-labels is a
+   grid with min-width:0, so each item was squeezed to a few pixels and the
+   label was clipped to a sliver: at 390px every rail label measured 0-24px wide
+   against 23-107px of text, so "المخزون / INVENTORY" read as "م" and "W…".
+   The strip already scrolls, so the items keep their natural width now. */
+@media (max-width: 960px) {
+  .iq-six .iq-six-item {
+    flex: 0 0 auto;
+  }
+
+  .iq-six .iq-six-labels {
+    min-width: max-content;
+  }
+}

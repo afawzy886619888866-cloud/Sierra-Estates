@@ -871,10 +871,67 @@ export function LeadsPage({ T }: { T: any }) {
   const [q, setQ] = useState('');
   const [sourceFilter, setSourceFilter] = useState('all');
   const [importModal, setImportModal] = useState(false);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importMsg, setImportMsg] = useState('');
+  const [importRows, setImportRows] = useState<Array<{name:string;phone:string;interest:string}>>([]);
   const [leads, setLeads] = useState(LEADS_DATA);
   const [loading, setLoading] = useState(false);
   const [pfSyncing, setPfSyncing] = useState(false);
   const [pfSyncResult, setPfSyncResult] = useState<{created?:number;updated?:number;skipped?:number;error?:string;ts?:string}|null>(null);
+
+  /**
+   * CSV import. The modal always offered a file box and an "Import Leads"
+   * button, and neither was wired: the button rendered, the file never left the
+   * browser, and nothing said so. This reads the file, maps the columns the
+   * modal itself documents (Name, Phone, Interest), and posts each row to
+   * /api/admin/leads, which inserts into `leads`. The screen reports how many
+   * landed and which failed, by name, instead of pretending.
+   */
+  const handleImportCsv = (file: File) => {
+    setImportMsg('');
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || '');
+      const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      if (lines.length < 2) { setImportRows([]); setImportMsg('That file has no rows under the header.'); return; }
+      const header = lines[0].split(',').map((h) => h.trim().toLowerCase());
+      const idx = (name: string) => header.findIndex((h) => h === name);
+      const iName = idx('name'), iPhone = idx('phone'), iInterest = idx('interest');
+      if (iName < 0) { setImportRows([]); setImportMsg('The header needs a Name column.'); return; }
+      const rows = lines.slice(1).map((line) => {
+        const cells = line.split(',');
+        return {
+          name: (cells[iName] || '').trim(),
+          phone: iPhone >= 0 ? (cells[iPhone] || '').trim() : '',
+          interest: iInterest >= 0 ? (cells[iInterest] || '').trim() : '',
+        };
+      }).filter((r) => r.name);
+      setImportRows(rows);
+      setImportMsg(`${rows.length} row${rows.length === 1 ? '' : 's'} read. Press Import Leads to write them.`);
+    };
+    reader.readAsText(file);
+  };
+
+  const runImport = async () => {
+    if (importRows.length === 0) { setImportMsg('Choose a CSV first.'); return; }
+    setImportBusy(true);
+    let ok = 0; const failed: string[] = [];
+    for (const row of importRows) {
+      try {
+        const res = await fetch('/api/admin/leads', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name: row.name, phone: row.phone || undefined, message: row.interest || undefined, locale: 'en', source: 'csv-import' }),
+        });
+        if (res.ok) { ok += 1; } else { failed.push(row.name); }
+      } catch { failed.push(row.name); }
+    }
+    setImportBusy(false);
+    setImportMsg(failed.length === 0
+      ? `Imported ${ok} lead${ok === 1 ? '' : 's'}.`
+      : `Imported ${ok}. Failed: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? ` and ${failed.length - 5} more` : ''}.`);
+    if (ok > 0) { setImportRows([]); fetchLeads(); }
+  };
 
   const fetchLeads = useCallback(() => {
     setLoading(true);
@@ -1171,9 +1228,12 @@ export function LeadsPage({ T }: { T: any }) {
             </div>
             <div style={{padding:22,display:'flex',flexDirection:'column',gap:14}}>
               <p style={{fontSize:12,color:'var(--tx-m)',lineHeight:1.6}}>Upload a CSV with columns: Name, Phone, Interest, Stage, Hot</p>
-              <input type="file" accept=".csv" title="Upload CSV File" placeholder="Select CSV file" aria-label="Upload CSV File" style={{background:'var(--surf)',border:'1px dashed var(--bd-s)',borderRadius:10,padding:'14px',color:'var(--tx-m)',fontSize:12,cursor:'pointer'}}/>
+              <input type="file" accept=".csv" title="Upload CSV File" placeholder="Select CSV file" aria-label="Upload CSV File" onChange={e=>{const f=e.target.files&&e.target.files[0]; if(f) handleImportCsv(f);}} style={{background:'var(--surf)',border:'1px dashed var(--bd-s)',borderRadius:10,padding:'14px',color:'var(--tx-m)',fontSize:12,cursor:'pointer'}}/>
+              {importMsg && (
+                <p role="status" style={{fontSize:12,color:'var(--tx-m)',lineHeight:1.6,margin:0}}>{importMsg}</p>
+              )}
               <div style={{display:'flex',gap:8}}>
-                <button className="btn btn-gold" style={{flex:1}}>⬆ Import Leads</button>
+                <button className="btn btn-gold" style={{flex:1}} onClick={()=>void runImport()} disabled={importBusy}>{importBusy?'Importing…':'⬆ Import Leads'}</button>
                 <button className="btn btn-ghost" onClick={()=>setImportModal(false)}>Cancel</button>
               </div>
             </div>
@@ -1207,7 +1267,16 @@ function CuratorPage({ T }) {
         <select className="f-in" style={{width:'auto'}} value={selectedCpd} onChange={e=>setSelectedCpd(e.target.value)} title="Select Compound" aria-label="Select Compound">
           {cpds.map(([n])=><option key={n}>{n}</option>)}
         </select>
-        <button className="btn btn-gold">⬇ {T('exportCSV')}</button>
+        <button className="btn btn-gold" onClick={()=>{
+          const rows = [['Code','Type','Area (m2)','Beds','Base price','Adjusted price','Quality','Status'],
+            ...listings.map(l=>[l.code,l.type,String(l.area),String(l.beds),String(l.basePrice),String(Math.round(l.basePrice*(1+priceAdj/100))),String(l.quality),l.status])];
+          const csv = rows.map(r=>r.map(c=>/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c).join(',')).join('\r\n');
+          const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+          const a = document.createElement('a');
+          a.href = url; a.download = `${selectedCpd.replace(/[^a-z0-9]+/gi,'-').toLowerCase()}-listings.csv`;
+          document.body.appendChild(a); a.click(); a.remove();
+          URL.revokeObjectURL(url);
+        }}>⬇ {T('exportCSV')}</button>
       </div>
 
       {/* Compound Summary */}
@@ -1796,7 +1865,9 @@ function Stage9CloserPage({T}){
             ))}
           </div>
         </div>
-        <button className="btn btn-gold" style={{marginLeft:'auto'}}>+ New Deal</button>
+        {/* The deals board on this legacy screen is empty by construction; the
+            live board at /admin/pipeline is where a deal is actually created. */}
+        <a className="btn btn-gold" style={{marginLeft:'auto'}} href="/admin/pipeline">+ New Deal</a>
       </div>
       {/* Stage filter */}
       <div style={{display:'flex',gap:8,marginBottom:14,flexWrap:'wrap'}}>
@@ -2251,7 +2322,7 @@ function AutomationsPage({ T }) {
         ))}
       </div>
       <div className="card">
-        <div className="card-hd"><span className="card-title">⚡ {ar?'القواعد النشطة':'Active Rules'} ({autos.filter(a=>a.on).length})</span><button className="topbar-pill on">+ {ar?'قاعدة جديدة':'New Rule'}</button></div>
+        <div className="card-hd"><span className="card-title">⚡ {ar?'القواعد النشطة':'Active Rules'} ({autos.filter(a=>a.on).length})</span></div>
         {autos.map((a,i)=>(
           <div key={i} className="task-row">
             <div onClick={()=>toggle(i)} style={{width:34,height:19,borderRadius:12,cursor:'pointer',background:a.on?'var(--emerald)':'var(--bd-s)',position:'relative',transition:'background .2s',flexShrink:0}}>
