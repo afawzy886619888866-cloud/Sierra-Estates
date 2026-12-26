@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 00:44 Cairo · commit `fba48c6ff` · read 2026-12-26T22:44:12Z.
+> Generated 27 Dec 2026, 00:50 Cairo · commit `4e9316aad` · read 2026-12-26T22:50:53Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -87,7 +87,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| job-liveness | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52006362456 |
+| job-liveness | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52006362456 |
 | llm-catalog-refresh has failed twice in a row | automation | 6h | The job's newest run succeeded at 2026-12-26T15:25:34.189+00:00 (run b7880bfe-4216-4f41-b9e3-e88c4bc04212), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T16:15:55.933Z. |
 | research-sweep | automation | 10h | success run |
 | production-smoke has failed twice in a row | automation | 13h | The job's newest run succeeded at 2026-12-26T09:28:24.322+00:00 (run a6663058-86ff-4713-9121-63d31f0f6403), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T09:31:02.496Z. |
@@ -113,26 +113,26 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 4m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
-| queue-executor | 13m ago | skipped | — |
-| staleness-guard | 13m ago | success | — |
-| work-queue | 13m ago | skipped | — |
-| tasks-reminders | 13m ago | skipped | — |
+| production-smoke | 3m ago | success | — |
+| lead-timers | 3m ago | skipped | — |
+| queue-executor | 5m ago | skipped | — |
+| work-queue | 5m ago | skipped | — |
+| tasks-reminders | 5m ago | skipped | — |
+| staleness-guard | 20m ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | success | workflow concluded success |
 | llm-catalog-refresh | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | check-availability-sla | 1h ago | skipped | — |
-| expire-reservations | 1h ago | failed | expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success. |
 | maintenance | 1h ago | failed | maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success. |
-| job-liveness | 1h ago | success | — |
+| expire-reservations | 1h ago | failed | expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success. |
+| job-liveness | 2h ago | success | — |
 | client-followup | 5h ago | skipped | — |
 | whatsapp-dispatch | 5h ago | skipped | — |
 | stack-health | 8h ago | success | — |
-| agent-fleet | 8h ago | failed | the job reported failure with no cause |
+| agent-fleet | 9h ago | failed | the job reported failure with no cause |
 | protection-check | 9h ago | failed | the job reported failure with no cause |
-| mutation-log-guard | 9h ago | success | — |
-| docs-rag-eval | 11h ago | success | — |
+| mutation-log-guard | 10h ago | success | — |
+| docs-rag-eval | 12h ago | success | — |
 | ingest-tiers | 12h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | sync-leads | 12h ago | skipped | — |
 | client-matches | 16h ago | skipped | — |
@@ -153,6 +153,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 102 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T09:11:19.602+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T09:20:34.399+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
