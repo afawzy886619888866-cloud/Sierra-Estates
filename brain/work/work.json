@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-25T23:59:37Z",
-  "generated_at_cairo": "26 Dec 2026, 01:59",
-  "commit": "b8a2e6876",
+  "generated_at": "2026-12-26T00:13:06Z",
+  "generated_at_cairo": "26 Dec 2026, 02:13",
+  "commit": "6aa80a45c",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-24T14:46:00.551+00:00"
+      "detail": "29 jobs, window back to 2026-12-24T15:10:36.549+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2983,51 +2983,63 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-25T23:53:50.497+00:00",
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-26T00:10:38.275+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-25T23:53:35.565+00:00",
+      "started_at": "2026-12-26T00:10:33.46+00:00",
+      "error": null
+    },
+    {
+      "job": "expire-reservations",
+      "status": "skipped",
+      "started_at": "2026-12-26T00:10:32.75+00:00",
+      "error": null
+    },
+    {
+      "job": "maintenance",
+      "status": "skipped",
+      "started_at": "2026-12-26T00:10:29.414+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-26T00:08:52.329+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-25T23:46:04.942+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-25T23:45:59.744+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-25T23:45:56.154+00:00",
+      "started_at": "2026-12-26T00:01:01.359+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
-      "started_at": "2026-12-25T23:01:09.539+00:00",
+      "started_at": "2026-12-26T00:00:59.752+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-26T00:00:58.92+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-26T00:00:56.428+00:00",
       "error": null
     },
     {
       "job": "llm-catalog-refresh",
       "status": "skipped",
       "started_at": "2026-12-25T22:26:05.698+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-25T22:26:05.216+00:00",
       "error": null
     },
     {
@@ -3041,18 +3053,6 @@
       "status": "skipped",
       "started_at": "2026-12-25T21:25:43.87+00:00",
       "error": null
-    },
-    {
-      "job": "maintenance",
-      "status": "failed",
-      "started_at": "2026-12-25T21:00:59.909+00:00",
-      "error": "maintenance has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-25T02:10:05.922+00:00), and that run does not count as a success."
-    },
-    {
-      "job": "expire-reservations",
-      "status": "failed",
-      "started_at": "2026-12-25T21:00:59.909+00:00",
-      "error": "expire-reservations has not succeeded for 66.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-25T02:10:15.02+00:00), and that run does not count as a success."
     },
     {
       "job": "client-followup",
