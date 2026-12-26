@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-26T00:20:13Z",
-  "generated_at_cairo": "26 Dec 2026, 02:20",
-  "commit": "f985bd2bf",
+  "generated_at": "2026-12-26T01:57:32Z",
+  "generated_at_cairo": "26 Dec 2026, 03:57",
+  "commit": "6e057ebdc",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-24T15:15:59.64+00:00"
+      "detail": "29 jobs, window back to 2026-12-24T16:00:55.097+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2985,32 +2985,56 @@
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-26T00:16:00.044+00:00",
+      "started_at": "2026-12-26T01:46:00.036+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-26T00:15:57.519+00:00",
+      "started_at": "2026-12-26T01:45:57.873+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-26T00:15:55.466+00:00",
+      "started_at": "2026-12-26T01:45:56.091+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2026-12-26T01:25:36.26+00:00",
       "error": null
     },
     {
       "job": "check-availability-sla",
       "status": "skipped",
-      "started_at": "2026-12-26T00:10:38.275+00:00",
+      "started_at": "2026-12-26T01:25:35.2+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-26T00:10:33.46+00:00",
+      "started_at": "2026-12-26T01:25:30.535+00:00",
       "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-26T01:01:01.492+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-26T00:39:44.565+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "success",
+      "started_at": "2026-12-26T00:25:38.455+00:00",
+      "error": "workflow concluded success"
     },
     {
       "job": "expire-reservations",
@@ -3025,34 +3049,10 @@
       "error": null
     },
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-26T00:08:52.329+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-26T00:00:59.752+00:00",
-      "error": null
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "skipped",
-      "started_at": "2026-12-25T22:26:05.698+00:00",
-      "error": null
-    },
-    {
       "job": "job-liveness",
       "status": "failed",
       "started_at": "2026-12-25T21:55:16.536+00:00",
       "error": "2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations"
-    },
-    {
-      "job": "research-sweep",
-      "status": "skipped",
-      "started_at": "2026-12-25T21:25:43.87+00:00",
-      "error": null
     },
     {
       "job": "client-followup",
