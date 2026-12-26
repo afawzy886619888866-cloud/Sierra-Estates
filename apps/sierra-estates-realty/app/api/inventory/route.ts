@@ -35,7 +35,7 @@ import { queryUnitToMapUnit } from "@/lib/inventory/domain-map";
 import { resolveLocation } from "@/lib/inventory/gazetteer";
 import { hasPendingPhoto } from "@/lib/inventory/normalize";
 import { getSupabase } from "@sierra-estates/db";
-import { scrubOwnerContactText } from "@/lib/server/owner-privacy";
+import { publicDescription, scrubOwnerContactText } from "@/lib/server/owner-privacy";
 import { comparePriority, priorityTier } from "@/lib/inventory/priority";
 import { selectPublicSurface } from "@/lib/inventory/public-selection";
 import { getCompoundGisData } from "@/lib/gis/compound-polygons";
@@ -400,7 +400,7 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
         hasPhoto,
         // Section D (2026-10-27): free text can embed owner phones — scrub to
         // the concierge contact (same doctrine as the download route).
-        description: scrubOwnerContactText(listing.description),
+        description: publicDescription(listing.description),
         updatedAt: listing.updated_at,
       };
     });

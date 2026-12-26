@@ -24,7 +24,7 @@ import {
 import { isPubliclyVisibleListingStatus } from '@/lib/models/schema';
 // SEED_LISTINGS intentionally NOT imported (anti-fabrication, Master Rule 5)
 import type { Listing } from '@/lib/types';
-import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
+import { publicDescription, scrubOwnerContactText } from '@/lib/server/owner-privacy';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -248,7 +248,7 @@ export async function GET(request: Request) {
         agent: scrubOwnerContactText(item.agent_name || ''),
         img: migrateMediaUrl(item.img || (item.images && item.images[0])) || '',
         status,
-        description: scrubOwnerContactText(item.description) || '',
+        description: publicDescription(item.description) || '',
         distanceKm,
         latitude: itemLat,
         longitude: itemLng,

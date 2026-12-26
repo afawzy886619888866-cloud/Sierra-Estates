@@ -10,6 +10,7 @@ import {
   CONCIERGE_CONTACT_NAME,
   CONCIERGE_PHONE,
   CONCIERGE_WA_LINK,
+  publicDescription,
   scrubOwnerContactText,
 } from '@/lib/server/owner-privacy';
 
@@ -153,7 +154,7 @@ function sanitizePublicRow<T extends Record<string, unknown>>(row: T): T {
   out['WhatsApp Direct'] = CONCIERGE_WA_LINK;
   for (const k of Object.keys(out)) {
     if (typeof out[k] === 'string') {
-      out[k] = scrubOwnerContactText(out[k] as string);
+      out[k] = publicDescription(out[k] as string);
     }
   }
   return out as T;

@@ -40,6 +40,57 @@ export function scrubOwnerContactText<T>(text: T): T {
   ) as unknown as T;
 }
 
+/* ── Internal processing notes are not description text (2026-12-26) ───── */
+
+/**
+ * The master-sheet consolidation and the merge passes record what they did in
+ * the same free-text column a client reads:
+ *
+ *   "location_unresolved; price evidence: 2,363,000 | Merged 3 duplicate
+ *    source rows by mobile 0412228 + price 2363000."
+ *
+ * The phone scrubber above never touched that fragment — seven digits is not
+ * a mobile — so it rendered in "About this unit" on a live page
+ * (/property/d009fc7c-…, 2026-12-26), and 51 more public units carry the same
+ * shape. The notes stay in the database as the audit trail for a merge; they
+ * never reach a public string.
+ *
+ * A fragment is dropped whole, so a description that was only notes becomes
+ * empty — which every surface already renders as "no description" rather than
+ * as a blank block.
+ */
+const INTERNAL_NOTE_SEGMENT_RES: RegExp[] = [
+  /^no notes$/i,
+  /^location_unresolved\b/i,
+  /^availability_not_explicit\b/i,
+  /^price evidence\b/i,
+  /^merged\s+\d+\s+duplicate source rows\b/i,
+  /^moved rent\s*[→>-]+\s*resale\b/i,
+  /^price parsed from\b/i,
+  /^parsed from whatsapp\b/i,
+  /^src:\s/i,
+  /^[⚠!]*\s*price looks too low\b/i,
+  /^verify with owner$/i,
+  /^\d{1,3}$/,
+];
+
+/** Drop pipeline diagnostics from a free-text description. */
+export function stripInternalNotes<T>(text: T): T {
+  if (typeof text !== 'string') return text;
+  const kept = text
+    .split('|')
+    .map((segment) => segment.trim())
+    .filter(Boolean)
+    .filter((segment) => !INTERNAL_NOTE_SEGMENT_RES.some((rx) => rx.test(segment)));
+  return kept.join(' | ').trim() as unknown as T;
+}
+
+/** The one function a public surface uses for a description: contact scrub,
+ * then internal-note strip. */
+export function publicDescription<T>(text: T): T {
+  return stripInternalNotes(scrubOwnerContactText(text));
+}
+
 /* ── CSV column-level redaction (sheets routes) ────────────────────────── */
 
 /** CSV parser tolerant of quoted fields, embedded commas/newlines and ""

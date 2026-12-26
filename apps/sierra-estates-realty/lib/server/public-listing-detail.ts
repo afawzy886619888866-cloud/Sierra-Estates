@@ -1,6 +1,6 @@
 import 'server-only';
 import { getSupabase } from '@sierra-estates/db';
-import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
+import { publicDescription, scrubOwnerContactText } from '@/lib/server/owner-privacy';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
 import { isClientPublished, isPublishableCode } from '@/lib/inventory/public-surface';
@@ -94,7 +94,7 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
       bathrooms: row.bathrooms, bath: row.bathrooms, areaSqm: row.area_sqm, area: row.area_sqm,
       price: [999, 5_000_000].includes(Number(row.price)) ? 0 : Number(row.price) || 0,
       priceCurrency: row.price_currency || null, dealType: row.deal_type, mode: row.deal_type,
-      img: images[0] || '', images, description: scrubOwnerContactText(row.description) || '',
+      img: images[0] || '', images, description: publicDescription(row.description) || '',
       finishing: row.finishing_type || '', furnishing: row.furnishing_status || '',
       // The 3D tour a unit already has stored. Nothing rendered it before;
       // the property page now hands it to components/virtual-tour/VirtualTourViewer.
