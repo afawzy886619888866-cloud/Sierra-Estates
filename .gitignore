@@ -26,6 +26,9 @@ apps/sierra-estates-realty/components/**/*.js
 apps/sierra-estates-realty/app/**/*.js
 apps/sierra-estates-realty/__tests__/**/*.js
 
+# Project-local AWS CLI login state (temporary credentials; never commit)
+/.aws-local/
+
 # Environment variables & secrets (CRITICAL: NEVER COMMIT SECRETS)
 .env
 .env.local
@@ -378,3 +381,4 @@ coverage/
 
 .savyre/
 stages/
+.claude/skills/savyre-*/

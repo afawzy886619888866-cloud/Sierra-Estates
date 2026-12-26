@@ -1,0 +1,56 @@
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+**/.secrets.env
+
+# Dependencies and generated build output
+node_modules
+**/node_modules
+**/node_modules/**
+**/.state
+**/.state/**
+.worktrees
+**/.worktrees
+**/.git
+**/.git/**
+**/.next
+**/.turbo
+**/coverage
+**/dist
+**/build
+**/.wrangler
+**/.open-next
+
+# Local tooling, VCS, caches, diagnostics, and non-build inventory data
+.git
+.gitignore
+.vscode
+.idea
+.venv
+**/.venv
+**/__pycache__
+**/.pytest_cache
+*.py[cod]
+*.log
+*.tsbuildinfo
+.tunnel-url
+.state
+**/sessions
+**/whatsapp-auth
+**/whatsapp-sessions
+**/n8n-data
+data/**
+apps/agents/whatsapp-multi-session/node_modules/**
+packages/open-memory/**
+
+# Archives and editor/OS artifacts
+*.zip
+*.tar.gz
+*.tgz
+*.bak
+*.tmp
+.DS_Store
+Thumbs.db
