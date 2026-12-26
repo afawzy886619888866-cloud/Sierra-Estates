@@ -309,11 +309,11 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
       return !hasPublicPhoto({ img: row.img, images: row.images })
         && isPublishableCode(String(row.code ?? row.id ?? ''))
         && isClientPublished({ publishToClient: row.publishToClient })
-        && !isPriceImpossible({
+        && (evaluatePriceSanity({
           price: (row.price as number | null) ?? null,
           areaSqm: (row.area as number | null) ?? null,
           currency: (row.priceCurrency as string | null) ?? null,
-        });
+        }) as { verdict?: string }).verdict !== 'gate';
     })
     .map((u) => {
       const row = u as unknown as Record<string, unknown>;
