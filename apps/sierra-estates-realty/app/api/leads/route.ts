@@ -132,9 +132,15 @@ export async function POST(req: Request) {
 <b>Message:</b> ${escapeTelegramHtml(message || 'n/a')}
     `.trim();
 
+    // A SENDER THAT RETURNS NOTHING IS NOT A DELIVERED ALERT (2026-12-26).
+    // The contract is { ok, error }. Anything else - an older caller, a test
+    // mock left on the void contract, a future refactor - counts as "not
+    // delivered" rather than throwing a TypeError that the outer catch would
+    // turn into a 500 for a lead that was saved perfectly well.
     const telegram = await sendTelegramMessage(text);
-    if (!telegram.ok) {
-      await recordAlertFailure('telegram', lead.id, telegram.error ?? 'unknown');
+    const telegramOk = telegram?.ok === true;
+    if (!telegramOk) {
+      await recordAlertFailure('telegram', lead.id, telegram?.error ?? 'no result from the sender');
     }
 
     // 3. Notify the agency owner via WhatsApp (queued, drained by the existing dispatch cron)
@@ -160,8 +166,8 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       id: lead.id,
-      alerted: telegram.ok,
-      ...(telegram.ok ? {} : { alertError: telegram.error ?? 'unknown' }),
+      alerted: telegramOk,
+      ...(telegramOk ? {} : { alertError: telegram?.error ?? 'no result from the sender' }),
     });
   } catch (error) {
     logger.error("Lead submission error:", error);
