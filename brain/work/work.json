@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-26T20:44:02Z",
-  "generated_at_cairo": "26 Dec 2026, 22:44",
-  "commit": "10847bbce",
+  "generated_at": "2026-12-26T20:51:10Z",
+  "generated_at_cairo": "26 Dec 2026, 22:51",
+  "commit": "0c68f7188",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 7,
+    "finished_24h": 8,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-25T06:46:01.419+00:00"
+      "detail": "28 jobs, window back to 2026-12-25T07:15:57.572+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2306,6 +2306,48 @@
     "queued": [],
     "finished": [
       {
+        "id": "3d81f67a-7970-4cf9-a0d2-d169e1bb0872",
+        "source": "automation_runs",
+        "source_ref": "cron:job-liveness",
+        "title": "job-liveness",
+        "detail": "the job reported failure with no cause",
+        "lane": "automation",
+        "next_action": "Read the last run of cron:job-liveness in automation_runs and decide whether the failure is gone. The ingest last saw: Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered.",
+        "priority": 50,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "resolved after 11 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52006362456",
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 12,
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52006362456",
+        "created_at": "2026-12-24T14:47:03.521791+00:00",
+        "updated_at": "2026-12-26T20:46:48.888113+00:00",
+        "closed_at": "2026-12-26T20:46:48.888113+00:00",
+        "failure_count": 11,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "حيوية الشغل",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح job-liveness، وبعدين شغّل job-liveness مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "قفلناها لأن السجل مبقاش يبلّغ عن الفشل المتكرر للشغل. مفيش حد راجع الحالة: مفيش صف نجاح، ولا قراءة حية، ولا SHA متقدَّم.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last run of cron:job-liveness in automation_runs and decide whether the failure is gone. The ingest last saw: Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered."
+      },
+      {
         "id": "5e560e0c-ee62-497e-88da-548afef42e21",
         "source": "automation_runs",
         "source_ref": "llm-catalog-refresh",
@@ -2859,37 +2901,43 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-26T20:39:46.298+00:00",
+      "started_at": "2026-12-26T20:47:26.369+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-26T20:39:31.645+00:00",
+      "started_at": "2026-12-26T20:47:12.984+00:00",
+      "error": null
+    },
+    {
+      "job": "job-liveness",
+      "status": "success",
+      "started_at": "2026-12-26T20:46:47.965+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-26T20:31:02.844+00:00",
+      "started_at": "2026-12-26T20:46:08.673+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-26T20:46:00.069+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-26T20:45:56.95+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-26T20:31:01.386+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-26T20:30:58.852+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-26T20:30:56.69+00:00",
       "error": null
     },
     {
@@ -2927,12 +2975,6 @@
       "status": "skipped",
       "started_at": "2026-12-26T17:10:35.473+00:00",
       "error": null
-    },
-    {
-      "job": "job-liveness",
-      "status": "failed",
-      "started_at": "2026-12-26T16:14:53.988+00:00",
-      "error": "the job reported failure with no cause"
     },
     {
       "job": "stack-health",
