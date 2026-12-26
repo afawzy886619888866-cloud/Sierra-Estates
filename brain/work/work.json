@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-26T20:59:39Z",
-  "generated_at_cairo": "26 Dec 2026, 22:59",
-  "commit": "6ad6cb74f",
+  "generated_at": "2026-12-26T21:08:53Z",
+  "generated_at_cairo": "26 Dec 2026, 23:08",
+  "commit": "f34530ba8",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
-    "queued_unclaimed": 0,
+    "queued_unclaimed": 1,
     "finished_24h": 8,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-25T07:16:03.796+00:00"
+      "detail": "28 jobs, window back to 2026-12-25T07:30:58.072+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2303,7 +2303,50 @@
       }
     ],
     "blocked": [],
-    "queued": [],
+    "queued": [
+      {
+        "id": "ed26d0ca-dadc-4b45-89e6-62d94b64da6a",
+        "source": "automation_runs",
+        "source_ref": "cron:expire-reservations",
+        "title": "expire-reservations",
+        "detail": "expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success.",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix expire-reservations, then force one dispatch of expire-reservations and watch this row close",
+        "priority": 50,
+        "status": "queued",
+        "stop_reason": null,
+        "stop_note": null,
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 5,
+        "evidence": null,
+        "created_at": "2026-12-24T19:01:06.206063+00:00",
+        "updated_at": "2026-12-26T21:01:02.409706+00:00",
+        "closed_at": null,
+        "failure_count": 4,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "إنهاء الحجزات",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح expire-reservations، وبعدين شغّل expire-reservations مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "الحصول على رسالة الخطأ الأخيرة من تشغيل الفشل، والوصول إلى قاعدة الشيفرة/الإعدادات لتطبيق الإصلاح، وصلاحية تنفيذ أمر الإرسال القسري للـexpire‑reservations.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix expire-reservations, then force one dispatch of expire-reservations and watch this row close"
+      }
+    ],
     "finished": [
       {
         "id": "3d81f67a-7970-4cf9-a0d2-d169e1bb0872",
@@ -2901,37 +2944,49 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-26T20:54:11.397+00:00",
+      "started_at": "2026-12-26T21:02:28.463+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-26T20:53:53.52+00:00",
+      "started_at": "2026-12-26T21:02:05.756+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-26T21:01:03.197+00:00",
+      "error": null
+    },
+    {
+      "job": "maintenance",
+      "status": "failed",
+      "started_at": "2026-12-26T21:00:59.526+00:00",
+      "error": "maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success."
+    },
+    {
+      "job": "expire-reservations",
+      "status": "failed",
+      "started_at": "2026-12-26T21:00:59.526+00:00",
+      "error": "expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success."
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-26T21:00:57.865+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-26T21:00:55.42+00:00",
       "error": null
     },
     {
       "job": "job-liveness",
       "status": "success",
       "started_at": "2026-12-26T20:46:47.965+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-26T20:46:08.673+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-26T20:46:00.069+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-26T20:45:56.95+00:00",
       "error": null
     },
     {
@@ -3052,18 +3107,6 @@
       "job": "inventory-sync",
       "status": "success",
       "started_at": "2026-12-26T03:23:57.747+00:00",
-      "error": null
-    },
-    {
-      "job": "expire-reservations",
-      "status": "skipped",
-      "started_at": "2026-12-26T02:10:10.219+00:00",
-      "error": null
-    },
-    {
-      "job": "maintenance",
-      "status": "skipped",
-      "started_at": "2026-12-26T02:10:04.116+00:00",
       "error": null
     }
   ],
