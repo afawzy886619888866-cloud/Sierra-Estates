@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-26T06:16:04Z",
-  "generated_at_cairo": "26 Dec 2026, 08:16",
-  "commit": "94e1076dc",
+  "generated_at": "2026-12-26T06:22:58Z",
+  "generated_at_cairo": "26 Dec 2026, 08:22",
+  "commit": "9d2bdd8ca",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 9,
+    "finished_24h": 8,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-24T20:30:55.562+00:00"
+      "detail": "29 jobs, window back to 2026-12-24T20:30:57.342+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2724,48 +2724,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last run of cron:research-sweep in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is handed_off at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545). It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
-        "id": "b23d78c5-97ee-4efb-932f-d8142ba11930",
-        "source": "automation_runs",
-        "source_ref": "brain-brief",
-        "title": "brain-brief has failed twice in a row",
-        "detail": "Last failure 2026-12-25T00:16:04.542+00:00. Ledger says: brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00.",
-        "lane": "analytics",
-        "next_action": "Open the last failed run of brain-brief (2026-12-25T00:16:04.542+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
-        "priority": 0,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 1,
-        "evidence": "The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z.",
-        "created_at": "2026-12-25T00:31:02.917355+00:00",
-        "updated_at": "2026-12-25T06:15:58.97+00:00",
-        "closed_at": "2026-12-25T06:15:58.97+00:00",
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "brain-brief فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فشل للـ brain-brief (2026-12-25T00:16:04.542+00:00)، عدّل السبب، وسيب التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو ما تقدرش تحلها دلوقتي، اقفلها كـ waiting واذكر السبب.",
-        "stop_note_ar": "لازم حد ينفّذ خطوات التحقيق، يطبّق الـ",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Open the last failed run of brain-brief (2026-12-25T00:16:04.542+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       }
     ],
     "malformed": [
@@ -3025,14 +2983,20 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-26T06:16:13.546+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
-      "status": "in_flight",
+      "status": "skipped",
       "started_at": "2026-12-26T06:16:02.593+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
-      "status": "in_flight",
+      "status": "skipped",
       "started_at": "2026-12-26T06:16:02.339+00:00",
       "error": null
     },
@@ -3046,12 +3010,6 @@
       "job": "tasks-reminders",
       "status": "skipped",
       "started_at": "2026-12-26T06:15:55.451+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-26T06:10:14.312+00:00",
       "error": null
     },
     {

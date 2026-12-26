@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 26 Dec 2026, 08:16 Cairo · commit `94e1076dc` · read 2026-12-26T06:16:04Z.
+> Generated 26 Dec 2026, 08:22 Cairo · commit `9d2bdd8ca` · read 2026-12-26T06:22:58Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**56 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 9 finished in the last 24h**
+**56 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 8 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -69,7 +69,7 @@ Each row carries the question. Nothing here moves without his word.
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 4d 5h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 4d 5h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
 | production-smoke has failed twice in a row | A person must retrieve the logs for the failed run (2026-12-26T04:15:28.358+00:00) and investigate the root cause before fixing. | automation | 2h | Open the last failed run of production-smoke (2026-12-26T04:15:28.358+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
-| expire-photo-requests | A person must execute the prepared dispatch command and then confirm that a new ledger row appears for the run. | automation | 15m | Nothing recorded a run for expire-photo-requests: check the Cron Trigger and the workflow both name it, then force one dispatch of expire-photo-requests and watch this row close |
+| expire-photo-requests | A person must execute the prepared dispatch command and then confirm that a new ledger row appears for the run. | automation | 22m | Nothing recorded a run for expire-photo-requests: check the Cron Trigger and the workflow both name it, then force one dispatch of expire-photo-requests and watch this row close |
 
 ## 2. Blocked on a system
 
@@ -97,7 +97,6 @@ Closed with evidence another person can open.
 | llm-catalog-refresh | automation | 9h | 85e0a11c-891d-4377-9066-6ec9bb957867 |
 | research-sweep has failed twice in a row | analytics | 11h | The job's newest run succeeded at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T18:46:02.184Z. |
 | research-sweep | automation | 11h | success run |
-| brain-brief has failed twice in a row | analytics | 1d 0h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
 
 ## Malformed rows
 
@@ -117,17 +116,17 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 0m ago | in_flight | — |
-| lead-timers | 0m ago | in_flight | — |
-| work-queue | 0m ago | skipped | — |
-| tasks-reminders | 0m ago | skipped | — |
-| production-smoke | 6m ago | success | — |
-| client-matches | 6m ago | skipped | — |
-| sync-leads | 6m ago | skipped | — |
-| sync-listings | 6m ago | skipped | — |
-| brain-brief | 10m ago | success | — |
-| expire-photo-requests | 15m ago | failed | expire-photo-requests has never recorded a run. It is scheduled (3-hourly, 25 */3) but no ledger row exists, so either it has never fired or it never reported. |
-| staleness-guard | 45m ago | success | — |
+| production-smoke | 7m ago | success | — |
+| queue-executor | 7m ago | skipped | — |
+| lead-timers | 7m ago | skipped | — |
+| work-queue | 7m ago | skipped | — |
+| tasks-reminders | 7m ago | skipped | — |
+| client-matches | 13m ago | skipped | — |
+| sync-leads | 13m ago | skipped | — |
+| sync-listings | 13m ago | skipped | — |
+| brain-brief | 17m ago | success | — |
+| expire-photo-requests | 22m ago | failed | expire-photo-requests has never recorded a run. It is scheduled (3-hourly, 25 */3) but no ledger row exists, so either it has never fired or it never reported. |
+| staleness-guard | 52m ago | success | — |
 | inventory-snapshot | 1h ago | success | — |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
@@ -141,10 +140,10 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | client-followup | 13h ago | skipped | — |
 | whatsapp-dispatch | 13h ago | skipped | — |
 | stack-health | 15h ago | success | — |
-| agent-fleet | 15h ago | failed | the job reported failure with no cause |
+| agent-fleet | 16h ago | failed | the job reported failure with no cause |
 | protection-check | 16h ago | success | — |
 | mutation-log-guard | 16h ago | success | — |
-| docs-rag-eval | 18h ago | success | — |
+| docs-rag-eval | 19h ago | success | — |
 | brain-brief-snapshot | 1d 0h ago | success | — |
 
 ## Known defects
@@ -158,6 +157,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 101 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-24T20:30:55.562+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-24T20:30:57.342+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
