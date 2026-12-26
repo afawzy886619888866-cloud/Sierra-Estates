@@ -1,24 +1,24 @@
 {
-  "generated_at": "2026-12-26T05:58:15Z",
-  "generated_at_cairo": "26 Dec 2026, 07:58",
-  "commit": "9713ccd86",
+  "generated_at": "2026-12-26T06:07:45Z",
+  "generated_at_cairo": "26 Dec 2026, 08:07",
+  "commit": "04b05e40e",
   "counts": {
-    "waiting_on_him": 55,
+    "waiting_on_him": 56,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 10,
+    "finished_24h": 9,
     "malformed": 6
   },
   "sources": [
     {
       "name": "work_queue",
       "ok": true,
-      "detail": "100 rows"
+      "detail": "101 rows"
     },
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-24T19:45:55.881+00:00"
+      "detail": "29 jobs, window back to 2026-12-24T20:10:08.198+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2342,6 +2342,48 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Open the last failed run of production-smoke (2026-12-26T04:15:28.358+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
+      },
+      {
+        "id": "fc3d2117-4a11-44e6-a9b5-4c3d81a79b8f",
+        "source": "automation_runs",
+        "source_ref": "cron:expire-photo-requests",
+        "title": "expire-photo-requests",
+        "detail": "expire-photo-requests has never recorded a run. It is scheduled (3-hourly, 25 */3) but no ledger row exists, so either it has never fired or it never reported.",
+        "lane": "automation",
+        "next_action": "Nothing recorded a run for expire-photo-requests: check the Cron Trigger and the workflow both name it, then force one dispatch of expire-photo-requests and watch this row close",
+        "priority": 50,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "A person must execute the prepared dispatch command and then confirm that a new ledger row appears for the run.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 1,
+        "evidence": null,
+        "created_at": "2026-12-26T06:01:03.604177+00:00",
+        "updated_at": "2026-12-26T06:01:25.108564+00:00",
+        "closed_at": null,
+        "failure_count": 1,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "انتهاء طلبات الصور",
+        "next_action_ar": "مفيش حاجة سجّلت تشغيل لـexpire-photo-requests: اتأكد إن الـCron Trigger والـworkflow الاتنين بينادوا عليه، وبعدين شغّل expire-photo-requests مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "شخص لازم ينفذ أمر الإرسال المُعدّ ويتأكد إن صف سجل جديد ظهر لتشغيل المهمة.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Nothing recorded a run for expire-photo-requests: check the Cron Trigger and the workflow both name it, then force one dispatch of expire-photo-requests and watch this row close"
       }
     ],
     "blocked": [],
@@ -2724,48 +2766,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Open the last failed run of brain-brief (2026-12-25T00:16:04.542+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
-      },
-      {
-        "id": "148705ff-3e2f-4473-82ab-050e94973041",
-        "source": "automation_runs",
-        "source_ref": "cron:brain-brief",
-        "title": "brain-brief",
-        "detail": "brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00.",
-        "lane": "automation",
-        "next_action": "Read the last run of cron:brain-brief in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-25T00:16:04.542+00:00 (run 7fc08251-527e-452a-b337-0b3c5749ba0e) — brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00.. It has not reported a success since, so the failure is not shown to be gone.",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 6 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 5,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414",
-        "created_at": "2026-12-22T17:46:08.428467+00:00",
-        "updated_at": "2026-12-25T06:06:17.684743+00:00",
-        "closed_at": "2026-12-25T06:06:17.684743+00:00",
-        "failure_count": 6,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "ملخص دماغي",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح brain-brief، وبعدين شغّل brain-brief مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "يحتاج شخص إلى جلب سجل الخطأ الأخير لـ brain‑brief، وتطبيق الإصلاح، ثم تنفيذ الإرسال القسري والتحقق من إغلاق الصف.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last run of cron:brain-brief in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-25T00:16:04.542+00:00 (run 7fc08251-527e-452a-b337-0b3c5749ba0e) — brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00.. It has not reported a success since, so the failure is not shown to be gone."
       }
     ],
     "malformed": [
@@ -3027,31 +3027,43 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-26T05:55:39.157+00:00",
+      "started_at": "2026-12-26T06:06:48.378+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-26T05:55:11.278+00:00",
+      "started_at": "2026-12-26T06:06:32.902+00:00",
+      "error": null
+    },
+    {
+      "job": "brain-brief",
+      "status": "success",
+      "started_at": "2026-12-26T06:06:16.854+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-26T05:45:59.599+00:00",
+      "status": "success",
+      "started_at": "2026-12-26T06:01:06.326+00:00",
       "error": null
+    },
+    {
+      "job": "expire-photo-requests",
+      "status": "failed",
+      "started_at": "2026-12-26T06:01:01.56+00:00",
+      "error": "expire-photo-requests has never recorded a run. It is scheduled (3-hourly, 25 */3) but no ledger row exists, so either it has never fired or it never reported."
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-26T05:45:56.816+00:00",
+      "started_at": "2026-12-26T06:00:59.203+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-26T05:45:55.584+00:00",
+      "started_at": "2026-12-26T06:00:56.255+00:00",
       "error": null
     },
     {
@@ -3178,12 +3190,6 @@
       "job": "docs-rag-eval",
       "status": "success",
       "started_at": "2026-12-25T11:20:27.697+00:00",
-      "error": null
-    },
-    {
-      "job": "brain-brief",
-      "status": "success",
-      "started_at": "2026-12-25T06:06:16.897+00:00",
       "error": null
     },
     {

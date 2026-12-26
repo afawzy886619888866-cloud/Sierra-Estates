@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 26 Dec 2026, 07:58 Cairo · commit `9713ccd86` · read 2026-12-26T05:58:15Z.
+> Generated 26 Dec 2026, 08:07 Cairo · commit `04b05e40e` · read 2026-12-26T06:07:45Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**55 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 10 finished in the last 24h**
+**56 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 9 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -69,6 +69,7 @@ Each row carries the question. Nothing here moves without his word.
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 4d 4h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 4d 4h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
 | production-smoke has failed twice in a row | A person must retrieve the logs for the failed run (2026-12-26T04:15:28.358+00:00) and investigate the root cause before fixing. | automation | 1h | Open the last failed run of production-smoke (2026-12-26T04:15:28.358+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
+| expire-photo-requests | A person must execute the prepared dispatch command and then confirm that a new ledger row appears for the run. | automation | 7m | Nothing recorded a run for expire-photo-requests: check the Cron Trigger and the workflow both name it, then force one dispatch of expire-photo-requests and watch this row close |
 
 ## 2. Blocked on a system
 
@@ -90,14 +91,13 @@ Closed with evidence another person can open.
 |---|---|---|---|
 | production-smoke | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51899677490 |
 | inventory-snapshot has failed twice in a row | data-core | 1h | The job's newest run succeeded at 2026-12-26T04:02:37.117+00:00 (run e34c9c60-0acf-4580-a5e2-ffe88a3ff472), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T04:16:00.823Z. |
-| inventory-snapshot | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51893915831 |
-| llm-catalog-refresh has failed twice in a row | automation | 1h | The job's newest run succeeded at 2026-12-26T03:25:34.504+00:00 (run c7464c7d-04a3-49c6-804d-40cf575f6d1d), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T04:00:58.975Z. |
+| inventory-snapshot | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51893915831 |
+| llm-catalog-refresh has failed twice in a row | automation | 2h | The job's newest run succeeded at 2026-12-26T03:25:34.504+00:00 (run c7464c7d-04a3-49c6-804d-40cf575f6d1d), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T04:00:58.975Z. |
 | job-liveness | automation | 3h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51882357132 |
 | llm-catalog-refresh | automation | 9h | 85e0a11c-891d-4377-9066-6ec9bb957867 |
 | research-sweep has failed twice in a row | analytics | 11h | The job's newest run succeeded at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T18:46:02.184Z. |
 | research-sweep | automation | 11h | success run |
 | brain-brief has failed twice in a row | analytics | 23h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
-| brain-brief | automation | 23h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
 
 ## Malformed rows
 
@@ -117,12 +117,14 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 3m ago | success | — |
-| lead-timers | 3m ago | skipped | — |
-| queue-executor | 12m ago | skipped | — |
-| work-queue | 12m ago | skipped | — |
-| tasks-reminders | 12m ago | skipped | — |
-| staleness-guard | 27m ago | success | — |
+| production-smoke | 1m ago | success | — |
+| lead-timers | 1m ago | skipped | — |
+| brain-brief | 1m ago | success | — |
+| queue-executor | 7m ago | success | — |
+| expire-photo-requests | 7m ago | failed | expire-photo-requests has never recorded a run. It is scheduled (3-hourly, 25 */3) but no ledger row exists, so either it has never fired or it never reported. |
+| work-queue | 7m ago | skipped | — |
+| tasks-reminders | 7m ago | skipped | — |
+| staleness-guard | 37m ago | success | — |
 | inventory-snapshot | 1h ago | success | — |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
@@ -135,7 +137,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | job-liveness | 3h ago | success | — |
 | expire-reservations | 3h ago | skipped | — |
 | maintenance | 3h ago | skipped | — |
-| ingest-tiers | 3h ago | success | — |
+| ingest-tiers | 4h ago | success | — |
 | client-followup | 12h ago | skipped | — |
 | whatsapp-dispatch | 12h ago | skipped | — |
 | stack-health | 15h ago | success | — |
@@ -143,8 +145,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | protection-check | 16h ago | success | — |
 | mutation-log-guard | 16h ago | success | — |
 | docs-rag-eval | 18h ago | success | — |
-| brain-brief | 23h ago | success | — |
-| brain-brief-snapshot | 23h ago | success | — |
+| brain-brief-snapshot | 1d 0h ago | success | — |
 
 ## Known defects
 
@@ -156,7 +157,7 @@ _Nothing here._
 
 | Source | Read | Detail |
 |---|---|---|
-| work_queue | ok | 100 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-24T19:45:55.881+00:00 |
+| work_queue | ok | 101 rows |
+| automation_runs | ok | 29 jobs, window back to 2026-12-24T20:10:08.198+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
