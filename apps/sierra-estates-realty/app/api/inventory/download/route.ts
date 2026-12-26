@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import path from 'path';
 import fs from 'fs';
 import snapshot from '@/lib/inventory/snapshot.json';
+import { readSheetJson, readSnapshotJson } from '@/lib/server/inventory-snapshot';
 import { verifyPortalRequest } from '@/lib/server/auth-guard';
 import { logger } from '@/lib/logger';
 import { hostFileUnavailable } from '@/lib/server/host-files';
@@ -61,9 +62,14 @@ export function snapshotAgeDays(generatedAt: string | undefined, now: number = D
 /** Datasets that live on the operator's disk, and the file each one is. */
 const HOST_DATASETS: Record<string, string> = {
   '9k': 'master-inventory-9k.json',
-  consolidated: 'consolidated-master-inventory.json',
   real: 'real-listings.json',
 };
+
+/**
+ * Datasets that mean the photographed surface only — the units a client sees as
+ * cards, without the photo-less sheet rows.
+ */
+const SURFACE_ONLY_DATASETS = new Set(['owners', 'verified', '585']);
 
 /** Thrown when a dataset exists only as a host file and this runtime has none. */
 class HostDatasetMissing extends Error {
@@ -73,30 +79,76 @@ class HostDatasetMissing extends Error {
   }
 }
 
-function loadDataset(datasetName: string): any[] {
-  if (datasetName === 'owners' || datasetName === 'verified' || datasetName === '585') {
-    const snapshotData = snapshot as unknown;
-    return Array.isArray(snapshotData)
-      ? (snapshotData as any[])
-      : ((snapshotData as { units?: any[] })?.units || []);
-  }
+/** One resolved source for the export, with the date that makes it honest. */
+interface LoadedDataset {
+  units: any[];
+  /** When the source was produced. The staleness gate reads this, not a file on disk. */
+  generatedAt: string | undefined;
+  source: 'kv' | 'host' | 'committed';
+}
 
-  const hostFile = HOST_DATASETS[datasetName];
-  if (hostFile) {
-    // A named dataset is that dataset or nothing. It used to fall through to
-    // whichever file happened to exist — or to the embedded snapshot — so
-    // asking for the 9k export could quietly return a different population.
-    const hostPath = path.join(process.cwd(), 'data', hostFile);
-    if (!fs.existsSync(hostPath)) {
-      throw new HostDatasetMissing(datasetName, hostPath);
-    }
-    return JSON.parse(fs.readFileSync(hostPath, 'utf-8'));
-  }
+/**
+ * THE EXPORT IS THE CATALOGUE A CLIENT CAN BROWSE (owner instruction, 2026-12-26).
+ *
+ * The live catalogue has lived in Workers KV since the snapshot job moved
+ * there: `inventory/snapshot.json` is the photographed surface the browse page
+ * renders as cards, `inventory/sheet.json` is the photo-less rows it renders as
+ * rows. Together they are the whole catalogue, and that is what this export
+ * carries.
+ *
+ * This route was the last reader of the committed lib/inventory/snapshot.json,
+ * a build artefact that last changed on 2026-10-19 — so it answered 503
+ * inventory_snapshot_stale for 68 days while every other reader had moved to
+ * KV. The committed file stays only as the fallback for a runtime where the KV
+ * binding is absent, and the staleness gate still refuses it there.
+ */
+async function loadFromKv(surfaceOnly: boolean): Promise<LoadedDataset | null> {
+  const [snapshotPayload, sheetPayload] = await Promise.all([
+    readSnapshotJson(),
+    surfaceOnly ? Promise.resolve(null) : readSheetJson(),
+  ]);
+  const units = [
+    ...(Array.isArray(snapshotPayload?.units) ? snapshotPayload.units : []),
+    ...(Array.isArray(sheetPayload?.rows) ? sheetPayload.rows : []),
+  ];
+  if (units.length === 0) return null;
+  const generatedAt = snapshotPayload?.generatedAt || sheetPayload?.generatedAt || undefined;
+  return { units, generatedAt, source: 'kv' };
+}
 
+function committedUnits(): any[] {
   const snapshotData = snapshot as unknown;
   return Array.isArray(snapshotData)
     ? (snapshotData as any[])
     : ((snapshotData as { units?: any[] })?.units || []);
+}
+
+async function loadDataset(datasetName: string): Promise<LoadedDataset> {
+  const hostFile = HOST_DATASETS[datasetName];
+  if (hostFile) {
+    // A named operator dataset is that dataset or nothing. It used to fall
+    // through to whichever file happened to exist — or to the embedded
+    // snapshot — so asking for the 9k export could quietly return a different
+    // population.
+    const hostPath = path.join(process.cwd(), 'data', hostFile);
+    if (!fs.existsSync(hostPath)) {
+      throw new HostDatasetMissing(datasetName, hostPath);
+    }
+    return {
+      units: JSON.parse(fs.readFileSync(hostPath, 'utf-8')),
+      generatedAt: undefined,
+      source: 'host',
+    };
+  }
+
+  const kv = await loadFromKv(SURFACE_ONLY_DATASETS.has(datasetName));
+  if (kv) return kv;
+
+  return {
+    units: committedUnits(),
+    generatedAt: (snapshot as { generatedAt?: string })?.generatedAt,
+    source: 'committed',
+  };
 }
 
 function normalizeUnitRow(u: any) {
@@ -110,7 +162,7 @@ function normalizeUnitRow(u: any) {
       ? 'Rent'
       : u.mode === 'resale'
       ? 'Re-sale'
-      : u.operation || u.dealType || u.deal_type || 'Sale';
+      : u.operation || u.dealType || u.deal_type || u.deal || 'Sale';
 
   return {
     'Listing ID': u.id || u.sierraCode || u.code || '',
@@ -167,28 +219,9 @@ export async function GET(request: NextRequest) {
   const filterCompound = searchParams.get('compound')?.toLowerCase();
   const filterDealType = searchParams.get('dealType')?.toLowerCase();
 
-  // ── Staleness gate: a snapshot past the window is refused, not served. ──
-  const ageDays = snapshotAgeDays((snapshot as { generatedAt?: string })?.generatedAt);
-  if (datasetParam !== '9k' && ageDays !== null && ageDays > MAX_SNAPSHOT_AGE_DAYS) {
-    logger.error(
-      `[inventory/download] refusing a ${ageDays}-day-old snapshot (dataset=${datasetParam}); regenerate lib/inventory/snapshot.json`,
-    );
-    return NextResponse.json(
-      {
-        error: 'inventory_snapshot_stale',
-        generatedAt: (snapshot as { generatedAt?: string })?.generatedAt ?? null,
-        ageDays,
-        maxAgeDays: MAX_SNAPSHOT_AGE_DAYS,
-        detail:
-          'The committed snapshot is older than the allowed window, so this export would serve history as the catalogue. Regenerate lib/inventory/snapshot.json (scripts/build-inventory-snapshot.mjs) or use /api/inventory for the live selection.',
-      },
-      { status: 503, headers: { 'Cache-Control': 'no-store' } },
-    );
-  }
-
-  let rawUnits: any[];
+  let dataset: LoadedDataset;
   try {
-    rawUnits = loadDataset(datasetParam);
+    dataset = await loadDataset(datasetParam);
   } catch (err) {
     if (err instanceof HostDatasetMissing) {
       return hostFileUnavailable({
@@ -200,6 +233,30 @@ export async function GET(request: NextRequest) {
       });
     }
     throw err;
+  }
+  let rawUnits = dataset.units;
+
+  // ── Staleness gate: a source past the window is refused, not served. ──
+  // It reads the date of the source that actually answers — the KV object the
+  // nightly job writes, or the committed file when that is all there is — so
+  // the guard keeps its meaning when the source moves.
+  const ageDays = snapshotAgeDays(dataset.generatedAt);
+  if (dataset.source !== 'host' && ageDays !== null && ageDays > MAX_SNAPSHOT_AGE_DAYS) {
+    logger.error(
+      `[inventory/download] refusing a ${ageDays}-day-old ${dataset.source} catalogue (dataset=${datasetParam}); the nightly inventory-snapshot job has not written a current one`,
+    );
+    return NextResponse.json(
+      {
+        error: 'inventory_snapshot_stale',
+        source: dataset.source,
+        generatedAt: dataset.generatedAt ?? null,
+        ageDays,
+        maxAgeDays: MAX_SNAPSHOT_AGE_DAYS,
+        detail:
+          'The catalogue this export reads is older than the allowed window, so the export would serve history as the catalogue. The nightly inventory-snapshot job writes inventory/snapshot.json and inventory/sheet.json to KV; check its last run.',
+      },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
 
   // ── Owner-privacy gate: full export is admin-only. ─────────────────────
@@ -245,6 +302,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         generatedAt: new Date().toISOString(),
+        // The date of the catalogue, not of this response: the export's own
+        // honesty about how current it is.
+        catalogueGeneratedAt: dataset.generatedAt ?? null,
+        catalogueSource: dataset.source,
         dataset: datasetParam,
         count: tableRows.length,
         units: tableRows,
