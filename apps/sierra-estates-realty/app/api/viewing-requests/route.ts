@@ -55,6 +55,17 @@ const buyerDemandSchema = z.object({
   limit: z.number().int().min(1).max(8).optional(),
   whatsappOptIn: z.boolean().optional(),
   notes: z.string().max(2000).optional(),
+  /**
+   * The three requirement answers as the form sent them: a value, or 'unsure'.
+   * Kept as strings so "not sure" is a stored answer rather than a missing one.
+   */
+  requirement: z
+    .object({
+      mode: z.string().max(20).optional(),
+      bedrooms: z.string().max(20).optional(),
+      budget: z.string().max(60).optional(),
+    })
+    .optional(),
   campaign: z.string().max(120).optional(),
   discountPercent: z.number().min(0).max(100).optional(),
   voucherCode: z.string().max(80).optional(),
