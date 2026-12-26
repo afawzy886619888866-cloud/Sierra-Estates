@@ -9,17 +9,19 @@
  * aborts the sync before anything is written. There is no positional fallback.
  */
 
-export const MASTER_TAB_NAME = 'Master_Inventory';
-export const MASTER_TAB_GID_DEFAULT = '586486576';
+import sierraConfig from '../../../../config/sierra.config.json';
 
 /**
- * The master workbook: the native Google Sheet converted from the .xlsx the
- * owner shared (16 Dec 2026). Read by .github/workflows/inventory-sync.yml;
- * there is no in-process reader any more.
+ * Workbook, tab and gid come from config/sierra.config.json — the one place they
+ * are written down (config/README.md). The old tab-gid default belonged to the
+ * ARCHIVE workbook's Master_Inventory: a reader that resolved it got the wrong
+ * workbook's rows or "gid not found".
  */
-export const MASTER_SHEET_ID_DEFAULT = '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
+export const MASTER_TAB_NAME = sierraConfig.master.tabName;
+export const MASTER_TAB_GID_DEFAULT = String(sierraConfig.master.tabGid);
+export const MASTER_SHEET_ID_DEFAULT = sierraConfig.master.workbookId;
 /** A1 range for the Sheets API: explicit tab, never "the first tab". */
-export const MASTER_RANGE = `'${MASTER_TAB_NAME}'!A:Y`;
+export const MASTER_RANGE = `'${MASTER_TAB_NAME}'!${sierraConfig.master.columnRange}`;
 
 /** Live schema, in order (25 columns). */
 export const MASTER_HEADERS = [

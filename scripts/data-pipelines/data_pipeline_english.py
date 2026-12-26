@@ -5,6 +5,9 @@ import gspread
 import os
 import sys
 
+# Sheet identity: one place (config/sierra.config.json via sierra_config.py).
+from sierra_config import sheet_url
+
 """
 Sierra Estates — DATA PIPELINE V5.0 (English Edition)
 Fuzzy Logic Ingestion & Gravity Memory Sync
@@ -23,7 +26,7 @@ except ImportError:
 # Constants
 UNIFIED_COLUMNS = ['phone', 'price', 'rooms', 'bathrooms', 'location', 'compound', 'extra_info', 'date']
 SOURCE_FILES = ["Sheet1.xlsx", "Sheet2.xlsx"] # Mock list for local testing
-TARGET_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY/edit#gid=341562911'
+TARGET_SHEET_URL = sheet_url()
 
 def classify_and_clean(df, unified_columns):
     """

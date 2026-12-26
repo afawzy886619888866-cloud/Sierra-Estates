@@ -59,19 +59,24 @@ const { evaluatePriceSanity, buildGateHistoryEntry, priceGateAction } = require(
  * No-fabrication rule respected: unknown facts stay null/0 — city, zone,
  * description are never invented.
  *
- * Env: UNITS_SHEET_ID, UNITS_SHEET_GID (defaults = the owner's sheet),
- *      SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (already in workflows.env)
+ * Env: UNITS_SHEET_ID, UNITS_SHEET_GID (aliases for the master workbook and tab
+ *      in config/sierra.config.json), SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+ *      (already in workflows.env)
  * Exit: 0 ok · 2 unconfigured · 1 error
  */
 const crypto = require('crypto');
 const { requestJson } = require('../lib/gateway-client'); // Supabase REST calls
+const { MASTER, supabase } = require('../../config/sierra-config.cjs');
 
-const SHEET_ID = process.env.UNITS_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
-// gid 1127958606 = the owner inventory tab (docstring contract above). The old
-// 341562911 default pointed at the BROKER INBOX tab (no Code/Mobile columns)
-// so sync silently upserted nothing — fixed 2026-10-17.
-const SHEET_GID = process.env.UNITS_SHEET_GID || '1127958606';
-const SB_URL = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
+// Workbook and tab come from config/sierra.config.json (config/sierra-config.cjs);
+// UNITS_SHEET_ID / UNITS_SHEET_GID still override them. Before 2026-12-26 this
+// file carried a gid belonging to a third workbook: the public CSV path answered
+// it with the FIRST tab and the Sheets API path rejected it outright. The retired
+// ids are listed in config/sierra.config.json and refused by the loader.
+const SHEET_ID = MASTER.workbookId;
+const SHEET_GID = MASTER.tabGid;
+// allowDefault:false keeps this writer fail-closed: no SUPABASE_URL, no run.
+const SB_URL = supabase({ allowDefault: false }).url;
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 /** Price-sanity gate: demote rows that are already live, not just new ones.

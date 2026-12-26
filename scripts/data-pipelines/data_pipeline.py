@@ -7,6 +7,9 @@ from pydrive2.drive import GoogleDrive
 import sys
 import os
 
+# Sheet identity: one place (config/sierra.config.json via sierra_config.py).
+from sierra_config import master_sheet, sheet_url
+
 # Add Intelligence path to sys for GravityMemory import
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../11_Core_Intelligence')))
 from memory.gravity_core import GravityMemory
@@ -15,7 +18,8 @@ from memory.gravity_core import GravityMemory
 # 1. Configuration & Constants
 # ---------------------------------------------------------
 SOURCE_FOLDER_ID = '1RGuki2ECPK4DHNXgzlinQ2QTFAMBnC1z'
-TARGET_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY/edit#gid=341562911'
+TARGET_SHEET_URL = sheet_url()
+TARGET_TAB = master_sheet()['tab_name']
 
 # Exact columns from the screenshot
 TARGET_COLUMNS = [
@@ -167,7 +171,9 @@ def upload_to_google_sheets(df, sheet_url):
         # Assumes service_account.json is in the same directory
         gc = gspread.service_account(filename='config/service_account.json')
         sh = gc.open_by_url(sheet_url)
-        worksheet = sh.get_worksheet(0) # First sheet
+        # By name, not index 0: "the first sheet" is how a wrong tab gets
+        # written to. The name comes from config/sierra.config.json.
+        worksheet = sh.worksheet(TARGET_TAB)
         
         # Clear existing data
         worksheet.clear()

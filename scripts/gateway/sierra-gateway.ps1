@@ -22,6 +22,10 @@ param(
     [string]$Action = 'status'
 )
 
+# Sheet identity: one place (config/sierra.config.json). The gateway used to
+# export the workbook with no gid at all, which is "whichever tab is first".
+. (Join-Path $PSScriptRoot '..\..\config\sierra-config.ps1')
+
 # ─────────────────────────── CONFIG (edit here only) ───────────────────────
 $ApiKey          = if ($env:EVOLUTION_API_KEY) { $env:EVOLUTION_API_KEY } elseif ($env:AUTHENTICATION_API_KEY) { $env:AUTHENTICATION_API_KEY } else { 'sierra_gateway_token' }
 $GatewayPort     = 8080                       # Evolution API on localhost
@@ -38,7 +42,7 @@ $Instances       = @(
 )
 
 $DirectMgmtPhone = '+201133892192'
-$SheetCsvUrl     = 'https://docs.google.com/spreadsheets/d/1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY/export?format=csv'
+$SheetCsvUrl     = $SierraConfig.MasterCsvUrl
 $RepoUrl         = 'https://github.com/afawzy886619888866-cloud/Sierra-Estates.git'
 $WorkDir         = Join-Path $HOME 'Sierra-Estates'
 $LogDir          = Join-Path $HOME 'Sierra-Gateway-Logs'

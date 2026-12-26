@@ -18,14 +18,19 @@ loadWorkflowEnv(path.join(__dirname, '..'));
 const { readSheetRows } = require('../lib/sheet-read');
 const { normalizePhone } = require('../lib/phone-utils');
 const { GatewayClient } = require('../lib/gateway-client');
+const { ownerLane } = require('../../config/sierra-config.cjs');
 
 const STATE_DIR = process.env.WF_STATE_DIR || path.join(__dirname, '..', '.state');
 const LEDGER = path.join(STATE_DIR, 'owner-outreach-ledger.jsonl');
 const PARTITIONS_FILE = path.join(STATE_DIR, 'owner-partitions.json');
 const GATEWAY_URL = process.env.WHATSAPP_API_URL || 'http://127.0.0.1:2785';
 
-const SHEET_ID = process.env.UNITS_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
-const SHEET_GID = process.env.UNITS_SHEET_GID || '1127958606';
+// Master tab + the lane's own filter, from config/sierra.config.json.
+const OWNER_LANE = ownerLane();
+const SHEET_ID = OWNER_LANE.workbookId;
+const SHEET_GID = OWNER_LANE.tabGid;
+const LANE_FILTER_COLUMN = OWNER_LANE.filter.column;
+const LANE_FILTER_VALUE = OWNER_LANE.filter.equals;
 const DAILY_CAP_PER_LINE = 100; // Strict daily cap: 100 numbers per WhatsApp line per day
 const AVAIL_OK = String(process.env.WF_OUTREACH_AVAILABILITIES || 'available,follow up,no answer,متاح')
   .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
@@ -101,6 +106,7 @@ async function fetchSheetCandidates(contactedSet) {
   const iLastContact = col(['تواصل', 'contacted', 'last_contact', 'last contact']);
   const iLoc = col(['location', 'الكمبوند', 'الموقع']);
   const iPrice = col(['unit price', 'price', 'السعر']);
+  const iAdvertiser = LANE_FILTER_COLUMN ? col([LANE_FILTER_COLUMN.toLowerCase()]) : -1;
 
   if (iMobile < 0) {
     console.warn(`[partitioner] No Mobile column in sheet. Headers: [${headers.join(', ')}]`);
@@ -113,6 +119,14 @@ async function fetchSheetCandidates(contactedSet) {
     const rawMob = iMobile >= 0 ? r[iMobile] : '';
     const phone = normalizePhone(rawMob);
     if (!phone) continue;
+
+    // Owner-outreach lane filter: OFF unless SIERRA_OWNER_LANE_FILTER=1.
+    // Switching it on drops 407 broker numbers from the lane and nobody has
+    // approved that, so today this block never runs.
+    if (LANE_FILTER_VALUE && iAdvertiser >= 0) {
+      const advertiser = String(r[iAdvertiser] || '').trim().toLowerCase();
+      if (advertiser !== LANE_FILTER_VALUE.toLowerCase()) continue;
+    }
 
     const lastContact = iLastContact >= 0 ? String(r[iLastContact] || '').trim() : '';
     if (lastContact) {

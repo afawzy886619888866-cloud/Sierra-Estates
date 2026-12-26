@@ -48,6 +48,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { ownerLane } = require('../../config/sierra-config.cjs');
 const { loadWorkflowEnv } = require('../lib/google-sheets');
 const { readSheetRows } = require('../lib/sheet-read');
 
@@ -239,8 +240,12 @@ function supabase() {
   } catch (e) { log(`supabase init failed: ${e.message}`); return null; }
 }
 
-const DEFAULT_OWNERS_SHEET_ID = process.env.UNITS_SHEET_ID || process.env.GOOGLE_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
-const DEFAULT_OWNERS_SHEET_GID = process.env.OWNERS_SHEET_GID || process.env.UNITS_SHEET_GID || '1127958606';
+// Master tab + the lane's own filter, from config/sierra.config.json.
+const OWNER_LANE = ownerLane();
+const DEFAULT_OWNERS_SHEET_ID = OWNER_LANE.workbookId;
+const DEFAULT_OWNERS_SHEET_GID = OWNER_LANE.tabGid;
+const LANE_FILTER_COLUMN = OWNER_LANE.filter.column;
+const LANE_FILTER_VALUE = OWNER_LANE.filter.equals;
 
 function parseCsv(text) {
   const rows = [];
@@ -294,7 +299,8 @@ async function fetchSheetCandidates(sheetId = DEFAULT_OWNERS_SHEET_ID, gid = DEF
   }
 }
 
-/** Pull owner candidates from verified Google Owners Sheet (GID 1127958606)
+/** Pull owner candidates from the master tab (config/sierra.config.json), filtered to
+ *  Advertiser Type = Direct Owner
  *  and Supabase public.listings, segmented by deal type.
  *  Rent owners → worker A; everyone else → worker B. One row per OWNER
  *  (first listing wins; a renting owner is always removed from bucket B). */
@@ -303,7 +309,7 @@ async function loadCandidates() {
   const otherOwners = new Map();
   const skipStatus = ['sold', 'rented', 'off-market', 'unavailable', 'archived'];
 
-  // 1. Google Owners Sheet (GID 1127958606)
+  // 1. Master_Inventory (config/sierra.config.json), Direct Owner rows only
   try {
     const sheetRows = await fetchSheetCandidates();
     for (const r of sheetRows) {
@@ -315,6 +321,13 @@ async function loadCandidates() {
       const phone = normalizePhone(rawPhone);
       if (!phone || !/^201[0125]\d{8}$/.test(phone)) continue;
       if (['201031622600', '201133892192', '201032206443', '201061399688', '201009006157', '201112345678', '201119876543'].includes(phone)) continue;
+
+      // Owner-outreach lane filter: OFF unless SIERRA_OWNER_LANE_FILTER=1.
+      // Switching it on drops 407 broker numbers; nobody has approved that.
+      if (LANE_FILTER_VALUE && LANE_FILTER_COLUMN) {
+        const advertiser = String(r[LANE_FILTER_COLUMN] || '').trim().toLowerCase();
+        if (advertiser !== LANE_FILTER_VALUE.toLowerCase()) continue;
+      }
 
       const rawDeal = String(r.Deal_Type || r.Type || r.deal_type || r.type || 'rent').toLowerCase().trim();
       const dealType = (rawDeal.includes('rent') || rawDeal.includes('ايجار') || rawDeal.includes('إيجار')) ? 'rent' : 'sale';
@@ -337,7 +350,7 @@ async function loadCandidates() {
       }
     }
     if (rentOwners.size || otherOwners.size) {
-      log(`loaded ${rentOwners.size} rent + ${otherOwners.size} massive owners from Owners Sheet (gid ${DEFAULT_OWNERS_SHEET_GID})`);
+      log(`loaded ${rentOwners.size} rent + ${otherOwners.size} massive owners from Master_Inventory (gid ${DEFAULT_OWNERS_SHEET_GID})`);
     }
   } catch (e) {
     log(`sheet ingestion skipped: ${e.message}`);
