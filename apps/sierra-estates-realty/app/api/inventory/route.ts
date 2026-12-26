@@ -204,7 +204,7 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
           // holds column-level SELECT on public-safe listings columns — owner/
           // broker contact and raw payloads are not grantable, so never select('*').
           .select(
-            "id, ref_id, code, sbr_code, title, title_ar, compound, location_area, city, property_type, deal_type, price, price_currency, bedrooms, bathrooms, area_sqm, status, description, description_ar, finishing_type, furnishing_status, agent_name, amenities, images, img, tag, ai_score, latitude, longitude, featured, is_hot_deal, source_channel, pf_reference_number, updated_at",
+            "id, ref_id, code, sbr_code, title, title_ar, compound, location_area, city, property_type, deal_type, price, price_currency, bedrooms, bathrooms, area_sqm, status, description, description_ar, finishing_type, furnishing_status, agent_name, amenities, images, img, tag, ai_score, latitude, longitude, featured, is_hot_deal, source_channel, pf_reference_number, publish_to_client, updated_at",
           )
           .eq("status", "active")
           // PUBLISH GATE (Phase D): only verified rows may reach the public map.
@@ -398,6 +398,13 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
         img: primaryImg ?? undefined,
         images: imageLinks,
         hasPhoto,
+        // THE STAFF MODERATION SWITCH (2026-12-26). public-page-map has carried
+        // this on every map unit since 2026-12-22, but this read never selected
+        // the column, so the field was always undefined here and
+        // isClientPublished() could only ever answer "public". Measured live:
+        // 95 units a person had switched off were in this feed and every one of
+        // them answered 404 on its own page.
+        publishToClient: listing.publish_to_client !== false,
         // Section D (2026-10-27): free text can embed owner phones — scrub to
         // the concierge contact (same doctrine as the download route).
         description: publicDescription(listing.description),
@@ -418,7 +425,18 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
     // puts in front of a visitor first, and that subset travels on each unit as
     // `curated`. Capping the payload itself is what made the site advertise
     // 14,436 pages while carrying 108.
-    const selection = selectPublicSurface(units);
+    // THE MODERATION GATE, BEFORE THE RANKING (2026-12-26). A row a person
+    // switched off is not on the public surface, so it must not reach the pool,
+    // the selection numbers or the payload. The test is the live row's own
+    // column, read in this same request — never a copy from a snapshot.
+    const servableUnits = units.filter((u) => u.publishToClient !== false);
+    if (servableUnits.length !== units.length) {
+      logger.info(
+        `[inventory] ${units.length - servableUnits.length} of ${units.length} photographed rows are switched off for clients (publish_to_client false) and are not on the map`,
+      );
+    }
+
+    const selection = selectPublicSurface(servableUnits);
     const visibleUnits = selection.units;
     // The score that ordered the selection travels with the unit: the admin and
     // the sheet can then argue with the number instead of trusting it. Units
@@ -466,7 +484,7 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
           curatedOnMap: selection.curatedIds.size,
           leftOutToSheet: selection.leftOut,
         },
-        hiddenWithoutPhoto: units.length - selection.poolCount,
+        hiddenWithoutPhoto: servableUnits.length - selection.poolCount,
         units: visibleUnits,
       };
       if (isAll && !partial) {
