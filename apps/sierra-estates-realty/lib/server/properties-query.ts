@@ -20,7 +20,7 @@ import { getSupabase } from '@sierra-estates/db';
 import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
 import { isClientPublished, isPublishableCode, PUBLIC_SURFACE_STATUSES } from '@/lib/inventory/public-surface';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
-import { readSnapshotJson } from '@/lib/server/inventory-snapshot';
+import { readSheetJson, readSnapshotJson, type SheetUnitRow } from '@/lib/server/inventory-snapshot';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import type { InventoryUnit } from '@/lib/inventory/types';
 
@@ -104,12 +104,27 @@ export interface PropertyQueryResult {
   ok: boolean;
   error?: string;
   filters: PropertyFilters;
-  /** Units that match the filters, in the requested order. */
+  /**
+   * The units to DRAW: the first `filters.show` of the matches, in the
+   * requested order. Paging is here rather than in the browser because the
+   * catalogue now carries the photo-less units too (~13,300 on 2026-12-26),
+   * and shipping all of them to a client component would put megabytes in
+   * every page load.
+   */
   units: InventoryUnit[];
-  /** units.length — the number the page prints. */
+  /** Matches before paging - the number the page prints. */
   total: number;
   /** Units in the published catalogue before filtering, for an honest "of N". */
   catalogue: number;
+  /** How many of the catalogue can draw a card (the photographed surface). */
+  catalogueWithPhotos: number;
+  /** How many are sheet rows: publish-gated, available, and without a photo. */
+  catalogueWithoutPhoto: number;
+  /**
+   * False when the sheet object could not be read, so the page can say the rows
+   * are missing instead of implying the inventory has none.
+   */
+  sheetRead: boolean;
   /** Units whose deal_type contradicted their price and were read by price. */
   reclassified: number;
   facets: {
@@ -126,7 +141,7 @@ export interface PropertyQueryResult {
 }
 
 export const DEFAULT_SHOW = 24;
-const MAX_SHOW = 240;
+export const MAX_SHOW = 240;
 
 function int(value: string | null | undefined): number | null {
   if (value === null || value === undefined) return null;
@@ -361,7 +376,12 @@ function facetCount(
 
 /** 60-second memo on the catalogue read: a filter change must feel instant. */
 const CACHE_TTL_MS = 60_000;
-let cache: { units: InventoryUnit[]; source: 'snapshot' | 'database'; expiresAt: number } | null = null;
+let cache: {
+  units: InventoryUnit[];
+  sheet: InventoryUnit[];
+  source: 'snapshot' | 'database';
+  expiresAt: number;
+} | null = null;
 
 /**
  * THE COMPOUNDS CATALOGUE, AS THE COMPOUND OPTIONS.
@@ -417,29 +437,34 @@ async function readCompounds(db: ReturnType<typeof getSupabase>): Promise<Array<
 }
 
 /**
- * THE CATALOGUE.
+ * THE CATALOGUE, AND THE SHEET BEHIND IT (owner rule, 2026-12-26).
  *
- * One rule, the same one every other public surface applies: available now
- * (PUBLIC_SURFACE_STATUSES), publish-gated, with a real photo.
+ * "Units without a photo are read like the Excel sheet, and when a client is
+ *  interested in the details we get a photo." (owner, chat 259278163)
  *
- * 1. The daily KV snapshot first. It is built from exactly that rule and it is
- *    what the home catalogue, the map and the sitemap already serve, so this
- *    page agrees with them by construction instead of by coincidence, at the
- *    cost of one KV read and no database egress.
+ * Two populations, one rule, one read:
  *
- * 2. The database when there is no snapshot (local dev, missing binding). The
- *    old read took the first 5,000 rows by id and only then dropped the ones
- *    without a photo, so a photographed unit past that window was never seen:
- *    this page carried 32 units on 2026-12-26 while /api/listings/count said
- *    225 and the sitemap listed 225 pages. The fallback now asks for the rows
- *    that carry an image first (nulls last), uses the shared status list
- *    instead of a literal, and maps with the real compounds so a unit keeps its
- *    coordinates instead of arriving with none.
+ *  · `units` — available now, publish-gated, WITH a real photo. The cards, and
+ *              the same set /api/listings/count, the map and the sitemap serve.
+ *  · `sheet` — the same predicate with the photo test the only one failing: the
+ *              rows the Excel sheet carries. No card, no detail page, and a
+ *              photo request on the row instead.
+ *
+ * Both come from the daily KV objects, so the page costs no database egress:
+ * `inventory/snapshot.json` for the cards and `inventory/sheet.json` for the
+ * rows, written by the same job from the same read. A unit cannot be in both —
+ * the job builds the second list as the complement of the first.
+ *
+ * The database is the fallback when there is no snapshot (local dev, missing
+ * binding), and it now reads EVERY publish-gated row in pages. It used to take
+ * the first 5,000 rows by id and drop the photo-less ones afterwards, which is
+ * why this page carried 32 units on 2026-12-26 while /api/listings/count said
+ * 225 and the sitemap listed 225 pages.
  */
 async function readCatalogue(): Promise<
-  { units: InventoryUnit[]; source: 'snapshot' | 'database' } | { error: string }
+  { units: InventoryUnit[]; sheet: InventoryUnit[]; source: 'snapshot' | 'database' } | { error: string }
 > {
-  if (cache && cache.expiresAt > Date.now()) return { units: cache.units, source: cache.source };
+  if (cache && cache.expiresAt > Date.now()) return cache;
 
   try {
     const snapshot = await readSnapshotJson();
@@ -458,8 +483,13 @@ async function readCatalogue(): Promise<
       }),
     ) as unknown as InventoryUnit[];
     if (units.length > 0) {
-      cache = { units, source: 'snapshot', expiresAt: Date.now() + CACHE_TTL_MS };
-      return { units, source: 'snapshot' };
+      // The rows the sheet carries. Absent means the job has not run since the
+      // key shipped: the page then shows the cards alone and says so, instead
+      // of claiming the inventory has nothing without a photo.
+      const sheet = (await readSheetJson())?.rows.map(sheetUnit) ?? [];
+      const entry = { units, sheet, source: 'snapshot' as const, expiresAt: Date.now() + CACHE_TTL_MS };
+      cache = entry;
+      return entry;
     }
   } catch {
     // A missing or unreadable snapshot is a reason to read the database, not a
@@ -469,29 +499,94 @@ async function readCatalogue(): Promise<
   try {
     const db = getSupabase(); // anonymous client; RLS and the publication predicates both apply
     const compounds = await readCompounds(db);
-    const result = await db
+    const read = await readDatabaseRows(db);
+    if ('error' in read) return { error: read.error };
+    const mapped = mapPublicInventoryPage(read.rows, compounds as never);
+    // The public feed only ever shows units with a real photo; the page says the
+    // same thing so a link cannot promise a unit the site would not publish.
+    const units = mapped.filter((u) => listingPhotoLinks(u.img, u.images).length > 0);
+    const sheet = mapped.filter((u) => listingPhotoLinks(u.img, u.images).length === 0);
+    const entry = { units, sheet, source: 'database' as const, expiresAt: Date.now() + CACHE_TTL_MS };
+    cache = entry;
+    return entry;
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'catalogue_unavailable' };
+  }
+}
+
+/** One page of the fallback read: the size the daily job pages by. */
+const CATALOGUE_PAGE = 1000;
+/** 13,305 publish-gated rows on 2026-12-26. Past this it is not a catalogue. */
+const CATALOGUE_MAX_PAGES = 40;
+
+/**
+ * EVERY publish-gated row, in pages.
+ *
+ * Keyset on id: a full page carries its last id forward, so a row inserted
+ * mid-read cannot shift the window the way OFFSET does, and a short page ends
+ * the loop. Running past the page cap is an error, not a truncated list — a
+ * catalogue that silently stops at 40,000 is the same defect as the 5,000-row
+ * window, one order of magnitude later.
+ */
+async function readDatabaseRows(
+  db: ReturnType<typeof getSupabase>,
+): Promise<{ rows: Record<string, unknown>[] } | { error: string }> {
+  const rows: Record<string, unknown>[] = [];
+  let after: string | null = null;
+  for (let page = 0; page < CATALOGUE_MAX_PAGES; page++) {
+    let query = db
       .from('listings')
       .select(COLUMNS)
       .in('status', [...PUBLIC_SURFACE_STATUSES])
       .eq('publish_status', 'PUBLISHABLE')
-      // Rows with an image first, so the photo filter below is applied to the
-      // rows that can survive it rather than to whatever id order produced.
-      .order('img', { ascending: true, nullsFirst: false })
       .order('id', { ascending: true })
-      .limit(5000);
+      .limit(CATALOGUE_PAGE);
+    if (after) query = query.gt('id', after);
+    const result = await query;
     if (result.error || !Array.isArray(result.data)) {
       return { error: result.error?.message || 'catalogue_unavailable' };
     }
-    const rows = result.data as Record<string, unknown>[];
-    const units = mapPublicInventoryPage(rows, compounds as never);
-    // The public feed only ever shows units with a real photo; the page says the
-    // same thing so a link cannot promise a unit the site would not publish.
-    const publishable = units.filter((u) => listingPhotoLinks(u.img, u.images).length > 0);
-    cache = { units: publishable, source: 'database', expiresAt: Date.now() + CACHE_TTL_MS };
-    return { units: publishable, source: 'database' };
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : 'catalogue_unavailable' };
+    const batch = result.data as Record<string, unknown>[];
+    rows.push(...batch);
+    if (batch.length < CATALOGUE_PAGE) return { rows };
+    const last = batch[batch.length - 1]?.id;
+    if (typeof last !== 'string' || !last) return { error: 'catalogue_paging_unstable' };
+    after = last;
   }
+  return { error: 'catalogue_too_large' };
+}
+
+/**
+ * A sheet row in the page's own unit shape, so one filter and one sort run over
+ * both presentations. Nothing is invented: a missing cell stays null, and the
+ * row carries no photo, which is exactly why it is a row.
+ */
+function sheetUnit(row: SheetUnitRow): InventoryUnit {
+  return {
+    id: String(row.id ?? row.code ?? ''),
+    code: row.code ?? null,
+    compound: row.compound ?? undefined,
+    location: row.compound ?? '',
+    mode: row.deal === 'rent' ? 'rent' : 'sale',
+    status: 'available',
+    zone: '',
+    lat: 0,
+    lng: 0,
+    propertyType: row.type ?? null,
+    beds: row.beds ?? null,
+    bath: row.bath ?? null,
+    area: row.area ?? null,
+    price: row.price ?? 0,
+    priceCurrency: row.currency ?? null,
+    finishing: row.finishing ?? null,
+    updatedAt: row.updatedAt ?? null,
+    hasPhoto: false,
+  };
+}
+
+/** True when this unit can draw a card rather than a sheet row. */
+export function unitHasPhoto(unit: InventoryUnit): boolean {
+  return listingPhotoLinks(unit.img, unit.images).length > 0;
 }
 
 export async function queryProperties(filters: PropertyFilters): Promise<PropertyQueryResult> {
@@ -504,16 +599,29 @@ export async function queryProperties(filters: PropertyFilters): Promise<Propert
       units: [],
       total: 0,
       catalogue: 0,
+      catalogueWithPhotos: 0,
+      catalogueWithoutPhoto: 0,
+      sheetRead: false,
       reclassified: 0,
       facets: { compounds: [], types: [], finishing: [], furnished: [], beds: [], priceBounds: null, areaBounds: null },
       unavailable: [],
     };
   }
 
-  const all = catalogue.units;
+  // ONE LIST. A card and a row are the same kind of thing to the visitor: a
+  // unit on offer. The filter, the sort and the count run over both, so a
+  // price filter cannot hide a sheet row and a sort cannot put the rows in a
+  // separate order from the cards.
+  const all = [...catalogue.units, ...catalogue.sheet];
   const matched = sortUnits(all.filter((u) => matches(u, filters)), filters.sort);
   const reclassified = all.filter((u) => dealModeOf(u).reclassified).length;
   const compoundNames = await readCompoundNames();
+
+  // Paging happens HERE, not in the browser: with the sheet rows the catalogue
+  // is ~13,300 units, and shipping all of them to a client component would put
+  // megabytes in every page load. `show` is already in the URL, so "show more"
+  // is a link the server answers like any other filter change.
+  const drawn = matched.slice(0, filters.show);
 
   // Facets are counted on the whole published catalogue: an option that exists
   // but has nothing under the current filter is still a true option, and the
@@ -527,14 +635,17 @@ export async function queryProperties(filters: PropertyFilters): Promise<Propert
   return {
     ok: true,
     filters,
-    units: matched,
+    units: drawn,
     total: matched.length,
     catalogue: all.length,
+    catalogueWithPhotos: catalogue.units.length,
+    catalogueWithoutPhoto: catalogue.sheet.length,
+    sheetRead: catalogue.source === 'database' || catalogue.sheet.length > 0,
     reclassified,
     facets: {
       // A compound option is a compound: a name that exists in the compounds
       // catalogue, spelled the way that catalogue spells it. Area labels and
-      // pasted titles stay visible on the cards, but they do not become an
+      // pasted titles stay visible on the rows, but they do not become an
       // option — they are not compounds, and a filter that offers them is a
       // filter that lies about what it can narrow to.
       compounds: compoundNames

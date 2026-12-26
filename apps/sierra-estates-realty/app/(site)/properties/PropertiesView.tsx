@@ -10,7 +10,7 @@
  * the HTML.
  */
 
-import React, { useCallback, useMemo, useTransition } from 'react';
+import React, { useCallback, useTransition, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -19,6 +19,7 @@ import { useSite } from '@/lib/site/SiteContext';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import {
   DEFAULT_SHOW,
+  MAX_SHOW,
   effectiveDealMode,
   filtersToQuery,
   hasAnyFilter,
@@ -27,8 +28,10 @@ import {
   type SortKey,
 } from '@/lib/server/properties-query';
 import type { InventoryUnit } from '@/lib/inventory/types';
+import { PhotoRequestDialog, SheetRow } from './SheetRow';
 import '@/app/site-styles/available-units.css';
 import '@/app/site-styles/properties-filter.css';
+import '@/app/site-styles/properties-sheet.css';
 
 const BEDS = [1, 2, 3, 4, 5];
 
@@ -126,8 +129,16 @@ export default function PropertiesView({ result }: { result: PropertyQueryResult
     [f, push],
   );
 
-  const drawn = useMemo(() => result.units.slice(0, f.show), [result.units, f.show]);
+  // Paging is the server's: with the sheet rows the catalogue is ~13,300 units,
+  // so the result carries only the units this page draws and "show more" is
+  // another URL the server answers.
+  const drawn = result.units;
   const filtered = hasAnyFilter(f);
+  const [requestFor, setRequestFor] = useState<InventoryUnit | null>(null);
+  const [requested, setRequested] = useState<Record<string, true>>({});
+  const markRequested = useCallback((unitId: string) => {
+    setRequested((prev) => ({ ...prev, [unitId]: true }));
+  }, []);
 
   if (!result.ok) {
     return (
@@ -352,6 +363,29 @@ export default function PropertiesView({ result }: { result: PropertyQueryResult
         </p>
       </div>
 
+      <p className="au-legend">
+        <span>
+          <i className="au-legend-mark au-legend-card" aria-hidden />
+          {isAr
+            ? `${result.catalogueWithPhotos.toLocaleString('ar-EG')} وحدة بصور · بتتعرض كارت`
+            : `${result.catalogueWithPhotos.toLocaleString('en-US')} with photos · a card each`}
+        </span>
+        <span>
+          <i className="au-legend-mark au-legend-row" aria-hidden />
+          {isAr
+            ? `${result.catalogueWithoutPhoto.toLocaleString('ar-EG')} بدون صور · صف زي الشيت، واطلب الصورة`
+            : `${result.catalogueWithoutPhoto.toLocaleString('en-US')} without photos · a sheet row, with the photo request on it`}
+        </span>
+      </p>
+
+      {!result.sheetRead && (
+        <p className="pfx-note">
+          {isAr
+            ? 'قايمة الوحدات اللي من غير صور مش متقرية دلوقتي، فالصفحة بتعرض اللي بصور بس. مش بنقول إن مفيش وحدات بدون صور.'
+            : 'The photo-less part of the catalogue could not be read just now, so this page shows the photographed units only. That is not the same as there being none.'}
+        </p>
+      )}
+
       {pending && (
         <p className="pfx-pending" role="status">
           <Loader2 aria-hidden style={{ width: 14, height: 14 }} className="pfx-spin" />
@@ -365,16 +399,48 @@ export default function PropertiesView({ result }: { result: PropertyQueryResult
         </p>
       ) : (
         <div className="au-grid">
-          {drawn.map((unit) => (
-            <Card key={unit.id} unit={unit} isAr={isAr} />
-          ))}
+          {drawn.map((unit) =>
+            photoLinks(unit).length > 0 ? (
+              <Card key={unit.id} unit={unit} isAr={isAr} />
+            ) : (
+              <SheetRow
+                key={unit.id}
+                unit={unit}
+                isAr={isAr}
+                requested={Boolean(requested[unit.id])}
+                onRequest={setRequestFor}
+              />
+            ),
+          )}
         </div>
       )}
 
-      {result.total > drawn.length && (
-        <button type="button" className="au-more" onClick={() => set({ show: Math.min(result.total, f.show + DEFAULT_SHOW) })}>
+      {result.total > drawn.length && f.show < MAX_SHOW && (
+        <button
+          type="button"
+          className="au-more"
+          disabled={pending}
+          onClick={() => set({ show: Math.min(result.total, MAX_SHOW, f.show + DEFAULT_SHOW) })}
+        >
           {isAr ? 'عرض وحدات أكثر' : 'Show more properties'}
         </button>
+      )}
+
+      {result.total > drawn.length && f.show >= MAX_SHOW && (
+        <p className="au-status">
+          {isAr
+            ? `بنعرض أول ${MAX_SHOW.toLocaleString('ar-EG')} وحدة من ${result.total.toLocaleString('ar-EG')}. ضيّق الفلتر · كمبوند، سعر، أو عدد غرف — توصل للباقي.`
+            : `Showing the first ${MAX_SHOW.toLocaleString('en-US')} of ${result.total.toLocaleString('en-US')}. Narrow the filter · compound, price, bedrooms — to reach the rest.`}
+        </p>
+      )}
+
+      {requestFor && (
+        <PhotoRequestDialog
+          unit={requestFor}
+          isAr={isAr}
+          onClose={() => setRequestFor(null)}
+          onSent={markRequested}
+        />
       )}
 
       <p className="au-data-note">

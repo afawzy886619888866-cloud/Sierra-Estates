@@ -132,6 +132,15 @@ jobs:
             --path /tmp/inventory-snapshot.json.gz.atlas.json \
             --namespace-id "$INVENTORY_KV_NAMESPACE_ID" \
             --remote
+          # THE SHEET CATALOGUE (owner rule, 2026-12-26): the publish-gated
+          # units with no real photo. /properties draws them as sheet rows with
+          # a photo request. Its own key, so the map clients that stream
+          # inventory/snapshot.json never download 13,000 rows they do not use.
+          test -s /tmp/inventory-snapshot.json.gz.sheet.json
+          npx --yes wrangler@4 kv key put "inventory/sheet.json" \
+            --path /tmp/inventory-snapshot.json.gz.sheet.json \
+            --namespace-id "$INVENTORY_KV_NAMESPACE_ID" \
+            --remote
 
       # 2026-12-22: a scheduled workflow that leaves no row is invisible to the
       # product. This writes the outcome into automation_runs, so the admin

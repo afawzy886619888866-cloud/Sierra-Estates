@@ -244,3 +244,89 @@ export async function readSnapshotJson(): Promise<SnapshotPayload | null> {
     if (payloadInFlight === run) payloadInFlight = null;
   }
 }
+
+/**
+ * THE SHEET CATALOGUE (owner rule, 2026-12-26).
+ * ──────────────────────────────────────────────
+ * "Units without a photo are read like the Excel sheet, and when a client is
+ *  interested in the details we get a photo." (owner, chat 259278163)
+ *
+ * So the browse page carries the whole publish-gated inventory, not only the
+ * photographed part: the units with a photo render as cards, the units without
+ * one render as sheet rows with a photo request on them. The rows are a
+ * separate KV key rather than an extra field on the snapshot because the
+ * snapshot is streamed straight to every map client (lib/client/inventory-pages
+ * drains it page by page) and those rows are ~13,000 objects nobody on the map
+ * asks for.
+ *
+ * Written by the same daily job, from the same read, so the two keys are always
+ * the same catalogue: a unit is either a card or a row, never both, never
+ * neither.
+ */
+export const SHEET_KV_KEY = 'inventory/sheet.json';
+
+/** One row of the sheet: what a person scans, and nothing that identifies anyone. */
+export interface SheetUnitRow {
+  id: string;
+  code: string | null;
+  compound: string | null;
+  area: number | null;
+  beds: number | null;
+  bath: number | null;
+  /** Total for a sale, monthly for a rent; 0 means no recorded price. */
+  price: number;
+  currency: string | null;
+  type: string | null;
+  deal: 'rent' | 'sale';
+  finishing: string | null;
+  status: string | null;
+  updatedAt: string | null;
+}
+
+export interface SheetPayload {
+  generatedAt: string;
+  count: number;
+  rows: SheetUnitRow[];
+}
+
+const SHEET_TTL_MS = 10 * 60 * 1000;
+let sheetCache: { at: number; payload: SheetPayload } | null = null;
+let sheetInFlight: Promise<SheetPayload | null> | null = null;
+
+/**
+ * Read the sheet catalogue. Null when the key is absent (local dev, a job that
+ * has not run since this shipped, a missing binding) — the caller then says the
+ * sheet part is unavailable instead of pretending the inventory has no
+ * photo-less units.
+ */
+export async function readSheetJson(): Promise<SheetPayload | null> {
+  if (sheetCache && Date.now() - sheetCache.at < SHEET_TTL_MS) return sheetCache.payload;
+  if (sheetInFlight) return sheetInFlight;
+
+  const run = (async (): Promise<SheetPayload | null> => {
+    const kv = await getKv();
+    if (!kv) return null;
+    try {
+      const stored = await kv.getWithMetadata(SHEET_KV_KEY, 'stream');
+      if (!stored.value) return null;
+      const text = new TextDecoder().decode(await inflate(stored.value));
+      const parsed = JSON.parse(text) as SheetPayload;
+      if (!Array.isArray(parsed?.rows)) return null;
+      const entry = {
+        at: Date.now(),
+        payload: { ...parsed, count: parsed.rows.length, generatedAt: String(parsed.generatedAt ?? '') },
+      };
+      sheetCache = entry;
+      return entry.payload;
+    } catch {
+      return null;
+    }
+  })();
+
+  sheetInFlight = run;
+  try {
+    return await run;
+  } finally {
+    if (sheetInFlight === run) sheetInFlight = null;
+  }
+}
