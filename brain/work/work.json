@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-26T23:14:00Z",
-  "generated_at_cairo": "27 Dec 2026, 01:14",
-  "commit": "328df7098",
+  "generated_at": "2026-12-26T23:21:34Z",
+  "generated_at_cairo": "27 Dec 2026, 01:21",
+  "commit": "076565601",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-25T09:39:33.537+00:00"
+      "detail": "28 jobs, window back to 2026-12-25T09:46:01.325+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2306,6 +2306,48 @@
     "queued": [],
     "finished": [
       {
+        "id": "c5d27fa3-edd2-4e56-ac16-9e7ace54849b",
+        "source": "automation_runs",
+        "source_ref": "research-sweep",
+        "title": "research-sweep has failed twice in a row",
+        "detail": "Last failure 2026-12-26T09:31:09.64+00:00. Ledger says: research-sweep has not succeeded for 9.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Its last success was 2026-12-26T00:25:38.455+00:00; it has run since (newest row 2026-12-26T09:25:54.597+00:00, status handed_off), and that run does not count as a success.",
+        "lane": "analytics",
+        "next_action": "Read the last run of research-sweep in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2026-12-26T18:25:38.95+00:00 (run 8986dd4e-1b49-4425-aca8-0da1cb119537). It has not reported a success since, so the failure is not shown to be gone.",
+        "priority": 0,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 4,
+        "evidence": "The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z.",
+        "created_at": "2026-12-24T06:31:01.870286+00:00",
+        "updated_at": "2026-12-26T23:16:00.923+00:00",
+        "closed_at": "2026-12-26T23:16:00.923+00:00",
+        "failure_count": 0,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "research-sweep فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فاشل للـ research-sweep (2026-12-24T06:25:35.467+00:00)، صلح السبب، وخلي التشغيل اللي مجدول بعد كده يثبت إن المشكلة اتحلت. لو مش هتقدر تصلحه دلوقتي، اقفل ده كـ waiting واكتب السبب.",
+        "stop_note_ar": "شخص يحتاج إلى جلب سجلات التشغيل الفاشل، تحديد سبب الفشل بالضبط، تنفيذ الإصلاح، والتأكد من نجاح التشغيل المجدول التالي.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last run of research-sweep in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2026-12-26T18:25:38.95+00:00 (run 8986dd4e-1b49-4425-aca8-0da1cb119537). It has not reported a success since, so the failure is not shown to be gone."
+      },
+      {
         "id": "3d81f67a-7970-4cf9-a0d2-d169e1bb0872",
         "source": "automation_runs",
         "source_ref": "cron:job-liveness",
@@ -2346,48 +2388,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last run of cron:job-liveness in automation_runs and decide whether the failure is gone. The ingest last saw: Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered."
-      },
-      {
-        "id": "5e560e0c-ee62-497e-88da-548afef42e21",
-        "source": "automation_runs",
-        "source_ref": "llm-catalog-refresh",
-        "title": "llm-catalog-refresh has failed twice in a row",
-        "detail": "Last failure 2026-12-26T09:25:46.964+00:00. Ledger says: worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger",
-        "lane": "automation",
-        "next_action": "Open the last failed run of llm-catalog-refresh (2026-12-26T09:25:46.964+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
-        "priority": 0,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
-        "waiting_on": "a person",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 5,
-        "evidence": "The job's newest run succeeded at 2026-12-26T15:25:34.189+00:00 (run b7880bfe-4216-4f41-b9e3-e88c4bc04212), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T16:15:55.933Z.",
-        "created_at": "2026-12-24T03:16:01.456776+00:00",
-        "updated_at": "2026-12-26T16:15:55.933+00:00",
-        "closed_at": "2026-12-26T16:15:55.933+00:00",
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "llm-catalog-refresh فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فاشل للـ llm-catalog-refresh (2026-12-24T03:00:56.774+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت كده. لو مش قادر تصلحه دلوقتي، اقفل كـ waiting وادي السبب.",
-        "stop_note_ar": "شخص يحتاج إلى تنفيذ الخطة: جلب السجلات، تطبيق الإصلاح، ومراقبة تشغيل التالي.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Open the last failed run of llm-catalog-refresh (2026-12-26T09:25:46.964+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       },
       {
         "id": "66c1a910-823c-472b-9a43-4dbe97068a7b",
@@ -2859,19 +2859,37 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-26T23:10:33.419+00:00",
+      "started_at": "2026-12-26T23:18:20.751+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-26T23:10:26.648+00:00",
+      "started_at": "2026-12-26T23:18:02.53+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-26T23:01:01.528+00:00",
+      "started_at": "2026-12-26T23:16:11.17+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-26T23:16:06.965+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-26T23:15:59.099+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-26T23:15:55.999+00:00",
       "error": null
     },
     {
@@ -2879,24 +2897,6 @@
       "status": "failed",
       "started_at": "2026-12-26T23:00:59.172+00:00",
       "error": "llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-26T18:25:36.596+00:00; it has run since (newest row 2026-12-26T21:25:34.534+00:00, status failed), and that run does not count as a success."
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-26T23:00:58.179+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-26T23:00:56.535+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-26T22:30:59.217+00:00",
-      "error": null
     },
     {
       "job": "expire-photo-requests",
@@ -2917,16 +2917,16 @@
       "error": null
     },
     {
-      "job": "expire-reservations",
-      "status": "failed",
-      "started_at": "2026-12-26T21:00:59.526+00:00",
-      "error": "expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success."
-    },
-    {
       "job": "maintenance",
       "status": "failed",
       "started_at": "2026-12-26T21:00:59.526+00:00",
       "error": "maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success."
+    },
+    {
+      "job": "expire-reservations",
+      "status": "failed",
+      "started_at": "2026-12-26T21:00:59.526+00:00",
+      "error": "expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success."
     },
     {
       "job": "job-liveness",
