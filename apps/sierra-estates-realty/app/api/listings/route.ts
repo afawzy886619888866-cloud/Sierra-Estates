@@ -114,7 +114,7 @@ function rowToEnvelope(row: Record<string, unknown>) {
     area: r.areaSqm || 0,
     image: images[0] || r.img || undefined,
     images,
-    description: r.description || undefined,
+    description: publicDescription(r.description) || undefined,
     propertyType: r.propertyType || 'apartment',
     status: r.status || 'available',
     amenities: r.amenities || [],

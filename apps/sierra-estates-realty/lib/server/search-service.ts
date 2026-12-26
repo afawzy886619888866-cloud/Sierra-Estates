@@ -25,6 +25,7 @@
  *     New Administrative Capital, etc.)
  */
 
+import { publicDescription } from '@/lib/server/owner-privacy';
 import 'server-only';
 import { GoogleAIService } from '@/lib/server/google-ai';
 import {
@@ -483,7 +484,7 @@ export async function semanticSearch(params: {
         id: item.id || item.ref_id,
         title: item.title,
         titleAr: item.title_ar,
-        description: item.description,
+        description: publicDescription(item.description),
         compound: item.compound,
         district: item.location_area || item.compound,
         // §21 no-fabrication: a listing with no city stays city-less — never

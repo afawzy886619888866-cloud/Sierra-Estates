@@ -24,6 +24,8 @@
  * exactly like the page-level `sanitizeUnit`.
  */
 
+import { publicDescription } from '@/lib/server/owner-privacy';
+
 import type { RealListing } from '@/app/(site)/properties/PropertiesPage';
 
 /** A raw `public.listings` row as delivered in a postgres_changes payload. */
@@ -114,7 +116,7 @@ export function sanitizeRealtimeListing(
     whatsapp: 'https://wa.me/201133892192',
     lat: Number(row.latitude ?? row.lat ?? 0) || 0,
     lng: Number(row.longitude ?? row.lng ?? 0) || 0,
-    description: row.description ? String(row.description) : undefined,
+    description: row.description ? publicDescription(String(row.description)) : undefined,
   };
 }
 
