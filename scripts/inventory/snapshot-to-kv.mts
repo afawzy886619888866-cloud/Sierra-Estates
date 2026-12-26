@@ -44,7 +44,13 @@ import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
 import { buildAtlasLiveData } from '@/lib/atlas/aggregate';
 import { selectPublicSurface } from '@/lib/inventory/public-selection';
 import { hasPublicPhoto, isClientPublished, isPublishableCode } from '@/lib/inventory/public-surface';
-import { isPriceImpossible } from '@/lib/server/price-sanity';
+// The price rule comes from the shared module, NOT from the app adapter:
+// '@/lib/server/price-sanity' starts with `import 'server-only'`, which throws
+// outside a React Server Component - this script is plain Node under tsx, and
+// importing the adapter broke the 2026-12-26T03:40Z snapshot run at its "Build
+// the snapshot" step. workflows/lib/price-sanity.js is where the rule actually
+// lives; the adapter is only a typed wrapper around it.
+import { evaluatePriceSanity } from '../../workflows/lib/price-sanity.js';
 
 /** Identical to app/api/inventory/v2/route.ts — the public column set. */
 const COLUMNS =
@@ -281,11 +287,11 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
     return hasPublicPhoto({ img: row.img, images: row.images })
       && isPublishableCode(String(row.code ?? row.id ?? ''))
       && isClientPublished({ publishToClient: row.publishToClient })
-      && !isPriceImpossible({
+      && (evaluatePriceSanity({
         price: (row.price as number | null) ?? null,
         areaSqm: (row.area as number | null) ?? null,
         currency: (row.priceCurrency as string | null) ?? null,
-      });
+      }) as { verdict?: string }).verdict !== 'gate';
   });
   if (served.length !== units.length) {
     log(`surface filters dropped ${units.length - served.length} of ${units.length} photographed units (photo, code, client switch, price)`);
