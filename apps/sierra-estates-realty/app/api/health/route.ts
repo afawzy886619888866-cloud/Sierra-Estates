@@ -5,6 +5,7 @@ import { resolveTableName } from '@sierra-estates/db';
 import { validateEnv } from '@/lib/core';
 import { listRegisteredPrompts } from '@/lib/prompts';
 import { getAutomationStatusMatrix } from '@/lib/automations-registry';
+import { probeWhatsAppGateway as probeSharedWhatsAppGateway } from '@/lib/server/whatsapp-gateway-probe';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,41 +27,22 @@ type ChannelProbe = {
  * configured we call it (short timeout, never throws) and report what answered.
  */
 async function probeWhatsAppGateway(): Promise<ChannelProbe> {
-  const rawHost =
-    process.env.OPENWA_HOST ||
-    process.env.WHATSAPP_GATEWAY_URL ||
-    process.env.WHATSAPP_API_URL ||
-    '';
-  const key = process.env.OPENWA_ADMIN_API_KEY || process.env.WHATSAPP_API_TOKEN || '';
-  if (!rawHost || !key) {
-    return { configured: false, gateway: 'not_configured', lines: null };
-  }
-  const base = (rawHost.startsWith('http') ? rawHost : `https://${rawHost}`).replace(/\/$/, '');
-  try {
-    const res = await fetch(`${base}/api/sessions`, {
-      headers: { 'x-admin-key': key },
-      signal: AbortSignal.timeout(2500),
-      cache: 'no-store',
-    });
-    if (!res.ok) {
-      return { configured: true, gateway: 'unreachable', lines: null, error: `HTTP ${res.status}` };
-    }
-    const body: unknown = await res.json();
-    const sessions: Array<Record<string, unknown>> = Array.isArray(body)
-      ? (body as Array<Record<string, unknown>>)
-      : (((body as Record<string, unknown>)?.sessions ??
-          (body as Record<string, unknown>)?.data ??
-          []) as Array<Record<string, unknown>>);
-    const connected = sessions.filter((session) => {
-      const status = String(session?.status ?? '').toLowerCase();
-      return status === 'connected' || status === 'ready' || session?.connected === true;
-    }).length;
-    return { configured: true, gateway: 'reachable', lines: connected, sessions: sessions.length };
-  } catch (err) {
-    return { configured: true, gateway: 'unreachable', lines: null, error: (err as Error).message };
-  }
+  // ONE IMPLEMENTATION (2026-12-26). This file carried a second copy of the
+  // gateway probe, with its own header name, and that is how the health page
+  // came to report "whatsapp gateway unreachable (HTTP 401)" while
+  // /api/health/deep reported "not_configured" for the same subsystem. Two
+  // implementations of one check is how a system lies to its owner. The shared
+  // probe in lib/server/whatsapp-gateway-probe.ts is the only one now; it sends
+  // the header the station actually accepts.
+  const probe = await probeSharedWhatsAppGateway();
+  return {
+    configured: probe.configured,
+    gateway: probe.gateway,
+    lines: probe.lines,
+    sessions: probe.sessions ?? undefined,
+    error: probe.error,
+  };
 }
-
 export async function GET() {
   const startTime = Date.now();
 

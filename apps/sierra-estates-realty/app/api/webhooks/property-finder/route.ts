@@ -262,14 +262,33 @@ export async function POST(request: NextRequest) {
                   greeting.body,
                   getTwilioStatusCallbackUrl(),
                 );
-                await updateRecord('whatsapp_queue', jobId, {
-                  status: 'sent',
-                  twilioMessageSid: result.sid,
-                  sentAt: new Date().toISOString(),
-                  attempts: 1,
-                  updatedAt: new Date().toISOString(),
-                });
-                logger.info(`[pf-webhook] greeting sent inline for lead ${pfLeadId} (job ${jobId}, sid ${result.sid})`);
+                // A SIMULATED SEND IS NOT A SEND (2026-12-26). sendWhatsApp
+                // falls through to a `SIMULATED_...` sid when neither Twilio nor
+                // the gateway delivered anything (lib/server/twilio-client.ts).
+                // This route wrote status 'sent' with that fake sid, so the
+                // queue said the client had been greeted when no message left
+                // the building. The drain already refuses simulated sends
+                // (lib/server/whatsapp-drain.ts); this path now does the same and
+                // puts the row back in the queue with the reason.
+                if ((result as { simulated?: boolean }).simulated) {
+                  await updateRecord('whatsapp_queue', jobId, {
+                    status: 'queued',
+                    errorMessage: 'simulated send refused: neither Twilio nor the WhatsApp gateway delivered',
+                    updatedAt: new Date().toISOString(),
+                  });
+                  logger.warn(
+                    `[pf-webhook] inline send for lead ${pfLeadId} was simulated (no provider delivered); job ${jobId} returned to queued`,
+                  );
+                } else {
+                  await updateRecord('whatsapp_queue', jobId, {
+                    status: 'sent',
+                    twilioMessageSid: result.sid,
+                    sentAt: new Date().toISOString(),
+                    attempts: 1,
+                    updatedAt: new Date().toISOString(),
+                  });
+                  logger.info(`[pf-webhook] greeting sent inline for lead ${pfLeadId} (job ${jobId}, sid ${result.sid})`);
+                }
               } catch (sendErr: unknown) {
                 const errMsg = sendErr instanceof Error ? sendErr.message : String(sendErr);
                 await updateRecord('whatsapp_queue', jobId, {

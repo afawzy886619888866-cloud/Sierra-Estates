@@ -87,8 +87,16 @@ export class AvailabilityVerificationService {
     const cleanPhone = toPhone.replace(/[^0-9+]/g, '').replace(/^00/, '+');
 
     if (!token || !phoneId) {
-      logger.info(`[WhatsApp Dispatch: MOCK] Outbound to ${cleanPhone}:\n${message}`);
-      return true;
+      // NOT A SUCCESS (2026-12-26). This returned true, so every caller
+      // (lines 225, 258, 407, 421, 477) recorded an outreach that never left
+      // the building as delivered. Production has no WhatsApp config
+      // (/api/health/deep: whatsappGateway host null), so every availability
+      // verification this class performed reported a contact that did not
+      // happen. It fails now, with the reason in the log.
+      logger.error(
+        `[WhatsApp Dispatch] not configured (WHATSAPP_API_TOKEN / WHATSAPP_PHONE_NUMBER_ID missing) — no message sent to ${cleanPhone}`,
+      );
+      return false;
     }
 
     try {

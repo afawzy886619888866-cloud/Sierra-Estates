@@ -11,6 +11,7 @@ import {
   makePinResolver,
   listingIdFor,
   groupByKeySignature,
+  cleanCompound,
 } from './sync-master-sheet.mjs';
 
 const HEADER = [
@@ -159,4 +160,13 @@ test('price and area parsing avoid multi-number concatenation and NUMERIC(15,2) 
   assert.equal(rows[0].price, 8_500_000);
   assert.equal(rows[0].area_sqm, 150);
   assert.equal(rows[0].bedrooms, 3);
+});
+
+test('invisible format characters are stripped from a compound name', () => {
+  // Master_Inventory really holds "\u200eEl Shorouk City"; the mark makes one
+  // compound into two everywhere a name is compared.
+  assert.equal(cleanCompound('\u200eEl Shorouk City'), 'El Shorouk City');
+  assert.equal(cleanCompound('  New   Cairo '), 'New Cairo');
+  assert.equal(cleanCompound('New-Cairo'), 'New-Cairo'); // naming decisions are not taken here
+  assert.equal(cleanCompound(undefined), '');
 });
