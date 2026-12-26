@@ -100,6 +100,8 @@ export interface TierSourceStats {
   selected: number;
   /** Read passes it took, when the source pages. */
   pages?: number;
+  /** Rows the source hydrated with details before capping, when it does that. */
+  hydrated?: number;
 }
 
 export interface TierSource<T = PipelineUnit> {
@@ -354,6 +356,16 @@ interface RunContext {
   mode: 'live' | 'dry_run';
   /** Synthetic id counter for rows a dry run would have written. */
   drySeq: number;
+  /**
+   * Write a line to the run's own row while it is still going.
+   *
+   * Set by `runIngestion`. Used on failure paths as well as phase boundaries,
+   * because a per-row insert error is recorded in `report.warnings` and a run
+   * that is killed never writes that report: the message is collected and then
+   * thrown away with the isolate. On 2026-12-22 the 15:20 run counted five
+   * Property Finder errors and not one of their messages survived.
+   */
+  mark?: (label: string, detail?: Record<string, unknown>) => Promise<void>;
 }
 
 function buildCodeIndex(rows: ExistingRow[]): Map<string, ExistingRow> {
@@ -491,6 +503,10 @@ async function partitionInsert(
       ctx.report.warnings.push(
         `${counterKey}: insert failed for ${entries[0].unit.externalId ?? entries[0].unit.compound ?? 'unknown'} — ${(error as Error).message}`,
       );
+      await ctx.mark?.(`${counterKey}-insert-failed`, {
+        externalId: entries[0].unit.externalId ?? null,
+        error: (error as Error).message.slice(0, 300),
+      });
       return 0;
     }
     const half = Math.ceil(entries.length / 2);
@@ -565,6 +581,10 @@ async function flushPendingInserts(
     ctx.report.warnings.push(
       `${counterKey}: batched insert failed for ${pending.length} row(s), partitioning — ${(error as Error).message}`,
     );
+    await ctx.mark?.(`${counterKey}-batch-failed`, {
+      rows: pending.length,
+      error: (error as Error).message.slice(0, 300),
+    });
 
     const budget = { calls: 0 };
     const written = await partitionInsert(tier, counterKey, pending, ctx, deps, budget);
@@ -573,6 +593,12 @@ async function flushPendingInserts(
       ctx.report.warnings.push(
         `${counterKey}: stopped partitioning after ${budget.calls} call(s) — the remaining rows were not written, and a failure this wide is not per-row data. ${(error as Error).message}`,
       );
+      await ctx.mark?.(`${counterKey}-partition-stopped`, {
+        rows: pending.length,
+        written,
+        calls: budget.calls,
+        error: (error as Error).message.slice(0, 300),
+      });
     }
     await applyDeferredPatches(pending, deps, patches);
     await flushPatches(counterKey, patches, ctx, deps);
@@ -952,6 +978,7 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
     indexByCode: buildCodeIndex(existing),
     mode,
     drySeq: 1,
+    mark,
   };
 
   const existingIds = new Set(existing.map((r) => r.id));
@@ -987,7 +1014,17 @@ export async function runIngestion(deps: PipelineDeps): Promise<IngestionReport>
     await mark('brokers');
     const brokerRaw = (await deps.brokers.fetch()).map(normalizeUnit);
     const brokerStats = deps.brokers.lastStats?.() ?? null;
+    await mark('brokers-pool-read', {
+      handedOver: brokerRaw.length,
+      considered: brokerStats?.considered ?? null,
+      pages: brokerStats?.pages ?? null,
+      hydrated: brokerStats?.hydrated ?? null,
+    });
     const selected = selectTopBrokerUnits(brokerRaw, deps.benchmarks ?? {}, deps.brokerTopN ?? BROKER_TOP_N);
+    await mark('brokers-scored', {
+      selected: selected.selected.length,
+      rejected: selected.rejected.length,
+    });
     // A source that capped its own read (the broker pool does) hands over only
     // the survivors, so the rows it considered and dropped never reach
     // `ingestTier`. Their count belongs in the report all the same, otherwise
