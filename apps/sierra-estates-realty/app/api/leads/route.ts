@@ -8,6 +8,38 @@ import { leadCreateSchema, parseRequestBody, isParseFailure } from '@/lib/server
 import { logger } from '@/lib/logger';
 import { classifyProbeSubmission } from '@/lib/leads/probe-guard';
 
+/**
+ * A lead alert that did not go out is recorded where a person reads it
+ * (2026-12-26).
+ *
+ * The activity feed is the one surface the admin already watches, and it is
+ * written by the same table the lead-timer digest uses. A log line alone was
+ * how this failure stayed invisible: the alert path logged and the request
+ * answered success.
+ */
+async function recordAlertFailure(
+  channel: 'telegram' | 'whatsapp',
+  leadId: string,
+  reason: string,
+): Promise<void> {
+  const description = `New lead ${leadId}: the ${channel} alert did not go out (${reason}).`;
+  try {
+    await insertRecord('activities', {
+      type: 'lead_alert_failed',
+      actorId: 'system',
+      actorName: 'Lead intake',
+      description,
+      text: description,
+      color: 'var(--red-light, #b3261e)',
+      createdAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    logger.error(
+      `[api/leads] alert failure could not be recorded for ${leadId}: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+}
+
 export async function POST(req: Request) {
   const rateLimitResponse = await applyRateLimit(req, publicEndpointLimiter);
   if (rateLimitResponse) return rateLimitResponse;
@@ -100,7 +132,10 @@ export async function POST(req: Request) {
 <b>Message:</b> ${escapeTelegramHtml(message || 'n/a')}
     `.trim();
 
-    await sendTelegramMessage(text);
+    const telegram = await sendTelegramMessage(text);
+    if (!telegram.ok) {
+      await recordAlertFailure('telegram', lead.id, telegram.error ?? 'unknown');
+    }
 
     // 3. Notify the agency owner via WhatsApp (queued, drained by the existing dispatch cron)
     const notifyNumber = process.env.LEAD_NOTIFY_WHATSAPP_NUMBER;
@@ -113,11 +148,21 @@ export async function POST(req: Request) {
           leadId: lead.id,
         });
       } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
         logger.error('Failed to enqueue lead WhatsApp notification:', error);
+        await recordAlertFailure('whatsapp', lead.id, reason);
       }
     }
 
-    return NextResponse.json({ success: true, id: lead.id });
+    // `success` is the lead, not the alert. The lead is saved either way and the
+    // client must not be told to resubmit; the alert fields say what actually
+    // happened, and a failure is in the activity feed as well.
+    return NextResponse.json({
+      success: true,
+      id: lead.id,
+      alerted: telegram.ok,
+      ...(telegram.ok ? {} : { alertError: telegram.error ?? 'unknown' }),
+    });
   } catch (error) {
     logger.error("Lead submission error:", error);
     return NextResponse.json({ success: false, error: 'Internal Server Error' }, { status: 500 });

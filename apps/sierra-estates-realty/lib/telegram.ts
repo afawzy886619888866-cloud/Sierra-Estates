@@ -16,13 +16,30 @@ export function escapeTelegramHtml(value: unknown): string {
     .replace(/>/g, '&gt;');
 }
 
-export async function sendTelegramMessage(message: string) {
+/**
+ * A send that failed says so (2026-12-26).
+ *
+ * This function used to swallow every failure: a missing token warned and
+ * returned, a non-2xx logged and returned, an exception was caught and
+ * returned. Its caller in app/api/leads/route.ts awaited it and then answered
+ * {success:true}, so a lead could be captured, the owner never told, and
+ * nothing anywhere recorded the miss. It now returns what happened, and the
+ * caller is responsible for putting a failure somewhere a person reads.
+ */
+export interface TelegramSendResult {
+  ok: boolean;
+  /** Present when ok is false: why nothing was delivered. */
+  error?: string;
+}
+
+export async function sendTelegramMessage(message: string): Promise<TelegramSendResult> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
 
   if (!token || !chatId) {
-    console.warn("Telegram: Missing token or chatId. Skipping notification.");
-    return;
+    const error = 'telegram_not_configured (TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID missing)';
+    console.error(`[telegram] ${error} — message not sent`);
+    return { ok: false, error };
   }
 
   try {
@@ -37,10 +54,15 @@ export async function sendTelegramMessage(message: string) {
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
-      console.error("Telegram send error:", errorData);
+      const detail = await response.text().catch(() => '');
+      const error = `HTTP ${response.status}${detail ? `: ${detail.slice(0, 200)}` : ''}`;
+      console.error(`[telegram] send failed ${error}`);
+      return { ok: false, error };
     }
+    return { ok: true };
   } catch (error) {
-    console.error("Telegram error:", error);
+    const reason = error instanceof Error ? error.message : String(error);
+    console.error(`[telegram] send threw: ${reason}`);
+    return { ok: false, error: reason };
   }
 }
