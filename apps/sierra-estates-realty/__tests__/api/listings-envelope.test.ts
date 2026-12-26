@@ -153,7 +153,13 @@ describe('GET /api/listings — filter mode, the failure contract', () => {
 });
 
 describe('GET /api/listings?limit= — envelope mode', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    // Reset, not just clear: a `mockResolvedValueOnce` a test did not consume
+    // would otherwise be handed to the next test, which then measures a page it
+    // never queued.
+    listMock.mockReset();
+    getRecordMock.mockReset();
+  });
 
   it('serves live rows without a publishToClient flag (live schema has no column)', async () => {
     listMock.mockResolvedValueOnce([liveRow()]);
@@ -229,7 +235,6 @@ describe('GET /api/listings?limit= — envelope mode', () => {
       ...Array.from({ length: 100 }, (_, i) => liveRow({ id: `p-25-${i}`, images: [] })),
       liveRow({ id: 'only-photographed' }),
     ]);
-    listMock.mockResolvedValueOnce([]);
 
     const res = await GET(new Request('http://localhost/api/listings?limit=1'));
     expect(res.status).toBe(200);

@@ -54,7 +54,10 @@ const snapshot = (units: Array<Record<string, unknown>>, generatedAt = '2026-12-
 
 describe('GET /api/listings/count — the number says where it came from', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    // Reset, not just clear: a `mockResolvedValueOnce` a test did not consume
+    // would otherwise be handed to the next test.
+    readSnapshotJsonMock.mockReset();
+    rangeMock.mockReset();
     rangeMock.mockResolvedValue({ data: [], error: null });
   });
 
