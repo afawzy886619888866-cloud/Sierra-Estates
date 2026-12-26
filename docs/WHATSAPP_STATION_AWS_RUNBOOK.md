@@ -159,6 +159,45 @@ that is normal, not a hang.
 
 ---
 
+## 5a. The switch: one station serves at a time
+
+Two stations holding the same line do not fail loudly. Both stay connected, both
+send, and every client message arrives twice. So the cloud half and the PC are
+one switch with one owner, not two copies that happen to be configured alike.
+
+The state is one row in Supabase (`sql/station-control.sql`, run once) plus one
+heartbeat row per host:
+
+```bash
+node scraper/station-switch.cjs status                       # who is active, who is alive
+node scraper/station-switch.cjs claim --host aws --by <name> # take over; refused while the PC is alive
+node scraper/station-switch.cjs claim --host aws --by <name> --assert-stopped
+node scraper/station-switch.cjs release --host aws --by <name>
+```
+
+- `switch-guard` in the compose file re-reads the switch every 15 seconds and
+  stops the gateway through the Docker socket the moment this host is not the
+  one that may serve, or the other host's heartbeat is alive.
+- The gateway does not start until `switch-guard` reports healthy, so a fresh
+  install serves nothing until it is claimed.
+- A switch that cannot be read is reported every tick and the current state is
+  kept: a transient Supabase error must not take the only working station down.
+- `--assert-stopped` is for the case the switch cannot see. A host that has
+  never run this code has no heartbeat, and silence from a host that was never
+  instrumented proves nothing. The assertion is written into the record with who
+  made it and when, so a later reader can tell a claim made by hand from one
+  inferred from silence.
+
+Order of operations when moving from the PC to the cloud:
+
+1. Stop the PC station (its own process, on that machine).
+2. `node scraper/station-switch.cjs claim --host aws --by <name> --assert-stopped`
+3. `./install.sh` (or `docker compose up -d`): the gateway starts because the
+   switch now names this host.
+4. Pair the line here (§6), with the PC station still off.
+
+Moving back is the same three steps with the hosts swapped, run on the PC.
+
 ## 6. Pair the reader line, once
 
 Before pairing, prove the line is not also on the PC:
@@ -311,7 +350,7 @@ something this environment does not have.
 | the instance itself | no AWS credentials, nothing deployed | the runbook's host steps follow `docs/AWS_REPLICATION_RUNBOOK.md` §3.2 |
 | the source query against live Supabase | no live key here | the query shape, filter and watermark are printed by `--explain` for a one-line check on the box |
 
-What was tested and passes: 27 tests, `node --test scraper/__tests__/`, covering
+What was tested and passes: 27 tests, `node --test 'scraper/__tests__/*.test.cjs'`, covering
 the five checks on a fixture of six units (one promotable, each rejection for its
 own reason), Arabic/English compound identity, the 90-day dedupe, the inbox and
 master row shapes, the RAW write option, the ramp, the send window, the jitter,
@@ -344,6 +383,9 @@ package does not create the instance, so it does not commit to that cost.
 | `install.sh` | `--check` verifies and changes nothing; the default installs |
 | `scraper/tick.cjs` | the loop: Supabase → inbox tab → master tab |
 | `scraper/line-guard.cjs` | caps, send window, jitter, one-number-one-place |
+| `scraper/station-switch.cjs` | the switch: status, claim, release, guard, watch |
+| `scraper/lines-from-gateway.cjs` | builds lines.json from `GET /api/sessions`; sends nothing |
+| `sql/station-control.sql` | the two tables the switch reads: one control row, one heartbeat per host |
 | `scraper/healthcheck.cjs` | container healthcheck |
 | `scraper/lib/` | sheet sync, Supabase read, run state, line guard |
 | `scraper/__tests__/` | 27 tests, no network, no Google, no WhatsApp |

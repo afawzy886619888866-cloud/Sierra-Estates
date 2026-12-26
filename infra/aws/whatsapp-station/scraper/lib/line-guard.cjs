@@ -69,35 +69,40 @@ function jitterMs(rand = Math.random) {
  *   ]
  * }
  */
-function checkOwnership(manifest) {
+function checkOwnership(manifest, { host = null } = {}) {
   const errors = [];
   const warnings = [];
   const lines = (manifest && Array.isArray(manifest.lines) ? manifest.lines : []);
   const hosts = (manifest && manifest.hosts) || {};
+  // With a host, only the problems that involve a line on this host stop this
+  // box. A duplicate two other hosts are carrying is reported, not fatal here:
+  // refusing to start the clean host does not fix the dirty one.
+  const mine = (line) => !host || (line && String(line.host) === String(host));
+  const report = (message, line) => (mine(line) ? errors : warnings).push(`${message}${host && !mine(line) ? ` (not on ${host})` : ''}`);
 
   if (!lines.length) errors.push('lines.json lists no lines');
 
   const byPhone = new Map();
   for (const line of lines) {
     const id = line && line.id ? String(line.id) : '(no id)';
-    if (!line || !line.id) errors.push('a line entry has no id');
-    if (!line || !line.host) errors.push(`${id}: no host`);
-    else if (!hosts[line.host]) errors.push(`${id}: host "${line.host}" is not declared under hosts`);
+    if (!line || !line.id) report('a line entry has no id', line);
+    if (!line || !line.host) report(`${id}: no host`, line);
+    else if (!hosts[line.host]) report(`${id}: host "${line.host}" is not declared under hosts`, line);
 
     const phone = line && line.phone ? String(line.phone).replace(/[\s-]/g, '') : '';
-    if (!phone) errors.push(`${id}: no phone number`);
-    else if (byPhone.has(phone)) errors.push(`${id}: phone ${phone} is already claimed by ${byPhone.get(phone)} (one number, one place)`);
+    if (!phone) report(`${id}: no phone number`, line);
+    else if (byPhone.has(phone)) report(`${id}: phone ${phone} is already claimed by ${byPhone.get(phone)} (one number, one place)`, line);
     else byPhone.set(phone, id);
 
     const role = String((line && line.role) || '').toLowerCase();
-    if (!['reader', 'sender'].includes(role)) errors.push(`${id}: role must be "reader" or "sender"`);
-    if (role === 'reader' && line.canSend) errors.push(`${id}: a reader line may never send`);
+    if (!['reader', 'sender'].includes(role)) report(`${id}: role must be "reader" or "sender"`, line);
+    if (role === 'reader' && line.canSend) report(`${id}: a reader line may never send`, line);
     if (role === 'sender' && line.canSend === false) warnings.push(`${id}: a sender line with canSend=false will never send`);
   }
 
   const awsSenders = lines.filter((l) => l && l.host === 'aws' && String(l.role).toLowerCase() === 'sender');
   if (awsSenders.length > 1) {
-    warnings.push(`${awsSenders.length} sender lines on the AWS host: a 1 GB t3.micro holds one line, not ${awsSenders.length}`);
+    warnings.push(`${awsSenders.length} sender lines on the AWS host: a 2 GB t3.small holds one line, not ${awsSenders.length}`);
   }
 
   return { ok: errors.length === 0, errors, warnings };
