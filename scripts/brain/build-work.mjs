@@ -544,7 +544,7 @@ async function main() {
     for (const s of SOURCES) if (!s.ok) console.error(`UNREADABLE ${s.name}: ${s.detail}`);
 
     // A malformed row fails the run only when it is NEW (2026-12-24). Existing
-    // debt must not red the hourly rebuild forever - a permanently red job is
+    // debt must not red the scheduled rebuild forever - a permanently red job is
     // noise he learns to ignore, which is the failure this whole folder is
     // against. So: compare with the previous committed count. More than before
     // is a regression and fails; the same or fewer is reported and the file is

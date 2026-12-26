@@ -9,8 +9,12 @@ name: Brain
 #
 #   push to main   every merge rebuilds the file, so a merge cannot leave the
 #                  map describing the commit before it
-#   hourly         catches drift the merges miss: a job that stopped running, a
-#                  row that changed under the document
+#   every six hours catches drift the merges miss: a job that stopped running, a
+#                  row that changed under the document. Six, not one (owner's
+#                  decision, 2026-12-26): the hourly rebuild was the single
+#                  biggest consumer of Actions runs on this repository, and every
+#                  rebuild is a pull request, a full CI run and a Cloudflare
+#                  deploy because the app imports BRAIN.md at build time.
 #   dispatch       still there, with dry_run and open_pr, for a person asking
 #
 # A rebuild whose output is identical commits nothing (the no-op guard), so the
@@ -38,7 +42,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 */6 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
