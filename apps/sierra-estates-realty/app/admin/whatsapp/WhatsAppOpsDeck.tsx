@@ -331,7 +331,7 @@ export default function WhatsAppOpsDeck({
         metric: isAr ? 'روابط مباشرة' : 'Live Surface',
         state: 'ok',
         detail: 'Properties · GIS Map · Admin',
-        href: '/map',
+        href: '/master-map',
       },
       {
         id: 'outreach',
@@ -392,7 +392,7 @@ export default function WhatsAppOpsDeck({
                 {syncingSheet ? '…' : '📊 Sync Sheet'}
               </button>
               <a className="iq-btn iq-btn-ghost iq-btn-sm" href="/admin/properties">Inventory</a>
-              <a className="iq-btn iq-btn-ghost iq-btn-sm" href="/map" target="_blank" rel="noreferrer">Map</a>
+              <a className="iq-btn iq-btn-ghost iq-btn-sm" href="/master-map" target="_blank" rel="noreferrer">Map</a>
               <a className="iq-btn iq-btn-ghost iq-btn-sm" href="/" target="_blank" rel="noreferrer">Website</a>
             </span>
           </div>
