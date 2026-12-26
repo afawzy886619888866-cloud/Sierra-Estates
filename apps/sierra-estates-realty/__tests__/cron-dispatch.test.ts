@@ -60,7 +60,7 @@ describe('cron → job mapping', () => {
   it('maps the 3-hourly slot to the timers, the availability SLA, the catalog refresh and the idle research', () => {
     expect(jobForCron('25 */3 * * *')).toMatchObject({
       job: 'lead-timers',
-      jobs: ['lead-timers', 'check-availability-sla', 'llm-catalog-refresh', 'research-sweep'],
+      jobs: ['lead-timers', 'check-availability-sla', 'llm-catalog-refresh', 'research-sweep', 'expire-photo-requests'],
     });
   });
 
@@ -77,6 +77,7 @@ describe('cron → job mapping', () => {
       `${CRON_DISPATCH_BASE}/api/cron/dispatch/check-availability-sla`,
       `${CRON_DISPATCH_BASE}/api/cron/dispatch/llm-catalog-refresh`,
       `${CRON_DISPATCH_BASE}/api/cron/dispatch/research-sweep`,
+      `${CRON_DISPATCH_BASE}/api/cron/dispatch/expire-photo-requests`,
     ]);
   });
 
@@ -153,7 +154,7 @@ describe('dispatching a cron fire', () => {
 
     const result = await dispatchCronJob('25 */3 * * *', ENV, fakeFetch);
 
-    expect(called).toEqual(['lead-timers', 'check-availability-sla', 'llm-catalog-refresh', 'research-sweep']);
+    expect(called).toEqual(['lead-timers', 'check-availability-sla', 'llm-catalog-refresh', 'research-sweep', 'expire-photo-requests']);
     expect(result.ok).toBe(false);
     expect(result.failed).toEqual(['llm-catalog-refresh']);
     expect(result.results?.map((r) => `${r.job}:${r.ok}`)).toEqual([
@@ -161,6 +162,7 @@ describe('dispatching a cron fire', () => {
       'check-availability-sla:true',
       'llm-catalog-refresh:false',
       'research-sweep:true',
+      'expire-photo-requests:true',
     ]);
   });
 

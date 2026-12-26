@@ -5,6 +5,7 @@ import '../../../site-styles/property.css';
 import '../../../site-styles/site-refinements.css';
 import PropertyDetail from './PropertyDetail';
 import { readPublicListing } from '@/lib/server/public-listing-detail';
+import { requestByToken } from '@/lib/inventory/photo-requests';
 import { MONEY_UNKNOWN, formatMoney } from '@/lib/format/money';
 import { PUBLIC_SITE_ORIGIN } from '@/lib/units-studio/share';
 
@@ -131,8 +132,19 @@ export async function generateMetadata(
   };
 }
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { id } = await params;
+  // The client's photo request, when they arrive from their own status link.
+  const query = await searchParams;
+  const token = Array.isArray(query.request) ? query.request[0] : query.request;
+  const request = token ? await requestByToken(token) : null;
+  const requestState = request?.state ?? null;
   // THE PUBLIC SURFACE (owner decision 2026-12-18 3:41pm): a unit without a real
   // photo, or one that is not available now, has no page on this site. It is not
   // served-but-unindexed — it answers 404 here, in the same shape as a listing
@@ -144,8 +156,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   try {
     resolved = await resolveForMeta(id);
   } catch {
-    return <PropertyDetail id={id} />;
+    return <PropertyDetail id={id} requestState={requestState} />;
   }
   if (!resolved) notFound();
-  return <PropertyDetail id={id} tourUrl={resolved.virtualTourUrl} />;
+  return <PropertyDetail id={id} tourUrl={resolved.virtualTourUrl} requestState={requestState} />;
 }

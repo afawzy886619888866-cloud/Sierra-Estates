@@ -103,8 +103,8 @@ export const JOBS_BY_CRON: Record<string, CronJob> = {
         // sixth trigger, which the free plan does not have. It spends only free
         // providers and does nothing at all when none is ready, so riding a slot
         // that already fires costs nothing and schedules nothing new.
-        jobs: ['lead-timers', 'check-availability-sla', 'llm-catalog-refresh', 'research-sweep'],
-        description: '3-hourly lead timers + availability SLA + catalog refresh + idle research, as the GitHub cron did',
+        jobs: ['lead-timers', 'check-availability-sla', 'llm-catalog-refresh', 'research-sweep', 'expire-photo-requests'],
+        description: '3-hourly lead timers + availability SLA + catalog refresh + idle research + photo request expiry, as the GitHub cron did',
     },
     // Monthly price index, the slot the GitHub cron used (04:15 UTC on the 1st).
     '15 4 1 * *': { job: 'price-index', description: 'monthly price index, 1st of the month' },

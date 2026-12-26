@@ -5,6 +5,7 @@ import { processLailaIntake, resetLailaSession } from '@/lib/services/LailaLeadI
 import { logger } from '@/lib/logger';
 import { recordActivity } from '@/lib/server/activity-journal';
 import { verifySharedSecret } from '@/lib/server/webhook-auth';
+import { applyHolderReply } from '@/lib/inventory/photo-requests';
 
 /**
  * WhatsApp Webhook Gateway — routes to the correct service:
@@ -120,6 +121,29 @@ export async function POST(req: NextRequest) {
       details: { group: group || null, isGroup: isGroup ?? null, phone, hasMedia: Boolean(mediaData) },
       source: 'whatsapp-webhook',
     });
+
+    // ── Route 0: a holder answering a photo request ────────────────
+    //
+    // Before anything else, because a holder saying "متاحة" or "مش متاح" is
+    // not a client lead and must not be answered by Laila. Only an OPEN request
+    // for this phone key matches; everything else falls through unchanged.
+    //
+    // When the reply carries photos we move the state AND fall through to the
+    // media harvester below, so the pictures still land on the listing.
+    const photoReply = await applyHolderReply({
+      phone,
+      text: rawMessage,
+      mediaCount: mediaData ? 1 : 0,
+    });
+    if (photoReply.matched && !mediaData) {
+      logger.info(`[Webhook] PHOTO REQUEST ANSWER from ${phone}: ${photoReply.unitCode} -> ${photoReply.state}`);
+      return NextResponse.json({
+        success: true,
+        route: 'photo-request-answer',
+        unitCode: photoReply.unitCode,
+        state: photoReply.state,
+      });
+    }
 
     // ── Route 1: Broker groups → The Scribe (inventory parser) ────
     if (isBrokerGroup(group, isGroup)) {

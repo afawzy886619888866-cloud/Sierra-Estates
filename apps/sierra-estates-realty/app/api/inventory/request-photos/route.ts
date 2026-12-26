@@ -4,6 +4,7 @@ import { publicEndpointLimiter } from '@/lib/server/rate-limit';
 import { getSupabaseAdmin, insertRecord, listRecords } from '@sierra-estates/db';
 import { enqueueWhatsAppJob } from '@/lib/server/whatsapp-queue';
 import { logger } from '@/lib/logger';
+import { createPhotoRequest, latestRequestForUnit } from '@/lib/inventory/photo-requests';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,6 +14,10 @@ const bodySchema = z.object({
   compound: z.string().max(120).optional(),
   unitId: z.string().max(80).optional(),
   requesterName: z.string().max(80).optional(),
+  // The client who is asking. Optional: the ask goes out either way, but with
+  // these the client gets a token to come back with and hear the answer.
+  requesterPhone: z.string().max(20).optional(),
+  clientToken: z.string().max(64).optional(),
   sweep: z.boolean().optional(),
   mode: z.enum(['single', 'batch', 'sweep']).optional(),
   minPhotos: z.number().int().min(1).max(20).optional(),
@@ -456,10 +461,14 @@ export async function POST(req: NextRequest) {
       recentRequests.units.has(unitCode.toUpperCase()) ||
       (phone && recentRequests.phones.has(phoneKey(phone)))
     ) {
+      // The ask is already out. Give the client the way back to its answer
+      // rather than a second message to the same holder.
+      const open = await latestRequestForUnit(unitCode);
       return NextResponse.json({
         success: true,
         alreadyRequested: true,
         unitCode,
+        ...(open?.client_token ? { clientToken: open.client_token, statusPath: `/request/${open.client_token}` } : {}),
         message: 'تم استلام طلب الصور لهذه الوحدة مسبقاً وهو قيد المتابعة من المالك والفريق.',
       });
     }
@@ -518,12 +527,29 @@ export async function POST(req: NextRequest) {
       }).catch(() => {});
     }
 
+    // THE LOOP (owner rule, 2026-12-26): the ask is not the end of it. Record
+    // the request so the holder's reply has something to move, and hand the
+    // client a token to come back with. Best-effort: the WhatsApp ask has
+    // already gone out, so a database failure must not turn this into an error
+    // the client reads as "nothing happened".
+    const request = await createPhotoRequest({
+      unitCode,
+      unitId: unitId || (listing?.id as string | undefined) || null,
+      compound: compoundName || null,
+      holderPhone: phone,
+      clientName: parsed.data.requesterName ?? null,
+      clientPhone: parsed.data.requesterPhone ?? null,
+      source: 'request-photos-route',
+      jobId: jobId ?? null,
+    });
+
     // SECURITY & PRIVACY: NEVER leak phone or PII in the client response
     return NextResponse.json({
       success: true,
       unitCode,
       compound: compoundName,
       hasContactOnRecord: Boolean(phone),
+      ...('token' in request ? { clientToken: request.token, statusPath: `/request/${request.token}`, requestState: request.state } : {}),
       message: 'تم إرسال طلب الصور بنجاح وجارٍ التواصل مع المالك/الوسيط.',
     });
   } catch (err: unknown) {

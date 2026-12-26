@@ -21,6 +21,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Camera, Check, X } from 'lucide-react';
 import { effectiveDealMode } from '@/lib/inventory/properties-contract';
 import type { InventoryUnit } from '@/lib/inventory/types';
@@ -125,6 +126,8 @@ export function PhotoRequestDialog({
   const [state, setState] = useState<SendState>('idle');
   const [problem, setProblem] = useState('');
   const [alreadyAsked, setAlreadyAsked] = useState(false);
+  /** The client's own way back to the answer, once the request exists. */
+  const [followPath, setFollowPath] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const code = reference(unit);
   const compound = compoundText(unit, isAr);
@@ -183,16 +186,27 @@ export function PhotoRequestDialog({
       fetch('/api/inventory/request-photos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ unitCode: code || unit.id, compound, unitId: unit.id }),
+        body: JSON.stringify({
+          unitCode: code || unit.id,
+          compound,
+          unitId: unit.id,
+          // The client's own details, so the request carries who is waiting for
+          // the answer and not just which unit was asked about.
+          requesterName: name.trim(),
+          requesterPhone: cleanPhone,
+        }),
       }),
     ]);
 
     const leadOk = lead.status === 'fulfilled' && lead.value.ok;
     let askedOwner = false;
     if (photo.status === 'fulfilled' && photo.value.ok) {
-      const body = (await photo.value.json().catch(() => null)) as { alreadyRequested?: boolean } | null;
+      const body = (await photo.value.json().catch(() => null)) as
+        | { alreadyRequested?: boolean; statusPath?: string }
+        | null;
       askedOwner = true;
       if (body?.alreadyRequested) setAlreadyAsked(true);
+      if (body?.statusPath) setFollowPath(body.statusPath);
     }
 
     if (leadOk || askedOwner) {
@@ -231,6 +245,13 @@ export function PhotoRequestDialog({
                 {isAr
                   ? 'الصور مطلوبة بالفعل لهذه الوحدة وهي قيد المتابعة مع المالك.'
                   : 'Photos were already requested for this unit and are being followed up with the owner.'}
+              </p>
+            ) : null}
+            {followPath ? (
+              <p style={{ margin: '0 0 12px' }}>
+                <Link href={followPath}>
+                  {isAr ? 'تابع طلبك في أي وقت ↗' : 'Follow your request any time ↗'}
+                </Link>
               </p>
             ) : null}
             <button type="button" className="au-modal-primary" onClick={onClose}>
