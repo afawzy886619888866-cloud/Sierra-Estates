@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-26T02:39:21Z",
-  "generated_at_cairo": "26 Dec 2026, 04:39",
-  "commit": "e1822a42b",
+  "generated_at": "2026-12-26T02:48:56Z",
+  "generated_at_cairo": "26 Dec 2026, 04:48",
+  "commit": "baa87cf4e",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-24T16:44:33.866+00:00"
+      "detail": "28 jobs, window back to 2026-12-24T16:48:00.559+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3027,31 +3027,37 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-26T02:39:16.766+00:00",
+      "started_at": "2026-12-26T02:48:45.313+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-26T02:39:11.502+00:00",
+      "started_at": "2026-12-26T02:48:28.447+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-26T02:30:59.075+00:00",
+      "started_at": "2026-12-26T02:46:04.76+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-26T02:46:00.418+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-26T02:30:57.19+00:00",
+      "started_at": "2026-12-26T02:45:58.624+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-26T02:30:55.703+00:00",
+      "started_at": "2026-12-26T02:45:55.971+00:00",
       "error": null
     },
     {
@@ -3082,12 +3088,6 @@
       "job": "ingest-tiers",
       "status": "success",
       "started_at": "2026-12-26T02:05:04.736+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-26T02:00:58.915+00:00",
       "error": null
     },
     {
@@ -3191,12 +3191,6 @@
       "status": "success",
       "started_at": "2026-12-25T03:24:03.201+00:00",
       "error": null
-    },
-    {
-      "job": "deploy-staleness",
-      "status": "failed",
-      "started_at": "2026-12-24T16:46:09.051+00:00",
-      "error": "main's head could not be read (HTTP 403 from GET /repos/afawzy886619888866-cloud/Sierra-Estates/commits/main: \r\nRequest forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.), so whether the deployed commit is current cannot be decided. Cannot decide is not a pass."
     }
   ],
   "defects": []
