@@ -261,7 +261,34 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
   // that set, or the sitemap and the catalogue disagree again. The owner's
   // 4:35pm ranking still decides what the interface shows first, and travels as
   // `curated` on each unit.
-  const selection = selectPublicSurface(deduped as never);
+  // WHAT THE SITE ACTUALLY SERVES (2026-12-26). Every consumer applies four
+  // tests on top of the photographed set: a real photo, a URL-safe code, the
+  // client switch, and a sane price (/api/listings/count, app/sitemap.ts and
+  // readPublicListing all do exactly these). The payload used to carry the
+  // pre-filter set and report count = units.length, which is why the snapshot
+  // said 226 while the site served 225. The same four tests run here, BEFORE
+  // the selection is computed, so the payload, its count, its selection
+  // numbers, the catalogue, the sitemap and the home figure agree by
+  // construction instead of by coincidence — and production-smoke's
+  // "served must equal photographedPool" holds on the builder's own numbers.
+  // Filtering first also means selectPublicSurface never ranks a row the site
+  // cannot serve, so curatedOnMap counts only servable units.
+  const servable = deduped.filter((u) => {
+    const row = u as unknown as Record<string, unknown>;
+    return hasPublicPhoto({ img: row.img, images: row.images })
+      && isPublishableCode(String(row.code ?? row.id ?? ''))
+      && isClientPublished({ publishToClient: row.publishToClient })
+      && (evaluatePriceSanity({
+        price: (row.price as number | null) ?? null,
+        areaSqm: (row.area as number | null) ?? null,
+        currency: (row.priceCurrency as string | null) ?? null,
+      }) as { verdict?: string }).verdict !== 'gate';
+  });
+  if (servable.length !== deduped.length) {
+    log(`surface filters dropped ${deduped.length - servable.length} of ${deduped.length} photographed units (photo, code, client switch, price)`);
+  }
+
+  const selection = selectPublicSurface(servable as never);
   const units = selection.units as typeof deduped;
   for (const unit of units) {
     (unit as { curated?: boolean }).curated = selection.curatedIds.has(String(unit.id));
@@ -274,28 +301,9 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
     || Number(Boolean(b.hasPhoto)) - Number(Boolean(a.hasPhoto))
     || (b.price || 0) - (a.price || 0));
 
-  // WHAT THE SITE ACTUALLY SERVES (2026-12-26). Every consumer applies four
-  // tests on top of the photographed set: a real photo, a URL-safe code, the
-  // client switch, and a sane price (/api/listings/count, app/sitemap.ts and
-  // readPublicListing all do exactly these). The payload used to carry the
-  // pre-filter set and report count = units.length, which is why the snapshot
-  // said 226 while the site served 225. The same four tests run here, so the
-  // payload, its count, the catalogue, the sitemap and the home figure agree by
-  // construction instead of by coincidence.
-  const served = units.filter((u) => {
-    const row = u as unknown as Record<string, unknown>;
-    return hasPublicPhoto({ img: row.img, images: row.images })
-      && isPublishableCode(String(row.code ?? row.id ?? ''))
-      && isClientPublished({ publishToClient: row.publishToClient })
-      && (evaluatePriceSanity({
-        price: (row.price as number | null) ?? null,
-        areaSqm: (row.area as number | null) ?? null,
-        currency: (row.priceCurrency as string | null) ?? null,
-      }) as { verdict?: string }).verdict !== 'gate';
-  });
-  if (served.length !== units.length) {
-    log(`surface filters dropped ${units.length - served.length} of ${units.length} photographed units (photo, code, client switch, price)`);
-  }
+  // After the pre-filter, selection.units is exactly the servable set, so the
+  // payload and its own selection block cannot disagree again.
+  const served = units;
 
   // THE SHEET CATALOGUE (owner rule, 2026-12-26): "units without a photo are
   // read like the Excel sheet, and when a client is interested in the details we
@@ -355,6 +363,9 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
     compoundCounts,
     compoundSheetCounts,
     observedUniqueTotal: served.length,
+    // With the four surface tests applied before the selection, the pool is
+    // exactly the servable photographed set, so this count is the rows the
+    // publish gate hid for having no photo (or failing code/price/client).
     hiddenWithoutPhoto: deduped.length - selection.poolCount,
     selection: {
       rule: 'the whole available-with-photos surface; the map curates owner-direct first, then the best 100 of the rest',
