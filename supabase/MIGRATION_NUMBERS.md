@@ -167,3 +167,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 150 | 20261220_150_admin_query_indexes.sql | #493 | claimed |
 | 151 | 20261220_151_lead_listing_link.sql | #493 | claimed |
 | 152 | 20261222_152_whatsapp_station_control.sql | #1291 | claimed |
+| 148 | 20261222_148_dedupe_index_images.sql | #1289 | claimed |

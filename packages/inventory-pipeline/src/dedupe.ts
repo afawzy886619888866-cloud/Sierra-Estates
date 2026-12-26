@@ -153,6 +153,17 @@ export function bucketsFor(fields: DedupeFields): string[] {
   return phoneless === exact ? [exact] : [exact, phoneless];
 }
 
+/**
+ * md5 of a text field, so the pipeline can tell whether a title or a
+ * description changed without the dedupe index carrying the text itself.
+ *
+ * It must agree with the index's `md5(COALESCE(col, ''))` (migration 096):
+ * Postgres md5() and Node's md5 over the same UTF-8 bytes are the same hex.
+ */
+export function contentHash(value: string | null | undefined): string {
+  return createHash('md5').update(value ?? '', 'utf8').digest('hex');
+}
+
 /** True when the candidate can be fingerprinted at all. */
 export function isFingerprintable(fields: DedupeFields): boolean {
   return (
