@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 26 Dec 2026, 23:48 Cairo · commit `3c3587190` · read 2026-12-26T21:48:12Z.
+> Generated 26 Dec 2026, 23:57 Cairo · commit `ddec831ca` · read 2026-12-26T21:57:45Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -113,32 +113,32 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 2m ago | skipped | — |
-| work-queue | 2m ago | skipped | — |
-| tasks-reminders | 2m ago | skipped | — |
-| production-smoke | 5m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
-| staleness-guard | 17m ago | success | — |
-| expire-photo-requests | 23m ago | skipped | — |
-| research-sweep | 23m ago | success | workflow concluded success |
-| llm-catalog-refresh | 23m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| check-availability-sla | 23m ago | skipped | — |
-| expire-reservations | 47m ago | failed | expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success. |
-| maintenance | 47m ago | failed | maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success. |
+| production-smoke | 6m ago | success | — |
+| lead-timers | 6m ago | skipped | — |
+| queue-executor | 12m ago | skipped | — |
+| work-queue | 12m ago | skipped | — |
+| tasks-reminders | 12m ago | skipped | — |
+| staleness-guard | 27m ago | success | — |
+| expire-photo-requests | 32m ago | skipped | — |
+| research-sweep | 32m ago | success | workflow concluded success |
+| llm-catalog-refresh | 32m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 32m ago | skipped | — |
+| expire-reservations | 57m ago | failed | expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success. |
+| maintenance | 57m ago | failed | maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success. |
 | job-liveness | 1h ago | success | — |
 | client-followup | 4h ago | skipped | — |
 | whatsapp-dispatch | 4h ago | skipped | — |
-| stack-health | 7h ago | success | — |
+| stack-health | 8h ago | success | — |
 | agent-fleet | 8h ago | failed | the job reported failure with no cause |
-| protection-check | 8h ago | failed | the job reported failure with no cause |
-| mutation-log-guard | 8h ago | success | — |
-| docs-rag-eval | 10h ago | success | — |
+| protection-check | 9h ago | failed | the job reported failure with no cause |
+| mutation-log-guard | 9h ago | success | — |
+| docs-rag-eval | 11h ago | success | — |
 | ingest-tiers | 11h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | sync-leads | 11h ago | skipped | — |
 | client-matches | 15h ago | skipped | — |
 | sync-listings | 15h ago | skipped | — |
 | brain-brief | 15h ago | success | — |
-| inventory-snapshot | 16h ago | success | — |
+| inventory-snapshot | 17h ago | success | — |
 | memory-consolidation | 18h ago | success | — |
 | inventory-sync | 18h ago | success | — |
 
@@ -153,6 +153,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 102 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T08:21:05.249+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T08:30:57.66+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
