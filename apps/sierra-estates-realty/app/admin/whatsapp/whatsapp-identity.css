@@ -185,3 +185,18 @@ html[data-clay='on'] .iq-six-content .iq-root .iq-lang-btn.is-active,
   border-color: var(--iq-gold);
   background: rgba(240, 192, 64, 0.1);
 }
+
+/* ── THE PANEL HEADER THAT COULD NOT SHRINK ───────────────────────────────
+   .iq-panel-hd already wraps, but .iq-panel-meta is one flex item with
+   min-width:auto, so it never shrank below its content: on the Outbox & Queue
+   panel the meta row (All / 24h / 48h / 7d / Select visible / Approve selected)
+   measured 825px inside a 579px panel, and .iq-panel's overflow:hidden cut the
+   right-hand controls off with no way to scroll to them. Allowing the meta row
+   to shrink and wrap keeps every control reachable at any width. */
+html[data-clay='on'] .iq-six-content .iq-root .iq-panel-hd .iq-panel-meta,
+.iq-six-content .iq-root .iq-panel-hd .iq-panel-meta {
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 6px;
+}
