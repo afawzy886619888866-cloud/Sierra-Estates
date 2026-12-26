@@ -150,6 +150,15 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         description: 'Releases unit reservations whose hold window has elapsed.',
     },
     {
+        name: 'expire-photo-requests',
+        work: { counts: ['expiredCount'], idleReason: 'no photo request reached the end of its wait' },
+        window: 'night',
+        dedupeHours: 0.75, // 45m of a 3h cadence, the same trade lead-timers makes (R38)
+        expectedEveryMinutes: 180,
+        scheduleNote: '3-hourly, 25 */3',
+        description: 'Moves photo requests that got no reply from waiting to no_answer. Silence is not an answer.',
+    },
+    {
         name: 'lead-timers',
         work: { counts: ['created', 'flippedOverdue'], idleReason: 'no lead was due' },
         window: 'night',
