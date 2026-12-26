@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 26 Dec 2026, 05:50 Cairo · commit `db5e81e56` · read 2026-12-26T03:50:34Z.
+> Generated 26 Dec 2026, 06:01 Cairo · commit `d23636fcc` · read 2026-12-26T04:01:48Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**57 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 6 finished in the last 24h**
+**55 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 7 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -68,9 +68,7 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 4d 2h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 4d 2h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 4d 2h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| llm-catalog-refresh has failed twice in a row | A person must execute the plan: retrieve the logs, apply the identified fix, and confirm the next run succeeds. | automation | 2d 0h | Open the last failed run of llm-catalog-refresh (2026-12-25T20:01:00.438+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
-| expire-reservations | Obtain the latest error message/details from the failed run, access to the codebase/configuration to implement the fix, and permission to execute the forced dispatch command. | automation | 1d 8h | Read the last error above and fix expire-reservations, then force one dispatch of expire-reservations and watch this row close |
-| inventory-snapshot | Obtain the last error output from the automation run logs so the cause can be diagnosed and the inventory‑snapshot job can be repaired and re‑dispatched. | automation | 10m | Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close |
+| inventory-snapshot has failed twice in a row | A person must access the automation system, open the failed run logs, identify and resolve the underlying issue, then confirm the next scheduled run succeeds. | data-core | 1m | Open the last failed run of inventory-snapshot (2026-12-26T03:50:54.687+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 
 ## 2. Blocked on a system
 
@@ -90,6 +88,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
+| llm-catalog-refresh has failed twice in a row | automation | 1m | The job's newest run succeeded at 2026-12-26T03:25:34.504+00:00 (run c7464c7d-04a3-49c6-804d-40cf575f6d1d), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T04:00:58.975Z. |
 | job-liveness | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51882357132 |
 | llm-catalog-refresh | automation | 7h | 85e0a11c-891d-4377-9066-6ec9bb957867 |
 | research-sweep has failed twice in a row | analytics | 9h | The job's newest run succeeded at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T18:46:02.184Z. |
@@ -115,18 +114,18 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 5m ago | success | — |
-| staleness-guard | 5m ago | success | — |
-| work-queue | 5m ago | skipped | — |
-| tasks-reminders | 5m ago | skipped | — |
-| inventory-snapshot | 10m ago | failed | the job reported failure with no cause |
-| memory-consolidation | 15m ago | success | — |
-| research-sweep | 25m ago | skipped | — |
-| llm-catalog-refresh | 25m ago | success | — |
-| check-availability-sla | 25m ago | skipped | — |
-| lead-timers | 25m ago | skipped | — |
-| inventory-sync | 27m ago | success | — |
-| production-smoke | 27m ago | success | — |
+| queue-executor | 1m ago | success | — |
+| work-queue | 1m ago | skipped | — |
+| tasks-reminders | 1m ago | skipped | — |
+| production-smoke | 2m ago | success | — |
+| lead-timers | 2m ago | skipped | — |
+| inventory-snapshot | 11m ago | failed | the job reported failure with no cause |
+| staleness-guard | 16m ago | success | — |
+| memory-consolidation | 26m ago | success | — |
+| research-sweep | 36m ago | skipped | — |
+| llm-catalog-refresh | 36m ago | success | — |
+| check-availability-sla | 36m ago | skipped | — |
+| inventory-sync | 38m ago | success | — |
 | job-liveness | 1h ago | success | — |
 | expire-reservations | 1h ago | skipped | — |
 | maintenance | 1h ago | skipped | — |
@@ -154,7 +153,7 @@ _Nothing here._
 
 | Source | Read | Detail |
 |---|---|---|
-| work_queue | ok | 98 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-24T17:46:06.67+00:00 |
+| work_queue | ok | 99 rows |
+| automation_runs | ok | 28 jobs, window back to 2026-12-24T18:06:05.948+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
