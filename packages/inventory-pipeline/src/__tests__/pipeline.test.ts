@@ -608,14 +608,17 @@ describe('batched updates', () => {
       owners: {
         name: 'owners',
         fetch: async () => [
-          { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
-          { ...owner, externalId: 'own-2', compound: 'Hyde Park', areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+          { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 451, price: 35_000_000, ownerPhone: '01001234567' },
+          { ...owner, externalId: 'own-2', compound: 'Hyde Park', areaSqm: 452, price: 35_000_000, ownerPhone: '01001234567' },
         ],
       },
       propertyFinder: { name: 'pf', fetch: async () => [] },
       brokers: { name: 'brokers', fetch: async () => [] },
     });
 
+    // areaSqm sits inside the 3% match tolerance (both still resolve to row-1)
+    // but differs from the stored 450, so the sameIdentity skip does not treat
+    // them as unchanged and both reach the batch write this test exercises.
     expect(report.tiers.owner.merged).toBe(2);
     expect(singleUpdates).toBe(0);
     expect(batchedPatches).toHaveLength(1);
@@ -626,6 +629,41 @@ describe('batched updates', () => {
     // for 44 rows, then a dead invocation at finishRun).
     expect(batchedPatches[0]).toHaveLength(1);
     expect(batchedPatches[0][0]).toMatchObject({ id: 'row-1' });
+  });
+
+  it('skips a re-read whose comparable fields are all identical (the looks-comparison feature)', async () => {
+    const batchedPatches: Array<Array<{ id: string }>> = [];
+    const store = makeStore();
+    const unchanged = {
+      ...store,
+      loadExisting: async () => [
+        { id: 'row-1', sourceTier: 'owner' as const, compound: 'Hyde Park', propertyType: 'villa', bedrooms: 5, areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+      ],
+      update: async () => {},
+      updateMany: async (patches: Array<{ id: string }>) => {
+        batchedPatches.push(patches);
+        return patches.length;
+      },
+    };
+
+    const report = await runIngestion({
+      ...deps({ store: unchanged as never }),
+      mode: 'live',
+      owners: {
+        name: 'owners',
+        fetch: async () => [
+          // Identical to the stored row on every comparable field: the re-read
+          // carries nothing new, so nothing is written (skippedDuplicate).
+          { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+        ],
+      },
+      propertyFinder: { name: 'pf', fetch: async () => [] },
+      brokers: { name: 'brokers', fetch: async () => [] },
+    });
+
+    expect(report.tiers.owner.merged).toBe(0);
+    expect(report.tiers.owner.skippedDuplicate).toBe(1);
+    expect(batchedPatches).toHaveLength(0);
   });
 
   it('merges the patches for one row into the single write it sends', async () => {
@@ -685,13 +723,15 @@ describe('batched updates', () => {
       owners: {
         name: 'owners',
         fetch: async () => [
-          { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+          { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 451, price: 35_000_000, ownerPhone: '01001234567' },
         ],
       },
       propertyFinder: { name: 'pf', fetch: async () => [] },
       brokers: { name: 'brokers', fetch: async () => [] },
     });
 
+    // areaSqm differs from the stored row, so the refresh is real and reaches
+    // the batch write this test exercises.
     expect(singleUpdates).toBe(1);
     expect(report.warnings.join(' ')).toMatch(/batched update failed for 1 row\(s\), retrying row by row/);
   });
@@ -844,7 +884,7 @@ describe('R15 — a report that cannot be reconciled with its inputs is a failed
         owners: {
           name: 'owners',
           fetch: async () => [
-            { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 450, price: 35_000_000, ownerPhone: '01001234567' },
+            { ...owner, externalId: 'own-1', compound: 'Hyde Park', areaSqm: 451, price: 35_000_000, ownerPhone: '01001234567' },
           ],
         },
         propertyFinder: { name: 'pf', fetch: async () => [] },

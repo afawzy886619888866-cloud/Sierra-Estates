@@ -20,7 +20,6 @@ import {
   Scaling,
   TrendingUp,
   ShieldCheck,
-  Sparkles,
   ArrowUpRight,
   ExternalLink,
   Phone,
@@ -36,6 +35,7 @@ import { GsapMagnetic } from './GsapAnimations';
 import { getEcoSmartTagMeta } from '@/lib/services/listing-normalize';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import { SiteConfig } from '@/lib/config';
+import { listingDateLabels } from '@/lib/inventory/freshness';
 
 // AI scores are optional on public inventory units (anti-fabrication rule 5:
 // hide rather than synthesize). Never dereference an undefined score — render
@@ -58,7 +58,13 @@ export interface CardListing {
   tag: string | null;
   mode: string;
   agent: string;
+  /** Free-text age string. Legacy: live rows do not set it, and it is no
+   *  longer rendered — the card prints the real date instead. */
   ago?: string;
+  /** When the ad went live (published_at). The date the card prints. */
+  listedAt?: string | null;
+  /** Last human confirmation that the unit is still available. */
+  reconfirmedAt?: string | null;
   img: string;
   whatsapp?: string;
   segment?: string;
@@ -169,15 +175,27 @@ export default function PropertyCard({
     String(p.code || '').startsWith('DO-')
   );
 
-  const isVerifiedFresh = Boolean(
-    p.verifiedFresh ||
-    p.tag?.toLowerCase().includes('new') ||
-    p.tag?.toLowerCase().includes('fresh') ||
-    p.ago?.toLowerCase().includes('now') ||
-    p.ago?.toLowerCase().includes('d ago') ||
-    p.ago?.toLowerCase().includes('h ago') ||
-    p.ago?.toLowerCase().includes('verified')
+  // THE "VERIFIED FRESH" BADGE IS GONE (2026-12-25).
+  //
+  // It was decided by substring-matching the free-text `ago` string for
+  // "d ago" / "h ago" / "verified" — a string live rows do not even set. That
+  // is the site claiming freshness from text, which is the same class of error
+  // as a compound column that holds a pasted listing title: something that
+  // looks like an answer and is not.
+  //
+  // A card now prints the real date (below) or prints nothing. Two claims
+  // about the same fact, one of them unearned, is worse than one claim that
+  // can be checked.
+  const dateLabels = listingDateLabels(
+    { publishedAt: p.listedAt, reconfirmedAt: p.reconfirmedAt },
+    isAr ? 'ar' : 'en',
   );
+  const dateLine = dateLabels.listed ? (
+    <span className="pcard-date" title={dateLabels.checked ?? undefined}>
+      {dateLabels.listed}
+      {dateLabels.checked ? ` · ${dateLabels.checked}` : ''}
+    </span>
+  ) : null;
 
   // §21: finishing/availability are shown only when the record carries them —
   // no invented "Fully Finished" grades or "Available now" claims.
@@ -274,12 +292,6 @@ export default function PropertyCard({
                 <span>{isAr ? 'مالك مباشر' : 'Direct Owner'}</span>
               </span>
             )}
-            {isVerifiedFresh && !isDirectOwner && (
-              <span className="tag" style={{ background: 'rgba(16, 185, 129, 0.9)', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <Sparkles style={{ width: 11, height: 11 }} />
-                <span>{isAr ? 'تحقق حديث' : 'Verified Fresh'}</span>
-              </span>
-            )}
             {p.tag && <span className="tag featured">{p.tag}</span>}
             <span className={`tag ${p.mode === 'rent' ? 'rent' : 'sale'}`}>
               {p.mode === 'rent' ? t('modeRent') : t('modeSale')}
@@ -324,7 +336,7 @@ export default function PropertyCard({
           <div className="foot" style={{ marginTop: 'auto', background: 'transparent', padding: '10px 0 0', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
             <div className="agent">
               <span className="av">{initials}</span>
-              <small><b>{p.agent}</b>{p.ago}</small>
+              <small><b>{p.agent}</b>{dateLine}</small>
             </div>
             <div className="foot-icons flex items-center gap-2">
               <a
@@ -438,7 +450,7 @@ export default function PropertyCard({
         <div className="foot">
           <div className="agent">
             <span className="av">{initials}</span>
-            <small><b>{p.agent}</b>{p.ago}</small>
+            <small><b>{p.agent}</b>{dateLine}</small>
           </div>
           <div className="flex items-center gap-2">
             <a
@@ -535,7 +547,7 @@ export default function PropertyCard({
         <div className="foot" style={{ background: 'transparent', padding: '12px 20px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
           <div className="agent">
             <span className="av">{initials}</span>
-            <small><b>{p.agent}</b>{p.ago}</small>
+            <small><b>{p.agent}</b>{dateLine}</small>
           </div>
           <div className="foot-icons flex items-center gap-2">
             <a
@@ -629,12 +641,6 @@ export default function PropertyCard({
             <span className="tag" style={{ background: '#0A1628', color: '#C9A84C', border: '1px solid #C9A84C', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               <ShieldCheck style={{ width: 11, height: 11 }} />
               <span>{isAr ? 'مالك مباشر' : 'Direct Owner'}</span>
-            </span>
-          )}
-          {isVerifiedFresh && (
-            <span className="tag" style={{ background: 'rgba(16, 185, 129, 0.9)', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              <Sparkles style={{ width: 11, height: 11 }} />
-              <span>{isAr ? 'تم التحقق' : 'Verified Fresh'}</span>
             </span>
           )}
           {p.tag && <span className="tag featured">{p.tag}</span>}
@@ -736,7 +742,7 @@ export default function PropertyCard({
       <div className="foot flex items-center justify-between">
         <div className="agent">
           <span className="av">{initials}</span>
-          <small><b>{p.agent}</b>{p.ago}</small>
+          <small><b>{p.agent}</b>{dateLine}</small>
         </div>
         <div className="foot-icons flex items-center gap-2">
           {/* Instant WhatsApp Inquiry */}

@@ -22,6 +22,7 @@ import { isClientPublished, isPublishableCode, PUBLIC_SURFACE_STATUSES } from '@
 import { isPriceImpossible } from '@/lib/server/price-sanity';
 import { readSheetJson, readSnapshotJson, type SheetUnitRow } from '@/lib/server/inventory-snapshot';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
+import { isListingExpired } from '@/lib/inventory/freshness';
 import type { InventoryUnit } from '@/lib/inventory/types';
 import {
   DEFAULT_SHOW,
@@ -47,7 +48,7 @@ export type { FacetValue, PropertyFilters, PropertyQueryResult, SortKey };
 
 /** The columns the public feed already exposes. No owner field is in this list. */
 const COLUMNS =
-  'id,ref_id,code,sbr_code,title,title_ar,compound,location_area,city,property_type,deal_type,price,price_currency,bedrooms,bathrooms,area_sqm,status,publish_status,description,description_ar,finishing_type,furnishing_status,agent_name,amenities,images,img,tag,ai_score,latitude,longitude,featured,is_hot_deal,source_channel,pf_reference_number,updated_at';
+  'id,ref_id,code,sbr_code,title,title_ar,compound,location_area,city,property_type,deal_type,price,price_currency,bedrooms,bathrooms,area_sqm,status,publish_status,description,description_ar,finishing_type,furnishing_status,agent_name,amenities,images,img,tag,ai_score,latitude,longitude,featured,is_hot_deal,source_channel,pf_reference_number,updated_at,published_at,reconfirmed_at';
 
 
 /** Labels that name an area rather than a compound. */
@@ -374,9 +375,22 @@ async function readCatalogue(): Promise<
     const mapped = mapPublicInventoryPage(read.rows, compounds as never);
     // The public feed only ever shows units with a real photo; the page says the
     // same thing so a link cannot promise a unit the site would not publish.
-    const units = mapped.filter((u) => listingPhotoLinks(u.img, u.images).length > 0);
+    // The grid splits the mapped rows the same way the sheet export does:
+    // photographed units onto the page, the rest to the sheet list.
+    const withPhoto = mapped.filter((u) => listingPhotoLinks(u.img, u.images).length > 0);
     const sheet = mapped.filter((u) => listingPhotoLinks(u.img, u.images).length === 0);
-    const entry = { units, sheet, source: 'database' as const, expiresAt: Date.now() + CACHE_TTL_MS };
+    // THE 30-DAY CLOCK (2026-12-25). The grid carries a listing only while it
+    // is inside its freshness window: the later of "went live" and "a person
+    // last confirmed it is still available" (lib/inventory/freshness.ts).
+    // Applied on the same read that feeds the count and the cards, so the
+    // number the page prints and the cards it draws cannot disagree. An expired
+    // unit is not deleted or re-statused; it simply stops being served.
+    const entry = {
+      units: withPhoto.filter((u) => !isListingExpired(u)),
+      sheet,
+      source: 'database' as const,
+      expiresAt: Date.now() + CACHE_TTL_MS,
+    };
     cache = entry;
     return entry;
   } catch (err) {

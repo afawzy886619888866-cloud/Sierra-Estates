@@ -4,6 +4,7 @@ import { publicDescription, scrubOwnerContactText } from '@/lib/server/owner-pri
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
 import { isClientPublished, isPublishableCode } from '@/lib/inventory/public-surface';
+import { isListingExpired } from '@/lib/inventory/freshness';
 import { getCuratedListingImage } from '@/lib/site/luxury-images';
 import { migrateMediaUrl } from '@/lib/media/remote-media';
 
@@ -23,7 +24,7 @@ function withTimeout<T>(work: PromiseLike<T>, ms: number, what: string): Promise
 }
 
 // Public-safe columns only. Never read owner contacts or raw_data on this path.
-const PUBLIC_COLUMNS = 'id,code,sbr_code,ref_id,title,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,price_currency,deal_type,img,images,description,finishing_type,furnishing_status,publish_to_client,virtual_tour_url';
+const PUBLIC_COLUMNS = 'id,code,sbr_code,ref_id,title,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,price_currency,deal_type,img,images,description,finishing_type,furnishing_status,publish_to_client,published_at,reconfirmed_at,virtual_tour_url';
 export async function readPublicListing(identifier: string): Promise<Record<string, unknown> | null> {
   const supabase = getSupabase(); // anonymous public reader, never the service-role client
   const key = identifier.trim();
@@ -68,6 +69,13 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
     // decision not to show this row to a client. The column was stored and read
     // by nothing, so three live pages served rows that had been switched off.
     if (!isClientPublished(row)) return null;
+    // THE 30-DAY CLOCK (2026-12-25). A listing stops being served 30 days
+    // after the later of "went live" and "a person last confirmed it is still
+    // available" — see lib/inventory/freshness.ts for why those two dates and
+    // no other. An expired unit answers exactly like a missing one: 404, no
+    // page. Nothing is deleted and the row is not touched; the next
+    // re-confirmation puts it back on the site.
+    if (isListingExpired(row)) return null;
     const images = listingPhotoLinks(row.img, row.images);
     // THE PHOTO RULE, APPLIED AFTER THE FALLBACK (2026-12-24). The rule is that
     // a listing is served with a real photo. It used to be checked on the raw
@@ -95,6 +103,11 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
       price: [999, 5_000_000].includes(Number(row.price)) ? 0 : Number(row.price) || 0,
       priceCurrency: row.price_currency || null, dealType: row.deal_type, mode: row.deal_type,
       img: images[0] || '', images, description: publicDescription(row.description) || '',
+      // The date the page prints. `listedAt` is when the ad went live;
+      // `reconfirmedAt` is the last human confirmation, printed only when it
+      // exists (never a fabricated "checked today").
+      listedAt: row.published_at || null,
+      reconfirmedAt: row.reconfirmed_at || null,
       finishing: row.finishing_type || '', furnishing: row.furnishing_status || '',
       // The 3D tour a unit already has stored. Nothing rendered it before;
       // the property page now hands it to components/virtual-tour/VirtualTourViewer.
