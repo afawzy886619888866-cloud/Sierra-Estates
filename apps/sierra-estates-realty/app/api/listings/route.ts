@@ -131,6 +131,23 @@ function rowToEnvelope(row: Record<string, unknown>) {
 }
 
 /**
+ * The code this row would be published under, read exactly the way the detail
+ * route reads it (lib/server/public-listing-detail.ts): the first of
+ * code / sbr_code / ref_id, then the id.
+ *
+ * WHY (2026-12-26): this feed listed eight rows whose property pages answered
+ * 404 — "UNIT-WA-002" (importer placeholder), "OR2-5R-2M$" and
+ * "HY-P-3S-16.5M+R+L" (a code the site cannot put in a link). Every other
+ * public surface applies isPublishableCode(); the legacy envelope never did,
+ * so a unit with no page stayed in the feed a client reads. The page is right
+ * and this feed was wrong.
+ */
+function surfaceCode(row: Record<string, unknown>): string {
+  const r = toListingRecord(row) as any;
+  return String(r.code || r.sbrCode || r.refId || r.id || '');
+}
+
+/**
  * Columns a filter-mode read needs. Least-columns select (2026-11-01 PII
  * hardening): the anon role only holds column-level SELECT on public-safe
  * listings columns, so owner/broker contact and raw payloads are not
@@ -366,7 +383,16 @@ export async function GET(request: Request) {
           areaSqm: (row as Record<string, unknown>).areaSqm ?? (row as Record<string, unknown>).area_sqm,
           currency: (row as Record<string, unknown>).priceCurrency ?? (row as Record<string, unknown>).price_currency,
         });
-        if (publishable && !impossible && isPubliclyVisibleListingStatus(listing.status)) {
+        // The surface rule this branch was missing: a code the site cannot put
+        // in a link has no page, and a row a person switched off is not public.
+        // The list branch below already applied both.
+        if (
+          publishable &&
+          !impossible &&
+          isPubliclyVisibleListingStatus(listing.status) &&
+          isPublishableCode(surfaceCode(row)) &&
+          isClientPublished(row)
+        ) {
           return NextResponse.json({ success: true, listing });
         }
         return NextResponse.json({ success: false, error: 'Listing not found' }, { status: 404 });
@@ -434,6 +460,12 @@ export async function GET(request: Request) {
               continue;
             }
             const listing = rowToEnvelope(row);
+            // THE CODE GATE (2026-12-26): every other public surface refuses a
+            // code it cannot put in a URL or that the importer wrote as a
+            // placeholder (lib/inventory/public-surface.ts). This feed did not,
+            // so eight rows with no page were served here. Same rule, same
+            // reader as the detail route.
+            if (!isPublishableCode(surfaceCode(row))) continue;
             // publishToClient remains a moderation off-switch (an explicit
             // false hides the row); absence is public.
             if (listing.publishToClient === false) continue;
