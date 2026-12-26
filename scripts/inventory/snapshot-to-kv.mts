@@ -291,6 +291,44 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
     log(`surface filters dropped ${units.length - served.length} of ${units.length} photographed units (photo, code, client switch, price)`);
   }
 
+  // THE SHEET CATALOGUE (owner rule, 2026-12-26): "units without a photo are
+  // read like the Excel sheet, and when a client is interested in the details we
+  // get a photo." The complement of `served` inside the publish-gated set: the
+  // same three tests pass and the photo test is the only one that fails. Rows
+  // that fail the code, client or price test stay out of both lists - those are
+  // not "no photo yet", they are rows the site must not carry at all.
+  const sheetRows = deduped
+    .filter((u) => {
+      const row = u as unknown as Record<string, unknown>;
+      return !hasPublicPhoto({ img: row.img, images: row.images })
+        && isPublishableCode(String(row.code ?? row.id ?? ''))
+        && isClientPublished({ publishToClient: row.publishToClient })
+        && !isPriceImpossible({
+          price: (row.price as number | null) ?? null,
+          areaSqm: (row.area as number | null) ?? null,
+          currency: (row.priceCurrency as string | null) ?? null,
+        });
+    })
+    .map((u) => {
+      const row = u as unknown as Record<string, unknown>;
+      const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+      return {
+        id: String(row.id ?? row.code ?? ''),
+        code: text(row.code),
+        compound: text(row.compound) ?? text(row.location),
+        area: typeof row.area === 'number' && row.area > 0 ? row.area : null,
+        beds: typeof row.beds === 'number' && row.beds > 0 ? row.beds : null,
+        bath: typeof row.bath === 'number' && row.bath > 0 ? row.bath : null,
+        price: typeof row.price === 'number' && row.price > 0 ? row.price : 0,
+        currency: text(row.priceCurrency),
+        type: text(row.propertyType),
+        deal: row.mode === 'rent' ? 'rent' : 'sale',
+        finishing: text(row.finishing),
+        status: text(row.status),
+        updatedAt: text(row.updatedAt),
+      };
+    });
+
   const segments: Record<string, number> = { total: served.length, owners_rent: 0, owners_buy: 0, broker_rent: 0, broker_buy: 0, unknown: 0 };
   const compoundCounts: Record<string, number> = {};
   const compoundSheetCounts: Record<string, number> = {};
@@ -302,7 +340,7 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
     if (!u.hasPhoto) compoundSheetCounts[key] = (compoundSheetCounts[key] || 0) + 1;
   }
 
-  return { mappedCount: mapped.length, dedupedUnits: deduped, payload: {
+  return { mappedCount: mapped.length, dedupedUnits: deduped, sheetRows, payload: {
     generatedAt: new Date().toISOString(),
     source: 'snapshot',
     count: served.length,
@@ -343,7 +381,7 @@ async function main() {
   const distinctIds = new Set(rows.map((r) => String(r.id))).size;
   if (distinctIds !== rows.length) throw new Error(`read ${rows.length} rows but only ${distinctIds} distinct ids — paging overlapped`);
 
-  const { mappedCount, dedupedUnits, payload } = buildPayload(rows, compounds);
+  const { mappedCount, dedupedUnits, sheetRows, payload } = buildPayload(rows, compounds);
   if (payload.units.length < MIN_VISIBLE_UNITS) throw new Error(`only ${payload.units.length} units have a photo (< ${MIN_VISIBLE_UNITS}) — refusing to publish a storefront that thin`);
 
   const json = JSON.stringify(payload);
@@ -351,7 +389,7 @@ async function main() {
   const gz = gzipSync(plain, { level: 9 });
   const sha256 = createHash('sha256').update(plain).digest('hex');
 
-  log(`rows=${rows.length}/${expected} distinct_ids=${distinctIds} mapped=${mappedCount} units_after_code_dedup=${dedupedUnits.length} visible_with_photo=${payload.units.length} (hidden: ${dedupedUnits.length - payload.units.length} without a real photo)`);
+  log(`rows=${rows.length}/${expected} distinct_ids=${distinctIds} mapped=${mappedCount} units_after_code_dedup=${dedupedUnits.length} visible_with_photo=${payload.units.length} sheet_rows=${sheetRows.length} (hidden: ${dedupedUnits.length - payload.units.length} without a real photo)`);
   log(`json=${plain.length}B gzip=${gz.length}B (${(100 * gz.length / plain.length).toFixed(1)}%) in ${Math.round((Date.now() - started) / 1000)}s`);
 
   const metadata = {
@@ -367,6 +405,10 @@ async function main() {
     /** Rows the public payload leaves out because they have no real photo.
      *  They are still in the database; they are served per compound as a sheet. */
     hiddenWithoutPhoto: payload.hiddenWithoutPhoto,
+    /** Rows written to inventory/sheet.json: publish-gated, no real photo, and
+     *  passing the code / client / price tests. What the browse page draws as
+     *  sheet rows. */
+    sheetRows: sheetRows.length,
   };
 
   // ATLAS MODEL. /atlas used to page the whole table on every render (14,779
@@ -387,8 +429,14 @@ async function main() {
   await writeFile(out, gz);
   await writeFile(`${out}.meta.json`, JSON.stringify(metadata, null, 2));
   await writeFile(`${out}.atlas.json`, JSON.stringify(atlas));
-  log(`wrote ${out} (${gz.length}B), ${out}.meta.json and ${out}.atlas.json (${atlas.compounds.length} compounds, ${atlas.totalUnits} units)`);
-  log(`KV keys: ${SNAPSHOT_KV_KEY} and inventory/atlas.json`);
+  // THE SHEET CATALOGUE. Its own key, written from the same read as the
+  // snapshot, so a unit is a card or a row and never both. Plain JSON (not
+  // gzipped): the reader inflates either form, and wrangler uploads a path.
+  const sheet = { generatedAt: payload.generatedAt, count: sheetRows.length, rows: sheetRows };
+  const sheetJson = JSON.stringify(sheet);
+  await writeFile(`${out}.sheet.json`, sheetJson);
+  log(`wrote ${out} (${gz.length}B), ${out}.meta.json, ${out}.atlas.json (${atlas.compounds.length} compounds, ${atlas.totalUnits} units) and ${out}.sheet.json (${sheetRows.length} rows, ${Buffer.byteLength(sheetJson)}B)`);
+  log(`KV keys: ${SNAPSHOT_KV_KEY}, inventory/atlas.json and inventory/sheet.json`);
 }
 
 main().catch((err) => {

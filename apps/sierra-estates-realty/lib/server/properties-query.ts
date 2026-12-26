@@ -18,31 +18,37 @@
 
 import { getSupabase } from '@sierra-estates/db';
 import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
+import { isClientPublished, isPublishableCode, PUBLIC_SURFACE_STATUSES } from '@/lib/inventory/public-surface';
+import { isPriceImpossible } from '@/lib/server/price-sanity';
+import { readSheetJson, readSnapshotJson, type SheetUnitRow } from '@/lib/server/inventory-snapshot';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import type { InventoryUnit } from '@/lib/inventory/types';
+import {
+  DEFAULT_SHOW,
+  MAX_SHOW,
+  effectiveDealMode,
+  filtersToQuery,
+  hasAnyFilter,
+  priceOf,
+  type FacetValue,
+  type PropertyFilters,
+  type PropertyQueryResult,
+  type SortKey,
+} from '@/lib/inventory/properties-contract';
+
+export {
+  DEFAULT_SHOW,
+  MAX_SHOW,
+  effectiveDealMode,
+  filtersToQuery,
+  hasAnyFilter,
+};
+export type { FacetValue, PropertyFilters, PropertyQueryResult, SortKey };
 
 /** The columns the public feed already exposes. No owner field is in this list. */
 const COLUMNS =
   'id,ref_id,code,sbr_code,title,title_ar,compound,location_area,city,property_type,deal_type,price,price_currency,bedrooms,bathrooms,area_sqm,status,publish_status,description,description_ar,finishing_type,furnishing_status,agent_name,amenities,images,img,tag,ai_score,latitude,longitude,featured,is_hot_deal,source_channel,pf_reference_number,updated_at';
 
-/**
- * Placeholder prices the ingest pipelines used.
- *
- * 5,000,000 WAS ON THIS LIST AND IS NOT A PLACEHOLDER (owner confirmation,
- * 2026-12-26). It is a real sale price, and 72 rows in Master_Inventory carry
- * exactly that figure - every one of them was treated as "no recorded price",
- * so none of them could satisfy a price filter on /properties.
- *
- * The list itself is the defect: guessing "is this a placeholder?" from the
- * value collides with real money as soon as the market reaches the guess. The
- * durable fix is for the importers to mark a stub on the row (a
- * `price_is_placeholder` flag, or a status) and for priceOf() to read that
- * instead of comparing numbers; priceOf() already honours such a flag when a
- * row carries one, so the day the column exists this list can go.
- * Until then only 999 is a placeholder, and nothing may be added here without
- * evidence that the value is not a real price.
- */
-const STUB_PRICES = new Set([999]);
 
 /** Labels that name an area rather than a compound. */
 const AREA_ONLY = new Set([
@@ -73,57 +79,7 @@ export function normLabel(value: string | null | undefined): string {
     .trim();
 }
 
-export type SortKey = 'newest' | 'price-asc' | 'price-desc' | 'area-desc';
 
-export interface PropertyFilters {
-  mode: 'all' | 'sale' | 'rent';
-  priceMin: number | null;
-  priceMax: number | null;
-  beds: number | null;
-  areaMin: number | null;
-  areaMax: number | null;
-  compound: string | null;
-  type: string | null;
-  finishing: string | null;
-  furnished: string | null;
-  photosOnly: boolean;
-  sort: SortKey;
-  /** How many cards to draw. Paging is in the URL so the link keeps meaning. */
-  show: number;
-}
-
-export interface FacetValue {
-  value: string;
-  count: number;
-}
-
-export interface PropertyQueryResult {
-  ok: boolean;
-  error?: string;
-  filters: PropertyFilters;
-  /** Units that match the filters, in the requested order. */
-  units: InventoryUnit[];
-  /** units.length — the number the page prints. */
-  total: number;
-  /** Units in the published catalogue before filtering, for an honest "of N". */
-  catalogue: number;
-  /** Units whose deal_type contradicted their price and were read by price. */
-  reclassified: number;
-  facets: {
-    compounds: FacetValue[];
-    types: FacetValue[];
-    finishing: FacetValue[];
-    furnished: FacetValue[];
-    beds: FacetValue[];
-    priceBounds: { min: number; max: number } | null;
-    areaBounds: { min: number; max: number } | null;
-  };
-  /** Dimensions that could not be offered because the data does not carry them. */
-  unavailable: string[];
-}
-
-export const DEFAULT_SHOW = 24;
-const MAX_SHOW = 240;
 
 function int(value: string | null | undefined): number | null {
   if (value === null || value === undefined) return null;
@@ -165,85 +121,17 @@ export function parsePropertyFilters(
   };
 }
 
-/** True when the visitor narrowed anything. */
-export function hasAnyFilter(f: PropertyFilters): boolean {
-  return (
-    f.mode !== 'all' ||
-    f.priceMin !== null ||
-    f.priceMax !== null ||
-    f.beds !== null ||
-    f.areaMin !== null ||
-    f.areaMax !== null ||
-    f.compound !== null ||
-    f.type !== null ||
-    f.finishing !== null ||
-    f.furnished !== null ||
-    f.photosOnly
-  );
-}
 
-/** The URL for a filter set, so every control writes one canonical link. */
-export function filtersToQuery(f: PropertyFilters): string {
-  const p = new URLSearchParams();
-  if (f.mode !== 'all') p.set('mode', f.mode);
-  if (f.priceMin !== null) p.set('priceMin', String(f.priceMin));
-  if (f.priceMax !== null) p.set('priceMax', String(f.priceMax));
-  if (f.beds !== null) p.set('beds', String(f.beds));
-  if (f.areaMin !== null) p.set('areaMin', String(f.areaMin));
-  if (f.areaMax !== null) p.set('areaMax', String(f.areaMax));
-  if (f.compound) p.set('compound', f.compound);
-  if (f.type) p.set('type', f.type);
-  if (f.finishing) p.set('finishing', f.finishing);
-  if (f.furnished) p.set('furnished', f.furnished);
-  if (f.photosOnly) p.set('photos', '1');
-  if (f.sort !== 'newest') p.set('sort', f.sort);
-  if (f.show !== DEFAULT_SHOW) p.set('show', String(f.show));
-  return p.toString();
-}
+
 
 /**
- * DEAL TYPE, SANITY-CHECKED AGAINST PRICE.
- *
- * Four rows in the published catalogue are labelled for sale while their
- * asking price is rent-scale: 100,000 EGP (4-bed villa), 120,000 (3-bed
- * apartment), 125,000 (5-bed villa) and 130,000 (3-bed villa). Two of the four
- * carry "For Rent" in their own title, and the 120,000 row's own description
- * reads "EGP 50,000/Month". A sale filter that shows a 120,000 EGP three-bedroom
- * in Mivida is worse than no filter: the client sees a rent presented as a sale.
- *
- * The boundary is measured, not guessed: in this catalogue no rent-labelled row
- * asks more than 225,000 EGP, and the cheapest sale that is not one of those
- * four is 1,850,000. 1,000,000 sits inside that empty band, which is also the
- * boundary the public mapper already applies when deal_type is missing.
- *
- * What it moved is counted, so the page can say how many units were read by
- * price instead of by label — not hide it.
+ * The deal a unit is offered on, and whether that differs from its own label.
+ * Stays on the server side of the contract because only the query counts the
+ * reclassified ones.
  */
-const RENT_SCALE_CEILING = 1_000_000;
-
-/**
- * The deal a unit is actually offered on. Exported so the card's badge and its
- * price line read the same deal the filter matched on: a unit counted as rent
- * must not be drawn as a sale.
- */
-export function effectiveDealMode(unit: InventoryUnit): 'sale' | 'rent' {
-  const price = priceOf(unit);
-  if (unit.mode === 'rent') return 'rent';
-  if (price > 0 && price < RENT_SCALE_CEILING) return 'rent';
-  return 'sale';
-}
-
 function dealModeOf(unit: InventoryUnit): { mode: 'sale' | 'rent'; reclassified: boolean } {
   const mode = effectiveDealMode(unit);
   return { mode, reclassified: mode === 'rent' && unit.mode !== 'rent' };
-}
-
-function priceOf(unit: InventoryUnit): number {
-  const raw = Number(unit.price) || 0;
-  // A row that says it is a placeholder wins over any guess from its value.
-  // The flag does not exist yet (see STUB_PRICES); this reads it the day it does.
-  if ((unit as { priceIsPlaceholder?: unknown }).priceIsPlaceholder === true) return 0;
-  return STUB_PRICES.has(raw) ? 0 : raw;
 }
 
 function matches(unit: InventoryUnit, f: PropertyFilters): boolean {
@@ -358,7 +246,12 @@ function facetCount(
 
 /** 60-second memo on the catalogue read: a filter change must feel instant. */
 const CACHE_TTL_MS = 60_000;
-let cache: { units: InventoryUnit[]; expiresAt: number } | null = null;
+let cache: {
+  units: InventoryUnit[];
+  sheet: InventoryUnit[];
+  source: 'snapshot' | 'database';
+  expiresAt: number;
+} | null = null;
 
 /**
  * THE COMPOUNDS CATALOGUE, AS THE COMPOUND OPTIONS.
@@ -398,30 +291,172 @@ async function readCompoundNames(): Promise<Map<string, string> | null> {
   }
 }
 
-async function readCatalogue(): Promise<{ units: InventoryUnit[] } | { error: string }> {
-  if (cache && cache.expiresAt > Date.now()) return { units: cache.units };
+/** The compound points the mapper needs, so a unit on this page keeps its pin. */
+let compoundsCache: { rows: Array<Record<string, unknown>>; expiresAt: number } | null = null;
+
+async function readCompounds(db: ReturnType<typeof getSupabase>): Promise<Array<Record<string, unknown>>> {
+  if (compoundsCache && compoundsCache.expiresAt > Date.now()) return compoundsCache.rows;
+  try {
+    const result = await db.from('compounds').select('name,lat,lng,zone').limit(1000);
+    const rows = result.error || !Array.isArray(result.data) ? [] : (result.data as Array<Record<string, unknown>>);
+    compoundsCache = { rows, expiresAt: Date.now() + CACHE_TTL_MS };
+    return rows;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * THE CATALOGUE, AND THE SHEET BEHIND IT (owner rule, 2026-12-26).
+ *
+ * "Units without a photo are read like the Excel sheet, and when a client is
+ *  interested in the details we get a photo." (owner, chat 259278163)
+ *
+ * Two populations, one rule, one read:
+ *
+ *  · `units` — available now, publish-gated, WITH a real photo. The cards, and
+ *              the same set /api/listings/count, the map and the sitemap serve.
+ *  · `sheet` — the same predicate with the photo test the only one failing: the
+ *              rows the Excel sheet carries. No card, no detail page, and a
+ *              photo request on the row instead.
+ *
+ * Both come from the daily KV objects, so the page costs no database egress:
+ * `inventory/snapshot.json` for the cards and `inventory/sheet.json` for the
+ * rows, written by the same job from the same read. A unit cannot be in both —
+ * the job builds the second list as the complement of the first.
+ *
+ * The database is the fallback when there is no snapshot (local dev, missing
+ * binding), and it now reads EVERY publish-gated row in pages. It used to take
+ * the first 5,000 rows by id and drop the photo-less ones afterwards, which is
+ * why this page carried 32 units on 2026-12-26 while /api/listings/count said
+ * 225 and the sitemap listed 225 pages.
+ */
+async function readCatalogue(): Promise<
+  { units: InventoryUnit[]; sheet: InventoryUnit[]; source: 'snapshot' | 'database' } | { error: string }
+> {
+  if (cache && cache.expiresAt > Date.now()) return cache;
+
+  try {
+    const snapshot = await readSnapshotJson();
+    const stored = Array.isArray(snapshot?.units) ? (snapshot.units as Array<Record<string, unknown>>) : [];
+    // The snapshot is a day old at worst, so the four tests every other surface
+    // applies are re-applied here rather than trusted: a unit switched off for
+    // clients after 03:40 must not stay on this page until tomorrow.
+    const units = stored.filter((u) =>
+      listingPhotoLinks(u.img, u.images).length > 0
+      && isPublishableCode(String(u.code ?? u.id ?? ''))
+      && isClientPublished({ publishToClient: u.publishToClient })
+      && !isPriceImpossible({
+        price: (u.price as number | null) ?? null,
+        areaSqm: (u.area as number | null) ?? null,
+        currency: (u.priceCurrency as string | null) ?? null,
+      }),
+    ) as unknown as InventoryUnit[];
+    if (units.length > 0) {
+      // The rows the sheet carries. Absent means the job has not run since the
+      // key shipped: the page then shows the cards alone and says so, instead
+      // of claiming the inventory has nothing without a photo.
+      const sheet = (await readSheetJson())?.rows.map(sheetUnit) ?? [];
+      const entry = { units, sheet, source: 'snapshot' as const, expiresAt: Date.now() + CACHE_TTL_MS };
+      cache = entry;
+      return entry;
+    }
+  } catch {
+    // A missing or unreadable snapshot is a reason to read the database, not a
+    // reason to show the visitor an error.
+  }
+
   try {
     const db = getSupabase(); // anonymous client; RLS and the publication predicates both apply
-    const result = await db
-      .from('listings')
-      .select(COLUMNS)
-      .eq('status', 'active')
-      .eq('publish_status', 'PUBLISHABLE')
-      .order('id', { ascending: true })
-      .limit(5000);
-    if (result.error || !Array.isArray(result.data)) {
-      return { error: result.error?.message || 'catalogue_unavailable' };
-    }
-    const rows = result.data as Record<string, unknown>[];
-    const units = mapPublicInventoryPage(rows, []);
+    const compounds = await readCompounds(db);
+    const read = await readDatabaseRows(db);
+    if ('error' in read) return { error: read.error };
+    const mapped = mapPublicInventoryPage(read.rows, compounds as never);
     // The public feed only ever shows units with a real photo; the page says the
     // same thing so a link cannot promise a unit the site would not publish.
-    const publishable = units.filter((u) => listingPhotoLinks(u.img, u.images).length > 0);
-    cache = { units: publishable, expiresAt: Date.now() + CACHE_TTL_MS };
-    return { units: publishable };
+    const units = mapped.filter((u) => listingPhotoLinks(u.img, u.images).length > 0);
+    const sheet = mapped.filter((u) => listingPhotoLinks(u.img, u.images).length === 0);
+    const entry = { units, sheet, source: 'database' as const, expiresAt: Date.now() + CACHE_TTL_MS };
+    cache = entry;
+    return entry;
   } catch (err) {
     return { error: err instanceof Error ? err.message : 'catalogue_unavailable' };
   }
+}
+
+/** One page of the fallback read: the size the daily job pages by. */
+const CATALOGUE_PAGE = 1000;
+/** 13,305 publish-gated rows on 2026-12-26. Past this it is not a catalogue. */
+const CATALOGUE_MAX_PAGES = 40;
+
+/**
+ * EVERY publish-gated row, in pages.
+ *
+ * Keyset on id: a full page carries its last id forward, so a row inserted
+ * mid-read cannot shift the window the way OFFSET does, and a short page ends
+ * the loop. Running past the page cap is an error, not a truncated list — a
+ * catalogue that silently stops at 40,000 is the same defect as the 5,000-row
+ * window, one order of magnitude later.
+ */
+async function readDatabaseRows(
+  db: ReturnType<typeof getSupabase>,
+): Promise<{ rows: Record<string, unknown>[] } | { error: string }> {
+  const rows: Record<string, unknown>[] = [];
+  let after: string | null = null;
+  for (let page = 0; page < CATALOGUE_MAX_PAGES; page++) {
+    let query = db
+      .from('listings')
+      .select(COLUMNS)
+      .in('status', [...PUBLIC_SURFACE_STATUSES])
+      .eq('publish_status', 'PUBLISHABLE')
+      .order('id', { ascending: true })
+      .limit(CATALOGUE_PAGE);
+    if (after) query = query.gt('id', after);
+    const result = await query;
+    if (result.error || !Array.isArray(result.data)) {
+      return { error: result.error?.message || 'catalogue_unavailable' };
+    }
+    const batch = result.data as Record<string, unknown>[];
+    rows.push(...batch);
+    if (batch.length < CATALOGUE_PAGE) return { rows };
+    const last = batch[batch.length - 1]?.id;
+    if (typeof last !== 'string' || !last) return { error: 'catalogue_paging_unstable' };
+    after = last;
+  }
+  return { error: 'catalogue_too_large' };
+}
+
+/**
+ * A sheet row in the page's own unit shape, so one filter and one sort run over
+ * both presentations. Nothing is invented: a missing cell stays null, and the
+ * row carries no photo, which is exactly why it is a row.
+ */
+function sheetUnit(row: SheetUnitRow): InventoryUnit {
+  return {
+    id: String(row.id ?? row.code ?? ''),
+    code: row.code ?? null,
+    compound: row.compound ?? undefined,
+    location: row.compound ?? '',
+    mode: row.deal === 'rent' ? 'rent' : 'sale',
+    status: 'available',
+    zone: '',
+    lat: 0,
+    lng: 0,
+    propertyType: row.type ?? null,
+    beds: row.beds ?? null,
+    bath: row.bath ?? null,
+    area: row.area ?? null,
+    price: row.price ?? 0,
+    priceCurrency: row.currency ?? null,
+    finishing: row.finishing ?? null,
+    updatedAt: row.updatedAt ?? null,
+    hasPhoto: false,
+  };
+}
+
+/** True when this unit can draw a card rather than a sheet row. */
+export function unitHasPhoto(unit: InventoryUnit): boolean {
+  return listingPhotoLinks(unit.img, unit.images).length > 0;
 }
 
 export async function queryProperties(filters: PropertyFilters): Promise<PropertyQueryResult> {
@@ -434,16 +469,29 @@ export async function queryProperties(filters: PropertyFilters): Promise<Propert
       units: [],
       total: 0,
       catalogue: 0,
+      catalogueWithPhotos: 0,
+      catalogueWithoutPhoto: 0,
+      sheetRead: false,
       reclassified: 0,
       facets: { compounds: [], types: [], finishing: [], furnished: [], beds: [], priceBounds: null, areaBounds: null },
       unavailable: [],
     };
   }
 
-  const all = catalogue.units;
+  // ONE LIST. A card and a row are the same kind of thing to the visitor: a
+  // unit on offer. The filter, the sort and the count run over both, so a
+  // price filter cannot hide a sheet row and a sort cannot put the rows in a
+  // separate order from the cards.
+  const all = [...catalogue.units, ...catalogue.sheet];
   const matched = sortUnits(all.filter((u) => matches(u, filters)), filters.sort);
   const reclassified = all.filter((u) => dealModeOf(u).reclassified).length;
   const compoundNames = await readCompoundNames();
+
+  // Paging happens HERE, not in the browser: with the sheet rows the catalogue
+  // is ~13,300 units, and shipping all of them to a client component would put
+  // megabytes in every page load. `show` is already in the URL, so "show more"
+  // is a link the server answers like any other filter change.
+  const drawn = matched.slice(0, filters.show);
 
   // Facets are counted on the whole published catalogue: an option that exists
   // but has nothing under the current filter is still a true option, and the
@@ -457,14 +505,17 @@ export async function queryProperties(filters: PropertyFilters): Promise<Propert
   return {
     ok: true,
     filters,
-    units: matched,
+    units: drawn,
     total: matched.length,
     catalogue: all.length,
+    catalogueWithPhotos: catalogue.units.length,
+    catalogueWithoutPhoto: catalogue.sheet.length,
+    sheetRead: catalogue.source === 'database' || catalogue.sheet.length > 0,
     reclassified,
     facets: {
       // A compound option is a compound: a name that exists in the compounds
       // catalogue, spelled the way that catalogue spells it. Area labels and
-      // pasted titles stay visible on the cards, but they do not become an
+      // pasted titles stay visible on the rows, but they do not become an
       // option — they are not compounds, and a filter that offers them is a
       // filter that lies about what it can narrow to.
       compounds: compoundNames
