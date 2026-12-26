@@ -22,7 +22,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Check, X } from 'lucide-react';
-import { effectiveDealMode } from '@/lib/server/properties-query';
+import { effectiveDealMode } from '@/lib/inventory/properties-contract';
 import type { InventoryUnit } from '@/lib/inventory/types';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

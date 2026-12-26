@@ -26,7 +26,7 @@ import {
   type PropertyFilters,
   type PropertyQueryResult,
   type SortKey,
-} from '@/lib/server/properties-query';
+} from '@/lib/inventory/properties-contract';
 import type { InventoryUnit } from '@/lib/inventory/types';
 import { PhotoRequestDialog, SheetRow } from './SheetRow';
 import '@/app/site-styles/available-units.css';
