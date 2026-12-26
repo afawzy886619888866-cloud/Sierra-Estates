@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-26T04:01:48Z",
-  "generated_at_cairo": "26 Dec 2026, 06:01",
-  "commit": "d23636fcc",
+  "generated_at": "2026-12-26T04:11:51Z",
+  "generated_at_cairo": "26 Dec 2026, 06:11",
+  "commit": "c1d07374a",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
-    "queued_unclaimed": 0,
-    "finished_24h": 7,
+    "queued_unclaimed": 1,
+    "finished_24h": 8,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-24T18:06:05.948+00:00"
+      "detail": "28 jobs, window back to 2026-12-24T18:15:58.576+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2345,8 +2345,93 @@
       }
     ],
     "blocked": [],
-    "queued": [],
+    "queued": [
+      {
+        "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
+        "source": "automation_runs",
+        "source_ref": "cron:production-smoke",
+        "title": "production-smoke",
+        "detail": "the job reported failure with no cause",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close",
+        "priority": 50,
+        "status": "queued",
+        "stop_reason": null,
+        "stop_note": null,
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 6,
+        "evidence": null,
+        "created_at": "2026-12-22T13:37:55.391291+00:00",
+        "updated_at": "2026-12-26T04:11:35.321668+00:00",
+        "closed_at": null,
+        "failure_count": 80,
+        "last_failure": "no model answered: HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy one with USDC (x402) at https://enter.pollinations.ai/api/x402/keys. Fr",
+        "last_failure_at": "2026-12-22T16:16:11.574254+00:00",
+        "last_output": null,
+        "title_ar": "اختبار الدخان في الإنتاج",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح production-smoke، وبعدين شغّل production-smoke مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "اتحل بعد 26 فشل بتشغيل ناجح: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden]",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close"
+      }
+    ],
     "finished": [
+      {
+        "id": "b9b12ea0-88f5-49a8-93e6-5956c6e625cd",
+        "source": "automation_runs",
+        "source_ref": "cron:inventory-snapshot",
+        "title": "inventory-snapshot",
+        "detail": "the job reported failure with no cause",
+        "lane": "automation",
+        "next_action": "Read the last run of cron:inventory-snapshot in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-26T03:50:54.687+00:00 (run be051ce4-b304-47cd-8b2c-88e56f9bbc31) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone.",
+        "priority": 50,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "resolved after 2 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51893915831",
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 2,
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51893915831",
+        "created_at": "2026-12-26T03:40:22.790926+00:00",
+        "updated_at": "2026-12-26T04:02:39.117207+00:00",
+        "closed_at": "2026-12-26T04:02:39.117207+00:00",
+        "failure_count": 2,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "inventory-snapshot",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-snapshot، وبعدين شغّل inventory-snapshot مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "احصل على سجل الخطأ الأخير من تشغيل الأتمتة حتى يمكن تشخيص السبب وإصلاح مهمة inventory‑snapshot ثم تشغيلها مرة واحدة.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last run of cron:inventory-snapshot in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-26T03:50:54.687+00:00 (run be051ce4-b304-47cd-8b2c-88e56f9bbc31) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone."
+      },
       {
         "id": "5e560e0c-ee62-497e-88da-548afef42e21",
         "source": "automation_runs",
@@ -2899,6 +2984,42 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "failed",
+      "started_at": "2026-12-26T04:11:32.208+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-26T04:11:17.47+00:00",
+      "error": null
+    },
+    {
+      "job": "client-matches",
+      "status": "success",
+      "started_at": "2026-12-26T04:10:52.159+00:00",
+      "error": null
+    },
+    {
+      "job": "sync-leads",
+      "status": "success",
+      "started_at": "2026-12-26T04:10:50.914+00:00",
+      "error": null
+    },
+    {
+      "job": "sync-listings",
+      "status": "success",
+      "started_at": "2026-12-26T04:10:43.506+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-snapshot",
+      "status": "success",
+      "started_at": "2026-12-26T04:02:37.117+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "success",
       "started_at": "2026-12-26T04:01:03.91+00:00",
@@ -2915,24 +3036,6 @@
       "status": "skipped",
       "started_at": "2026-12-26T04:00:55.815+00:00",
       "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-26T04:00:07.253+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-26T04:00:00.921+00:00",
-      "error": null
-    },
-    {
-      "job": "inventory-snapshot",
-      "status": "failed",
-      "started_at": "2026-12-26T03:50:54.687+00:00",
-      "error": "the job reported failure with no cause"
     },
     {
       "job": "staleness-guard",
@@ -3034,24 +3137,6 @@
       "job": "docs-rag-eval",
       "status": "success",
       "started_at": "2026-12-25T11:20:27.697+00:00",
-      "error": null
-    },
-    {
-      "job": "sync-leads",
-      "status": "skipped",
-      "started_at": "2026-12-25T10:10:04.64+00:00",
-      "error": null
-    },
-    {
-      "job": "client-matches",
-      "status": "success",
-      "started_at": "2026-12-25T06:10:15.12+00:00",
-      "error": null
-    },
-    {
-      "job": "sync-listings",
-      "status": "success",
-      "started_at": "2026-12-25T06:10:04.467+00:00",
       "error": null
     },
     {
