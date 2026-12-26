@@ -14,6 +14,8 @@ import {
   expiresAt,
   hasExpired,
   isTerminal,
+  isAnswered,
+  nextStateForReply,
   readPhotoRequestSettings,
   transition,
 } from '@/lib/inventory/photo-request-state';
@@ -95,5 +97,26 @@ describe('what the client is told', () => {
   it('speaks Arabic when the page is Arabic', () => {
     expect(clientView('answered_unavailable', true).headline).toBe('الوحدة دي مش متاحة');
     expect(clientView('waiting', true).body).toContain('هنبلغك');
+  });
+});
+
+describe('what a reply is allowed to become', () => {
+  it('turns a reading into exactly one state', () => {
+    expect(nextStateForReply('available', 3)).toBe('answered_available');
+    expect(nextStateForReply('unavailable', 0)).toBe('answered_unavailable');
+    expect(nextStateForReply('unclear', 0)).toBe('needs_person');
+  });
+
+  it('does not read photos without words as an answer', () => {
+    // A holder who sends pictures but says nothing has not said the unit is
+    // available. A person confirms that; the machine does not guess.
+    expect(nextStateForReply('unclear', 4)).toBe('needs_person');
+  });
+
+  it('marks only the answered states as answered', () => {
+    expect(isAnswered('answered_available')).toBe(true);
+    expect(isAnswered('answered_unavailable')).toBe(true);
+    expect(isAnswered('no_answer')).toBe(false);
+    expect(isAnswered('needs_person')).toBe(false);
   });
 });

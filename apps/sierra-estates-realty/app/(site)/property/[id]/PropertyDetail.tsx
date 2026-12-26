@@ -10,6 +10,7 @@ import SiteShell from '@/components/site/SiteShell';
 import PropertyCard, { type CardListing } from '@/components/site/PropertyCard';
 import { Reveal } from '@/components/site/Reveal';
 import { useSite } from '@/lib/site/SiteContext';
+import { clientView, type PhotoRequestState } from '@/lib/inventory/photo-request-state';
 import { HZDATA } from '@/lib/site/data';
 import { CurrencyGoldSelector } from '@/components/site/CurrencyGoldSelector';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
@@ -18,8 +19,21 @@ import PropertyIntelligenceDossier from '@/components/site/PropertyIntelligenceD
 import { SiteConfig } from '@/lib/config';
 import VirtualTourViewer from '@/components/virtual-tour/VirtualTourViewer';
 
-export default function PropertyDetail({ id, tourUrl }: { id: string; tourUrl?: string | null }) {
+export default function PropertyDetail({
+  id,
+  tourUrl,
+  requestState,
+}: {
+  id: string;
+  tourUrl?: string | null;
+  /** The client's own photo request on this unit, when they arrived with its token. */
+  requestState?: PhotoRequestState | null;
+}) {
   const { t, isAr } = useSite();
+  // A client who asked for this unit's photos arrives here with their token, so
+  // the page tells them where the request stands instead of looking like they
+  // never asked. No token, no banner: another client's request is not ours to show.
+  const requestView = requestState ? clientView(requestState, isAr) : null;
   const listings = HZDATA.listings as CardListing[];
 
   // Phase 4/B3: single-row lookup via /api/listings/[id] instead of
@@ -192,6 +206,22 @@ export default function PropertyDetail({ id, tourUrl }: { id: string; tourUrl?: 
 
   return (
     <SiteShell active="best">
+      {requestView ? (
+        <div
+          role="status"
+          style={{
+            maxWidth: 1100,
+            margin: '0 auto',
+            padding: '12px 20px',
+            borderBottom: '1px solid #e2e8f0',
+            fontSize: 14,
+            lineHeight: 1.6,
+            color: requestView.tone === 'bad' ? '#b3261e' : requestView.tone === 'good' ? '#1a7f37' : '#8a6a12',
+          }}
+        >
+          <b>{requestView.headline}.</b> {requestView.body}
+        </div>
+      ) : null}
       {/* Print-Only Luxury Brochure Header and Watermark */}
       <style jsx global>{`
         @media print {

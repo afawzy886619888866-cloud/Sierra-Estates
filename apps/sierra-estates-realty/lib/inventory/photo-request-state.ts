@@ -163,6 +163,26 @@ export function classifyReply(text: string): ReplyReading {
   return 'unclear';
 }
 
+/**
+ * WHAT A REPLY DOES TO A REQUEST.
+ *
+ * Kept next to the reader so the two cannot disagree: the reading, and what a
+ * reading is allowed to become. Photos without words are evidence that the
+ * holder is engaging, not evidence that the unit is available, so they land in
+ * needs_person with everything else a machine cannot read.
+ */
+export function nextStateForReply(reading: ReplyReading, mediaCount: number): PhotoRequestState {
+  if (reading === 'available') return 'answered_available';
+  if (reading === 'unavailable') return 'answered_unavailable';
+  void mediaCount;
+  return 'needs_person';
+}
+
+/** True when the state means the holder has answered (so `answered_at` is set). */
+export function isAnswered(state: PhotoRequestState): boolean {
+  return state === 'answered_available' || state === 'answered_unavailable';
+}
+
 /** What the client is shown for a state. Copy lives here so the loop speaks with one voice. */
 export interface ClientView {
   headline: string;
