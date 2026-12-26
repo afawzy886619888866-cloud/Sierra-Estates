@@ -199,14 +199,18 @@
 }
 .bd-alerts { border-inline-start: 2px solid var(--clay-red); }
 .bd-alerts-label,
-.bd-missing-label {
+.bd-missing-label,
+/* Board.tsx renders the tag as .bd-missing-tag; only .bd-missing-label was
+   styled, so the label fell back to plain body text. Both names now. */
+.bd-missing-tag {
   flex: 0 0 auto;
   font: 700 9px/1.9 ui-monospace, monospace;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 .bd-alerts-label { color: var(--clay-red); }
-.bd-missing-label { color: var(--clay-text-faint); }
+.bd-missing-label,
+.bd-missing-tag { color: var(--clay-text-faint); }
 .bd-alerts ul,
 .bd-missing ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .bd-alerts li,
@@ -467,3 +471,15 @@
 .bd-door-links a:hover { border-color: var(--clay-accent); color: var(--clay-accent); }
 
 .bd-missing-note { margin: 6px 0 0; font-size: 11px; color: var(--clay-text-faint); }
+
+/* The detail behind the one-line summary: collapsed until asked for, so the
+   board never prints database column names to whoever opens it. */
+.bd-missing-detail { margin-top: 6px; }
+.bd-missing-detail > summary {
+  cursor: pointer;
+  font: 600 11px/1.7 system-ui, sans-serif;
+  color: var(--clay-text-faint);
+  list-style-position: inside;
+}
+.bd-missing-detail > summary:hover { color: var(--clay-text-muted); }
+.bd-missing-detail ul { margin: 4px 0 0; }
