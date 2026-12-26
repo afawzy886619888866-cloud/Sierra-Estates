@@ -177,6 +177,10 @@ const FILTER_PAGE = 500;
 /** Ceiling on rows one filter-mode call may read, so a bad predicate cannot loop. */
 const FILTER_MAX_ROWS = 20_000;
 
+// One deadline covers the full paginated read, not each page individually.
+const READ_ATTEMPT_TIMEOUT_MS = 3_000;
+const READ_ATTEMPTS = 2;
+
 /**
  * THE SET A CLIENT MAY SEE, AS A QUERY (2026-12-23).
  *
@@ -233,14 +237,18 @@ function surfaceQuery(supabase: any) {
 /** What a filter-mode read can answer: rows, or the fact that it could not read. */
 type ListingsRead = { ok: true; listings: Listing[] } | { ok: false };
 
-async function readListings(): Promise<ListingsRead> {
+async function attemptReadListings(signal: AbortSignal): Promise<ListingsRead> {
   try {
     const { supabase } = await import('@/lib/supabase');
     const rows: any[] = [];
     let walkedToTheEnd = false;
 
     for (let from = 0; from < FILTER_MAX_ROWS; from += FILTER_PAGE) {
-      const { data, error } = await surfaceQuery(supabase).range(from, from + FILTER_PAGE - 1);
+      if (signal.aborted) return { ok: false };
+      const { data, error } = await surfaceQuery(supabase)
+        .range(from, from + FILTER_PAGE - 1)
+        .abortSignal(signal);
+      if (signal.aborted) return { ok: false };
       if (error) {
         // The reason this route could not be diagnosed on 2026-12-23 is that it
         // logged a warning and answered []. The message and the PostgREST code
@@ -334,6 +342,25 @@ async function readListings(): Promise<ListingsRead> {
   // path has NO sheet/snapshot/seed fallback. When no PUBLISHABLE rows exist
   // the honest answer is an empty set. A read that failed is not that answer:
   // it is `ok: false`, and the route says so with a 503.
+  return { ok: false };
+}
+
+/** One retry against live data, after the previous read has settled. */
+async function readListings(): Promise<ListingsRead> {
+  for (let attempt = 1; attempt <= READ_ATTEMPTS; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), READ_ATTEMPT_TIMEOUT_MS);
+    try {
+      const outcome = await attemptReadListings(controller.signal);
+      if (outcome.ok && !controller.signal.aborted) return outcome;
+      logger.warn(
+        `[listings] read attempt ${attempt}/${READ_ATTEMPTS} failed` +
+          (controller.signal.aborted ? ` after its ${READ_ATTEMPT_TIMEOUT_MS}ms deadline` : ''),
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   return { ok: false };
 }
 
@@ -623,6 +650,16 @@ export async function GET(request: Request) {
     // cannot tell a caller which of the two it is holding, so the failure gets
     // its own status and an error body. The question a client asks here is
     // whether this company has units; "we could not read" is not "it has none".
+    // A read that failed is still not an empty catalogue (2026-12-23), and a
+    // slow connection is not an empty one either (2026-12-26): the read above
+    // is bounded at 3s per attempt and tried twice before this point is
+    // reached. What is NOT done here: serving a remembered payload. A cached
+    // Listing[] carries the row as it looked when it was read, so a unit that
+    // was removed, switched off by staff, marked sold or pulled back for review
+    // after that moment would be served again for as long as the cache lives.
+    // Re-running the gates over the cached rows cannot fix that, because the
+    // gates read fields the payload froze. So a read that fails twice is still
+    // an honest 503.
     if (!read.ok) {
       return NextResponse.json(
         { success: false, error: 'listings_read_failed', retryable: true },
