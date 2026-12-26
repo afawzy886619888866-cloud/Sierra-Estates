@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-26T05:26:52Z",
-  "generated_at_cairo": "26 Dec 2026, 07:26",
-  "commit": "69ded71f2",
+  "generated_at": "2026-12-26T05:34:17Z",
+  "generated_at_cairo": "26 Dec 2026, 07:34",
+  "commit": "d3ba9021e",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-24T19:25:51.013+00:00"
+      "detail": "28 jobs, window back to 2026-12-24T19:30:55.791+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3025,45 +3025,45 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-26T05:21:08.62+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-26T05:20:52.867+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-26T05:16:03.857+00:00",
+      "started_at": "2026-12-26T05:31:09.163+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-26T05:31:04.796+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-26T05:16:00.345+00:00",
+      "started_at": "2026-12-26T05:31:02.821+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-26T05:15:58.038+00:00",
+      "started_at": "2026-12-26T05:30:58.182+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-26T05:29:57.328+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-26T05:29:52.246+00:00",
       "error": null
     },
     {
       "job": "inventory-snapshot",
       "status": "success",
       "started_at": "2026-12-26T04:54:57.688+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-26T04:31:05.475+00:00",
       "error": null
     },
     {

@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 26 Dec 2026, 07:26 Cairo · commit `69ded71f2` · read 2026-12-26T05:26:52Z.
+> Generated 26 Dec 2026, 07:34 Cairo · commit `d3ba9021e` · read 2026-12-26T05:34:17Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -88,14 +88,14 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 30m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51899677490 |
+| production-smoke | automation | 37m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51899677490 |
 | inventory-snapshot has failed twice in a row | data-core | 1h | The job's newest run succeeded at 2026-12-26T04:02:37.117+00:00 (run e34c9c60-0acf-4580-a5e2-ffe88a3ff472), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T04:16:00.823Z. |
 | inventory-snapshot | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51893915831 |
 | llm-catalog-refresh has failed twice in a row | automation | 1h | The job's newest run succeeded at 2026-12-26T03:25:34.504+00:00 (run c7464c7d-04a3-49c6-804d-40cf575f6d1d), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T04:00:58.975Z. |
 | job-liveness | automation | 3h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51882357132 |
 | llm-catalog-refresh | automation | 8h | 85e0a11c-891d-4377-9066-6ec9bb957867 |
 | research-sweep has failed twice in a row | analytics | 10h | The job's newest run succeeded at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T18:46:02.184Z. |
-| research-sweep | automation | 10h | success run |
+| research-sweep | automation | 11h | success run |
 | brain-brief has failed twice in a row | analytics | 23h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
 | brain-brief | automation | 23h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
 
@@ -117,13 +117,13 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 6m ago | success | — |
-| lead-timers | 6m ago | skipped | — |
-| queue-executor | 11m ago | skipped | — |
-| work-queue | 11m ago | skipped | — |
-| tasks-reminders | 11m ago | skipped | — |
-| inventory-snapshot | 32m ago | success | — |
-| staleness-guard | 56m ago | success | — |
+| queue-executor | 3m ago | skipped | — |
+| staleness-guard | 3m ago | success | — |
+| work-queue | 3m ago | skipped | — |
+| tasks-reminders | 3m ago | skipped | — |
+| production-smoke | 4m ago | success | — |
+| lead-timers | 4m ago | skipped | — |
+| inventory-snapshot | 39m ago | success | — |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
 | client-matches | 1h ago | success | — |
@@ -141,7 +141,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | stack-health | 15h ago | success | — |
 | agent-fleet | 15h ago | failed | the job reported failure with no cause |
 | protection-check | 15h ago | success | — |
-| mutation-log-guard | 15h ago | success | — |
+| mutation-log-guard | 16h ago | success | — |
 | docs-rag-eval | 18h ago | success | — |
 | brain-brief | 23h ago | success | — |
 | brain-brief-snapshot | 23h ago | success | — |
@@ -157,6 +157,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 100 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-24T19:25:51.013+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-24T19:30:55.791+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
