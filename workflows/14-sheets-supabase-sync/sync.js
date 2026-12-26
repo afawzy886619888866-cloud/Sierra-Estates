@@ -61,7 +61,12 @@ loadWorkflowEnv(path.join(__dirname, '..'));
 const validation = require('../lib/listing-validation');
 const { dedupKey } = require('../lib/dedup-index');
 
-const DRY_RUN = !/^(0|false|no)$/i.test(process.env.WF_DRY_RUN || '0');
+// Unset means DRY now. It used to mean live: WF_DRY_RUN unset fell through to
+// '0', '0' matched the not-dry list, and a run that had a credential cleared the
+// master tab and rewrote it. A sync whose column contract is wrong must not be
+// armed by default. Anyone who relied on the old default sets WF_DRY_RUN=0
+// explicitly (2026-12-26).
+const DRY_RUN = !/^(0|false|no)$/i.test(process.env.WF_DRY_RUN ?? '1');
 const BATCH_SIZE = parseInt(process.env.SYNC_BATCH_SIZE || '50', 10);
 const MASTER_TAB = process.env.MASTER_INVENTORY_TAB || 'Master_Inventory';
 const REAL_TAB = process.env.REAL_AVAILABLE_TAB || 'Real_Available_Units';
@@ -129,26 +134,16 @@ async function ensureTabs(ctx) {
     const titles = new Set((meta.data.sheets || []).map((s) => s.properties.title));
     const missing = [MASTER_TAB, REAL_TAB].filter((t) => !titles.has(t));
     if (missing.length) {
-      await ctx.sheets.spreadsheets.batchUpdate({
-        spreadsheetId: ctx.spreadsheetId,
-        resource: { requests: missing.map((title) => ({ addSheet: { properties: { title } } })) },
-      });
-      log(`created tab(s): ${missing.join(', ')}`);
+      // No addSheet. This is the sync that used to put a deleted tab back on its
+      // next run, which is how the two-tab workbook would quietly un-migrate
+      // itself (2026-12-26).
+      throw new Error(
+        `tab(s) missing and NOT created: ${missing.join(', ')}. ` +
+          `Tabs present: ${[...titles].join(', ') || 'none'}. ` +
+          `Point MASTER_INVENTORY_TAB / REAL_AVAILABLE_TAB at tabs that exist, or run this sync nowhere.`,
+      );
     }
   }, 'ensureTabs');
-  for (const [tab, headers] of [[MASTER_TAB, MASTER_HEADERS], [REAL_TAB, REAL_HEADERS]]) {
-    await withBackoff(async () => {
-      const res = await ctx.sheets.spreadsheets.values.get({
-        spreadsheetId: ctx.spreadsheetId, range: `'${tab}'!A1`,
-      });
-      if (!(res.data.values || []).length) {
-        await ctx.sheets.spreadsheets.values.update({
-          spreadsheetId: ctx.spreadsheetId, range: `'${tab}'!A1`,
-          valueInputOption: 'RAW', resource: { values: [headers] },
-        });
-      }
-    }, `header:${tab}`);
-  }
 }
 
 async function readTab(ctx, tab) {
@@ -163,10 +158,63 @@ async function readTab(ctx, tab) {
 
 /** Batched multi-row write (values.update per range slice — Sheets API has
  *  no cross-range batch append, so we chunk rows into range writes). */
+/** 1 → A, 26 → Z, 27 → AA. Past Z the old `fromCharCode(64 + n)` produced '['. */
+function columnLetter(n) {
+  let s = '';
+  let x = n;
+  while (x > 0) {
+    const rem = (x - 1) % 26;
+    s = String.fromCharCode(65 + rem) + s;
+    x = Math.floor((x - 1) / 26);
+  }
+  return s;
+}
+
+/**
+ * Read the tab's own header row and map the header list this file builds rows in
+ * onto it. Throws when a column this sync writes has no home in the sheet — which
+ * is the case against the live 27-column master tab, whose names are the owner's,
+ * not this file's snake_case ones.
+ *
+ * Before this, the writer cleared A2:W100000 and wrote 23 database-named columns
+ * under a 27-column header: every value landed under the wrong name, four columns
+ * of the owner's data stayed behind un-cleared, and the run reported success
+ * (2026-12-26). Names are the contract; positions are not.
+ */
+async function headerOrder(ctx, tab, headers) {
+  const res = await withBackoff(() => ctx.sheets.spreadsheets.values.get({
+    spreadsheetId: ctx.spreadsheetId, range: `'${tab}'!A1:AZ1`,
+  }), `header:${tab}`);
+  const sheetHeaders = ((res.data.values || [])[0] || [])
+    .map((h) => String(h == null ? '' : h).trim());
+  if (!sheetHeaders.length) {
+    throw new Error(`"${tab}" has no header row (A1 is empty); refusing to clear or write it.`);
+  }
+  const index = new Map();
+  sheetHeaders.forEach((h, i) => { if (h) index.set(h.toLowerCase(), i); });
+  const unmapped = headers.filter((h) => !index.has(String(h).toLowerCase()));
+  if (unmapped.length) {
+    throw new Error(
+      `"${tab}" header does not match the columns this sync writes; nothing was cleared or written. ` +
+        `Missing from the sheet: ${unmapped.join(', ')}. Sheet has: ${sheetHeaders.join(', ')}.`,
+    );
+  }
+  const width = sheetHeaders.length;
+  const apply = (row) => {
+    const out = new Array(width).fill('');
+    headers.forEach((h, i) => {
+      const v = row[i];
+      out[index.get(String(h).toLowerCase())] = v === undefined || v === null ? '' : v;
+    });
+    return out;
+  };
+  return { width, apply, sheetHeaders };
+}
+
 async function writeRows(ctx, tab, startRow, rows) {
   for (let i = 0; i < rows.length; i += BATCH_SIZE) {
     const chunk = rows.slice(i, i + BATCH_SIZE);
-    const range = `'${tab}'!A${startRow + i}:${String.fromCharCode(64 + chunk[0].length)}${startRow + i + chunk.length - 1}`;
+    const range = `'${tab}'!A${startRow + i}:${columnLetter(chunk[0].length)}${startRow + i + chunk.length - 1}`;
     await withBackoff(() => ctx.sheets.spreadsheets.values.update({
       spreadsheetId: ctx.spreadsheetId, range,
       valueInputOption: 'RAW', resource: { values: chunk },
@@ -838,17 +886,22 @@ async function main() {
   }
 
   if (ctx && !DRY_RUN) {
-    // Clear the data area then write (header stays).
+    // Header-aligned, and the clear is only as wide as the sheet is. Both orders
+    // are read before anything is cleared, so a mismatch throws while the data is
+    // still there.
+    const masterOrder = await headerOrder(ctx, MASTER_TAB, MASTER_HEADERS);
+    const realOrder = await headerOrder(ctx, REAL_TAB, REAL_HEADERS);
+
     await withBackoff(() => ctx.sheets.spreadsheets.values.clear({
-      spreadsheetId: ctx.spreadsheetId, range: `'${MASTER_TAB}'!A2:W100000`,
+      spreadsheetId: ctx.spreadsheetId, range: `'${MASTER_TAB}'!A2:${columnLetter(masterOrder.width)}100000`,
     }), 'clear:master');
-    if (masterRows.length) await writeRows(ctx, MASTER_TAB, 2, masterRows);
+    if (masterRows.length) await writeRows(ctx, MASTER_TAB, 2, masterRows.map(masterOrder.apply));
     summary.dbToSheet = masterRows.length;
 
     await withBackoff(() => ctx.sheets.spreadsheets.values.clear({
-      spreadsheetId: ctx.spreadsheetId, range: `'${REAL_TAB}'!A2:X100000`,
+      spreadsheetId: ctx.spreadsheetId, range: `'${REAL_TAB}'!A2:${columnLetter(realOrder.width)}100000`,
     }), 'clear:real');
-    if (realRows.length) await writeRows(ctx, REAL_TAB, 2, realRows);
+    if (realRows.length) await writeRows(ctx, REAL_TAB, 2, realRows.map(realOrder.apply));
     summary.sheetWriteOk = true;
   } else if (ctx && DRY_RUN) {
     summary.dbToSheet = masterRows.length;

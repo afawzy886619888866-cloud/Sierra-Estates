@@ -295,11 +295,15 @@ async function listTabs(sheets, spreadsheetId) {
 async function ensureTab(sheets, spreadsheetId, title) {
   const tabs = await listTabs(sheets, spreadsheetId);
   if (tabs.includes(title)) return { created: false, tabs };
-  await sheets.spreadsheets.batchUpdate({
-    spreadsheetId,
-    resource: { requests: [{ addSheet: { properties: { title } } }] },
-  });
-  return { created: true, tabs: [...tabs, title] };
+  // No addSheet. The workbook is moving to two tabs and this station writes to
+  // the staging tab by name; if that tab is gone, the run must say so and stop,
+  // not put it back. A tab recreated here is how the old layout returns with
+  // nobody noticing (2026-12-26).
+  throw new Error(
+    `sheet tab "${title}" is not in workbook ${spreadsheetId}. Nothing was created. ` +
+      `Tabs present: ${tabs.join(', ') || 'none'}. Set SHEET_INBOX_TAB to a tab that exists, ` +
+      `or create it deliberately in the sheet.`,
+  );
 }
 
 async function readInboxState(sheets, spreadsheetId, tab) {
