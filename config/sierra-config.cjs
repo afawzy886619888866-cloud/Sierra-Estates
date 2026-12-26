@@ -177,12 +177,23 @@ function view(name) {
  * of 2026-12-26 and drops 407 broker numbers from the lane.
  */
 function ownerLane() {
-  const filter = (RAW.ownerLane && RAW.ownerLane.filter) || { column: '', equals: '' };
+  const raw = RAW.ownerLane || {};
+  const filter = raw.filter || { column: '', equals: '' };
+  // OFF BY DEFAULT (2026-12-26). Turning the filter on drops 407 broker numbers
+  // from the lane, and nobody has approved that. So the switch exists and is
+  // off: today every reader of this lane reads every row of Master_Inventory,
+  // exactly as before this module existed. Switching it on is one environment
+  // variable, no code change, and it is documented in config/README.md.
+  const flag = String(process.env.SIERRA_OWNER_LANE_FILTER || '').trim().toLowerCase();
+  const enabled = raw.enabled === true || flag === '1' || flag === 'true';
   return {
     workbookId: resolveWorkbookId(),
     tabGid: resolveTabGid(),
     tabName: resolveTabName(),
-    filter: { column: filter.column || '', equals: filter.equals || '' },
+    enabled,
+    filter: enabled
+      ? { column: filter.column || '', equals: filter.equals || '' }
+      : { column: '', equals: '' },
   };
 }
 

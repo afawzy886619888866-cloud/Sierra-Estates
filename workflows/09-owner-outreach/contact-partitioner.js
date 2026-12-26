@@ -120,8 +120,9 @@ async function fetchSheetCandidates(contactedSet) {
     const phone = normalizePhone(rawMob);
     if (!phone) continue;
 
-    // Owner-outreach lane filter, proposed 2026-12-26 and awaiting Ahmed's
-    // decision (it drops 407 broker numbers from the lane).
+    // Owner-outreach lane filter: OFF unless SIERRA_OWNER_LANE_FILTER=1.
+    // Switching it on drops 407 broker numbers from the lane and nobody has
+    // approved that, so today this block never runs.
     if (LANE_FILTER_VALUE && iAdvertiser >= 0) {
       const advertiser = String(r[iAdvertiser] || '').trim().toLowerCase();
       if (advertiser !== LANE_FILTER_VALUE.toLowerCase()) continue;

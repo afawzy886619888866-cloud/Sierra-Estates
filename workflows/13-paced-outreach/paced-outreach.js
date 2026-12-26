@@ -322,8 +322,8 @@ async function loadCandidates() {
       if (!phone || !/^201[0125]\d{8}$/.test(phone)) continue;
       if (['201031622600', '201133892192', '201032206443', '201061399688', '201009006157', '201112345678', '201119876543'].includes(phone)) continue;
 
-      // Owner-outreach lane filter, proposed 2026-12-26 and awaiting Ahmed's
-      // decision: Advertiser Type = Direct Owner.
+      // Owner-outreach lane filter: OFF unless SIERRA_OWNER_LANE_FILTER=1.
+      // Switching it on drops 407 broker numbers; nobody has approved that.
       if (LANE_FILTER_VALUE && LANE_FILTER_COLUMN) {
         const advertiser = String(r[LANE_FILTER_COLUMN] || '').trim().toLowerCase();
         if (advertiser !== LANE_FILTER_VALUE.toLowerCase()) continue;

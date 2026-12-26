@@ -846,9 +846,10 @@ async function main() {
     if (phone && iLastContact >= 0 && String(r[iLastContact] || '').trim()) {
       sheetContacted.add(phone);
     }
-    // Owner-outreach lane filter, proposed 2026-12-26 and awaiting Ahmed's
-    // decision: Master_Inventory rows whose Advertiser Type is Direct Owner.
-    // Broker rows are not this lane's work.
+    // Owner-outreach lane filter: OFF unless SIERRA_OWNER_LANE_FILTER=1.
+    // When on, it keeps only Master_Inventory rows whose Advertiser Type is
+    // Direct Owner and drops 407 broker numbers. Nobody has approved that, so
+    // it is off and this block never runs today.
     if (LANE_FILTER_VALUE && iAdvertiser >= 0) {
       const advertiser = String(r[iAdvertiser] || '').trim().toLowerCase();
       if (advertiser !== LANE_FILTER_VALUE.toLowerCase()) continue;
