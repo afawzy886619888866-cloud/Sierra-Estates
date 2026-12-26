@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { readSnapshotJson } from '@/lib/server/inventory-snapshot';
+import { readSnapshotJson, SNAPSHOT_KV_KEY } from '@/lib/server/inventory-snapshot';
 import { hasPublicPhoto, isClientPublished, isPublishableCode, PUBLIC_SURFACE_PUBLISH_STATUS, PUBLIC_SURFACE_STATUSES } from '@/lib/inventory/public-surface';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
 
@@ -39,7 +39,28 @@ const MAX_ROWS = 50_000;
  */
 const SURFACE_RULE = 'the whole available-with-photos surface';
 
-async function countFromSnapshot(): Promise<number | null> {
+/**
+ * WHAT THE NUMBER SAYS ABOUT ITSELF (2026-12-26).
+ *
+ * The endpoint answered {success, count, rule} and nothing else, so a caller
+ * holding 225 could not tell today's count from the same number yesterday. The
+ * snapshot is written once a day; the read that falls back to the table is not.
+ * Both can print 225 while one of them is describing a population that changed
+ * under it. So every answer names the read that produced it and the moment the
+ * data behind it was true, and the route adds the age at response time.
+ */
+interface SourcedCount {
+  count: number;
+  /** `snapshot:<kv key>` or `database:<table>` — the read that answered. */
+  source: string;
+  /** ISO timestamp of the data behind the number, when the read knows it. */
+  generatedAt: string | null;
+}
+
+const SNAPSHOT_SOURCE = `snapshot:${SNAPSHOT_KV_KEY}`;
+const DATABASE_SOURCE = 'database:public.listings';
+
+async function countFromSnapshot(): Promise<SourcedCount | null> {
   const snapshot = await readSnapshotJson();
   if (!snapshot || !Array.isArray(snapshot.units)) return null;
   const units = snapshot.units as Array<Record<string, unknown>>;
@@ -51,7 +72,7 @@ async function countFromSnapshot(): Promise<number | null> {
   // Even under the right rule, count what the rule allows rather than trusting
   // the label: a snapshot written between two rule changes is exactly the case
   // that produced the wrong number.
-  return units.filter(
+  const count = units.filter(
     (unit) =>
       hasPublicPhoto({ img: unit?.img, images: unit?.images })
       && isPublishableCode(unit?.code || unit?.id)
@@ -65,9 +86,11 @@ async function countFromSnapshot(): Promise<number | null> {
         currency: (unit?.priceCurrency as string | null) ?? null,
       }),
   ).length;
+  const generatedAt = typeof snapshot.generatedAt === 'string' && snapshot.generatedAt ? snapshot.generatedAt : null;
+  return { count, source: SNAPSHOT_SOURCE, generatedAt };
 }
 
-async function countFromDatabase(): Promise<number | null> {
+async function countFromDatabase(): Promise<SourcedCount | null> {
   const { supabase } = await import('@/lib/supabase');
   let count = 0;
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
@@ -92,22 +115,35 @@ async function countFromDatabase(): Promise<number | null> {
     }).length;
     if (data.length < PAGE) break;
   }
-  return count;
+  // Read from the live table in this request, so the data is true as of now and
+  // the age is zero. The number is the same rule; only its provenance differs.
+  return { count, source: DATABASE_SOURCE, generatedAt: new Date().toISOString() };
 }
 
 export async function GET() {
   try {
-    const count = (await countFromSnapshot()) ?? (await countFromDatabase());
-    if (typeof count !== 'number' || !Number.isFinite(count)) {
+    const counted = (await countFromSnapshot()) ?? (await countFromDatabase());
+    if (!counted || typeof counted.count !== 'number' || !Number.isFinite(counted.count)) {
       return NextResponse.json(
         { success: false, error: 'listing count unavailable' },
         { status: 503 },
       );
     }
+    // The age is computed here, at the moment of answering, and never stored:
+    // a frozen age is the same lie as a stale number wearing today's date. A
+    // source that does not know when its data was produced says null rather
+    // than guessing.
+    const generatedAtMs = counted.generatedAt ? Date.parse(counted.generatedAt) : NaN;
+    const ageSeconds = Number.isFinite(generatedAtMs)
+      ? Math.max(0, Math.round((Date.now() - generatedAtMs) / 1000))
+      : null;
     return NextResponse.json({
       success: true,
-      count,
+      count: counted.count,
       rule: 'available now, publish-gated, with a real photo',
+      source: counted.source,
+      generated_at: counted.generatedAt,
+      age_seconds: ageSeconds,
     });
   } catch {
     return NextResponse.json(
