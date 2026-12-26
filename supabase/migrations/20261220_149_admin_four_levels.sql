@@ -222,59 +222,75 @@ CREATE POLICY profiles_self_read ON public.profiles
 -- 6. Pipeline tables: staff work their own rows, admin sees all
 -- ─────────────────────────────────────────────────────────────
 DROP POLICY IF EXISTS deals_staff_access ON public.deals;
+DROP POLICY IF EXISTS deals_admin_all ON public.deals;
 CREATE POLICY deals_admin_all ON public.deals
   FOR ALL TO authenticated USING (public.is_admin_level()) WITH CHECK (public.is_admin_level());
+DROP POLICY IF EXISTS deals_staff_own_read ON public.deals;
 CREATE POLICY deals_staff_own_read ON public.deals
   FOR SELECT TO authenticated
   USING (public.access_level() = 'staff' AND agent_id = (SELECT auth.uid()));
+DROP POLICY IF EXISTS deals_staff_own_update ON public.deals;
 CREATE POLICY deals_staff_own_update ON public.deals
   FOR UPDATE TO authenticated
   USING (public.access_level() = 'staff' AND agent_id = (SELECT auth.uid()))
   WITH CHECK (public.access_level() = 'staff' AND agent_id = (SELECT auth.uid()));
 
 DROP POLICY IF EXISTS viewings_staff_access ON public.viewings;
+DROP POLICY IF EXISTS viewings_admin_all ON public.viewings;
 CREATE POLICY viewings_admin_all ON public.viewings
   FOR ALL TO authenticated USING (public.is_admin_level()) WITH CHECK (public.is_admin_level());
+DROP POLICY IF EXISTS viewings_staff_own_read ON public.viewings;
 CREATE POLICY viewings_staff_own_read ON public.viewings
   FOR SELECT TO authenticated
   USING (public.access_level() = 'staff' AND agent_id = (SELECT auth.uid()));
+DROP POLICY IF EXISTS viewings_staff_own_insert ON public.viewings;
 CREATE POLICY viewings_staff_own_insert ON public.viewings
   FOR INSERT TO authenticated
   WITH CHECK (public.access_level() = 'staff' AND agent_id = (SELECT auth.uid()));
+DROP POLICY IF EXISTS viewings_staff_own_update ON public.viewings;
 CREATE POLICY viewings_staff_own_update ON public.viewings
   FOR UPDATE TO authenticated
   USING (public.access_level() = 'staff' AND agent_id = (SELECT auth.uid()))
   WITH CHECK (public.access_level() = 'staff' AND agent_id = (SELECT auth.uid()));
 
 DROP POLICY IF EXISTS followups_staff_access ON public.followups;
+DROP POLICY IF EXISTS followups_admin_all ON public.followups;
 CREATE POLICY followups_admin_all ON public.followups
   FOR ALL TO authenticated USING (public.is_admin_level()) WITH CHECK (public.is_admin_level());
+DROP POLICY IF EXISTS followups_staff_own_read ON public.followups;
 CREATE POLICY followups_staff_own_read ON public.followups
   FOR SELECT TO authenticated
   USING (public.access_level() = 'staff' AND agent_id = (SELECT auth.uid()));
+DROP POLICY IF EXISTS followups_staff_own_insert ON public.followups;
 CREATE POLICY followups_staff_own_insert ON public.followups
   FOR INSERT TO authenticated
   WITH CHECK (public.access_level() = 'staff' AND agent_id = (SELECT auth.uid()));
+DROP POLICY IF EXISTS followups_staff_own_update ON public.followups;
 CREATE POLICY followups_staff_own_update ON public.followups
   FOR UPDATE TO authenticated
   USING (public.access_level() = 'staff' AND agent_id = (SELECT auth.uid()))
   WITH CHECK (public.access_level() = 'staff' AND agent_id = (SELECT auth.uid()));
 
 DROP POLICY IF EXISTS lead_messages_staff_access ON public.lead_messages;
+DROP POLICY IF EXISTS lead_messages_admin_all ON public.lead_messages;
 CREATE POLICY lead_messages_admin_all ON public.lead_messages
   FOR ALL TO authenticated USING (public.is_admin_level()) WITH CHECK (public.is_admin_level());
+DROP POLICY IF EXISTS lead_messages_staff_own ON public.lead_messages;
 CREATE POLICY lead_messages_staff_own ON public.lead_messages
   FOR SELECT TO authenticated
   USING (public.access_level() = 'staff'
          AND lead_id IN (SELECT l.id FROM public.leads l WHERE l.assigned_agent_id = (SELECT auth.uid())));
+DROP POLICY IF EXISTS lead_messages_staff_insert ON public.lead_messages;
 CREATE POLICY lead_messages_staff_insert ON public.lead_messages
   FOR INSERT TO authenticated
   WITH CHECK (public.access_level() = 'staff'
               AND lead_id IN (SELECT l.id FROM public.leads l WHERE l.assigned_agent_id = (SELECT auth.uid())));
 
 DROP POLICY IF EXISTS inquiries_staff_access ON public.inquiries;
+DROP POLICY IF EXISTS inquiries_admin_all ON public.inquiries;
 CREATE POLICY inquiries_admin_all ON public.inquiries
   FOR ALL TO authenticated USING (public.is_admin_level()) WITH CHECK (public.is_admin_level());
+DROP POLICY IF EXISTS inquiries_staff_own_read ON public.inquiries;
 CREATE POLICY inquiries_staff_own_read ON public.inquiries
   FOR SELECT TO authenticated
   USING (public.access_level() = 'staff'
@@ -288,22 +304,27 @@ CREATE POLICY pages_public_read ON public.pages
   FOR SELECT TO anon, authenticated USING (published = true);
 
 DROP POLICY IF EXISTS pages_staff_write ON public.pages;
+DROP POLICY IF EXISTS pages_admin_write ON public.pages;
 CREATE POLICY pages_admin_write ON public.pages
   FOR ALL TO authenticated USING (public.is_admin_level()) WITH CHECK (public.is_admin_level());
 
 DROP POLICY IF EXISTS projects_staff_write ON public.projects;
+DROP POLICY IF EXISTS projects_admin_write ON public.projects;
 CREATE POLICY projects_admin_write ON public.projects
   FOR ALL TO authenticated USING (public.is_admin_level()) WITH CHECK (public.is_admin_level());
 
 DROP POLICY IF EXISTS compounds_staff_write ON public.compounds;
+DROP POLICY IF EXISTS compounds_admin_write ON public.compounds;
 CREATE POLICY compounds_admin_write ON public.compounds
   FOR ALL TO authenticated USING (public.is_admin_level()) WITH CHECK (public.is_admin_level());
 
 DROP POLICY IF EXISTS developers_staff_write ON public.developers;
+DROP POLICY IF EXISTS developers_admin_write ON public.developers;
 CREATE POLICY developers_admin_write ON public.developers
   FOR ALL TO authenticated USING (public.is_admin_level()) WITH CHECK (public.is_admin_level());
 
 DROP POLICY IF EXISTS houyez_content_staff_write ON public.houyez_content;
+DROP POLICY IF EXISTS houyez_content_admin_write ON public.houyez_content;
 CREATE POLICY houyez_content_admin_write ON public.houyez_content
   FOR ALL TO authenticated USING (public.is_admin_level()) WITH CHECK (public.is_admin_level());
 
@@ -311,18 +332,22 @@ CREATE POLICY houyez_content_admin_write ON public.houyez_content
 -- 8. Billing and settings: superadmin only
 -- ─────────────────────────────────────────────────────────────
 DROP POLICY IF EXISTS payment_plans_admin_write ON public.payment_plans;
+DROP POLICY IF EXISTS payment_plans_superadmin_write ON public.payment_plans;
 CREATE POLICY payment_plans_superadmin_write ON public.payment_plans
   FOR ALL TO authenticated USING (public.is_superadmin()) WITH CHECK (public.is_superadmin());
 
 DROP POLICY IF EXISTS price_history_admin_write ON public.price_history;
+DROP POLICY IF EXISTS price_history_superadmin_write ON public.price_history;
 CREATE POLICY price_history_superadmin_write ON public.price_history
   FOR ALL TO authenticated USING (public.is_superadmin()) WITH CHECK (public.is_superadmin());
 
 DROP POLICY IF EXISTS vouchers_staff_access ON public.vouchers;
+DROP POLICY IF EXISTS vouchers_superadmin_all ON public.vouchers;
 CREATE POLICY vouchers_superadmin_all ON public.vouchers
   FOR ALL TO authenticated USING (public.is_superadmin()) WITH CHECK (public.is_superadmin());
 
 DROP POLICY IF EXISTS exchange_staff_read ON public.exchange;
+DROP POLICY IF EXISTS exchange_superadmin_read ON public.exchange;
 CREATE POLICY exchange_superadmin_read ON public.exchange
   FOR SELECT TO authenticated USING (public.is_superadmin());
 

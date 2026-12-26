@@ -42,7 +42,7 @@ switch (cmd) {
       process.exit(2);
     }
     const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
-    const result = guard.checkOwnership(manifest);
+    const result = guard.checkOwnership(manifest, { host: arg('host', null) });
     out(result);
     process.exit(result.ok ? 0 : 1);
     break;

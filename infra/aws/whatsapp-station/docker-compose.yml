@@ -34,8 +34,12 @@ services:
   # ───────────────────────────────────────────────────────────────────────────
   gateway:
     build:
-      context: ../../..
-      dockerfile: apps/agents/whatsapp-multi-session/Dockerfile
+      # The gateway image is built from its own directory, which is what its
+      # Dockerfile expects (COPY package.json, COPY . ., CMD node worker.js).
+      # Pointing the context at the repo root builds an image with no worker.js
+      # in it, and the container exits on start.
+      context: ../../../apps/agents/whatsapp-multi-session
+      dockerfile: Dockerfile
     image: sierra-whatsapp-station-gateway:local
     container_name: se-station-gateway
     restart: unless-stopped
@@ -58,6 +62,9 @@ services:
     ports:
       # Host-local only. Ingress is the tunnel, never a public port.
       - "127.0.0.1:${GATEWAY_PORT:-2785}:2785"
+    depends_on:
+      switch-guard:
+        condition: service_healthy
     volumes:
       # Pairing lives here. A real directory on the instance, never in the image.
       - ./data/whatsapp-auth:/app/whatsapp-auth
@@ -72,6 +79,53 @@ services:
       timeout: 10s
       retries: 3
       start_period: 90s
+
+  # ───────────────────────────────────────────────────────────────────────────
+  #  The switch: exactly one station serves at a time
+  # ───────────────────────────────────────────────────────────────────────────
+  #  The gateway above will not start until this service reports healthy, and
+  #  this service reports healthy only while the switch names this host and no
+  #  other host's heartbeat is alive. If the switch flips, or the local station
+  #  comes up while this one is serving, it stops the gateway through the Docker
+  #  socket. Two stations on one line send every client message twice, so the
+  #  default when the switch cannot be read is to keep the current state and say
+  #  so loudly in the log, never to guess.
+  switch-guard:
+    build:
+      context: ../../..
+      dockerfile: infra/aws/whatsapp-station/scraper/Dockerfile
+    image: sierra-whatsapp-station-scraper:local
+    container_name: se-station-switch
+    restart: unless-stopped
+    mem_limit: ${SWITCH_MEM_LIMIT:-64m}
+    environment:
+      NODE_ENV: production
+      TZ: ${TZ:-Africa/Cairo}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      STATION_HOST: ${STATION_HOST:-aws}
+      STATION_CONTROL_FILE: /data/station-control.json
+    command:
+      - node
+      - scraper/station-switch.cjs
+      - watch
+      - --host
+      - ${STATION_HOST:-aws}
+      - --stop-container
+      - se-station-gateway
+      - --interval
+      - "15"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data/switch:/data
+    logging: *station-logging
+    healthcheck:
+      test: ["CMD", "node", "scraper/station-switch.cjs", "guard", "--host", "${STATION_HOST:-aws}"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
 
   # ───────────────────────────────────────────────────────────────────────────
   #  Supabase -> owner workbook
