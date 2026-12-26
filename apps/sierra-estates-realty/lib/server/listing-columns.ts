@@ -68,6 +68,11 @@ const LISTING_COLUMNS = new Set([
     'pricePerSqm', 'registryAssetId', 'registryStatus', 'lastSyncAt',
     'syncHash', 'syncedToRegistry', 'lastRegistrySync', 'referenceCode',
     'syncSource', 'createdAt', 'updatedAt',
+    // The renewal half of the freshness anchor (migration 146, 2026-12-25).
+    // A person confirming the unit is still available stamps reconfirmedAt;
+    // the public reads count 30 days from the later of it and publishedAt.
+    // reconfirmNote keeps the reason with the stamp for the audit trail.
+    'reconfirmedAt', 'reconfirmNote',
     // Added by Inventory OS v2 (supabase/migrations/011_inventory_os_v2.sql —
     // applied automatically at deploy time by scripts/apply-pending-migrations.mjs).
     // Keep in lockstep with that migration's ALTER TABLE list.

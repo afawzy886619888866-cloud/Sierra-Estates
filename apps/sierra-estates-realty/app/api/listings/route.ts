@@ -35,6 +35,7 @@ import { logger } from '@/lib/logger';
 import { getRecord, insertRecord, listRecords } from '@sierra-estates/db';
 import { toListingColumns, toListingRecord } from '@/lib/server/listing-columns';
 import { migrateMediaUrl } from '@/lib/media/remote-media';
+import { isListingExpired } from '@/lib/inventory/freshness';
 import { requireRole } from '@/lib/auth';
 import type { Listing } from '@/lib/types';
 import { calculateHaversineDistanceKm } from '@/lib/server/spatial-utils';
@@ -127,6 +128,9 @@ function rowToEnvelope(row: Record<string, unknown>) {
     // explicit false is the staff moderation off-switch (see the submit
     // path, which parks publishToClient: false on unreviewed rows).
     publishToClient: r.publishToClient ?? true,
+    // The dates the card prints, straight off the row.
+    listedAt: r.publishedAt ?? r.createdAt ?? null,
+    reconfirmedAt: r.reconfirmedAt ?? null,
   };
 }
 
@@ -154,7 +158,7 @@ function surfaceCode(row: Record<string, unknown>): string {
  * grantable and this must never become select('*').
  */
 const FILTER_MODE_COLUMNS =
-  'id,ref_id,code,sbr_code,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,price_currency,images,featured,is_hot_deal,deal_type,agent_name,status,description,img,tag,ai_score,publish_to_client';
+  'id,ref_id,code,sbr_code,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,price_currency,images,featured,is_hot_deal,deal_type,agent_name,status,description,img,tag,ai_score,publish_to_client,published_at,reconfirmed_at';
 
 /**
  * Rows per PostgREST page in the filter-mode walk.
@@ -277,6 +281,12 @@ async function readListings(): Promise<ListingsRead> {
             hasPublicPhoto(item) &&
             isPublishableCode(item.code || item.sbr_code || item.ref_id) &&
             isClientPublished(item) &&
+            // THE 30-DAY CLOCK (2026-12-25): a listing stops being served once
+            // its freshness anchor — the later of published_at and the last
+            // human re-confirmation — is more than 30 days old. See
+            // lib/inventory/freshness.ts. Nothing is deleted; the row keeps its
+            // owner, its history and its status.
+            !isListingExpired(item) &&
             !isPriceImpossible({
               price: item.price,
               areaSqm: item.area_sqm ?? item.areaSqm,
@@ -478,6 +488,8 @@ export async function GET(request: Request) {
             // already returns.
             if (!hasPublicPhoto(listing)) continue;
             if (!isPubliclyVisibleListingStatus(listing.status)) continue;
+            // Same 30-day clock as the filter-mode read above.
+            if (isListingExpired(row as Record<string, unknown>)) continue;
             kept.push(listing);
             if (kept.length >= limit) break;
           }
