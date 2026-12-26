@@ -75,14 +75,14 @@ Everything that talks to a real person on WhatsApp runs on the operator PC, not 
 
 **The public site.** `apps/sierra-estates-realty/app/(site)/` with `components/site/`. Home, `/properties`, `/property/<id>`, `/compounds`, `/master-map`, `/request`, `/easy-listing`, `/roi`, `/price-index`, `/careers`, Arabic under `/ar/...`. It reads through public API routes (`/api/listings`, `/api/inventory`, `/api/compounds`, `/api/geo`, `/api/pages`) and never holds a database credential. Nothing in this tree mentions an owner or broker phone column; `__tests__/data-paths.test.ts` fails if that changes.
 
-**The admin console.** `app/admin/` (screens) and `app/api/admin/` (roughly 110 routes). A plain sign-in lands on `/admin/today`: the clients assigned to that employee and the units that match each one. From there: inventory (`/admin/properties`, `/admin/units_grid`, `/admin/units_studio`, `/admin/easy_listing`, `/admin/pf-approval`), leads and the pipeline (`/admin/leads`, `/admin/pipeline`, `/admin/client-requests`, `/admin/pf-leads`), outreach (`/admin/owners_outreach`, `/admin/owner-intakes`, `/admin/whatsapp`), tasks, reports, staff and settings. `/admin/system-map` is the page-by-page map, written from the code, and it marks the screens that are read-only or have nothing writing to them.
+**The admin console.** `app/admin/` (screens) and `app/api/admin/` (126 routes). A plain sign-in lands on `/admin/today`: the clients assigned to that employee and the units that match each one. From there: inventory (`/admin/properties`, `/admin/units_grid`, `/admin/units_studio`, `/admin/easy_listing`, `/admin/pf-approval`), leads and the pipeline (`/admin/leads`, `/admin/pipeline`, `/admin/client-requests`, `/admin/pf-leads`), outreach (`/admin/owners_outreach`, `/admin/owner-intakes`, `/admin/whatsapp`), tasks, reports, staff and settings. `/admin/system-map` is the page-by-page map, written from the code, and it marks the screens that are read-only or have nothing writing to them.
 
 **The agents.** Three different things carry that word, and they are not the same thing:
 - `apps/agents/` holds the bots: `whatsapp-multi-session` (the OpenWA gateway, one browser session per line), `whatsapp-scraper`, `sierra-estates-bot`, `vertex-omni-agent`.
 - `packages/agents-core/` and `agents/index.ts` hold the runtime registry and the agent packages: base agent, closer, contract engine, arbitrage scanner, the `.md` personas.
-- `.github/agents/roster.yml` is the owner fleet: seven named owners (engines, memory, inventory, crm, admin-console, client-pages, outreach), each with the paths it may commit to, the tables it custodies, the screens it answers for and the endpoints it may read. `ops/owners/` runs it; one job is scheduled (`owners:inventory`, read-only, 07:00 Africa/Cairo), the rest are rostered and bounded but not scheduled. `ops/brain/daily-brief.mjs` is the morning brief over the same data.
+- `.github/agents/roster.yml` is a written roster of seven owners (engines, memory, inventory, crm, admin-console, client-pages, outreach), each with the paths it covers, the tables it custodies, the screens it answers for and the endpoints it may read. It is not the enforced map: that is `agents/fleet.json` with its seven agents, checked on every pull request by `agents/check-lane.mjs`. `ops/owners/` runs the roster; one job is scheduled (`owners:inventory`, read-only, 07:00 Africa/Cairo), the rest are rostered and bounded but not scheduled. `ops/brain/daily-brief.mjs` is the morning brief over the same data.
 
-**The workflows.** `workflows/` holds the numbered automations, 01 to 24, plus `runner.js`. The runner reads each workflow's status and cron expression from `public.workflows`, which is the same row the admin Workflow Studio edits, so a schedule change is a database write and not a redeploy. It spawns the due ones, records the exit code and duration back to the row, and exposes a small authenticated control API on 127.0.0.1:2786. Exit code 2 means "unconfigured" and is not counted as a failure. The workflows themselves are plain Node scripts: intake, parsing, photo harvesting, owner outreach, broker sync, the Property Finder ad push, the guardians.
+**The workflows.** `workflows/` holds 26 numbered folders, with 02 and 03 each used twice, plus `runner.js`. The runner reads each workflow's status and cron expression from `public.workflows`, which is the same row the admin Workflow Studio edits, so a schedule change is a database write and not a redeploy. It spawns the due ones, records the exit code and duration back to the row, and exposes a small authenticated control API on 127.0.0.1:2786. Exit code 2 means "unconfigured" and is not counted as a failure. The workflows themselves are plain Node scripts: intake, parsing, photo harvesting, owner outreach, broker sync, the Property Finder ad push, the guardians.
 
 **The integrations.** Supabase (Postgres, Auth, Storage, pgvector), Cloudflare (Worker, Access, DNS), Google Sheets (the mirror the team reads), Property Finder (listings out, leads in), WhatsApp through the OpenWA gateway plus Twilio and the Meta Cloud API, Telegram (staff alerts and the intake bot), Google AI / Gemini, DeepSeek, OpenAI, OpenRouter, Jira, Airtable, Upstash Redis (rate limiting), Resend and SMTP (email). Each is configured by environment variables, named in the credentials section, and each fails closed: a missing key reports an error, it does not fake a success.
 
@@ -110,7 +110,7 @@ One line per kind of data. The columns are the route, not the intention: source,
 
 | Data | Source | Receiver | Lands in | Deciding field | Read by |
 |---|---|---|---|---|---|
-| Unit | Workbook row (Google Sheets) | `apps/sierra-estates-realty/app/api/cron/ingest-from-sheets/route.ts` | `listings` through the ingest bridge, raw row in `broker_listings` | `dupe_check_hash` (fingerprint), then `code` / `unit_code` / `se_code` for the match | `/api/listings`, `/admin/properties` |
+| Unit | Workbook row (Google Sheets) | `.github/workflows/inventory-sync.yml` runs `scripts/inventory/sync-master-sheet.mjs`; `/api/cron/sync-master-sheet` only asks that workflow to run | `listings` through the ingest bridge, raw row in `broker_listings` | `dupe_check_hash` (fingerprint), then `code` / `unit_code` / `se_code` for the match | `/api/listings`, `/admin/properties` |
 | Unit | Property Finder sync | `apps/sierra-estates-realty/app/api/properties/sync/route.ts` | `listings` | `dupe_check_hash`, with the PF id kept as the source ref | `/api/listings`, `/admin/pf-approval` |
 | Unit | WhatsApp group harvest or DM | `apps/sierra-estates-realty/app/api/ingest/whatsapp/route.ts` | `listings` through the bridge, raw message in `broker_listings` | `dupe_check_hash`; incomplete rows stay in `broker_listings` | `/api/listings`, `/admin/raw-feed` |
 | Unit | Direct intake (owner or agent form) | `apps/sierra-estates-realty/app/api/easy-listing/route.ts` | `listings` at status `Pending Review`, or `map_sheet_entries` for a broker | `routing_destination`, decided by the uploader role | `/admin/easy_listing`, `/admin/units_grid` |
@@ -165,7 +165,7 @@ Two things about this pipeline have been wrong this week, and this is the place 
 
 ### The database
 
-`deploy-supabase.yml` is not automatic in the way the Worker is. A push that touches `supabase/**` only validates the migration chain (`--dry-run`). Applying the schema and the migration chain to the live project requires a manual dispatch with `dry_run=false`, and it needs `SUPABASE_ACCESS_TOKEN`: the Management API is the only path that can run DDL, because the Worker has no direct database URL. Migrations are append-only: an existing file is never edited, a correction is a new file.
+`deploy-supabase.yml` applies the chain itself. A push to `main` that touches `supabase/**` applies the migrations to the live project, and a manual dispatch with `dry_run=true` is the validate-only path; a dispatch with `dry_run=false` is the re-run. It needs `SUPABASE_ACCESS_TOKEN`: the Management API is the only path that can run DDL, because the Worker has no direct database URL, and a missing token fails the job instead of passing quietly. Green means applied, and `public.schema_migrations` is the ledger to read, not the run's tick. Migrations are append-only: an existing file is never edited, a correction is a new file.
 
 ### The operator PC
 
@@ -198,7 +198,7 @@ pnpm test:root
 
 Three things, and each one is enforced rather than asked for.
 
-**The migration ledger.** `supabase/migrations/` is one numbered sequence that everyone shares: `YYYYMMDD_NNN_slug.sql`. The number is the next free one in the whole folder on `main`, not the next of the day and not the one in your notes. A number that is free on `main` but already taken by an open branch is taken, so look at the open pull requests before you pick one. CI fails a duplicate in the step named "Migration numbers - one number, one file, from the ledger" (`node scripts/queue/migration-numbers.mjs`). Five numbers are already used twice on `main` - 026, 059, 063, 071, 075 - and two files with one number sort against each other in an arbitrary order, so do not add a sixth. A migration that has merged is never edited or renumbered: a correction is a new file.
+**The migration ledger.** `supabase/migrations/` is one numbered sequence that everyone shares: `YYYYMMDD_NNN_slug.sql`. The number is the next free one in the whole folder on `main`, not the next of the day and not the one in your notes. A number that is free on `main` but already taken by an open branch is taken, so look at the open pull requests before you pick one. CI fails a duplicate in the step named "Migration numbers - one number, one file, from the ledger" (`node scripts/queue/migration-numbers.mjs`). Nine numbers are already used twice on `main` - 026, 059, 063, 071, 075, 076, 077, 079 and 099 - and two files with one number sort against each other in an arbitrary order, so do not add a tenth. `supabase/MIGRATION_NUMBERS.md` marks those nine as historical and is the ledger the check reads. A migration that has merged is never edited or renumbered: a correction is a new file.
 
 **The lines a pull request body carries.** These three, as prose at the top of the body:
 
@@ -221,7 +221,7 @@ The rules that actually prevent damage, in the order they bite:
 3. **Branch, never `main`.** A change arrives as a pull request. `main` deploys itself when CI is green, so a push to `main` is a production write.
 4. **Supabase is the source of truth.** Sheets, feeds and Property Finder are mirrors. A failed write reports failure; nothing fakes success or mints a local id.
 5. **Nothing is invented.** An unreachable source returns an empty set. A missing field stays null. A page with too little data says so.
-6. **One owner per path.** The roster in `.github/agents/roster.yml` says who may commit where. Another owner may read any path and may not commit to one it does not own.
+6. **One owner per path.** `agents/fleet.json` says which of the seven fleet agents owns which paths, and `.github/workflows/lane-guard.yml` runs `agents/check-lane.mjs` on every pull request to enforce it. `.github/agents/roster.yml` is a written roster of seven owners, not a running process. Another owner may read any path and may not commit to one it does not own.
 7. **The smallest correct diff.** Fix the cause, not the symptom. No unrelated refactors in the same change.
 
 `AGENTS.md` is the same rules written for whoever, or whatever, is editing: read it before your first commit. `CLAUDE.md` and `GEMINI.md` defer to it.
@@ -238,7 +238,7 @@ Names only. No value is in this repository, in a commit, or in a message, and no
 
 **Repository variables the workflows read:** `ADMIN_HOST`, `CLOUDFLARE_ACCOUNT_ID`, `COOKIE_DOMAIN`, `INVENTORY_KV_NAMESPACE_ID`, `NEXT_PUBLIC_ADMIN_LOGIN_HINT`, `NEXT_PUBLIC_ADMIN_URL`, `NEXT_PUBLIC_CLIENT_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `OPENWA_SESSION_ID`, `OPENWA_SESSION_IDS`, `SUPABASE_PROJECT_REF`, `UNITS_SHEET_GID`, `UNITS_SHEET_ID`, `WF_SHEET_WRITE_URL`, `WHATSAPP_API_URL`, `WHATSAPP_GATEWAY_URL`, `WHATSAPP_LIVE_OUTREACH`.
 
-**The rest of the names** (AI providers, mail, Jira, Airtable, Twilio, the WhatsApp providers, the sheet ids, the feature flags) are in `.env.example`, which is the canonical list: 191 names, grouped by the service that reads them. If a name is not there, the code that needs it is wrong, not the file.
+**The rest of the names** (AI providers, mail, Jira, Airtable, Twilio, the WhatsApp providers, the sheet ids, the feature flags) are in `.env.example`, which is the canonical list: 197 names, grouped by the service that reads them. If a name is not there, the code that needs it is wrong, not the file.
 
 **Getting one.** Ask the owner. A new key is minted in the provider's console by him, set in the two places that need it (Actions for the pipeline, the Worker for runtime), and never pasted into a branch, a PR description, an issue or a chat.
 
@@ -270,7 +270,7 @@ that is none of those lives in a folder.
 | `OWNERS.md` | Who has claimed which area right now. |
 | `LICENSE` | The licence. |
 | `CLAUDE.md`, `GEMINI.md` | One-line pointers to `AGENTS.md`, kept because those agents look for those names. |
-| `*.bat`, `*.ps1`, `*.vbs` (21 files) | Windows launchers for the operator PC: setup, the OpenWA lines, the runner, the RAG station, the watchdog, the git push helper. Double-clickable, referenced by the machine's start-up tasks by name. They stay at the root. |
+| `*.bat`, `*.ps1`, `*.vbs` (22 files) | Windows launchers for the operator PC: setup, the OpenWA lines, the runner, the RAG station, the watchdog, the git push helper. Double-clickable, referenced by the machine's start-up tasks by name. They stay at the root. |
 | `sierra_webhook.py`, `sierra_master.py` | The Python services: the FastAPI engine PM2 runs, and the master process. Entry points, so they stay. |
 | `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml` | The workspace: scripts, packages, the lock CI installs with. |
 | `.env.example` | Every environment variable name, grouped by service. |

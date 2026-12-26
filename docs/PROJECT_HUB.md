@@ -32,7 +32,7 @@
 
 ### Operational Layers
 - **`supabase/migrations/`** (mirrored in `apps/sierra-estates-realty/supabase/migrations/`): Canonical SQL schema & RLS policies.
-- **`workflows/`**: 21 scheduled ingestion, DQE sync, outreach, and guardian workers.
+- **`workflows/`**: 26 numbered folders of ingestion, DQE sync, outreach and guardian workers, plus `runner.js`.
 - **`.agents/skills/`**: Canonical skill registry including [`sierra-delivery-manager`](../.agents/skills/sierra-delivery-manager/SKILL.md).
 
 ---

@@ -36,9 +36,9 @@ reads it again. A half read is refused.
 
 This file replaces the retired MCD protocol; the archive is in `docs/archive/mcd/`.
 
-## Two agents, one repository
+## Four lanes, one repository
 
-More than one agent writes here. Today that is the cloud agent (Instinct) and the local agent (Anti-Gravity, on Ahmed's PC). They do not share a chat window. The repository is the coordination surface: a decision that is not written in a file here did not happen, and a plan that lives in one agent's head is not a plan.
+More than one agent writes here, and a pull request declares which lane it came from: `fleet` (the seven agents in `agents/fleet.json`, each inside the paths it owns), `copilot`, `anti-gravity` (the local agent on Ahmed's PC, one order at a time) and `dependencies`. `agents/lanes.json` is the map and `.github/workflows/lane-guard.yml` enforces it. The two people's agents are the cloud agent (Instinct) and the local agent (Anti-Gravity); they do not share a chat window, and the repository is the coordination surface: a decision that is not written in a file here did not happen, and a plan that lives in one agent's head is not a plan.
 
 ### No direct pushes to `main`
 
@@ -92,15 +92,19 @@ git ls-tree -r --name-only origin/main supabase/migrations \
 
 Add one. Then check the open pull requests and branches, not only `main`: a number that is free on `main` and already taken by an unmerged branch is taken. Two branches took `076` that way on 2026-12-20, and one of them had to be renumbered before it could land.
 
-Five numbers are already used twice on `main`, by two different files each. Never reuse a number:
+Nine numbers are already used twice on `main`, by two or more different files each. Never reuse a number:
 
 - `026`: `20261005_026_leads_archived_column.sql`, `20261007_026_units_sync_provenance_repair.sql`
 - `059`: `20261204_059_whatsapp_queue_approval.sql`, `20261204_059_whatsapp_queue_expired_status.sql`
 - `063`: `20261211_063_inquiry_listing_reference.sql`, `20261211_063_local_heartbeat.sql`
 - `071`: `20261218_071_canonical_numbers_and_lead_stage.sql`, `20261218_071_publish_price_sanity_gate.sql`
 - `075`: `20261218_075_canonical_numbers_without_dedupe.sql`, `20261218_075_pf_listing_reference_index.sql`
+- `076`: `20261220_076_broker_listing_sender_identity.sql`, `20261220_076_photo_request_log.sql`
+- `077`: `20261220_077_admin_keys_vault.sql`, `20261220_077_client_followup_hermes.sql`, `20261221_077_public_inventory_claim.sql`
+- `079`: `20261220_079_automation_runs_in_flight_status.sql`, `20261221_079_drop_setup_bundle_tokens.sql`
+- `099`: `20261222_099_automation_runs_handed_off.sql`, `20261222_099_retire_dead_bots.sql`
 
-Two files with one number sort against each other in an arbitrary order, and whichever applies second wins silently. Do not add a sixth. Never renumber a migration that has merged.
+Two files with one number sort against each other in an arbitrary order, and whichever applies second wins silently. Do not add a tenth. `supabase/MIGRATION_NUMBERS.md` marks the nine as historical; never renumber a migration that has merged.
 
 ### Every pull request names its areas
 
