@@ -25,13 +25,19 @@
 --   than the two columns the old body read. The rest is unchanged: it examines
 --   rows that are REVIEW_REQUIRED, promotes the ones the gate releases, writes
 --   the verdict on every row it examines, and returns
---   (benchmarks refreshed, promoted, held).
+--   (benchmarks refreshed, promoted, held). The OUT column names are the ones
+--   the live function already had — benchmarks / promoted / blocked — because
+--   create or replace cannot change a function's return type, and the first
+--   run of this file failed on exactly that (42P13: "cannot change return type
+--   of existing function. Row type defined by OUT parameters is different").
+--   The file was never recorded in the ledger, so it is corrected here rather
+--   than replaced by a second migration.
 --
 --   It does NOT run here. Nothing is promoted by this migration; the function is
 --   only made callable again.
 
 create or replace function public.promote_listings()
-returns table(nb integer, np integer, nbl integer)
+returns table(benchmarks integer, promoted integer, blocked integer)
 language plpgsql
 as $function$
 declare
