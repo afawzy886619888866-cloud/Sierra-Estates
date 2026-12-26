@@ -258,8 +258,16 @@ describe('Milestone M12: Realtime Audio, Video Teasers & Autonomous Telemetry', 
         expect(res.status).toBe(200);
         const json = await res.json();
         expect(json.service).toBe('sierra-estates-deep-telemetry');
-        expect(json.telemetry.whatsappGateway.host).toBe('wa.sierra-estates.internal');
-        expect(json.telemetry.whatsappGateway.status).toBe('configured');
+        // 2026-12-26: this endpoint asks the shared probe now instead of
+        // inferring the gateway from an env-var name, so the answer has the
+        // probe's shape: a status from the probe, and no host field at all.
+        // The host was the one value here that could carry infrastructure, so
+        // its absence is asserted rather than ignored.
+        expect(['healthy', 'unreachable', 'not_configured']).toContain(
+          json.telemetry.whatsappGateway.status,
+        );
+        expect(typeof json.telemetry.whatsappGateway.configured).toBe('boolean');
+        expect(json.telemetry.whatsappGateway?.host).toBeUndefined();
         // No infrastructure IP may be shipped to the client.
         expect(JSON.stringify(json)).not.toContain('18.232.148.172');
         expect(json.telemetry.supabase).toBeDefined();
