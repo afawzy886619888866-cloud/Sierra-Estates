@@ -177,31 +177,9 @@ const FILTER_PAGE = 500;
 /** Ceiling on rows one filter-mode call may read, so a bad predicate cannot loop. */
 const FILTER_MAX_ROWS = 20_000;
 
-/**
- * HOW LONG ONE ATTEMPT MAY TAKE, AND HOW MANY (2026-12-26).
- *
- * Measured on the live feed on 2026-12-26: the route answered 200 in 0.8 to
- * 4.8s when the Worker-to-Supabase path was warm, and the failing calls
- * answered 503 after about 5s — 4 of 21 calls across the evening. The read had
- * no deadline and no retry, so one slow connection became a user-visible
- * failure. One attempt is bounded at 3s, and a second attempt is allowed, so a
- * single bad connection gets a second chance on a fresh one instead of
- * reaching the client.
- */
+// One deadline covers the full paginated read, not each page individually.
 const READ_ATTEMPT_TIMEOUT_MS = 3_000;
 const READ_ATTEMPTS = 2;
-
-/**
- * Bounded wait: the work's own result, or 'timeout'. The request is not
- * cancelled (supabase-js owns it); the route stops waiting on it, which is the
- * only thing that turns a hung connection into a fast, honest answer.
- */
-function withDeadline<T>(work: Promise<T>, ms: number): Promise<T | 'timeout'> {
-  return Promise.race([
-    work,
-    new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), ms)),
-  ]);
-}
 
 /**
  * THE SET A CLIENT MAY SEE, AS A QUERY (2026-12-23).
@@ -259,14 +237,18 @@ function surfaceQuery(supabase: any) {
 /** What a filter-mode read can answer: rows, or the fact that it could not read. */
 type ListingsRead = { ok: true; listings: Listing[] } | { ok: false };
 
-async function attemptReadListings(): Promise<ListingsRead> {
+async function attemptReadListings(signal: AbortSignal): Promise<ListingsRead> {
   try {
     const { supabase } = await import('@/lib/supabase');
     const rows: any[] = [];
     let walkedToTheEnd = false;
 
     for (let from = 0; from < FILTER_MAX_ROWS; from += FILTER_PAGE) {
-      const { data, error } = await surfaceQuery(supabase).range(from, from + FILTER_PAGE - 1);
+      if (signal.aborted) return { ok: false };
+      const { data, error } = await surfaceQuery(supabase)
+        .range(from, from + FILTER_PAGE - 1)
+        .abortSignal(signal);
+      if (signal.aborted) return { ok: false };
       if (error) {
         // The reason this route could not be diagnosed on 2026-12-23 is that it
         // logged a warning and answered []. The message and the PostgREST code
@@ -363,21 +345,21 @@ async function attemptReadListings(): Promise<ListingsRead> {
   return { ok: false };
 }
 
-/**
- * The read the route makes: one bounded attempt, then one more when the first
- * did not answer in time or failed. Two attempts cost at most 2 x 3s on the
- * worst path, and one flaky connection no longer reaches the client.
- */
+/** One retry against live data, after the previous read has settled. */
 async function readListings(): Promise<ListingsRead> {
   for (let attempt = 1; attempt <= READ_ATTEMPTS; attempt += 1) {
-    const outcome = await withDeadline(attemptReadListings(), READ_ATTEMPT_TIMEOUT_MS);
-    if (outcome !== 'timeout' && outcome.ok) return outcome;
-    logger.warn(
-      `[listings] read attempt ${attempt}/${READ_ATTEMPTS} did not answer` +
-        (outcome === 'timeout'
-          ? ` within ${READ_ATTEMPT_TIMEOUT_MS}ms`
-          : ' (the read reported a failure)'),
-    );
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), READ_ATTEMPT_TIMEOUT_MS);
+    try {
+      const outcome = await attemptReadListings(controller.signal);
+      if (outcome.ok && !controller.signal.aborted) return outcome;
+      logger.warn(
+        `[listings] read attempt ${attempt}/${READ_ATTEMPTS} failed` +
+          (controller.signal.aborted ? ` after its ${READ_ATTEMPT_TIMEOUT_MS}ms deadline` : ''),
+      );
+    } finally {
+      clearTimeout(timer);
+    }
   }
   return { ok: false };
 }

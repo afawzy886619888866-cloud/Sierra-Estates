@@ -47,7 +47,13 @@ jest.mock('@/lib/supabase', () => ({
         in: () => ({
           eq: () => ({
             not: () => ({
-              or: () => ({ order: () => ({ range: (...args: unknown[]) => rangeMock(...args) }) }),
+              or: () => ({
+                order: () => ({
+                  range: (...args: unknown[]) => ({
+                    abortSignal: (signal: AbortSignal) => rangeMock(...args, signal),
+                  }),
+                }),
+              }),
             }),
           }),
         }),
@@ -128,7 +134,7 @@ describe('GET /api/listings — filter mode, the failure contract', () => {
     // readListings() used to log a warning and return [] on any read error, so a
     // visitor saw "this company has no units" when the truth was "we could not
     // read". A bare [] cannot tell the two apart; a 503 can.
-    rangeMock.mockResolvedValueOnce({ data: null, error: { message: 'statement timeout', code: '57014' } });
+    rangeMock.mockResolvedValue({ data: null, error: { message: 'statement timeout', code: '57014' } });
 
     const res = await GET(new Request('http://localhost/api/listings'));
     expect(res.status).toBe(503);
@@ -136,8 +142,44 @@ describe('GET /api/listings — filter mode, the failure contract', () => {
     expect(body.success).toBe(false);
     expect(body.error).toBe('listings_read_failed');
     expect(body.retryable).toBe(true);
+    expect(rangeMock).toHaveBeenCalledTimes(2);
     // A stored "we could not read" is as false as a stored "there are none".
     expect(res.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('aborts a timed-out read before retrying and serves a fresh result', async () => {
+    jest.useFakeTimers();
+    try {
+      let notifyStarted!: (signal: AbortSignal) => void;
+      const started = new Promise<AbortSignal>((resolve) => { notifyStarted = resolve; });
+      rangeMock.mockImplementationOnce((_from, _to, signal: AbortSignal) =>
+        new Promise((resolve) => {
+          signal.addEventListener('abort', () => {
+            resolve({ data: null, error: { message: 'aborted' } });
+          }, { once: true });
+          notifyStarted(signal);
+        }),
+      );
+      rangeMock.mockImplementationOnce((_from, _to, signal: AbortSignal) => {
+        expect(rangeMock.mock.calls[0][2].aborted).toBe(true);
+        expect(signal.aborted).toBe(false);
+        return Promise.resolve({ data: [], error: null });
+      });
+      const pending = GET(new Request('http://localhost/api/listings'));
+      const first = await started;
+      await jest.advanceTimersByTimeAsync(2999);
+      expect(first.aborted).toBe(false);
+      expect(rangeMock).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(1);
+      const res = await pending;
+      expect(first.aborted).toBe(true);
+      expect(rangeMock).toHaveBeenCalledTimes(2);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual([]);
+      expect(res.headers.get('cache-control')).toBe('no-store');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('answers 200 [] with no-store when there genuinely are none', async () => {
