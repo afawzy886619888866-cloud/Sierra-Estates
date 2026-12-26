@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 26 Dec 2026, 06:50 Cairo · commit `4b9d2b9cb`. The open questions come from the queue;
+> Generated 26 Dec 2026, 07:02 Cairo · commit `c7f741470`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -8,7 +8,7 @@
 ### production-smoke has failed twice in a row
 
 - **The question:** A person must retrieve the logs for the failed run (2026-12-26T04:15:28.358+00:00) and investigate the root cause before fixing.
-- **Lane:** automation · **waiting:** 34m · **source:** automation_runs production-smoke
+- **Lane:** automation · **waiting:** 47m · **source:** automation_runs production-smoke
 - **Next action after his answer:** Open the last failed run of production-smoke (2026-12-26T04:15:28.358+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### PR #462 والـmerge queue
