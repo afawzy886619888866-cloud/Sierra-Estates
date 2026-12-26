@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 26 Dec 2026, 09:10 Cairo · commit `f815f4074`. The open questions come from the queue;
+> Generated 26 Dec 2026, 10:04 Cairo · commit `c33e7b86d`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -8,13 +8,13 @@
 ### expire-photo-requests
 
 - **The question:** A person must execute the prepared dispatch command and then confirm that a new ledger row appears for the run.
-- **Lane:** automation · **waiting:** 1h · **source:** automation_runs cron:expire-photo-requests
+- **Lane:** automation · **waiting:** 2h · **source:** automation_runs cron:expire-photo-requests
 - **Next action after his answer:** Nothing recorded a run for expire-photo-requests: check the Cron Trigger and the workflow both name it, then force one dispatch of expire-photo-requests and watch this row close
 
 ### production-smoke has failed twice in a row
 
 - **The question:** A person must retrieve the logs for the failed run (2026-12-26T04:15:28.358+00:00) and investigate the root cause before fixing.
-- **Lane:** automation · **waiting:** 2h · **source:** automation_runs production-smoke
+- **Lane:** automation · **waiting:** 3h · **source:** automation_runs production-smoke
 - **Next action after his answer:** Open the last failed run of production-smoke (2026-12-26T04:15:28.358+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### PR #462 والـmerge queue
