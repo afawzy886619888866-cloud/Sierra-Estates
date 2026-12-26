@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-26T18:17:48Z",
-  "generated_at_cairo": "26 Dec 2026, 20:17",
-  "commit": "2c268983b",
+  "generated_at": "2026-12-26T18:25:56Z",
+  "generated_at_cairo": "26 Dec 2026, 20:25",
+  "commit": "75b24d5dc",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-25T04:45:58.123+00:00"
+      "detail": "29 jobs, window back to 2026-12-25T05:00:10.438+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2857,6 +2857,42 @@
   },
   "ledger": [
     {
+      "job": "expire-photo-requests",
+      "status": "skipped",
+      "started_at": "2026-12-26T18:25:39.664+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "skipped",
+      "started_at": "2026-12-26T18:25:38.95+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2026-12-26T18:25:36.596+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-26T18:25:34.843+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-26T18:25:30.296+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-26T18:21:14.912+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "skipped",
       "started_at": "2026-12-26T18:16:03.812+00:00",
@@ -2872,18 +2908,6 @@
       "job": "tasks-reminders",
       "status": "skipped",
       "started_at": "2026-12-26T18:15:55.324+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-26T18:14:23.859+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-26T18:14:10.943+00:00",
       "error": null
     },
     {
@@ -2909,30 +2933,6 @@
       "status": "failed",
       "started_at": "2026-12-26T16:14:53.988+00:00",
       "error": "the job reported failure with no cause"
-    },
-    {
-      "job": "expire-photo-requests",
-      "status": "skipped",
-      "started_at": "2026-12-26T15:25:37.565+00:00",
-      "error": null
-    },
-    {
-      "job": "research-sweep",
-      "status": "skipped",
-      "started_at": "2026-12-26T15:25:36.273+00:00",
-      "error": null
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2026-12-26T15:25:34.189+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-26T15:25:33.48+00:00",
-      "error": null
     },
     {
       "job": "stack-health",
