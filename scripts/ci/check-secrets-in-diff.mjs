@@ -47,7 +47,10 @@ const TEMPLATE = /(\.example|\.sample|\.template|\.dist|\.tpl)$/i;
 
 const SECRET_FILE_RULES = [
   { name: 'an env file', test: (b) => b === '.env' || b.startsWith('.env.') || b.endsWith('.env') },
-  { name: 'a secrets file', test: (b) => /(^|[.\-_])secrets?([.\-_]|$)/i.test(b) && /\.(env|json|ya?ml|txt|ini|conf)$/i.test(b) },
+  // A secrets file is named like one: secrets.env, secrets.yml, .secrets.json,
+  // foo-secrets.json. A workflow ABOUT secrets (secrets-guard.yml) is not one,
+  // and the first version of this check failed the pull request that added it.
+  { name: 'a secrets file', test: (b) => /(^|[.\-_])secrets?\.(env|json|ya?ml|txt|ini|conf)$/i.test(b) || /\.secrets\./i.test(b) },
   { name: 'a credentials file', test: (b) => /^(credentials|service-account|service_account|google-credentials)[^/]*\.json$/i.test(b) },
   { name: 'a key file', test: (b) => /\.(pem|key|p12|pfx|jks|keystore)$/i.test(b) },
   { name: 'an ssh private key', test: (b) => /^id_(rsa|dsa|ecdsa|ed25519)$/.test(b) },
