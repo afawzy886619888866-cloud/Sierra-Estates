@@ -222,6 +222,7 @@ CREATE POLICY profiles_self_read ON public.profiles
 -- 6. Pipeline tables: staff work their own rows, admin sees all
 -- ─────────────────────────────────────────────────────────────
 DROP POLICY IF EXISTS deals_staff_access ON public.deals;
+DROP POLICY IF EXISTS deals_admin_all ON public.deals;
 CREATE POLICY deals_admin_all ON public.deals
   FOR ALL TO authenticated USING (public.is_admin_level()) WITH CHECK (public.is_admin_level());
 CREATE POLICY deals_staff_own_read ON public.deals
