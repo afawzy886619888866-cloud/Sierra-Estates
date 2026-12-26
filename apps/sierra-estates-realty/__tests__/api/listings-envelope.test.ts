@@ -34,6 +34,28 @@ jest.mock('@/lib/server/rate-limit', () => ({
   publicEndpointLimiter: {},
 }));
 
+/**
+ * Filter mode (no ?id= and no ?limit=) reads the table through @/lib/supabase.
+ * It is mocked here so the failure contract can be pinned: a read that could not
+ * happen must not be able to say "there are none" (2026-12-23).
+ */
+const rangeMock = jest.fn();
+jest.mock('@/lib/supabase', () => ({
+  supabase: {
+    from: () => ({
+      select: () => ({
+        in: () => ({
+          eq: () => ({
+            not: () => ({
+              or: () => ({ order: () => ({ range: (...args: unknown[]) => rangeMock(...args) }) }),
+            }),
+          }),
+        }),
+      }),
+    }),
+  },
+}));
+
 import { GET } from '@/app/api/listings/route';
 
 const liveRow = (overrides: Record<string, unknown> = {}) => ({
@@ -96,8 +118,48 @@ describe('GET /api/listings?id= — fetch-by-id mode (Phase D publish gate)', ()
   });
 });
 
+describe('GET /api/listings — filter mode, the failure contract', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    rangeMock.mockReset();
+  });
+
+  it('answers 503 with listings_read_failed when the read fails, never a bare []', async () => {
+    // readListings() used to log a warning and return [] on any read error, so a
+    // visitor saw "this company has no units" when the truth was "we could not
+    // read". A bare [] cannot tell the two apart; a 503 can.
+    rangeMock.mockResolvedValueOnce({ data: null, error: { message: 'statement timeout', code: '57014' } });
+
+    const res = await GET(new Request('http://localhost/api/listings'));
+    expect(res.status).toBe(503);
+    const body = await res.json();
+    expect(body.success).toBe(false);
+    expect(body.error).toBe('listings_read_failed');
+    expect(body.retryable).toBe(true);
+    // A stored "we could not read" is as false as a stored "there are none".
+    expect(res.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('answers 200 [] with no-store when there genuinely are none', async () => {
+    rangeMock.mockResolvedValueOnce({ data: [], error: null });
+
+    const res = await GET(new Request('http://localhost/api/listings'));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(Array.isArray(body)).toBe(true);
+    expect(body).toHaveLength(0);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+  });
+});
+
 describe('GET /api/listings?limit= — envelope mode', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    // Reset, not just clear: a `mockResolvedValueOnce` a test did not consume
+    // would otherwise be handed to the next test, which then measures a page it
+    // never queued.
+    listMock.mockReset();
+    getRecordMock.mockReset();
+  });
 
   it('serves live rows without a publishToClient flag (live schema has no column)', async () => {
     listMock.mockResolvedValueOnce([liveRow()]);
@@ -156,6 +218,33 @@ describe('GET /api/listings?limit= — envelope mode', () => {
     expect(listMock).toHaveBeenCalledTimes(2);
     const [, second] = listMock.mock.calls[1] as [string, Record<string, unknown>];
     expect(second.offset).toBe(200);
+  });
+
+  it('walks past the old 5,000-row scan ceiling instead of answering short', async () => {
+    // The photo gate is the selective one: of ~9.9k publish-gated available rows
+    // about 263 carry a photo, so a 5,000-row window holds roughly 99 of them.
+    // Measured live on the deployed build: ?limit=100 answered 99 and ?limit=99
+    // answered 99 — the ceiling, not the surface, ended the read.
+    //
+    // 5,100 rows the gates refuse, then one that passes. The answer is one, and
+    // the walk had to go past 5,000 to find it.
+    const refusedPage = (page: number) =>
+      Array.from({ length: 200 }, (_, i) => liveRow({ id: `p-${page}-${i}`, images: [] }));
+    for (let page = 0; page < 25; page += 1) listMock.mockResolvedValueOnce(refusedPage(page));
+    listMock.mockResolvedValueOnce([
+      ...Array.from({ length: 100 }, (_, i) => liveRow({ id: `p-25-${i}`, images: [] })),
+      liveRow({ id: 'only-photographed' }),
+    ]);
+
+    const res = await GET(new Request('http://localhost/api/listings?limit=1'));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+
+    expect(body.success).toBe(true);
+    expect(body.count).toBe(1);
+    expect(body.listings[0].id).toBe('only-photographed');
+    // 25 full pages of 200 plus the short page the photographed row is on.
+    expect(listMock.mock.calls.length).toBeGreaterThan(25);
   });
 
   it('hides a row whose raw_data parks publishToClient=false (moderation off-switch)', async () => {
