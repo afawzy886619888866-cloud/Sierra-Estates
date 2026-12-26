@@ -1,24 +1,24 @@
 {
-  "generated_at": "2026-12-26T04:11:51Z",
-  "generated_at_cairo": "26 Dec 2026, 06:11",
-  "commit": "c1d07374a",
+  "generated_at": "2026-12-26T04:18:33Z",
+  "generated_at_cairo": "26 Dec 2026, 06:18",
+  "commit": "f9db0158a",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
-    "queued_unclaimed": 1,
-    "finished_24h": 8,
+    "queued_unclaimed": 0,
+    "finished_24h": 9,
     "malformed": 6
   },
   "sources": [
     {
       "name": "work_queue",
       "ok": true,
-      "detail": "99 rows"
+      "detail": "100 rows"
     },
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-24T18:15:58.576+00:00"
+      "detail": "28 jobs, window back to 2026-12-24T18:25:29.113+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2302,6 +2302,52 @@
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       },
       {
+        "id": "c95d0d20-be95-4cbc-8dce-d644eb30668f",
+        "source": "automation_runs",
+        "source_ref": "production-smoke",
+        "title": "production-smoke has failed twice in a row",
+        "detail": "Last failure 2026-12-26T04:15:28.358+00:00. Ledger says: the job reported failure with no cause",
+        "lane": "automation",
+        "next_action": "Open the last failed run of production-smoke (2026-12-26T04:15:28.358+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "priority": 0,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "A person must retrieve the logs for the failed run (2026-12-26T04:15:28.358+00:00) and investigate the root cause before fixing.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 1,
+        "evidence": null,
+        "created_at": "2026-12-26T04:16:00.715355+00:00",
+        "updated_at": "2026-12-26T04:16:27.182965+00:00",
+        "closed_at": null,
+        "failure_count": 0,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "اختبار الإنتاج فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فاشل لاختبار production-smoke (2026-12-26T04:15:28.358+00:00)، صلح السبب، وسيب التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو ما تقدرش تصلحه دلوقتي، اقفل الموضوع كـ waiting مع السبب.",
+        "stop_note_ar": "شخص يجب أن يستخرج سجلات تشغيل production-smoke الفاشل (2026-12-26T04:15:28.358+00:00) ويبحث عن السبب الجذري قبل الإصلاح.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Open the last failed run of production-smoke (2026-12-26T04:15:28.358+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
+      }
+    ],
+    "blocked": [],
+    "queued": [],
+    "finished": [
+      {
         "id": "6bb76dc1-1dc7-4fb4-9552-69023e8c99ba",
         "source": "automation_runs",
         "source_ref": "inventory-snapshot",
@@ -2310,19 +2356,19 @@
         "lane": "data-core",
         "next_action": "Open the last failed run of inventory-snapshot (2026-12-26T03:50:54.687+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
         "priority": 0,
-        "status": "waiting",
-        "stop_reason": "needs_ahmed_decision",
-        "stop_note": "A person must access the automation system, open the failed run logs, identify and resolve the underlying issue, then confirm the next scheduled run succeeds.",
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
         "waiting_on": "Ahmed",
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
         "attempts": 1,
-        "evidence": null,
+        "evidence": "The job's newest run succeeded at 2026-12-26T04:02:37.117+00:00 (run e34c9c60-0acf-4580-a5e2-ffe88a3ff472), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T04:16:00.823Z.",
         "created_at": "2026-12-26T04:00:58.874+00:00",
-        "updated_at": "2026-12-26T04:01:28.57723+00:00",
-        "closed_at": null,
+        "updated_at": "2026-12-26T04:16:00.823+00:00",
+        "closed_at": "2026-12-26T04:16:00.823+00:00",
         "failure_count": 0,
         "last_failure": null,
         "last_failure_at": null,
@@ -2342,54 +2388,7 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Open the last failed run of inventory-snapshot (2026-12-26T03:50:54.687+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
-      }
-    ],
-    "blocked": [],
-    "queued": [
-      {
-        "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
-        "source": "automation_runs",
-        "source_ref": "cron:production-smoke",
-        "title": "production-smoke",
-        "detail": "the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close",
-        "priority": 50,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 6,
-        "evidence": null,
-        "created_at": "2026-12-22T13:37:55.391291+00:00",
-        "updated_at": "2026-12-26T04:11:35.321668+00:00",
-        "closed_at": null,
-        "failure_count": 80,
-        "last_failure": "no model answered: HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy one with USDC (x402) at https://enter.pollinations.ai/api/x402/keys. Fr",
-        "last_failure_at": "2026-12-22T16:16:11.574254+00:00",
-        "last_output": null,
-        "title_ar": "اختبار الدخان في الإنتاج",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح production-smoke، وبعدين شغّل production-smoke مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "اتحل بعد 26 فشل بتشغيل ناجح: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden]",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close"
-      }
-    ],
-    "finished": [
+      },
       {
         "id": "b9b12ea0-88f5-49a8-93e6-5956c6e625cd",
         "source": "automation_runs",
@@ -2410,13 +2409,13 @@
         "attempts": 2,
         "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51893915831",
         "created_at": "2026-12-26T03:40:22.790926+00:00",
-        "updated_at": "2026-12-26T04:02:39.117207+00:00",
+        "updated_at": "2026-12-26T04:16:18.946094+00:00",
         "closed_at": "2026-12-26T04:02:39.117207+00:00",
         "failure_count": 2,
         "last_failure": null,
         "last_failure_at": null,
         "last_output": null,
-        "title_ar": "inventory-snapshot",
+        "title_ar": "صورة المخزون",
         "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-snapshot، وبعدين شغّل inventory-snapshot مرة واحدة وراقب الصف ده يقفل",
         "stop_note_ar": "احصل على سجل الخطأ الأخير من تشغيل الأتمتة حتى يمكن تشخيص السبب وإصلاح مهمة inventory‑snapshot ثم تشغيلها مرة واحدة.",
         "command": null,
@@ -2984,15 +2983,33 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "success",
+      "started_at": "2026-12-26T04:16:06.911+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-26T04:15:57.687+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-26T04:15:55.763+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "failed",
-      "started_at": "2026-12-26T04:11:32.208+00:00",
+      "started_at": "2026-12-26T04:15:28.358+00:00",
       "error": "the job reported failure with no cause"
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-26T04:11:17.47+00:00",
+      "started_at": "2026-12-26T04:15:12.623+00:00",
       "error": null
     },
     {
@@ -3017,24 +3034,6 @@
       "job": "inventory-snapshot",
       "status": "success",
       "started_at": "2026-12-26T04:02:37.117+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "success",
-      "started_at": "2026-12-26T04:01:03.91+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-26T04:00:57.422+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-26T04:00:55.815+00:00",
       "error": null
     },
     {
