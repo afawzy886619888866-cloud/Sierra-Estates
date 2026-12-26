@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-26T22:13:06Z",
-  "generated_at_cairo": "27 Dec 2026, 00:13",
-  "commit": "412a6b6a2",
+  "generated_at": "2026-12-26T22:21:36Z",
+  "generated_at_cairo": "27 Dec 2026, 00:21",
+  "commit": "8ab77e5d9",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-25T08:45:57.025+00:00"
+      "detail": "28 jobs, window back to 2026-12-25T08:54:04.511+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2857,33 +2857,33 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-26T22:07:50.233+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-26T22:07:34.751+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-26T22:01:02.002+00:00",
+      "started_at": "2026-12-26T22:16:06.185+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-26T22:00:58.219+00:00",
+      "started_at": "2026-12-26T22:16:00.734+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-26T22:00:56.523+00:00",
+      "started_at": "2026-12-26T22:15:57.105+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-26T22:15:27.191+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-26T22:15:14.981+00:00",
       "error": null
     },
     {
@@ -2917,16 +2917,16 @@
       "error": null
     },
     {
-      "job": "expire-reservations",
-      "status": "failed",
-      "started_at": "2026-12-26T21:00:59.526+00:00",
-      "error": "expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success."
-    },
-    {
       "job": "maintenance",
       "status": "failed",
       "started_at": "2026-12-26T21:00:59.526+00:00",
       "error": "maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success."
+    },
+    {
+      "job": "expire-reservations",
+      "status": "failed",
+      "started_at": "2026-12-26T21:00:59.526+00:00",
+      "error": "expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success."
     },
     {
       "job": "job-liveness",
