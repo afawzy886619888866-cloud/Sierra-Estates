@@ -271,15 +271,20 @@ export interface ExpirySweepResult {
  */
 export async function expireWaitingRequests(now: Date = new Date()): Promise<ExpirySweepResult> {
   const db = getSupabaseAdmin();
+  // Every OPEN state, not only `waiting`. `sent` is a request we could not
+  // confirm went out, and `needs_person` is one a machine could not read; both
+  // are still "the client is waiting" and both used to be invisible to this
+  // sweep, which left them open forever while the client's page said we had
+  // asked the holder (2026-12-26).
   const due = await db
     .from(TABLE)
     .select('id,state,expires_at')
-    .eq('state', 'waiting')
+    .in('state', OPEN_STATES)
     .lte('expires_at', now.toISOString())
     .limit(500);
 
   if (due.error) {
-    throw new Error(`photo request sweep could not read waiting requests: ${due.error.message}`);
+    throw new Error(`photo request sweep could not read open requests: ${due.error.message}`);
   }
   const rows = Array.isArray(due.data) ? (due.data as Array<{ id: string; state: PhotoRequestState }>) : [];
 
@@ -297,7 +302,7 @@ export async function expireWaitingRequests(now: Date = new Date()): Promise<Exp
   }
 
   logger.info(
-    `[photo-requests] expiry sweep: examined ${rows.length} waiting request(s), expired ${expired}`
+    `[photo-requests] expiry sweep: examined ${rows.length} open request(s), expired ${expired}`
       + (failed > 0 ? `, ${failed} could not be moved` : ''),
   );
   return { examined: rows.length, expired, failed };

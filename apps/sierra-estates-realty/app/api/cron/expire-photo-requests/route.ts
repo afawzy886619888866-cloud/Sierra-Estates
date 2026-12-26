@@ -89,7 +89,7 @@ export async function GET(req: NextRequest) {
       failedCount: 0,
       counts: { examined: sweep.examined, expired: sweep.expired },
       message: sweep.expired === 0
-        ? `examined ${sweep.examined} waiting request(s), none reached the end of its wait this run`
+        ? `examined ${sweep.examined} open request(s), none reached the end of its wait this run`
         : `${sweep.expired} request(s) moved to no_answer after their wait ended with no reply (examined ${sweep.examined})`,
       timestamp: new Date().toISOString(),
     });

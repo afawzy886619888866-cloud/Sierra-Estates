@@ -47,7 +47,11 @@ const TERMINAL: ReadonlySet<PhotoRequestState> = new Set([
  * does not know how to draw.
  */
 const ALLOWED: Record<PhotoRequestState, readonly PhotoRequestState[]> = {
-  sent: ['waiting', 'cancelled'],
+  // 2026-12-26: `sent` means "we could not tell whether the ask went out", not
+  // "we are still trying". A request that never became deliverable has to be
+  // able to end; before this it was the one open state with no way out, so the
+  // client's page said "we asked the holder" forever.
+  sent: ['waiting', 'no_answer', 'cancelled'],
   waiting: ['answered_available', 'answered_unavailable', 'needs_person', 'no_answer', 'cancelled'],
   needs_person: ['answered_available', 'answered_unavailable', 'no_answer', 'cancelled'],
   answered_available: [],
