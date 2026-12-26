@@ -19,7 +19,7 @@
  *   - a record older than a week is refused, because a week-old map is a guess.
  *
  * It deliberately does NOT compare the sha256 of the file. The Brain rebuilds
- * itself on every merge and every hour, so its bytes change while its content
+ * itself on every merge and every six hours, so its bytes change while its content
  * does not; a gate on the hash would fail every run for a timestamp. The record
  * still stores the hash and the rebuild time, so the audit trail says exactly
  * which document was on screen.
