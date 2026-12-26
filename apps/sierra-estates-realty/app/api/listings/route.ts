@@ -178,6 +178,32 @@ const FILTER_PAGE = 500;
 const FILTER_MAX_ROWS = 20_000;
 
 /**
+ * HOW LONG ONE ATTEMPT MAY TAKE, AND HOW MANY (2026-12-26).
+ *
+ * Measured on the live feed on 2026-12-26: the route answered 200 in 0.8 to
+ * 4.8s when the Worker-to-Supabase path was warm, and the failing calls
+ * answered 503 after about 5s — 4 of 21 calls across the evening. The read had
+ * no deadline and no retry, so one slow connection became a user-visible
+ * failure. One attempt is bounded at 3s, and a second attempt is allowed, so a
+ * single bad connection gets a second chance on a fresh one instead of
+ * reaching the client.
+ */
+const READ_ATTEMPT_TIMEOUT_MS = 3_000;
+const READ_ATTEMPTS = 2;
+
+/**
+ * Bounded wait: the work's own result, or 'timeout'. The request is not
+ * cancelled (supabase-js owns it); the route stops waiting on it, which is the
+ * only thing that turns a hung connection into a fast, honest answer.
+ */
+function withDeadline<T>(work: Promise<T>, ms: number): Promise<T | 'timeout'> {
+  return Promise.race([
+    work,
+    new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), ms)),
+  ]);
+}
+
+/**
  * THE SET A CLIENT MAY SEE, AS A QUERY (2026-12-23).
  *
  * The rule is unchanged and still lives in lib/inventory/public-surface.ts.
@@ -233,7 +259,7 @@ function surfaceQuery(supabase: any) {
 /** What a filter-mode read can answer: rows, or the fact that it could not read. */
 type ListingsRead = { ok: true; listings: Listing[] } | { ok: false };
 
-async function readListings(): Promise<ListingsRead> {
+async function attemptReadListings(): Promise<ListingsRead> {
   try {
     const { supabase } = await import('@/lib/supabase');
     const rows: any[] = [];
@@ -334,6 +360,25 @@ async function readListings(): Promise<ListingsRead> {
   // path has NO sheet/snapshot/seed fallback. When no PUBLISHABLE rows exist
   // the honest answer is an empty set. A read that failed is not that answer:
   // it is `ok: false`, and the route says so with a 503.
+  return { ok: false };
+}
+
+/**
+ * The read the route makes: one bounded attempt, then one more when the first
+ * did not answer in time or failed. Two attempts cost at most 2 x 3s on the
+ * worst path, and one flaky connection no longer reaches the client.
+ */
+async function readListings(): Promise<ListingsRead> {
+  for (let attempt = 1; attempt <= READ_ATTEMPTS; attempt += 1) {
+    const outcome = await withDeadline(attemptReadListings(), READ_ATTEMPT_TIMEOUT_MS);
+    if (outcome !== 'timeout' && outcome.ok) return outcome;
+    logger.warn(
+      `[listings] read attempt ${attempt}/${READ_ATTEMPTS} did not answer` +
+        (outcome === 'timeout'
+          ? ` within ${READ_ATTEMPT_TIMEOUT_MS}ms`
+          : ' (the read reported a failure)'),
+    );
+  }
   return { ok: false };
 }
 
@@ -623,6 +668,16 @@ export async function GET(request: Request) {
     // cannot tell a caller which of the two it is holding, so the failure gets
     // its own status and an error body. The question a client asks here is
     // whether this company has units; "we could not read" is not "it has none".
+    // A read that failed is still not an empty catalogue (2026-12-23), and a
+    // slow connection is not an empty one either (2026-12-26): the read above
+    // is bounded at 3s per attempt and tried twice before this point is
+    // reached. What is NOT done here: serving a remembered payload. A cached
+    // Listing[] carries the row as it looked when it was read, so a unit that
+    // was removed, switched off by staff, marked sold or pulled back for review
+    // after that moment would be served again for as long as the cache lives.
+    // Re-running the gates over the cached rows cannot fix that, because the
+    // gates read fields the payload froze. So a read that fails twice is still
+    // an honest 503.
     if (!read.ok) {
       return NextResponse.json(
         { success: false, error: 'listings_read_failed', retryable: true },
