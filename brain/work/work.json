@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-26T04:25:42Z",
-  "generated_at_cairo": "26 Dec 2026, 06:25",
-  "commit": "a95bb7931",
+  "generated_at": "2026-12-26T04:39:05Z",
+  "generated_at_cairo": "26 Dec 2026, 06:39",
+  "commit": "95cada4f3",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-24T18:29:09.812+00:00"
+      "detail": "28 jobs, window back to 2026-12-24T18:45:55.883+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2983,6 +2983,42 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "failed",
+      "started_at": "2026-12-26T04:37:44.409+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-26T04:37:30.052+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-26T04:31:08.64+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-26T04:31:05.475+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-26T04:30:59.27+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-26T04:30:56.236+00:00",
+      "error": null
+    },
+    {
       "job": "llm-catalog-refresh",
       "status": "success",
       "started_at": "2026-12-26T04:25:35.436+00:00",
@@ -2992,36 +3028,6 @@
       "job": "check-availability-sla",
       "status": "skipped",
       "started_at": "2026-12-26T04:25:34.81+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-26T04:25:32.194+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "failed",
-      "started_at": "2026-12-26T04:23:05.445+00:00",
-      "error": "the job reported failure with no cause"
-    },
-    {
-      "job": "queue-executor",
-      "status": "success",
-      "started_at": "2026-12-26T04:16:06.911+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-26T04:15:57.687+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-26T04:15:55.763+00:00",
       "error": null
     },
     {
@@ -3046,12 +3052,6 @@
       "job": "inventory-snapshot",
       "status": "success",
       "started_at": "2026-12-26T04:02:37.117+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-26T03:45:58.613+00:00",
       "error": null
     },
     {
