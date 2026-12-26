@@ -101,6 +101,14 @@ export interface InventoryUnit {
     components: Record<string, { points: number; weight: number; measured: boolean; basis: string }>;
   };
   updatedAt?: string | null;
+  /** When the ad went live. The date the card and the unit page print. */
+  listedAt?: string | null;
+  /**
+   * When a person last confirmed the unit is still available. Printed only
+   * when it exists; the 30-day window counts from the later of this and
+   * listedAt (lib/inventory/freshness.ts).
+   */
+  reconfirmedAt?: string | null;
 }
 
 export interface InventoryResponse {
