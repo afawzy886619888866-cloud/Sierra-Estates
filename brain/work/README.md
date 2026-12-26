@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 00:36 Cairo · commit `4f92d8fc5` · read 2026-12-26T22:36:35Z.
+> Generated 27 Dec 2026, 00:44 Cairo · commit `fba48c6ff` · read 2026-12-26T22:44:12Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -115,10 +115,10 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 |---|---|---|---|
 | production-smoke | 4m ago | success | — |
 | lead-timers | 4m ago | skipped | — |
-| queue-executor | 6m ago | skipped | — |
-| staleness-guard | 6m ago | success | — |
-| work-queue | 6m ago | skipped | — |
-| tasks-reminders | 6m ago | skipped | — |
+| queue-executor | 13m ago | skipped | — |
+| staleness-guard | 13m ago | success | — |
+| work-queue | 13m ago | skipped | — |
+| tasks-reminders | 13m ago | skipped | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | success | workflow concluded success |
 | llm-catalog-refresh | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
@@ -133,7 +133,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | protection-check | 9h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 9h ago | success | — |
 | docs-rag-eval | 11h ago | success | — |
-| ingest-tiers | 11h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| ingest-tiers | 12h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | sync-leads | 12h ago | skipped | — |
 | client-matches | 16h ago | skipped | — |
 | sync-listings | 16h ago | skipped | — |
@@ -153,6 +153,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 102 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T09:05:16.295+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T09:11:19.602+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
