@@ -16,7 +16,7 @@ import {
 /**
  * Every code the gate can write, read from
  * supabase/migrations/20261223_126_publish_gate_v2.sql:
- * fourteen from listings_publish_gate()'s `c` array, plus sold_marker from the
+ * fifteen from listings_publish_gate()'s `c` array, plus sold_marker from the
  * trigger's availability-marker branch.
  */
 const CODES_THE_GATE_CAN_WRITE = [
@@ -29,6 +29,7 @@ const CODES_THE_GATE_CAN_WRITE = [
   'price_scale_sale',
   'price_scale_rent',
   'no_photo',
+  'title_is_code',
   'no_contact',
   'placeholder_contact',
   'repeated_contact',

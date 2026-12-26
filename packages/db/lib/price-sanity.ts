@@ -12,8 +12,13 @@
  * (packages/arabic-nlp/index.js, priceFitsMode). Two gates with two policies
  * would be worse than none: the parser would reject a row the writer accepts. A sale listing below SALE_FLOOR_EGP is a
  * monthly rent written into a sale row, not a cheap flat; a rent listing above
- * RENT_CEILING_EGP is a sale price written into a rent row. Both are declared
- * here, once, so the guard can prove they are not re-invented at a call site.
+ * RENT_CEILING_EGP is a sale price written into a rent row; and a rent listing
+ * below RENT_FLOOR_EGP (added 2026-12-26) is a number that was read wrong —
+ * three rents were live on the site at 8, 8 and 6 EGP a month for 175, 160 and
+ * 155 sqm. All three bands are declared here, once, so the guard can prove
+ * they are not re-invented at a call site. The rent floor is the same 1,000
+ * EGP the publish gate has carried since 2026-12-23, so the writer and the gate
+ * cannot disagree about what an impossible rent is.
  *
  * What this deliberately does not do: refuse the 5,000,000 placeholder. That
  * number is also a plausible price for a villa, so a rule against it would
@@ -22,6 +27,8 @@
  */
 export const SALE_FLOOR_EGP = 500_000;
 export const RENT_CEILING_EGP = 400_000;
+/** Below this, a monthly rent is a misread number, not a cheap flat. */
+export const RENT_FLOOR_EGP = 1_000;
 
 export type PriceProblem = { code: string; message: string };
 
@@ -55,6 +62,12 @@ export function priceProblem(row: Row): PriceProblem | null {
     return {
       code: 'rent_band_on_sale_row',
       message: `a sale listing cannot carry ${price} EGP: that is a monthly rent band (sale floor is ${SALE_FLOOR_EGP} EGP)`,
+    };
+  }
+  if (mode === 'rent' && price < RENT_FLOOR_EGP) {
+    return {
+      code: 'rent_below_floor',
+      message: `a rent listing cannot carry ${price} EGP a month: that is below the rent floor (${RENT_FLOOR_EGP} EGP), so the number was read wrong`,
     };
   }
   if (mode === 'rent' && price > RENT_CEILING_EGP) {

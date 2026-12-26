@@ -7,7 +7,7 @@
  * everything is not a check either.
  */
 import { describe, expect, it } from 'vitest';
-import { priceProblem, PriceSanityError, SALE_FLOOR_EGP, RENT_CEILING_EGP } from '../packages/db/lib/price-sanity';
+import { priceProblem, PriceSanityError, SALE_FLOOR_EGP, RENT_CEILING_EGP, RENT_FLOOR_EGP } from '../packages/db/lib/price-sanity';
 
 describe('R30 — a price must be possible for its mode', () => {
   it('refuses a sale row carrying a monthly rent band', () => {
@@ -15,6 +15,14 @@ describe('R30 — a price must be possible for its mode', () => {
   });
   it('refuses a rent row carrying a sale price', () => {
     expect(priceProblem({ mode: 'rent', price: 5_000_000 })?.code).toBe('sale_price_on_rent_row');
+  });
+  it('refuses a rent below the rent floor — the 8 EGP rent on the live site', () => {
+    expect(priceProblem({ mode: 'rent', price: 8 })?.code).toBe('rent_below_floor');
+    expect(priceProblem({ mode: 'rent', price: 6 })?.code).toBe('rent_below_floor');
+    expect(priceProblem({ mode: 'rent', price: RENT_FLOOR_EGP - 1 })?.code).toBe('rent_below_floor');
+  });
+  it('lets a cheap-but-possible rent through at the floor', () => {
+    expect(priceProblem({ mode: 'rent', price: RENT_FLOOR_EGP })).toBeNull();
   });
   it('refuses a listing with no price at all', () => {
     expect(priceProblem({ mode: 'sale', price: null })?.code).toBe('price_missing');
