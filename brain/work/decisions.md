@@ -1,9 +1,15 @@
 # Decisions
 
-> Generated 26 Dec 2026, 05:42 Cairo · commit `d613eead3`. The open questions come from the queue;
+> Generated 26 Dec 2026, 05:50 Cairo · commit `db5e81e56`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
+
+### inventory-snapshot
+
+- **The question:** Obtain the last error output from the automation run logs so the cause can be diagnosed and the inventory‑snapshot job can be repaired and re‑dispatched.
+- **Lane:** automation · **waiting:** 10m · **source:** automation_runs cron:inventory-snapshot
+- **Next action after his answer:** Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close
 
 ### expire-reservations
 
