@@ -16,8 +16,8 @@
  * this map has no label for — so the map cannot quietly fall behind the gate.
  *
  * Codes are the ones in supabase/migrations/20261223_126_publish_gate_v2.sql:
- * listings_publish_gate() for the first fourteen, and the trigger for
- * sold_marker.
+ * listings_publish_gate() for the first fifteen, and the trigger for
+ * sold_marker. title_is_code arrived with 20261226_154.
  */
 export const GATE_REASON_LABELS_AR: Record<string, string> = {
   no_code: 'مفيش كود',
@@ -29,6 +29,7 @@ export const GATE_REASON_LABELS_AR: Record<string, string> = {
   price_scale_sale: 'سعر إيجار على صف بيع',
   price_scale_rent: 'سعر إيجار بره المدى',
   no_photo: 'مفيش صورة',
+  title_is_code: 'العنوان هو كود الوحدة',
   no_contact: 'مفيش تليفون مالك',
   placeholder_contact: 'تليفون افتراضي',
   repeated_contact: 'تليفون بأرقام مكررة',

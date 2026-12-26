@@ -170,3 +170,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 152 | 20261222_152_whatsapp_station_control.sql | #1291 | claimed |
 | 148 | 20261222_148_dedupe_index_images.sql | #1289 | claimed |
 | 153 | 20261226_153_listing_freshness_anon_grant.sql | - | claimed |
+| 154 | 20261226_154_publish_gate_title_and_rent_floor.sql | - | open |
