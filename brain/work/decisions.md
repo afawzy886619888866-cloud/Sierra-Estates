@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 26 Dec 2026, 05:09 Cairo · commit `627992454`. The open questions come from the queue;
+> Generated 26 Dec 2026, 05:42 Cairo · commit `d613eead3`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -14,7 +14,7 @@
 ### llm-catalog-refresh has failed twice in a row
 
 - **The question:** A person must execute the plan: retrieve the logs, apply the identified fix, and confirm the next run succeeds.
-- **Lane:** automation · **waiting:** 1d 23h · **source:** automation_runs llm-catalog-refresh
+- **Lane:** automation · **waiting:** 2d 0h · **source:** automation_runs llm-catalog-refresh
 - **Next action after his answer:** Open the last failed run of llm-catalog-refresh (2026-12-25T20:01:00.438+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### PR #462 والـmerge queue
