@@ -43,7 +43,17 @@ export async function probeWhatsAppGateway(): Promise<GatewayProbe> {
     const base = (rawHost.startsWith('http') ? rawHost : `https://${rawHost}`).replace(/\/$/, '');
     try {
         const res = await fetch(`${base}/api/sessions`, {
-            headers: { 'x-admin-key': key },
+            // BOTH HEADER NAMES (2026-12-26). The station answers 401 with a
+            // hint naming `x-api-key`, `apikey`, `Authorization: Bearer` and
+            // `?key=`; it does not read `x-admin-key`, which is what this probe
+            // used to send alone. Measured on the live station that day: it was
+            // up and healthy (/api/health 200) while this probe reported
+            // "unreachable HTTP 401", and the drain refuses to claim a single
+            // row when the probe says unreachable - so one wrong header name
+            // stopped every queued WhatsApp message. The sender in
+            // twilio-client.ts already used X-API-Key. Both are sent now so the
+            // probe works against either station build.
+            headers: { 'X-API-Key': key, 'x-admin-key': key },
             signal: AbortSignal.timeout(2500),
             cache: 'no-store',
         });

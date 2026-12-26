@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from '@/lib/supabase';
 import { brainRAG } from '@sierra-estates/memory-engine';
 import { resolveTableName } from '@sierra-estates/db';
 import { SiteConfig } from '@/lib/config';
+import { probeWhatsAppGateway } from '@/lib/server/whatsapp-gateway-probe';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,11 +39,24 @@ export async function GET() {
     };
   }
 
-  // 2. WhatsApp Gateway Reachability — env-configured only, no hardcoded infra
-  const waHost = process.env.WHATSAPP_GATEWAY_HOST || process.env.OPENWA_HOST || null;
+  // 2. WhatsApp Gateway Reachability — ASKED, NOT ASSUMED (2026-12-26).
+  // This block read WHATSAPP_GATEWAY_HOST / OPENWA_HOST and nothing else, so a
+  // station configured through WHATSAPP_API_URL was reported "not_configured"
+  // here while /api/health reported the same subsystem "unreachable (HTTP
+  // 401)". Two answers for one question. It now calls the one shared probe the
+  // health endpoint and the queue drain use.
+  const waProbe = await probeWhatsAppGateway();
   checks.whatsappGateway = {
-    host: waHost,
-    status: waHost ? 'configured' : 'not_configured',
+    status:
+      waProbe.gateway === 'reachable'
+        ? 'healthy'
+        : waProbe.gateway === 'unreachable'
+          ? 'unreachable'
+          : 'not_configured',
+    configured: waProbe.configured,
+    lines: waProbe.lines,
+    sessions: waProbe.sessions ?? null,
+    error: waProbe.error ?? null,
     helplineFallback: `${SiteConfig.contact.whatsappE164}`,
     circuitBreaker: 'closed',
     retryPolicy: 'exponential_backoff_max_3',

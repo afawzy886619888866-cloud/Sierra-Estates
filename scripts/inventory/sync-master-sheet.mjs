@@ -260,6 +260,23 @@ function toInt(raw) {
   return Number.isFinite(n) && n >= 0 && n <= 1000 ? n : 0;
 }
 
+/**
+ * Invisible characters are not part of a compound name (2026-12-26).
+ *
+ * Master_Inventory holds "\u200eEl Shorouk City" with a leading U+200E
+ * LEFT-TO-RIGHT MARK. The mark survives every equality and LIKE comparison, so
+ * one compound becomes two in the catalogue, the filters and the map, and
+ * nothing in the sheet looks wrong. Control and format characters are removed
+ * and whitespace is collapsed; nothing else about the name is touched, so no
+ * canonical-naming decision is taken here.
+ */
+export function cleanCompound(raw) {
+  return String(raw ?? '')
+    .replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function toFloat(raw) {
   const m = convertArabicNumerals(raw).match(/\d[\d,]*(?:\.\d+)?/);
   const n = m ? parseFloat(m[0].replace(/,/g, '')) : 0;
@@ -346,7 +363,7 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
       skippedNoCode++;
       continue;
     }
-    const compound = at('compound');
+    const compound = cleanCompound(at('compound'));
     const dealType = parseDealType(at('deal'));
     const status = parseStatus(at('availability'), at('deal'));
     const { amount: price } = parsePrice(at('price'), usdEgpRate);
