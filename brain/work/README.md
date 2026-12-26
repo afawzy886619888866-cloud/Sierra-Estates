@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 26 Dec 2026, 04:48 Cairo · commit `baa87cf4e` · read 2026-12-26T02:48:56Z.
+> Generated 26 Dec 2026, 05:01 Cairo · commit `eb478b4ab` · read 2026-12-26T03:01:13Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -69,7 +69,7 @@ Each row carries the question. Nothing here moves without his word.
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 4d 1h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 4d 1h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
 | llm-catalog-refresh has failed twice in a row | A person must execute the plan: retrieve the logs, apply the identified fix, and confirm the next run succeeds. | automation | 1d 23h | Open the last failed run of llm-catalog-refresh (2026-12-25T20:01:00.438+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
-| expire-reservations | Obtain the latest error message/details from the failed run, access to the codebase/configuration to implement the fix, and permission to execute the forced dispatch command. | automation | 1d 7h | Read the last error above and fix expire-reservations, then force one dispatch of expire-reservations and watch this row close |
+| expire-reservations | Obtain the latest error message/details from the failed run, access to the codebase/configuration to implement the fix, and permission to execute the forced dispatch command. | automation | 1d 8h | Read the last error above and fix expire-reservations, then force one dispatch of expire-reservations and watch this row close |
 
 ## 2. Blocked on a system
 
@@ -89,7 +89,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| job-liveness | automation | 36m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51882357132 |
+| job-liveness | automation | 48m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51882357132 |
 | llm-catalog-refresh | automation | 6h | 85e0a11c-891d-4377-9066-6ec9bb957867 |
 | research-sweep has failed twice in a row | analytics | 8h | The job's newest run succeeded at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T18:46:02.184Z. |
 | research-sweep | automation | 8h | success run |
@@ -117,17 +117,17 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
+| queue-executor | 0m ago | skipped | — |
 | production-smoke | 0m ago | success | — |
-| lead-timers | 0m ago | skipped | — |
-| queue-executor | 3m ago | skipped | — |
-| staleness-guard | 3m ago | success | — |
-| work-queue | 3m ago | skipped | — |
-| tasks-reminders | 3m ago | skipped | — |
-| job-liveness | 36m ago | success | — |
-| check-availability-sla | 39m ago | skipped | — |
-| expire-reservations | 39m ago | skipped | — |
-| maintenance | 39m ago | skipped | — |
-| ingest-tiers | 44m ago | success | — |
+| work-queue | 0m ago | skipped | — |
+| tasks-reminders | 0m ago | skipped | — |
+| lead-timers | 1m ago | skipped | — |
+| staleness-guard | 15m ago | success | — |
+| job-liveness | 48m ago | success | — |
+| check-availability-sla | 51m ago | skipped | — |
+| expire-reservations | 51m ago | skipped | — |
+| maintenance | 51m ago | skipped | — |
+| ingest-tiers | 56m ago | success | — |
 | llm-catalog-refresh | 1h ago | success | — |
 | research-sweep | 2h ago | success | workflow concluded success |
 | client-followup | 9h ago | skipped | — |
@@ -157,6 +157,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 97 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-24T16:48:00.559+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-24T17:00:57.988+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |

@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 26 Dec 2026, 04:48 Cairo · commit `baa87cf4e`. The open questions come from the queue;
+> Generated 26 Dec 2026, 05:01 Cairo · commit `eb478b4ab`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -8,7 +8,7 @@
 ### expire-reservations
 
 - **The question:** Obtain the latest error message/details from the failed run, access to the codebase/configuration to implement the fix, and permission to execute the forced dispatch command.
-- **Lane:** automation · **waiting:** 1d 7h · **source:** automation_runs cron:expire-reservations
+- **Lane:** automation · **waiting:** 1d 8h · **source:** automation_runs cron:expire-reservations
 - **Next action after his answer:** Read the last error above and fix expire-reservations, then force one dispatch of expire-reservations and watch this row close
 
 ### llm-catalog-refresh has failed twice in a row
