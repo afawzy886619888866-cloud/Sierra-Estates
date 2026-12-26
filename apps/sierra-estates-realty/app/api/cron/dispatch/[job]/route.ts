@@ -129,6 +129,10 @@ async function withDeadline<T>(work: Promise<T>, ms: number, label: string): Pro
 const JOB_HANDLERS: Record<string, () => Promise<{ GET: (req: NextRequest) => Promise<Response> }>> = {
     'maintenance': () => import('../../maintenance/route'),
     'expire-reservations': () => import('../../expire-reservations/route'),
+    // The photo-request sweep (2026-12-26): the wait has an end. Without this
+    // entry the job is registered but no dispatcher can reach it, so the sweep
+    // would never run.
+    'expire-photo-requests': () => import('../../expire-photo-requests/route'),
     'lead-timers': () => import('../../lead-timers/route'),
     'check-availability-sla': () => import('../../check-availability-sla/route'),
     'sync-listings': () => import('../../sync-listings/route'),
