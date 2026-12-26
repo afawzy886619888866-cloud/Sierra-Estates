@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 26 Dec 2026, 23:32 Cairo · commit `049044ae4` · read 2026-12-26T21:32:59Z.
+> Generated 26 Dec 2026, 23:40 Cairo · commit `23afddbd7` · read 2026-12-26T21:40:20Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -87,7 +87,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| job-liveness | automation | 46m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52006362456 |
+| job-liveness | automation | 54m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52006362456 |
 | llm-catalog-refresh has failed twice in a row | automation | 5h | The job's newest run succeeded at 2026-12-26T15:25:34.189+00:00 (run b7880bfe-4216-4f41-b9e3-e88c4bc04212), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T16:15:55.933Z. |
 | research-sweep | automation | 9h | success run |
 | production-smoke has failed twice in a row | automation | 12h | The job's newest run succeeded at 2026-12-26T09:28:24.322+00:00 (run a6663058-86ff-4713-9121-63d31f0f6403), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T09:31:02.496Z. |
@@ -113,19 +113,19 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 2m ago | skipped | — |
-| staleness-guard | 2m ago | success | — |
-| work-queue | 2m ago | skipped | — |
-| tasks-reminders | 2m ago | skipped | — |
 | production-smoke | 6m ago | success | — |
 | lead-timers | 6m ago | skipped | — |
-| expire-photo-requests | 7m ago | skipped | — |
-| research-sweep | 7m ago | success | workflow concluded success |
-| llm-catalog-refresh | 7m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| check-availability-sla | 7m ago | skipped | — |
-| expire-reservations | 32m ago | failed | expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success. |
-| maintenance | 32m ago | failed | maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success. |
-| job-liveness | 46m ago | success | — |
+| queue-executor | 9m ago | skipped | — |
+| staleness-guard | 9m ago | success | — |
+| work-queue | 9m ago | skipped | — |
+| tasks-reminders | 9m ago | skipped | — |
+| expire-photo-requests | 15m ago | skipped | — |
+| research-sweep | 15m ago | success | workflow concluded success |
+| llm-catalog-refresh | 15m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 15m ago | skipped | — |
+| expire-reservations | 39m ago | failed | expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success. |
+| maintenance | 39m ago | failed | maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success. |
+| job-liveness | 54m ago | success | — |
 | client-followup | 4h ago | skipped | — |
 | whatsapp-dispatch | 4h ago | skipped | — |
 | stack-health | 7h ago | success | — |
@@ -133,13 +133,13 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | protection-check | 8h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 8h ago | success | — |
 | docs-rag-eval | 10h ago | success | — |
-| ingest-tiers | 10h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| ingest-tiers | 11h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | sync-leads | 11h ago | skipped | — |
 | client-matches | 15h ago | skipped | — |
 | sync-listings | 15h ago | skipped | — |
 | brain-brief | 15h ago | success | — |
 | inventory-snapshot | 16h ago | success | — |
-| memory-consolidation | 17h ago | success | — |
+| memory-consolidation | 18h ago | success | — |
 | inventory-sync | 18h ago | success | — |
 
 ## Known defects
@@ -153,6 +153,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 102 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T08:07:41.582+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T08:14:55.999+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
