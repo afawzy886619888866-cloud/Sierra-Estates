@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 26 Dec 2026, 19:33 Cairo · commit `6dac75550` · read 2026-12-26T17:33:16Z.
+> Generated 26 Dec 2026, 19:41 Cairo · commit `dc68513fb` · read 2026-12-26T17:41:46Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -113,31 +113,31 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 2m ago | skipped | — |
-| work-queue | 2m ago | skipped | — |
-| tasks-reminders | 2m ago | skipped | — |
-| client-followup | 23m ago | skipped | — |
-| whatsapp-dispatch | 23m ago | skipped | — |
-| staleness-guard | 32m ago | success | — |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 6m ago | skipped | — |
+| queue-executor | 11m ago | skipped | — |
+| work-queue | 11m ago | skipped | — |
+| tasks-reminders | 11m ago | skipped | — |
+| client-followup | 31m ago | skipped | — |
+| whatsapp-dispatch | 31m ago | skipped | — |
+| staleness-guard | 41m ago | success | — |
 | job-liveness | 1h ago | failed | the job reported failure with no cause |
 | expire-photo-requests | 2h ago | skipped | — |
 | research-sweep | 2h ago | skipped | — |
 | llm-catalog-refresh | 2h ago | success | — |
 | check-availability-sla | 2h ago | skipped | — |
-| lead-timers | 2h ago | skipped | — |
-| production-smoke | 3h ago | success | — |
 | stack-health | 3h ago | success | — |
 | agent-fleet | 3h ago | failed | the job reported failure with no cause |
 | protection-check | 4h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 4h ago | success | — |
 | docs-rag-eval | 6h ago | success | — |
-| ingest-tiers | 6h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| ingest-tiers | 7h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | sync-leads | 7h ago | skipped | — |
 | client-matches | 11h ago | skipped | — |
 | sync-listings | 11h ago | skipped | — |
 | brain-brief | 11h ago | success | — |
 | inventory-snapshot | 12h ago | success | — |
-| memory-consolidation | 13h ago | success | — |
+| memory-consolidation | 14h ago | success | — |
 | inventory-sync | 14h ago | success | — |
 | expire-reservations | 15h ago | skipped | — |
 | maintenance | 15h ago | skipped | — |
@@ -154,6 +154,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 102 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-25T03:59:50.073+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-25T04:00:57.585+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
