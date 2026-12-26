@@ -64,6 +64,7 @@ const CREATE_BASELINE = new Map([
   ['scripts/google-apps-script/apps-script-easy-listing.gs', 'fork; retire rather than port'],
   ['scripts/google_apps_script_master_v6.1.gs', 'fork; retire rather than port'],
   ['tools/easy-listing/apps-script-easy-listing.gs', 'fork; retire rather than port'],
+  ['tools/sierra-estate-scripts/GoogleAppsScript_SierraEstates_MasterInventory_v7.gs', 'copy of the v7 fork; retire rather than port'],
 ]);
 
 /** Comments describe calls; they do not make them. Blank them, keep the newlines. */
