@@ -56,9 +56,15 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    // R46: a green names what it changed. `counts` is the evidence the
+    // dispatcher records, and the message is the sentence a person reads.
     return NextResponse.json({
       success: true,
       expiredCount,
+      counts: { expired: expiredCount },
+      message: expiredCount === 0
+        ? 'no request reached the end of its wait this run'
+        : `${expiredCount} request(s) moved to no_answer after their wait ended with no reply`,
       timestamp: new Date().toISOString(),
     });
   } catch (error: unknown) {
