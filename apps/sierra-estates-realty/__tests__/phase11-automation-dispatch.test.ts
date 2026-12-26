@@ -53,6 +53,10 @@ const mockJobHandlers: Record<string, jest.Mock> = {
     'whatsapp-dispatch': jest.fn(),
     'sync-master-sheet': jest.fn(),
     'price-index': jest.fn(),
+    // Added with the photo-request sweep (2026-12-26): it rides the 3-hourly
+    // night window, so the window tests need a handler for it or the dispatcher
+    // reaches the real route and the window's arithmetic stops matching.
+    'expire-photo-requests': jest.fn(),
 };
 
 jest.mock('@/app/api/cron/maintenance/route', () => ({
@@ -75,6 +79,9 @@ jest.mock('@/app/api/cron/sync-master-sheet/route', () => ({
 }));
 jest.mock('@/app/api/cron/price-index/route', () => ({
     GET: (req: unknown) => mockJobHandlers['price-index'](req),
+}));
+jest.mock('@/app/api/cron/expire-photo-requests/route', () => ({
+    GET: (req: unknown) => mockJobHandlers['expire-photo-requests'](req),
 }));
 
 import { GET as dispatch } from '../app/api/cron/dispatch/[job]/route';
