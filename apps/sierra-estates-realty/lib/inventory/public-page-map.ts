@@ -1,7 +1,7 @@
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { mediaUrls } from '@/lib/media/media-source';
 import { resolveLocation } from '@/lib/inventory/gazetteer';
-import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
+import { publicDescription, scrubOwnerContactText } from '@/lib/server/owner-privacy';
 import { getCompoundGisData } from '@/lib/gis/compound-polygons';
 import type { InventoryUnit } from '@/lib/inventory/types';
 function deriveSegment(
@@ -170,7 +170,7 @@ export function mapPublicInventoryPage(listingsData: any[], compoundsData: any[]
         publishToClient: listing.publish_to_client !== false,
         // Section D (2026-10-27): free text can embed owner phones — scrub to
         // the concierge contact (same doctrine as the download route).
-        description: scrubOwnerContactText(listing.description),
+        description: publicDescription(listing.description),
         updatedAt: listing.updated_at,
       };
     });

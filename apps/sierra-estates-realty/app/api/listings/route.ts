@@ -38,7 +38,7 @@ import { migrateMediaUrl } from '@/lib/media/remote-media';
 import { requireRole } from '@/lib/auth';
 import type { Listing } from '@/lib/types';
 import { calculateHaversineDistanceKm } from '@/lib/server/spatial-utils';
-import { scrubOwnerContactText } from '@/lib/server/owner-privacy';
+import { publicDescription, scrubOwnerContactText } from '@/lib/server/owner-privacy';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
 import {
   PUBLIC_SURFACE_PUBLISH_STATUS,
@@ -294,7 +294,7 @@ async function readListings(): Promise<ListingsRead> {
           agent: item.agent_name || '',
           img: migrateMediaUrl(item.img || (item.images && item.images[0])) || '',
           status: item.status || 'available',
-          description: scrubOwnerContactText(item.description) || '',
+          description: publicDescription(item.description) || '',
         } as Listing;
       });
 
@@ -523,7 +523,7 @@ export async function GET(request: Request) {
               agent: item.agent_name || '',
               img: migrateMediaUrl(item.img || (item.images && item.images[0])) || '',
               status: item.status || 'available',
-              description: scrubOwnerContactText(item.description) || '',
+              description: publicDescription(item.description) || '',
               distanceKm: dist,
               latitude: Number(item.latitude),
               longitude: Number(item.longitude),
