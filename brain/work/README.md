@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 26 Dec 2026, 21:46 Cairo · commit `eee36679b` · read 2026-12-26T19:46:34Z.
+> Generated 26 Dec 2026, 21:55 Cairo · commit `73170cccf` · read 2026-12-26T19:55:25Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -113,12 +113,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 1m ago | skipped | — |
-| staleness-guard | 1m ago | success | — |
-| work-queue | 1m ago | skipped | — |
-| tasks-reminders | 1m ago | skipped | — |
-| production-smoke | 3m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
+| production-smoke | 6m ago | success | — |
+| lead-timers | 6m ago | skipped | — |
+| queue-executor | 9m ago | skipped | — |
+| staleness-guard | 9m ago | success | — |
+| work-queue | 9m ago | skipped | — |
+| tasks-reminders | 9m ago | skipped | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | skipped | — |
 | llm-catalog-refresh | 1h ago | success | — |
@@ -126,17 +126,17 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | client-followup | 2h ago | skipped | — |
 | whatsapp-dispatch | 2h ago | skipped | — |
 | job-liveness | 3h ago | failed | the job reported failure with no cause |
-| stack-health | 5h ago | success | — |
+| stack-health | 6h ago | success | — |
 | agent-fleet | 6h ago | failed | the job reported failure with no cause |
-| protection-check | 6h ago | failed | the job reported failure with no cause |
-| mutation-log-guard | 6h ago | success | — |
-| docs-rag-eval | 8h ago | success | — |
+| protection-check | 7h ago | failed | the job reported failure with no cause |
+| mutation-log-guard | 7h ago | success | — |
+| docs-rag-eval | 9h ago | success | — |
 | ingest-tiers | 9h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | sync-leads | 9h ago | skipped | — |
 | client-matches | 13h ago | skipped | — |
 | sync-listings | 13h ago | skipped | — |
 | brain-brief | 13h ago | success | — |
-| inventory-snapshot | 14h ago | success | — |
+| inventory-snapshot | 15h ago | success | — |
 | memory-consolidation | 16h ago | success | — |
 | inventory-sync | 16h ago | success | — |
 | expire-reservations | 17h ago | skipped | — |
@@ -153,6 +153,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 102 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T06:10:15.12+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T06:10:41.57+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
