@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-26T03:42:39Z",
-  "generated_at_cairo": "26 Dec 2026, 05:42",
-  "commit": "d613eead3",
+  "generated_at": "2026-12-26T03:50:34Z",
+  "generated_at_cairo": "26 Dec 2026, 05:50",
+  "commit": "db5e81e56",
   "counts": {
-    "waiting_on_him": 56,
+    "waiting_on_him": 57,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 7,
+    "finished_24h": 6,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-24T17:42:55.254+00:00"
+      "detail": "28 jobs, window back to 2026-12-24T17:46:06.67+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2384,6 +2384,48 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last error above and fix expire-reservations, then force one dispatch of expire-reservations and watch this row close"
+      },
+      {
+        "id": "b9b12ea0-88f5-49a8-93e6-5956c6e625cd",
+        "source": "automation_runs",
+        "source_ref": "cron:inventory-snapshot",
+        "title": "inventory-snapshot",
+        "detail": "the job reported failure with no cause",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close",
+        "priority": 50,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "Obtain the last error output from the automation run logs so the cause can be diagnosed and the inventory‑snapshot job can be repaired and re‑dispatched.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 1,
+        "evidence": null,
+        "created_at": "2026-12-26T03:40:22.790926+00:00",
+        "updated_at": "2026-12-26T03:46:13.419331+00:00",
+        "closed_at": null,
+        "failure_count": 1,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "inventory-snapshot",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-snapshot، وبعدين شغّل inventory-snapshot مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "احصل على سجل الخطأ الأخير من تشغيل الأتمتة حتى يمكن تشخيص السبب وإصلاح مهمة inventory‑snapshot ثم تشغيلها مرة واحدة.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close"
       }
     ],
     "blocked": [],
@@ -2640,48 +2682,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last run of cron:brain-brief in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-25T00:16:04.542+00:00 (run 7fc08251-527e-452a-b337-0b3c5749ba0e) — brain-brief has not run for 42.1 h (expected at least every 24 h, daily 06:05 UTC via the router). Last real run 2026-12-23T06:06:33.132+00:00, newest row 2026-12-24T06:06:09.749+00:00.. It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
-        "id": "89aec498-33ad-4fbe-8672-2c27c3418485",
-        "source": "automation_runs",
-        "source_ref": "memory-consolidation",
-        "title": "memory-consolidation has failed twice in a row",
-        "detail": "Last failure 2026-12-24T23:01:00.01+00:00. Ledger says: memory-consolidation has not run for 36.2 h (expected at least every 24 h, daily 03:35 UTC via the router). Last real run 2026-12-23T10:47:52.7+00:00.",
-        "lane": "automation",
-        "next_action": "Open the last failed run of memory-consolidation (2026-12-24T23:01:00.01+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
-        "priority": 0,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 1,
-        "evidence": "The job's newest run succeeded at 2026-12-25T03:35:57.122+00:00 (run 827c35dc-5d94-40ec-a962-96aae93ee14e), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T03:46:02.159Z.",
-        "created_at": "2026-12-24T23:16:01.380089+00:00",
-        "updated_at": "2026-12-25T03:46:02.159+00:00",
-        "closed_at": "2026-12-25T03:46:02.159+00:00",
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "memory-consolidation فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فاشل للـ memory-consolidation (2026-12-24T23:01:00.01+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت كده. لو ما تقدرش تصلحه دلوقتي، اقفل الموضوع كـ waiting واذكر السبب.",
-        "stop_note_ar": "الحصول على ملفات السجل وتفاصيل الخطأ من الفشل الأخير (2026-12-24T23:01:00.01+00:00) لتحديد السبب الجذري وتطبيق الإصلاح المناسب.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Open the last failed run of memory-consolidation (2026-12-24T23:01:00.01+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       }
     ],
     "malformed": [
@@ -2941,6 +2941,30 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "success",
+      "started_at": "2026-12-26T03:46:02.418+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-26T03:45:58.613+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-26T03:45:56.951+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-26T03:45:55.023+00:00",
+      "error": null
+    },
+    {
       "job": "inventory-snapshot",
       "status": "failed",
       "started_at": "2026-12-26T03:40:20.602+00:00",
@@ -2950,24 +2974,6 @@
       "job": "memory-consolidation",
       "status": "success",
       "started_at": "2026-12-26T03:35:50.995+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-26T03:30:58.969+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-26T03:30:57.475+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-26T03:30:55.93+00:00",
       "error": null
     },
     {
@@ -3004,12 +3010,6 @@
       "job": "production-smoke",
       "status": "success",
       "started_at": "2026-12-26T03:23:46.765+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-26T02:46:00.418+00:00",
       "error": null
     },
     {
