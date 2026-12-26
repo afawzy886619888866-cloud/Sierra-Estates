@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 00:50 Cairo · commit `4e9316aad` · read 2026-12-26T22:50:53Z.
+> Generated 27 Dec 2026, 00:58 Cairo · commit `c6ac5689c` · read 2026-12-26T22:58:06Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -115,22 +115,22 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 |---|---|---|---|
 | production-smoke | 3m ago | success | — |
 | lead-timers | 3m ago | skipped | — |
-| queue-executor | 5m ago | skipped | — |
-| work-queue | 5m ago | skipped | — |
-| tasks-reminders | 5m ago | skipped | — |
-| staleness-guard | 20m ago | success | — |
+| queue-executor | 12m ago | skipped | — |
+| work-queue | 12m ago | skipped | — |
+| tasks-reminders | 12m ago | skipped | — |
+| staleness-guard | 27m ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | success | workflow concluded success |
 | llm-catalog-refresh | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | check-availability-sla | 1h ago | skipped | — |
-| maintenance | 1h ago | failed | maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success. |
 | expire-reservations | 1h ago | failed | expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success. |
+| maintenance | 1h ago | failed | maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success. |
 | job-liveness | 2h ago | success | — |
 | client-followup | 5h ago | skipped | — |
 | whatsapp-dispatch | 5h ago | skipped | — |
-| stack-health | 8h ago | success | — |
+| stack-health | 9h ago | success | — |
 | agent-fleet | 9h ago | failed | the job reported failure with no cause |
-| protection-check | 9h ago | failed | the job reported failure with no cause |
+| protection-check | 10h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 10h ago | success | — |
 | docs-rag-eval | 12h ago | success | — |
 | ingest-tiers | 12h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
@@ -138,7 +138,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | client-matches | 16h ago | skipped | — |
 | sync-listings | 16h ago | skipped | — |
 | brain-brief | 16h ago | success | — |
-| inventory-snapshot | 17h ago | success | — |
+| inventory-snapshot | 18h ago | success | — |
 | memory-consolidation | 19h ago | success | — |
 | inventory-sync | 19h ago | success | — |
 
@@ -153,6 +153,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 102 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T09:20:34.399+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T09:25:32.812+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
