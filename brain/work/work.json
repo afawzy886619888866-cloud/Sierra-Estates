@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-26T08:04:13Z",
-  "generated_at_cairo": "26 Dec 2026, 10:04",
-  "commit": "c33e7b86d",
+  "generated_at": "2026-12-26T09:06:22Z",
+  "generated_at_cairo": "26 Dec 2026, 11:06",
+  "commit": "27ba15656",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-24T22:04:35.972+00:00"
+      "detail": "29 jobs, window back to 2026-12-24T22:57:03.652+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2941,39 +2941,45 @@
   },
   "ledger": [
     {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-26T08:02:17.582+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-26T08:01:06.359+00:00",
+      "started_at": "2026-12-26T09:00:58.334+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-26T08:00:59.5+00:00",
+      "started_at": "2026-12-26T09:00:55.643+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-26T08:00:56.897+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-26T07:40:41.199+00:00",
+      "started_at": "2026-12-26T09:00:54.618+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
-      "started_at": "2026-12-26T07:31:08.328+00:00",
+      "started_at": "2026-12-26T08:31:01.949+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-26T08:22:50.137+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-26T08:22:40.053+00:00",
+      "error": null
+    },
+    {
+      "job": "sync-leads",
+      "status": "skipped",
+      "started_at": "2026-12-26T08:10:52.288+00:00",
       "error": null
     },
     {
@@ -3010,12 +3016,6 @@
       "job": "client-matches",
       "status": "skipped",
       "started_at": "2026-12-26T06:10:04.388+00:00",
-      "error": null
-    },
-    {
-      "job": "sync-leads",
-      "status": "skipped",
-      "started_at": "2026-12-26T06:10:04.159+00:00",
       "error": null
     },
     {
