@@ -12,7 +12,7 @@ Folder-by-folder guide to the Sierra Estates monorepo, plus cleanup proposals. T
 | `apps/automations`, `apps/whatsapp-bot` | Small TypeScript services | Partial | Low to medium |
 | `packages/*` | Shared libraries | In use | High: workspace globs and imports |
 | `packages/open-memory` | Third-party project, excluded from the workspace | Vendored | Low |
-| `workflows/` | Automations 01..23, runner, admin bridge | Operational | High: PM2, Docker and cron paths |
+| `workflows/` | Automations in 26 numbered folders, runner, admin bridge | Operational | High: PM2, Docker and cron paths |
 | `supabase/` | Migrations and RLS tests | Live | High |
 | `scripts/` | Operator and maintenance scripts (350 files) | Mixed | High: many `package.json` scripts reference them |
 | `infra/` | Docker, Cloudflare, AWS, Kubernetes, n8n | Mixed | Medium |

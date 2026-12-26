@@ -17,8 +17,8 @@ This document is the **single source of truth** for all deployment, operations, 
 | **Client Luxury Portal** | `https://sierra-estates.net` | `sierra-estates` (unified) | Next.js 16.4 (App Router) via OpenNext | Green CI `workflow_run` / manual dispatch → `deploy-cloudflare.yml` |
 | **Admin Intelligence OS** | `https://admin.sierra-estates.net` | `sierra-estates` (unified, host rewrite to `/admin` + Zero Trust Access) | Next.js 16.4 (App Router) via OpenNext | Same workflow — single worker, no separate deploy |
 | **Projects Agent (imported, not production-ready)** | `apps/projects-agent` — no production URL | Not configured; no additional worker | Next.js + Eve; auth/runtime still expects Vercel environment values | No deployment until adapted to the unified Cloudflare Worker |
-| **Static Portal (Fallback)** | `deploy/` directory — **hosting pending a Lane A decision** (config prepared: `deploy/wrangler.jsonc` + `deploy/_headers`; unified worker creation is locked by design) | not yet deployed | Workers Static Assets (prepared) | Manual / future Lane A wiring |
-| **Authoritative Database** | Supabase Postgres | `tyubilswpgmyjiaiyogh.supabase.co` | PostgreSQL 15 + pgvector | Supabase CLI & `scripts/apply-supabase-schema.mjs` (27 migrations) |
+| **Static Portal (Fallback)** | `deploy/` directory — the old static site. **Not deployed, and not in the production path**: the Worker serves the console from `app/admin` | none | none | Nothing deploys it; kept as history |
+| **Authoritative Database** | Supabase Postgres | `tyubilswpgmyjiaiyogh.supabase.co` | PostgreSQL 15 + pgvector | `.github/workflows/deploy-supabase.yml` applies the chain on a push touching `supabase/**`; `supabase/MIGRATION_NUMBERS.md` is the ledger |
 | **WhatsApp RAG Gateway** | OpenWA 8-Line Pool (`:2785`) | Container / Cloudflare Tunnel | Node.js OpenWA | `infra/docker-compose.rag-station.yml` |
 | **Automation Workflow Runner** | Sierra Runner (`:2786`) | Container / Local Worker | Node.js Runner | `infra/docker-compose.runner.yml` (`workflows/runner.js`) |
 | **Syndication & Scraping** | Property Finder Atlas v1 | Cloud Worker / GitHub Actions | Node / Python | `scripts/sync-propertyfinder.ts` & `.github/workflows/agent-fleet.yml` |
@@ -30,7 +30,7 @@ This document is the **single source of truth** for all deployment, operations, 
 Cloudflare Workers deployments are managed through wrangler configuration files:
 
 * **Worker Configuration:** `apps/sierra-estates-realty/wrangler.jsonc` — the single unified `sierra-estates` worker (OpenNext transform, standalone output, Durable Object queue/tag-cache bindings).
-* **Deploy Workflow:** [`.github/workflows/deploy-cloudflare.yml`](./.github/workflows/deploy-cloudflare.yml) runs ONLY on a green CI `workflow_run` (or manual dispatch), verifies credentials (fails loudly on missing `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID`), **refuses to create a brand-new worker** unless secret `ALLOW_CREATE_NEW_WORKER=true`, deploys via `wrangler deploy`, bulk-syncs runtime secrets and runs a 4-endpoint live verification (real HTML + `/api/health` + Access on admin).
+* **Deploy Workflow:** [`.github/workflows/deploy-cloudflare.yml`](./.github/workflows/deploy-cloudflare.yml) runs ONLY on a green CI `workflow_run` (or manual dispatch), verifies credentials (fails loudly on missing `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID`), **refuses to create a brand-new worker** unless secret `ALLOW_CREATE_NEW_WORKER=true`, deploys via `wrangler deploy --keep-vars`, preserves live runtime secrets unless `sync_runtime_secrets` is set, and runs a five-endpoint live verification (real HTML on the apex, the `www` redirect, `/api/health`, `/api/openclaw-terminal`, and Access on the admin host).
 * **Static Fallback (pending):** `deploy/wrangler.jsonc` + `deploy/_headers` hold a prepared, **not yet wired** Workers Assets config for the legacy portal — enabling it is a Lane A call (second static worker vs. `public/` ingestion into the unified worker).
 
 > [!WARNING]
@@ -50,7 +50,7 @@ flowchart TD
     DEPLOY --> LOCK{"Worker exists?"}
     LOCK -->|"no + ALLOW_CREATE_NEW_WORKER!=true"| REFUSE["Refuse: no brand-new worker"]
     LOCK -->|"yes"| SECRETS["npx wrangler secret bulk (runtime secrets)"]
-    SECRETS --> VERIFY["4-endpoint live verification (HTML + /api/health + admin Access)"]
+    SECRETS --> VERIFY["five-endpoint live verification (apex, www, /api/health, openclaw-terminal, admin)"]
     VERIFY -->|"Apex not 200"| FAIL["Deploy marked failed"]
 ```
 
@@ -66,7 +66,7 @@ flowchart TD
 | `TELEGRAM_BOT_TOKEN` | Secret | Bot token for agency operations alerts (`@arias_sierra_blue_bot`). |
 | `PROPERTY_FINDER_API_KEY` | Secret | Property Finder Enterprise Atlas v1 client key. |
 | `PROPERTY_FINDER_API_SECRET` | Secret | Property Finder Enterprise Atlas v1 client secret. |
-| `CRON_SECRET` | Secret | Bearer token authenticating `/api/cron/*` — used by the GitHub Actions scheduler, GCP Cloud Scheduler and synced to the worker runtime. |
+| `CRON_SECRET` | Secret | Bearer token authenticating `/api/cron/*` — used by the Worker's own cron router and by a manual dispatch, and synced to the worker runtime. |
 | `GEMINI_API_KEY` / `OPENAI_API_KEY` / `DEEPSEEK_API_KEY` | Secret | LLM structured extraction, inventory matching & evaluation APIs. |
 | `SHEETS_WEBAPP_URL` / `SIERRA_SECRET_KEY` | Env / Secret | Google Apps Script Web App endpoint + secret for Client_Requests, Career_Applications & Inventory sync. |
 | `WHATSAPP_API_URL` / `OPENWA_ADMIN_API_KEY` / `WA_ADMIN_NUMBER` | Secret | OpenWA 8-line gateway URL, auth key & confidential admin phone (`<agency-whatsapp>`). |
@@ -80,7 +80,7 @@ Run `validateEnv({ strict: true })` (or inspect `GET /api/admin/prompts`) to fai
 
 All persistent state (listings, leads, admin users, embeddings, media) resides in Supabase:
 
-* **PostgreSQL Engine:** 27 consolidated SQL migrations in `supabase/migrations/`.
+* **PostgreSQL Engine:** 149 migration files in `supabase/migrations/`, each mirrored under `apps/sierra-estates-realty/supabase/migrations/` and recorded as applied. `supabase/MIGRATION_NUMBERS.md` is the ledger; `public.schema_migrations` is what actually ran.
 * **Spatial GIS:** Coordinates and polygon boundaries stored as GeoJSON geometry objects.
 * **Vector Embeddings:** 768-dimensional `vector` columns for semantic listing matchmaker.
 * **Media Storage:** Assets reside in `property-media` public storage bucket (`https://tyubilswpgmyjiaiyogh.supabase.co/storage/v1/object/public/property-media/`).
@@ -104,7 +104,7 @@ Long-running workers run in isolated runtimes rather than Next.js request thread
 * **OpenWA 8-Line WhatsApp Gateway (`:2785`):**
   Managed via `infra/docker-compose.rag-station.yml` with a Cloudflare Tunnel sidecar (`.tunnel-url`). Supports QR code pairing and 8-character phone pairing codes.
 * **Workflow Runner (`:2786`):**
-  Managed via `infra/docker-compose.runner.yml`. Executes the 10 scheduled cron workflows (`workflows/01..10`).
+  Managed via `infra/docker-compose.runner.yml`. Executes the 26 numbered folders in `workflows/`; each script's status and cron are read from `public.workflows`, so a schedule change is a database row, not a redeploy.
 
 ### Scheduled GitHub Actions
 * **`whatsapp-outreach.yml`:** Scheduled every 30 minutes during Cairo business hours (`10:00–20:00 Africa/Cairo`), defaulting to safe `WF_DRY_RUN=true`.
@@ -114,17 +114,17 @@ Long-running workers run in isolated runtimes rather than Next.js request thread
 
 ## 6. Scheduled Automation (Cron Jobs)
 
-Scheduled jobs are **not** hosted by the web runtime — GitHub Actions drives them against the live client worker:
+Scheduled jobs are fired by **Cloudflare Cron Triggers on the Worker itself**, not by GitHub Actions and not by any external scheduler. GitHub fired these crons on 32 of 34 days about nine hours late, so the schedule moved into `wrangler.jsonc` on 2026-12-21; `lib/server/cron-dispatch.ts` maps each slot to a job in `lib/server/automation-jobs.ts`.
 
-| Schedule (UTC) | Dispatch target | Purpose |
+| Trigger (UTC) | Jobs it fires | Purpose |
 |---|---|---|
-| `10 * * * *` (hourly) | `/api/cron/dispatch/whatsapp-dispatch` | Outbound WhatsApp automation dispatch |
-| `25 */3 * * *` (3-hourly) | `/api/cron/dispatch/lead-timers` | Lead timers & availability SLA checks |
-| `10 2 * * *` | `/api/cron/dispatch/night` | Night window (04:10 Cairo) — nightly automation jobs |
-| `10 6 * * *` | `/api/cron/dispatch/morning` | Morning window (08:10 Cairo) — morning automation jobs |
-| `10 10 * * *` | `/api/cron/dispatch/sync-leads` | Daily CRM lead re-indexing & status hygiene |
+| `*/15 * * * *` | `tasks-reminders` | Due staff task reminders |
+| `10 10-17 * * *` | `whatsapp-dispatch`, `client-followup` | Outbound WhatsApp dispatch and client follow-up, 12:10-19:10 Cairo |
+| `25 */3 * * *` | `lead-timers`, `check-availability-sla`, `llm-catalog-refresh` | Lead timers, availability SLA, provider catalogue refresh |
+| `5,10,20,35,40 2,3,6,10 * * *` | router slots: 02:05 `ingest-tiers`, 02:10 night, 03:20 inventory-sync, 03:35 memory-consolidation, 03:40 snapshot, 06:10 morning, 10:10 `sync-leads` | The daily and three-hourly windows |
+| `15 4 1 * *` | `price-index` | Monthly price index on the first |
 
-* **Mechanism:** `.github/workflows/automations.yml` calls `https://sierra-estates.net/api/cron/dispatch/<target>` with `Authorization: Bearer $CRON_SECRET` (fail-with-body; HTTP 500 signals retries, the dispatcher's dedupe guard makes retries re-run only failed jobs). GCP Cloud Scheduler (Secret Manager `cron_secret`) is the canonical scheduler per the workflow header; the GHA schedules are the always-on fallback and every job is also dispatchable manually via the workflow's matrix input.
+* **Mechanism:** each fire calls the same dispatcher the rest of the system uses, `https://sierra-estates.net/api/cron/dispatch/<job>` with `Authorization: Bearer $CRON_SECRET`; the dispatcher keeps its own dedupe guard and writes the `automation_runs` ledger row, so a cron fire and a deploy-triggered run landing together collapse to one. `.github/workflows/automations.yml` keeps `workflow_dispatch` only, so any job can still be run by hand. `__tests__/cron-dispatch.test.ts` asserts the triggers and the job list together, so a trigger cannot exist without a job.
 
 ---
 

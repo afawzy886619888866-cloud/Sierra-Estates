@@ -1,5 +1,7 @@
 # Roadmap to 100%
 
+> **Kept as a record, dated.** The status lines below were written before the December 2026 work: the percentages are an estimate, not a measurement, and the blockers they name are out of date (GitHub billing no longer blocks CI, and the schedule now lives on the Worker's cron triggers, not on two schedulers). The stage list still names real open decisions, such as one scheduler and a canonical unit-code scheme; read those against `docs/OWNER-TODO.md`, which is the current list for the owner. Nothing here was deleted.
+
 Where we are: about 42% of full power (simple average of 9 engines, an estimate, not a measurement). This file says what moves each engine to 100%, in order, and what blocks it. Items marked **Owner** need Ahmed. Everything else can be prepared without him.
 
 Rule for every stage: nothing is sent, published, deleted or deployed without approval. Write steps run as a dry run first.

@@ -23,7 +23,7 @@ flowchart TD
 
     subgraph Hosting["Web Hosting & API Layer"]
         NEXT_CLIENT["Next.js App Router (Client Portal)"]
-        ADMIN_SPA["Admin Intelligence Console (deploy/ SPA)"]
+        ADMIN_SPA["Admin console (app/admin in the same Worker)"]
         FASTAPI["FastAPI Intelligence Engine (:8000)"]
     end
 
@@ -153,7 +153,7 @@ All autonomous daemons run on the local production node, supervised by **PM2** v
 
 | Daemon ID | Service Name | Bound Port | Process Command | Healthcheck URL | Role & Responsibilities |
 |---|---|---|---|---|---|
-| **0** | `sierra-workflow-runner` | `127.0.0.1:2786` | `node ./workflows/runner.js` | `http://127.0.0.1:2786/health` | Orchestrates 23 background cron workflows, handles `P0_INBOUND` lead queues, and manages scheduled digests. |
+| **0** | `sierra-workflow-runner` | `127.0.0.1:2786` | `node ./workflows/runner.js` | `http://127.0.0.1:2786/health` | Runs the 26 numbered folders in `workflows/`, reading each script's status and cron from `public.workflows`; handles `P0_INBOUND` lead queues and scheduled digests. |
 | **1** | `sierra-openwa-gateway` | `127.0.0.1:2785` | `node worker.js` | `http://127.0.0.1:2785/api/health` | Multi-line WhatsApp Chromium runtime (`line-1`..`line-8`), anti-ban rate limiting, session persistence. |
 | **2** | `sierra-admin-bridge` | `127.0.0.1:2790` | `node sierra-admin-bridge.mjs` | `http://127.0.0.1:2790/health` | Bridges external webhooks to local daemons, secures admin control dashboard, enforces staff authorization. |
 | **3** | `sierra-fastapi-engine` | `0.0.0.0:8000` | `python ./sierra_webhook.py` | `http://127.0.0.1:8000/health` | PropTech intelligence engine, ML ad scoring, call rejection messaging, and NLP webhook parsing. |
@@ -169,9 +169,9 @@ flowchart TD
     subgraph Zone["sierra-estates.net DNS Zone"]
         direction TB
         subgraph WebTraffic["Web Traffic Records (Proxied / Orange Cloud)"]
-            A_ROOT["@ (sierra-estates.net) -> CNAME to sierra-estates-client.pages.dev"]
-            CNAME_WWW["www -> CNAME to sierra-estates.net"]
-            CNAME_ADMIN["admin -> CNAME to sierra-estates-admin.pages.dev"]
+            A_ROOT["@ (sierra-estates.net) -> Worker custom domain sierra-estates"]
+            CNAME_WWW["www -> 301 to sierra-estates.net"]
+            CNAME_ADMIN["admin -> Worker custom domain sierra-estates, host-rewritten to /admin"]
         end
 
         subgraph MailTraffic["Email Routing Records (Unproxied / DNS Only)"]
@@ -188,9 +188,9 @@ flowchart TD
 
 | Type | Name | Content / Target | Proxy Status | Purpose |
 |---|---|---|---|---|
-| **CNAME** | `@` | `sierra-estates-client.pages.dev` | Proxied | Routes apex web traffic to Next.js Client Portal |
-| **CNAME** | `www` | `sierra-estates.net` | Proxied | Canonical www redirection |
-| **CNAME** | `admin` | `sierra-estates-admin.pages.dev` | Proxied | Routes to Admin SPA Console |
+| **Custom domain** | `@` | Worker `sierra-estates` | Proxied | Serves the public site and the API from the one Worker |
+| **Custom domain** | `www` | Worker `sierra-estates` | Proxied | 301 to the apex |
+| **Custom domain** | `admin` | Worker `sierra-estates` | Proxied | Host-rewritten to `/admin`, behind Zero Trust Access |
 | **MX** | `@` | `route1.mx.cloudflare.net` (79) | DNS Only | Cloudflare Email Routing server 1 |
 | **MX** | `@` | `route2.mx.cloudflare.net` (94) | DNS Only | Cloudflare Email Routing server 2 |
 | **MX** | `@` | `route3.mx.cloudflare.net` (32) | DNS Only | Cloudflare Email Routing server 3 |
@@ -223,7 +223,7 @@ sequenceDiagram
 
     alt Database Migrations
         GH->>Supa: Reconcile Schema & Ledger (apply-supabase-migrations.mjs)
-        Supa-->>GH: 54/54 migrations in sync (15,668 units live)
+        Supa-->>GH: 149/149 migrations recorded applied
     end
 ```
 
@@ -235,11 +235,10 @@ sequenceDiagram
 H:\Sierra Estates/
 ├── apps/
 │   ├── sierra-estates-realty/      # Next.js 16.4 Dual-Domain Portal (sierra-estates.net)
-│   ├── easy-listing/               # Rapid listing intake micro-app
 │   ├── agents/                     # Multi-line WhatsApp bot worker (:2785)
 │   ├── automations/                # Scheduled background automations
 │   └── whatsapp-bot/               # WhatsApp bot handlers
-├── deploy/                         # Standalone HTML/JS Admin SPA (admin.sierra-estates.net)
+├── deploy/                         # The old static site; not deployed, not in the production path
 ├── packages/
 │   ├── db/                         # Supabase database client & typed records
 │   ├── memory-engine/              # Obsidian + ECC episodic memory engine
@@ -247,8 +246,8 @@ H:\Sierra Estates/
 │   ├── property-finder-api/        # Property Finder Atlas OAuth2 API connector
 │   ├── deepseek-harness/           # Real-estate evaluation benchmark suite
 │   └── shared/                     # Common types, schemas, and phone utilities
-├── workflows/                      # 23 background workflow engines & runner.js (:2786)
-├── supabase/                       # 47 SQL migrations & baseline schema
+├── workflows/                      # 26 numbered workflow folders & runner.js (:2786)
+├── supabase/                       # 149 SQL migrations & baseline schema
 └── scripts/                        # Production verification & sync automation scripts
 ```
 

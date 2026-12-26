@@ -80,8 +80,8 @@ can be reached with the right question.
 | Face | Who uses it | Where it lives | How it gets data |
 | --- | --- | --- | --- |
 | Public site | Visitors | `apps/sierra-estates-realty/app/(site)/` and `components/site/`; `sierra-estates.net` | Public API routes only: `/api/listings`, `/api/inventory`, `/api/compounds`, `/api/geo`, `/api/pages`. No database credential in the tree. |
-| Admin console | Staff | `app/admin/` and roughly 110 routes under `app/api/admin/`; `admin.sierra-estates.net`, behind Cloudflare Access | Server-side, with the service role. `/admin/system-map` is the page-by-page map. |
-| Automations | Nobody, until they fail | `workflows/` (numbered 01-24 plus `runner.js`), `.github/workflows/`, and the operator PC | They read and write the same database. Outbound messages go through `whatsapp_queue` and wait for approval. |
+| Admin console | Staff | `app/admin/` and 126 routes under `app/api/admin/`; `admin.sierra-estates.net`, behind Cloudflare Access | Server-side, with the service role. `/admin/system-map` is the page-by-page map. |
+| Automations | Nobody, until they fail | `workflows/` (26 numbered folders, with 02 and 03 each used twice, plus `runner.js`), `.github/workflows/`, and the operator PC | They read and write the same database. Outbound messages go through `whatsapp_queue` and wait for approval. |
 
 The website and the console are **one** Worker. `next.config.ts` rewrites by
 hostname: the apex is the public site, `www` redirects to it, and the `admin` host is
