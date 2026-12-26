@@ -36,16 +36,37 @@ export async function GET(req: NextRequest) {
   if (denied) return denied;
 
   try {
-    const expiredCount = await expireWaitingRequests();
+    const sweep = await expireWaitingRequests();
 
-    if (expiredCount > 0) {
+    // A run that read something and could not move it is a FAILURE, not a
+    // partial success: the requests it left behind are still sitting in
+    // `waiting` past their deadline, and the next fire is three hours away.
+    if (sweep.failed > 0) {
+      logger.error(
+        `[cron/expire-photo-requests] examined ${sweep.examined}, expired ${sweep.expired}, failed ${sweep.failed}`,
+      );
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'sweep_partial',
+          examinedCount: sweep.examined,
+          expiredCount: sweep.expired,
+          failedCount: sweep.failed,
+          counts: { examined: sweep.examined, expired: sweep.expired, failed: sweep.failed },
+          timestamp: new Date().toISOString(),
+        },
+        { status: 500 },
+      );
+    }
+
+    if (sweep.expired > 0) {
       // The activity feed is where a person sees this without opening a table.
       await insertRecord('activities', {
         type: 'photo_requests_expired',
         actorId: 'system',
         actorName: 'Photo request sweep',
-        description: `${expiredCount} photo request(s) reached the end of their wait with no reply from the holder — moved to no_answer, not to unavailable`,
-        text: `${expiredCount} photo request(s) reached the end of their wait with no reply from the holder — moved to no_answer, not to unavailable`,
+        description: `${sweep.expired} photo request(s) reached the end of their wait with no reply from the holder — moved to no_answer, not to unavailable`,
+        text: `${sweep.expired} photo request(s) reached the end of their wait with no reply from the holder — moved to no_answer, not to unavailable`,
         color: 'var(--amber-light)',
         createdAt: new Date().toISOString(),
       }).catch((err: unknown) => {
@@ -60,11 +81,16 @@ export async function GET(req: NextRequest) {
     // dispatcher records, and the message is the sentence a person reads.
     return NextResponse.json({
       success: true,
-      expiredCount,
-      counts: { expired: expiredCount },
-      message: expiredCount === 0
-        ? 'no request reached the end of its wait this run'
-        : `${expiredCount} request(s) moved to no_answer after their wait ended with no reply`,
+      // BOTH counts: a zero is only readable as "nothing to expire" when the
+      // run also says how many it looked at. A zero examined is the query
+      // running and finding no waiting request, not a sweep that never ran.
+      examinedCount: sweep.examined,
+      expiredCount: sweep.expired,
+      failedCount: 0,
+      counts: { examined: sweep.examined, expired: sweep.expired },
+      message: sweep.expired === 0
+        ? `examined ${sweep.examined} waiting request(s), none reached the end of its wait this run`
+        : `${sweep.expired} request(s) moved to no_answer after their wait ended with no reply (examined ${sweep.examined})`,
       timestamp: new Date().toISOString(),
     });
   } catch (error: unknown) {
