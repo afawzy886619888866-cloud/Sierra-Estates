@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 26 Dec 2026, 21:30 Cairo · commit `5946bc255` · read 2026-12-26T19:30:56Z.
+> Generated 26 Dec 2026, 21:37 Cairo · commit `63b54f49d` · read 2026-12-26T19:37:37Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -113,12 +113,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| tasks-reminders | 0m ago | skipped | — |
-| production-smoke | 6m ago | success | — |
-| lead-timers | 6m ago | skipped | — |
-| queue-executor | 15m ago | skipped | — |
-| work-queue | 15m ago | skipped | — |
-| staleness-guard | 45m ago | success | — |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| queue-executor | 7m ago | skipped | — |
+| work-queue | 7m ago | skipped | — |
+| tasks-reminders | 7m ago | skipped | — |
+| staleness-guard | 52m ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | skipped | — |
 | llm-catalog-refresh | 1h ago | success | — |
@@ -137,7 +137,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | sync-listings | 13h ago | skipped | — |
 | brain-brief | 13h ago | success | — |
 | inventory-snapshot | 14h ago | success | — |
-| memory-consolidation | 15h ago | success | — |
+| memory-consolidation | 16h ago | success | — |
 | inventory-sync | 16h ago | success | — |
 | expire-reservations | 17h ago | skipped | — |
 | maintenance | 17h ago | skipped | — |
@@ -154,6 +154,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 102 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-25T06:00:55.919+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-25T06:03:01.365+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
