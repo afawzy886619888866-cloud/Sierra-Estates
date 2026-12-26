@@ -25,8 +25,24 @@ import type { InventoryUnit } from '@/lib/inventory/types';
 const COLUMNS =
   'id,ref_id,code,sbr_code,title,title_ar,compound,location_area,city,property_type,deal_type,price,price_currency,bedrooms,bathrooms,area_sqm,status,publish_status,description,description_ar,finishing_type,furnishing_status,agent_name,amenities,images,img,tag,ai_score,latitude,longitude,featured,is_hot_deal,source_channel,pf_reference_number,updated_at';
 
-/** Placeholder prices the ingest pipelines used; the public mapper drops them too. */
-const STUB_PRICES = new Set([999, 5_000_000]);
+/**
+ * Placeholder prices the ingest pipelines used.
+ *
+ * 5,000,000 WAS ON THIS LIST AND IS NOT A PLACEHOLDER (owner confirmation,
+ * 2026-12-26). It is a real sale price, and 72 rows in Master_Inventory carry
+ * exactly that figure - every one of them was treated as "no recorded price",
+ * so none of them could satisfy a price filter on /properties.
+ *
+ * The list itself is the defect: guessing "is this a placeholder?" from the
+ * value collides with real money as soon as the market reaches the guess. The
+ * durable fix is for the importers to mark a stub on the row (a
+ * `price_is_placeholder` flag, or a status) and for priceOf() to read that
+ * instead of comparing numbers; priceOf() already honours such a flag when a
+ * row carries one, so the day the column exists this list can go.
+ * Until then only 999 is a placeholder, and nothing may be added here without
+ * evidence that the value is not a real price.
+ */
+const STUB_PRICES = new Set([999]);
 
 /** Labels that name an area rather than a compound. */
 const AREA_ONLY = new Set([
@@ -224,6 +240,9 @@ function dealModeOf(unit: InventoryUnit): { mode: 'sale' | 'rent'; reclassified:
 
 function priceOf(unit: InventoryUnit): number {
   const raw = Number(unit.price) || 0;
+  // A row that says it is a placeholder wins over any guess from its value.
+  // The flag does not exist yet (see STUB_PRICES); this reads it the day it does.
+  if ((unit as { priceIsPlaceholder?: unknown }).priceIsPlaceholder === true) return 0;
   return STUB_PRICES.has(raw) ? 0 : raw;
 }
 

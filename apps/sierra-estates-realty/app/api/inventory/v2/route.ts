@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSupabase } from '@sierra-estates/db';
 import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
+import { PUBLIC_SURFACE_STATUSES } from '@/lib/inventory/public-surface';
 export const runtime = 'nodejs';
 // Public columns only. RLS and explicit publication predicates both apply.
 const COLUMNS = 'id,ref_id,code,sbr_code,title,title_ar,compound,location_area,city,property_type,deal_type,price,price_currency,bedrooms,bathrooms,area_sqm,status,description,description_ar,finishing_type,furnishing_status,agent_name,amenities,images,img,tag,ai_score,latitude,longitude,featured,is_hot_deal,source_channel,pf_reference_number,publish_to_client,updated_at';
@@ -89,7 +90,12 @@ export async function GET(request: Request) {
   }
   try {
     const db = getSupabase(); // anonymous client, never admin/service role
-    let query = db.from('listings').select(COLUMNS).eq('status', 'active').eq('publish_status', 'PUBLISHABLE');
+    // AVAILABLE NOW IS ONE RULE (2026-12-26). This read accepted only
+    // 'active' while lib/inventory/public-surface.ts declares the surface as
+    // status in (active, available) and the property page serves both. A row
+    // stored as 'available' had a page and was missing from the paged feed. The
+    // list now comes from the module, so there is one definition.
+    let query = db.from('listings').select(COLUMNS).in('status', [...PUBLIC_SURFACE_STATUSES]).eq('publish_status', 'PUBLISHABLE');
     if (filters.compound) query = query.ilike('compound', `%${filters.compound}%`);
     if (after) query = query.gt('id', after);
     // One bounded database page plus lookahead. No full-feed read or hidden cap.
