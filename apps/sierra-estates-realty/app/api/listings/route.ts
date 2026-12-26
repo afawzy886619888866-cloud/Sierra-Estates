@@ -428,7 +428,21 @@ export async function GET(request: Request) {
         // can repeat or skip rows between pages, and this walk spans several.
         // The presentation order is the sort below.
         const PAGE = 200;
-        const MAX_SCAN = 5_000;
+        // THE CEILING IS A LOOP GUARD, NOT THE ANSWER (2026-12-26).
+        //
+        // It was 5,000, and 5,000 was a limit on the scan wearing the limit's
+        // clothes. The photo gate is the selective one: of ~9.9k publish-gated
+        // available rows about 263 carry a photo, so a 5,000-row window holds
+        // roughly 99 of them. Measured live on the deployed build: ?limit=100
+        // answered 99 and ?limit=99 answered 99 — the caller asked for a
+        // hundred and got the ceiling's worth. That is #866's defect one layer
+        // down: a window is a page, never the population a predicate runs over
+        // (RULES.md R5).
+        //
+        // The whole publish-gated available set is ~15k rows, so 60,000 cannot
+        // bind before the read has exhausted the table. Reaching it now means
+        // something is wrong with the query, not that the surface is small.
+        const MAX_SCAN = 60_000;
         const kept: ReturnType<typeof rowToEnvelope>[] = [];
         let scanned = 0;
         for (let offset = 0; offset < MAX_SCAN && kept.length < limit; offset += PAGE) {
@@ -485,7 +499,7 @@ export async function GET(request: Request) {
         }
         if (scanned >= MAX_SCAN && kept.length < limit) {
           logger.warn(
-            `[listings] envelope mode scanned ${scanned} rows and kept ${kept.length} of the ${limit} asked for; stopped at the scan ceiling`,
+            `[listings] envelope mode scanned ${scanned} rows and kept ${kept.length} of the ${limit} asked for; stopped at the scan ceiling, so the answer is short of the ask`,
           );
         }
         const listings = kept.sort((a: any, b: any) => {
