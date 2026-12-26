@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { publicEndpointLimiter } from '@/lib/server/rate-limit';
+import { verifyCronRequest } from '@/lib/server/cron-auth';
 import { getSupabaseAdmin, insertRecord, listRecords } from '@sierra-estates/db';
 import { enqueueWhatsAppJob } from '@/lib/server/whatsapp-queue';
 import { logger } from '@/lib/logger';
 import { createPhotoRequest, latestRequestForUnit } from '@/lib/inventory/photo-requests';
+import { photoSweepHeld } from '@/lib/server/whatsapp-holds';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -187,6 +189,22 @@ async function runBatchPhotoSweep(options?: {
   minPhotos?: number;
   limit?: number;
 }) {
+  // HELD BY DEFAULT (2026-12-26). The drain will not send these rows either,
+  // so refusing here only stops the queue filling with work nobody approved.
+  if (photoSweepHeld()) {
+    return {
+      success: true,
+      mode: 'batch-sweep',
+      held: true,
+      dispatchedCount: 0,
+      scannedTotal: 0,
+      ownersScanned: 0,
+      minPhotosThreshold: options?.minPhotos ?? 8,
+      items: [],
+      message: 'طلب الصور للملاك موقوف حالياً لحد ما يتم البت فيه. مفيش رسالة اتبعتت ومفيش صف اتضاف.',
+    };
+  }
+
   const minPhotos = options?.minPhotos ?? 8;
   const limit = options?.limit ?? 25;
 
@@ -340,6 +358,20 @@ async function runBatchPhotoSweep(options?: {
       })),
     );
 
+    // A cooldown row is not a request. Without this, the owners the sweep
+    // messages have nothing to answer against, the units never enter the
+    // tracked loop, and the client's status page has no request to show -
+    // the ask went out and nothing could come back (2026-12-26).
+    for (const unit of fresh) {
+      await createPhotoRequest({
+        unitCode: unit.unitCode,
+        compound: unit.compound || null,
+        holderPhone: group.phone,
+        source: 'auto-photo-sweep',
+        jobId: jobId ?? null,
+      });
+    }
+
     dispatchedCount++;
     for (const unit of fresh) {
       results.push({
@@ -365,7 +397,19 @@ async function runBatchPhotoSweep(options?: {
   };
 }
 
+/**
+ * THE BATCH SWEEP IS NOT ANONYMOUS (2026-12-26).
+ *
+ * This handler takes `minPhotos` and `limit` from the query string and messages
+ * that many owners through the WhatsApp queue. It had no auth and no limiter,
+ * so any anonymous caller who found the URL could queue messages to the user's
+ * owners and brokers - the POST below is public on purpose, this is not.
+ * Behind the same secret every cron route uses, and it fails closed.
+ */
 export async function GET(req: NextRequest) {
+  const denied = verifyCronRequest(req);
+  if (denied) return denied;
+
   const url = new URL(req.url);
   const minPhotos = parseInt(url.searchParams.get('minPhotos') || '8', 10);
   const limit = parseInt(url.searchParams.get('limit') || '25', 10);
