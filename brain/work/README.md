@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 26 Dec 2026, 06:11 Cairo · commit `c1d07374a` · read 2026-12-26T04:11:51Z.
+> Generated 26 Dec 2026, 06:18 Cairo · commit `f9db0158a` · read 2026-12-26T04:18:33Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**55 waiting on him · 0 blocked on a system · 1 queued with nobody on them · 8 finished in the last 24h**
+**55 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 9 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -68,7 +68,7 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 4d 3h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 4d 3h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 4d 3h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| inventory-snapshot has failed twice in a row | A person must access the automation system, open the failed run logs, identify and resolve the underlying issue, then confirm the next scheduled run succeeds. | data-core | 11m | Open the last failed run of inventory-snapshot (2026-12-26T03:50:54.687+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
+| production-smoke has failed twice in a row | A person must retrieve the logs for the failed run (2026-12-26T04:15:28.358+00:00) and investigate the root cause before fixing. | automation | 3m | Open the last failed run of production-smoke (2026-12-26T04:15:28.358+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 
 ## 2. Blocked on a system
 
@@ -80,9 +80,7 @@ _Nothing here._
 
 Queued for more than an hour. Any bot may pull these.
 
-| What | Lane | Waiting | Next action |
-|---|---|---|---|
-| production-smoke | automation | 3d 14h | Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close |
+_Nothing here._
 
 ## 4. Finished in the last 24h
 
@@ -90,13 +88,14 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| inventory-snapshot | automation | 9m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51893915831 |
-| llm-catalog-refresh has failed twice in a row | automation | 11m | The job's newest run succeeded at 2026-12-26T03:25:34.504+00:00 (run c7464c7d-04a3-49c6-804d-40cf575f6d1d), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T04:00:58.975Z. |
-| job-liveness | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51882357132 |
+| inventory-snapshot has failed twice in a row | data-core | 3m | The job's newest run succeeded at 2026-12-26T04:02:37.117+00:00 (run e34c9c60-0acf-4580-a5e2-ffe88a3ff472), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T04:16:00.823Z. |
+| inventory-snapshot | automation | 16m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51893915831 |
+| llm-catalog-refresh has failed twice in a row | automation | 18m | The job's newest run succeeded at 2026-12-26T03:25:34.504+00:00 (run c7464c7d-04a3-49c6-804d-40cf575f6d1d), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T04:00:58.975Z. |
+| job-liveness | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51882357132 |
 | llm-catalog-refresh | automation | 7h | 85e0a11c-891d-4377-9066-6ec9bb957867 |
 | research-sweep has failed twice in a row | analytics | 9h | The job's newest run succeeded at 2026-12-25T18:25:37.033+00:00 (run ce128f66-efed-4607-8d9b-be61f2c8e545), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T18:46:02.184Z. |
 | research-sweep | automation | 9h | success run |
-| brain-brief has failed twice in a row | analytics | 21h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
+| brain-brief has failed twice in a row | analytics | 22h | The job's newest run succeeded at 2026-12-25T06:06:16.897+00:00 (run 04fe8d03-626e-4f7e-a1b8-408bbbfe0296), after the failure this row was opened for. Checked by the queue ingest at 2026-12-25T06:15:58.970Z. |
 | brain-brief | automation | 22h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51736633414 |
 
 ## Malformed rows
@@ -117,22 +116,22 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 0m ago | failed | the job reported failure with no cause |
-| lead-timers | 1m ago | skipped | — |
-| client-matches | 1m ago | success | — |
-| sync-leads | 1m ago | success | — |
-| sync-listings | 1m ago | success | — |
-| inventory-snapshot | 9m ago | success | — |
-| queue-executor | 11m ago | success | — |
-| work-queue | 11m ago | skipped | — |
-| tasks-reminders | 11m ago | skipped | — |
-| staleness-guard | 26m ago | success | — |
-| memory-consolidation | 36m ago | success | — |
-| research-sweep | 46m ago | skipped | — |
-| llm-catalog-refresh | 46m ago | success | — |
-| check-availability-sla | 46m ago | skipped | — |
-| inventory-sync | 48m ago | success | — |
-| job-liveness | 1h ago | success | — |
+| queue-executor | 2m ago | success | — |
+| work-queue | 3m ago | skipped | — |
+| tasks-reminders | 3m ago | skipped | — |
+| production-smoke | 3m ago | failed | the job reported failure with no cause |
+| lead-timers | 3m ago | skipped | — |
+| client-matches | 8m ago | success | — |
+| sync-leads | 8m ago | success | — |
+| sync-listings | 8m ago | success | — |
+| inventory-snapshot | 16m ago | success | — |
+| staleness-guard | 33m ago | success | — |
+| memory-consolidation | 43m ago | success | — |
+| research-sweep | 53m ago | skipped | — |
+| llm-catalog-refresh | 53m ago | success | — |
+| check-availability-sla | 53m ago | skipped | — |
+| inventory-sync | 55m ago | success | — |
+| job-liveness | 2h ago | success | — |
 | expire-reservations | 2h ago | skipped | — |
 | maintenance | 2h ago | skipped | — |
 | ingest-tiers | 2h ago | success | — |
@@ -156,7 +155,7 @@ _Nothing here._
 
 | Source | Read | Detail |
 |---|---|---|
-| work_queue | ok | 99 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-24T18:15:58.576+00:00 |
+| work_queue | ok | 100 rows |
+| automation_runs | ok | 28 jobs, window back to 2026-12-24T18:25:29.113+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
