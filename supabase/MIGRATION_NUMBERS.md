@@ -164,3 +164,6 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 145 | 20261224_145_agent_executions_parked.sql | - | open |
 | 146 | 20261226_146_photo_requests.sql | #1245 | claimed |
 | 148 | 20261222_148_dedupe_index_images.sql | #1289 | claimed |
+| 149 | 20261220_149_admin_four_levels.sql | #493 | claimed |
+| 150 | 20261220_150_admin_query_indexes.sql | #493 | claimed |
+| 151 | 20261220_151_lead_listing_link.sql | #493 | claimed |

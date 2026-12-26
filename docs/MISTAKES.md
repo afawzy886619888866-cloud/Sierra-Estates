@@ -204,3 +204,34 @@ Add an entry when a defect is found, ours included. Keep it short and keep the n
 **Rule:** A control that renders does something or does not render; a screen nobody can open is dead code.
 **Check:** `apps/sierra-estates-realty/__tests__/admin-nav-access.test.ts` holds who may open a tab. Nothing fails for a screen with no way in, or a button with no handler.
 **Fix:** #1241
+
+## Our own reporting
+
+The three below are the agent's mistakes, not the product's. They are here because the record is only worth keeping if it includes the times a person was told something before it was true.
+
+### 23. A number reported as live before the check could tell one from the other
+
+**Date:** 2026-12-26
+**What happened:** The 5,000,000 figure was reported to Ahmed as a real sale price while the check could not yet distinguish a real 5,000,000 from the stub value the pipeline wrote for "no price". The report ran ahead of the evidence that would have settled it.
+**Found by:** Ahmed questioning the number, which is not a check.
+**Rule:** A number reaches a person only after the test can tell it apart from the value it is confused with.
+**Check:** No check yet, and it is the same gap entry 6 names: nothing asserts which values are on the stub list, so a report about one of them can still outrun the evidence.
+**Fix:** none in code; #1238 removed the stub values themselves.
+
+### 24. "It is live" a minute before it was
+
+**Date:** 2026-12-26
+**What happened:** A deploy was reported as live while it was still running, because the run's colour was read instead of the commit the site was serving. The deploy then shipped its parent commit rather than the merge (entry 14), which is how the same shortcut produced a second wrong sentence.
+**Found by:** Reading the deploy's own log and `/api/version` afterwards, which is what should have come first.
+**Rule:** A deploy is live when `/api/version` names the commit, and not before.
+**Check:** `r30-deploy-proves-served-commit` holds the deploy side of it. Nothing fails when a report is written before the evidence exists.
+**Fix:** none in code.
+
+### 25. A stopped scraper explained by a container that does not exist
+
+**Date:** 2026-12-26
+**What happened:** The WhatsApp scraper stopping was explained to Ahmed as an AWS container dying. There is no AWS instance and no container: the station is his own PC. The real stop was zero ready gateway lines plus a key mismatch, neither of which had ever failed a run, so nothing had reported either.
+**Found by:** Corrected flatly to him in the conversation once the real cause was read from the station.
+**Rule:** An explanation is a claim like any other: read the source before offering a cause.
+**Check:** No check yet: no test fails on a wrong explanation. #1234 fixed the key mismatch and the probe that should have surfaced it.
+**Fix:** #1234

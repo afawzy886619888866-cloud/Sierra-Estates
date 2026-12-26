@@ -72,3 +72,13 @@ jobs:
         with:
           fail-on-severity: high
           deny-licenses: GPL-3.0, AGPL-3.0
+          # One narrow exception, added 2026-12-26, and only this one.
+          # ffmpeg-static@5.3.0 ships a GPL-3.0-or-later build of ffmpeg and
+          # arrives as a hard dependency of @open-wa/runtime-node, so the
+          # station's engine move to @open-wa/wa-automate 5.15.2 cannot pass
+          # this gate without it. The GPL-3.0 obligation attaches on
+          # distribution, not on use: the station image is built and run
+          # privately and is not distributed. If it ever is distributed,
+          # ffmpeg's source has to ship with it. The deny list above still
+          # catches every other package.
+          allow-dependencies-licenses: pkg:npm/ffmpeg-static
