@@ -18,6 +18,9 @@
 
 import { getSupabase } from '@sierra-estates/db';
 import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
+import { isClientPublished, isPublishableCode, PUBLIC_SURFACE_STATUSES } from '@/lib/inventory/public-surface';
+import { isPriceImpossible } from '@/lib/server/price-sanity';
+import { readSnapshotJson } from '@/lib/server/inventory-snapshot';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import type { InventoryUnit } from '@/lib/inventory/types';
 
@@ -358,7 +361,7 @@ function facetCount(
 
 /** 60-second memo on the catalogue read: a filter change must feel instant. */
 const CACHE_TTL_MS = 60_000;
-let cache: { units: InventoryUnit[]; expiresAt: number } | null = null;
+let cache: { units: InventoryUnit[]; source: 'snapshot' | 'database'; expiresAt: number } | null = null;
 
 /**
  * THE COMPOUNDS CATALOGUE, AS THE COMPOUND OPTIONS.
@@ -398,27 +401,94 @@ async function readCompoundNames(): Promise<Map<string, string> | null> {
   }
 }
 
-async function readCatalogue(): Promise<{ units: InventoryUnit[] } | { error: string }> {
-  if (cache && cache.expiresAt > Date.now()) return { units: cache.units };
+/** The compound points the mapper needs, so a unit on this page keeps its pin. */
+let compoundsCache: { rows: Array<Record<string, unknown>>; expiresAt: number } | null = null;
+
+async function readCompounds(db: ReturnType<typeof getSupabase>): Promise<Array<Record<string, unknown>>> {
+  if (compoundsCache && compoundsCache.expiresAt > Date.now()) return compoundsCache.rows;
+  try {
+    const result = await db.from('compounds').select('name,lat,lng,zone').limit(1000);
+    const rows = result.error || !Array.isArray(result.data) ? [] : (result.data as Array<Record<string, unknown>>);
+    compoundsCache = { rows, expiresAt: Date.now() + CACHE_TTL_MS };
+    return rows;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * THE CATALOGUE.
+ *
+ * One rule, the same one every other public surface applies: available now
+ * (PUBLIC_SURFACE_STATUSES), publish-gated, with a real photo.
+ *
+ * 1. The daily KV snapshot first. It is built from exactly that rule and it is
+ *    what the home catalogue, the map and the sitemap already serve, so this
+ *    page agrees with them by construction instead of by coincidence, at the
+ *    cost of one KV read and no database egress.
+ *
+ * 2. The database when there is no snapshot (local dev, missing binding). The
+ *    old read took the first 5,000 rows by id and only then dropped the ones
+ *    without a photo, so a photographed unit past that window was never seen:
+ *    this page carried 32 units on 2026-12-26 while /api/listings/count said
+ *    225 and the sitemap listed 225 pages. The fallback now asks for the rows
+ *    that carry an image first (nulls last), uses the shared status list
+ *    instead of a literal, and maps with the real compounds so a unit keeps its
+ *    coordinates instead of arriving with none.
+ */
+async function readCatalogue(): Promise<
+  { units: InventoryUnit[]; source: 'snapshot' | 'database' } | { error: string }
+> {
+  if (cache && cache.expiresAt > Date.now()) return { units: cache.units, source: cache.source };
+
+  try {
+    const snapshot = await readSnapshotJson();
+    const stored = Array.isArray(snapshot?.units) ? (snapshot.units as Array<Record<string, unknown>>) : [];
+    // The snapshot is a day old at worst, so the four tests every other surface
+    // applies are re-applied here rather than trusted: a unit switched off for
+    // clients after 03:40 must not stay on this page until tomorrow.
+    const units = stored.filter((u) =>
+      listingPhotoLinks(u.img, u.images).length > 0
+      && isPublishableCode(String(u.code ?? u.id ?? ''))
+      && isClientPublished({ publishToClient: u.publishToClient })
+      && !isPriceImpossible({
+        price: (u.price as number | null) ?? null,
+        areaSqm: (u.area as number | null) ?? null,
+        currency: (u.priceCurrency as string | null) ?? null,
+      }),
+    ) as unknown as InventoryUnit[];
+    if (units.length > 0) {
+      cache = { units, source: 'snapshot', expiresAt: Date.now() + CACHE_TTL_MS };
+      return { units, source: 'snapshot' };
+    }
+  } catch {
+    // A missing or unreadable snapshot is a reason to read the database, not a
+    // reason to show the visitor an error.
+  }
+
   try {
     const db = getSupabase(); // anonymous client; RLS and the publication predicates both apply
+    const compounds = await readCompounds(db);
     const result = await db
       .from('listings')
       .select(COLUMNS)
-      .eq('status', 'active')
+      .in('status', [...PUBLIC_SURFACE_STATUSES])
       .eq('publish_status', 'PUBLISHABLE')
+      // Rows with an image first, so the photo filter below is applied to the
+      // rows that can survive it rather than to whatever id order produced.
+      .order('img', { ascending: true, nullsFirst: false })
       .order('id', { ascending: true })
       .limit(5000);
     if (result.error || !Array.isArray(result.data)) {
       return { error: result.error?.message || 'catalogue_unavailable' };
     }
     const rows = result.data as Record<string, unknown>[];
-    const units = mapPublicInventoryPage(rows, []);
+    const units = mapPublicInventoryPage(rows, compounds as never);
     // The public feed only ever shows units with a real photo; the page says the
     // same thing so a link cannot promise a unit the site would not publish.
     const publishable = units.filter((u) => listingPhotoLinks(u.img, u.images).length > 0);
-    cache = { units: publishable, expiresAt: Date.now() + CACHE_TTL_MS };
-    return { units: publishable };
+    cache = { units: publishable, source: 'database', expiresAt: Date.now() + CACHE_TTL_MS };
+    return { units: publishable, source: 'database' };
   } catch (err) {
     return { error: err instanceof Error ? err.message : 'catalogue_unavailable' };
   }
