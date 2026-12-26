@@ -100,6 +100,8 @@ export interface TierSourceStats {
   selected: number;
   /** Read passes it took, when the source pages. */
   pages?: number;
+  /** Rows the source hydrated with details before capping, when it does that. */
+  hydrated?: number;
 }
 
 export interface TierSource<T = PipelineUnit> {
