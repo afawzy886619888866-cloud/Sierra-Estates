@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 26 Dec 2026, 20:41 Cairo · commit `681a83c54` · read 2026-12-26T18:41:04Z.
+> Generated 26 Dec 2026, 21:06 Cairo · commit `eac81d079` · read 2026-12-26T19:06:45Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -93,7 +93,7 @@ Closed with evidence another person can open.
 | production-smoke has failed twice in a row | automation | 9h | The job's newest run succeeded at 2026-12-26T09:28:24.322+00:00 (run a6663058-86ff-4713-9121-63d31f0f6403), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T09:31:02.496Z. |
 | production-smoke | automation | 9h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51928217201 |
 | inventory-snapshot has failed twice in a row | data-core | 14h | The job's newest run succeeded at 2026-12-26T04:02:37.117+00:00 (run e34c9c60-0acf-4580-a5e2-ffe88a3ff472), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T04:16:00.823Z. |
-| inventory-snapshot | automation | 14h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51893915831 |
+| inventory-snapshot | automation | 15h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51893915831 |
 
 ## Malformed rows
 
@@ -113,35 +113,35 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 4m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
-| queue-executor | 10m ago | skipped | — |
-| work-queue | 10m ago | skipped | — |
-| tasks-reminders | 10m ago | skipped | — |
-| expire-photo-requests | 15m ago | skipped | — |
-| research-sweep | 15m ago | skipped | — |
-| llm-catalog-refresh | 15m ago | success | — |
-| check-availability-sla | 15m ago | skipped | — |
-| staleness-guard | 55m ago | success | — |
+| queue-executor | 6m ago | skipped | — |
+| work-queue | 6m ago | skipped | — |
+| tasks-reminders | 6m ago | skipped | — |
+| production-smoke | 7m ago | success | — |
+| lead-timers | 8m ago | skipped | — |
+| staleness-guard | 21m ago | success | — |
+| expire-photo-requests | 41m ago | skipped | — |
+| research-sweep | 41m ago | skipped | — |
+| llm-catalog-refresh | 41m ago | success | — |
+| check-availability-sla | 41m ago | skipped | — |
 | client-followup | 1h ago | skipped | — |
 | whatsapp-dispatch | 1h ago | skipped | — |
 | job-liveness | 2h ago | failed | the job reported failure with no cause |
-| stack-health | 4h ago | success | — |
-| agent-fleet | 4h ago | failed | the job reported failure with no cause |
-| protection-check | 5h ago | failed | the job reported failure with no cause |
-| mutation-log-guard | 5h ago | success | — |
-| docs-rag-eval | 7h ago | success | — |
+| stack-health | 5h ago | success | — |
+| agent-fleet | 5h ago | failed | the job reported failure with no cause |
+| protection-check | 6h ago | failed | the job reported failure with no cause |
+| mutation-log-guard | 6h ago | success | — |
+| docs-rag-eval | 8h ago | success | — |
 | ingest-tiers | 8h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | sync-leads | 8h ago | skipped | — |
 | client-matches | 12h ago | skipped | — |
 | sync-listings | 12h ago | skipped | — |
-| brain-brief | 12h ago | success | — |
-| inventory-snapshot | 13h ago | success | — |
+| brain-brief | 13h ago | success | — |
+| inventory-snapshot | 14h ago | success | — |
 | memory-consolidation | 15h ago | success | — |
 | inventory-sync | 15h ago | success | — |
 | expire-reservations | 16h ago | skipped | — |
 | maintenance | 16h ago | skipped | — |
-| brain-brief-snapshot | 1d 12h ago | success | — |
+| brain-brief-snapshot | 1d 13h ago | success | — |
 
 ## Known defects
 
@@ -154,6 +154,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 102 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-25T05:15:59.935+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-25T05:41:25.659+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
