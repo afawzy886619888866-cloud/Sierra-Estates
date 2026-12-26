@@ -60,13 +60,31 @@ if docker compose config -q >/dev/null 2>&1; then ok "docker-compose.yml parses"
 
 echo "== 4. line ownership =="
 if [ -f lines.json ]; then
-  if node scraper/line-guard.cjs ownership >/tmp/ownership.json 2>&1; then
-    ok "lines.json: one number, one place"
+  if node scraper/line-guard.cjs ownership --host "${STATION_HOST:-aws}" >/tmp/ownership.json 2>&1; then
+    ok "lines.json: one number, one place for this host"
   else
     bad "lines.json fails the ownership check: $(cat /tmp/ownership.json)"
   fi
 else
   note "lines.json not present yet: copy lines.example.json when you know which line goes where"
+fi
+
+echo "== 5. station switch =="
+# One station serves at a time. This is a read: --check changes nothing here.
+STATION_HOST="${STATION_HOST:-aws}"
+# The guard container reads this file through its ./data/switch volume, so a
+# host-side claim and the container see the same record when Supabase is not
+# available.
+export STATION_CONTROL_FILE="${STATION_CONTROL_FILE:-$PWD/data/switch/station-control.json}"
+mkdir -p "$(dirname "$STATION_CONTROL_FILE")"
+if node scraper/station-switch.cjs guard --host "$STATION_HOST" >/tmp/switch.json 2>&1; then
+  ok "this host may serve: $(cat /tmp/switch.json)"
+else
+  bad "this host may not serve yet: $(cat /tmp/switch.json)"
+  note "claim it once the other host is stopped:"
+  note "  node scraper/station-switch.cjs claim --host ${STATION_HOST} --by <your name>"
+  note "  node scraper/station-switch.cjs claim --host ${STATION_HOST} --by <your name> --assert-stopped"
+  note "  (the second form records that you turned the other station off yourself)"
 fi
 
 echo
@@ -81,8 +99,8 @@ if [ "$MODE" = "--check" ]; then
   exit 0
 fi
 
-echo "== 5. start =="
-mkdir -p data/whatsapp-auth data/scraper
+echo "== 6. start =="
+mkdir -p data/whatsapp-auth data/scraper data/switch
 docker compose build
 docker compose up -d
 echo

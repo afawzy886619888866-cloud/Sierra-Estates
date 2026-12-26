@@ -166,6 +166,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 149 | 20261220_149_admin_four_levels.sql | #493 | claimed |
 | 150 | 20261220_150_admin_query_indexes.sql | #493 | claimed |
 | 151 | 20261220_151_lead_listing_link.sql | #493 | claimed |
-| 149 | 20261220_149_admin_four_levels.sql | #493 | claimed |
-| 150 | 20261220_150_admin_query_indexes.sql | #493 | claimed |
-| 151 | 20261220_151_lead_listing_link.sql | #493 | claimed |
+| 152 | 20261222_152_whatsapp_station_control.sql | #1291 | claimed |
