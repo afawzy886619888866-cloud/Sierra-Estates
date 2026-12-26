@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 01:14 Cairo · commit `328df7098` · read 2026-12-26T23:14:00Z.
+> Generated 27 Dec 2026, 01:21 Cairo · commit `076565601` · read 2026-12-26T23:21:34Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -87,12 +87,12 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
+| research-sweep has failed twice in a row | analytics | 6m | The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z. |
 | job-liveness | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52006362456 |
-| llm-catalog-refresh has failed twice in a row | automation | 6h | The job's newest run succeeded at 2026-12-26T15:25:34.189+00:00 (run b7880bfe-4216-4f41-b9e3-e88c4bc04212), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T16:15:55.933Z. |
 | research-sweep | automation | 10h | success run |
 | production-smoke has failed twice in a row | automation | 13h | The job's newest run succeeded at 2026-12-26T09:28:24.322+00:00 (run a6663058-86ff-4713-9121-63d31f0f6403), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T09:31:02.496Z. |
 | production-smoke | automation | 13h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51928217201 |
-| inventory-snapshot has failed twice in a row | data-core | 18h | The job's newest run succeeded at 2026-12-26T04:02:37.117+00:00 (run e34c9c60-0acf-4580-a5e2-ffe88a3ff472), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T04:16:00.823Z. |
+| inventory-snapshot has failed twice in a row | data-core | 19h | The job's newest run succeeded at 2026-12-26T04:02:37.117+00:00 (run e34c9c60-0acf-4580-a5e2-ffe88a3ff472), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T04:16:00.823Z. |
 | inventory-snapshot | automation | 19h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51893915831 |
 
 ## Malformed rows
@@ -115,16 +115,16 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 |---|---|---|---|
 | production-smoke | 3m ago | success | — |
 | lead-timers | 4m ago | skipped | — |
-| queue-executor | 13m ago | skipped | — |
-| llm-catalog-refresh | 13m ago | failed | llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-26T18:25:36.596+00:00; it has run since (newest row 2026-12-26T21:25:34.534+00:00, status failed), and that run does not count as a success. |
-| work-queue | 13m ago | skipped | — |
-| tasks-reminders | 13m ago | skipped | — |
-| staleness-guard | 43m ago | success | — |
+| queue-executor | 5m ago | skipped | — |
+| staleness-guard | 5m ago | success | — |
+| work-queue | 6m ago | skipped | — |
+| tasks-reminders | 6m ago | skipped | — |
+| llm-catalog-refresh | 21m ago | failed | llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-26T18:25:36.596+00:00; it has run since (newest row 2026-12-26T21:25:34.534+00:00, status failed), and that run does not count as a success. |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | success | workflow concluded success |
 | check-availability-sla | 1h ago | skipped | — |
-| expire-reservations | 2h ago | failed | expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success. |
 | maintenance | 2h ago | failed | maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success. |
+| expire-reservations | 2h ago | failed | expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success. |
 | job-liveness | 2h ago | success | — |
 | client-followup | 6h ago | skipped | — |
 | whatsapp-dispatch | 6h ago | skipped | — |
@@ -153,6 +153,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 102 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T09:39:33.537+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T09:46:01.325+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
