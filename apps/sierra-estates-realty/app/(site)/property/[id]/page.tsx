@@ -26,6 +26,8 @@ interface ResolvedMeta {
   description: string;
   img: string;
   images: string[];
+  /** Stored 3D tour embed URL, or null when the unit has none. */
+  virtualTourUrl: string | null;
 }
 
 /**
@@ -69,6 +71,7 @@ const resolveForMeta = cache(async (id: string): Promise<ResolvedMeta | null> =>
       description: String(row.description ?? ''),
       img: String(row.img ?? images[0] ?? ''),
       images,
+      virtualTourUrl: typeof row.virtualTourUrl === 'string' && row.virtualTourUrl ? row.virtualTourUrl : null,
     };
   }
 });
@@ -144,5 +147,5 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     return <PropertyDetail id={id} />;
   }
   if (!resolved) notFound();
-  return <PropertyDetail id={id} />;
+  return <PropertyDetail id={id} tourUrl={resolved.virtualTourUrl} />;
 }

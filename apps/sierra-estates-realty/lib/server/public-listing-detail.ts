@@ -23,7 +23,7 @@ function withTimeout<T>(work: PromiseLike<T>, ms: number, what: string): Promise
 }
 
 // Public-safe columns only. Never read owner contacts or raw_data on this path.
-const PUBLIC_COLUMNS = 'id,code,sbr_code,ref_id,title,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,price_currency,deal_type,img,images,description,finishing_type,furnishing_status,publish_to_client';
+const PUBLIC_COLUMNS = 'id,code,sbr_code,ref_id,title,compound,location_area,property_type,bedrooms,bathrooms,area_sqm,price,price_currency,deal_type,img,images,description,finishing_type,furnishing_status,publish_to_client,virtual_tour_url';
 export async function readPublicListing(identifier: string): Promise<Record<string, unknown> | null> {
   const supabase = getSupabase(); // anonymous public reader, never the service-role client
   const key = identifier.trim();
@@ -95,7 +95,10 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
       price: [999, 5_000_000].includes(Number(row.price)) ? 0 : Number(row.price) || 0,
       priceCurrency: row.price_currency || null, dealType: row.deal_type, mode: row.deal_type,
       img: images[0] || '', images, description: scrubOwnerContactText(row.description) || '',
-      finishing: row.finishing_type || '', furnishing: row.furnishing_status || '' };
+      finishing: row.finishing_type || '', furnishing: row.furnishing_status || '',
+      // The 3D tour a unit already has stored. Nothing rendered it before;
+      // the property page now hands it to components/virtual-tour/VirtualTourViewer.
+      virtualTourUrl: typeof row.virtual_tour_url === 'string' && /^https?:\/\//i.test(row.virtual_tour_url) ? row.virtual_tour_url : null };
   }
   return null;
 }

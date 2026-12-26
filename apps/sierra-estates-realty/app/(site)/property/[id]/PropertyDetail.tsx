@@ -16,8 +16,9 @@ import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import PropertyIntelligenceDossier from '@/components/site/PropertyIntelligenceDossier';
 import { SiteConfig } from '@/lib/config';
+import VirtualTourViewer from '@/components/virtual-tour/VirtualTourViewer';
 
-export default function PropertyDetail({ id }: { id: string }) {
+export default function PropertyDetail({ id, tourUrl }: { id: string; tourUrl?: string | null }) {
   const { t, isAr } = useSite();
   const listings = HZDATA.listings as CardListing[];
 
@@ -348,6 +349,20 @@ export default function PropertyDetail({ id }: { id: string }) {
               <span style={{ fontFamily: 'var(--mono)' }}>{p.code}</span>
             </div>
           </div>
+
+          {/* The unit's own 3D tour, when the row carries one. Rendered from the
+              server-read value so the tour is in the first paint, not after the
+              client's /api/listings round trip. */}
+          {tourUrl ? (
+            <div className="rv" style={{ margin: '0 0 18px' }}>
+              <VirtualTourViewer
+                src={tourUrl}
+                poster={hero || undefined}
+                title={isAr ? `جولة ثلاثية الأبعاد — ${p.code}` : `3D virtual tour — ${p.code}`}
+                subtitle={isAr ? 'جولة داخلية تفاعلية' : 'Interactive walkthrough'}
+              />
+            </div>
+          ) : null}
 
           <div className="pdetail-layout">
             <div>
