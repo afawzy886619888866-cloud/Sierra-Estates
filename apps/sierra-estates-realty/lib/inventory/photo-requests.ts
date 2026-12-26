@@ -249,25 +249,56 @@ export async function applyHolderReply(input: {
  * Deliberately a separate, idempotent call so a cron can run it and a test can
  * drive it with a clock. It never touches a request that was answered.
  */
-export async function expireWaitingRequests(now: Date = new Date()): Promise<number> {
-  try {
-    const db = getSupabaseAdmin();
-    const due = await db
-      .from(TABLE)
-      .select('id,state,expires_at')
-      .eq('state', 'waiting')
-      .lte('expires_at', now.toISOString())
-      .limit(500);
-    if (due.error || !Array.isArray(due.data) || due.data.length === 0) return 0;
+export interface ExpirySweepResult {
+  /** Waiting requests the sweep read. A zero here is a real zero, not a failure. */
+  examined: number;
+  /** Requests moved to no_answer. */
+  expired: number;
+  /** Requests it read but could not move. Any of these makes the run a failure. */
+  failed: number;
+}
 
-    let moved = 0;
-    for (const row of due.data as Array<{ id: string; state: PhotoRequestState }>) {
-      const state = transition(row.state, 'no_answer');
-      const update = await db.from(TABLE).update({ state, updated_at: nowIso() }).eq('id', row.id);
-      if (!update.error) moved++;
-    }
-    return moved;
-  } catch {
-    return 0;
+/**
+ * The sweep: a request whose wait has run out becomes `no_answer`.
+ *
+ * IT THROWS. The first version caught its own exception and returned 0, which
+ * made a sweep against a missing table look exactly like a sweep with nothing
+ * to expire: a green run that did nothing, reported as success. A failure here
+ * is now the route's 500 and the dispatcher's failed automation_run.
+ *
+ * It also reports what it looked at, not only what it moved, so a zero is
+ * distinguishable from a failure in the log as well as in the ledger.
+ */
+export async function expireWaitingRequests(now: Date = new Date()): Promise<ExpirySweepResult> {
+  const db = getSupabaseAdmin();
+  const due = await db
+    .from(TABLE)
+    .select('id,state,expires_at')
+    .eq('state', 'waiting')
+    .lte('expires_at', now.toISOString())
+    .limit(500);
+
+  if (due.error) {
+    throw new Error(`photo request sweep could not read waiting requests: ${due.error.message}`);
   }
+  const rows = Array.isArray(due.data) ? (due.data as Array<{ id: string; state: PhotoRequestState }>) : [];
+
+  let expired = 0;
+  let failed = 0;
+  for (const row of rows) {
+    const state = transition(row.state, 'no_answer');
+    const update = await db.from(TABLE).update({ state, updated_at: nowIso() }).eq('id', row.id);
+    if (update.error) {
+      failed++;
+      logger.warn(`[photo-requests] sweep could not move ${row.id} to no_answer: ${update.error.message}`);
+    } else {
+      expired++;
+    }
+  }
+
+  logger.info(
+    `[photo-requests] expiry sweep: examined ${rows.length} waiting request(s), expired ${expired}`
+      + (failed > 0 ? `, ${failed} could not be moved` : ''),
+  );
+  return { examined: rows.length, expired, failed };
 }
