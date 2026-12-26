@@ -87,6 +87,19 @@ const DEFAULT_SALE_BAND = 's-6-10';
 const DEFAULT_RENT_BAND = 'r-40-70';
 const DEFAULT_BEDS = '3';
 
+/**
+ * "Not sure yet" is an answer, and it is not the same as no answer.
+ *
+ * Until 25 Dec 2026 this form opened with Buy, 3 bedrooms and a price band
+ * already chosen, so a visitor who tapped nothing still submitted a requirement
+ * they never gave: 163 December leads carried a mode, a bedroom count or a
+ * compound that nobody said, and 36 of them named "New Cairo" because a form
+ * default is not a choice. Nothing is preselected now, and each of the three
+ * questions offers "not sure", which is stored as its own answer so a record
+ * can tell "said they don't know" from "we never asked".
+ */
+type Answer = string | 'unsure';
+
 function normalizeLocalMobile(raw: string): string {
   const digits = raw.replace(/[^0-9]/g, '');
   if (digits.startsWith('0020')) return `0${digits.slice(4)}`;
@@ -98,7 +111,7 @@ interface Submitted {
   code: string;
   passCode: string;
   compound: string;
-  mode: Mode;
+  mode: Mode | 'unsure';
   beds: string;
   band: string;
   /** Set when the compound the visitor picked had nothing and the zone answered. */
@@ -122,10 +135,11 @@ export default function RequestFilterFlow() {
   const [listOpen, setListOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [options, setOptions] = useState<CompoundOption[]>(COMPOUNDS);
-  const [mode, setMode] = useState<Mode>('sale');
-  const [beds, setBeds] = useState<string>(DEFAULT_BEDS);
-  const [saleBand, setSaleBand] = useState<string>(DEFAULT_SALE_BAND);
-  const [rentBand, setRentBand] = useState<string>(DEFAULT_RENT_BAND);
+  // No preselected answer: an empty string means the visitor has not answered yet.
+  const [mode, setMode] = useState<Mode | 'unsure' | ''>('');
+  const [beds, setBeds] = useState<Answer>('');
+  const [saleBand, setSaleBand] = useState<Answer>('');
+  const [rentBand, setRentBand] = useState<Answer>('');
   const [name, setName] = useState('');
   const [wish, setWish] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -139,7 +153,8 @@ export default function RequestFilterFlow() {
 
   const bands = mode === 'rent' ? RENT_BANDS : SALE_BANDS;
   const bandKey = mode === 'rent' ? rentBand : saleBand;
-  const band = bands.find((b) => b.key === bandKey) || bands[0];
+  const band = bands.find((b) => b.key === bandKey) || null;
+  const unsureLabel = isAr ? 'مش متأكد' : 'Not sure yet';
 
   useEffect(() => {
     let alive = true;
@@ -183,8 +198,8 @@ export default function RequestFilterFlow() {
     picked.length > 0
       ? picked.join(' · ')
       : isAr
-        ? 'أي مكان في التجمع الخامس'
-        : 'Anywhere in Fifth Settlement';
+        ? 'أي مكان'
+        : 'Anywhere';
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -205,14 +220,27 @@ export default function RequestFilterFlow() {
       return;
     }
 
+    if (!mode) {
+      setError(isAr ? 'اختار شراء أو إيجار، أو "مش متأكد".' : 'Pick buy or rent, or "not sure yet".');
+      return;
+    }
+    if (!beds) {
+      setError(isAr ? 'اختار عدد الغرف، أو "مش متأكد".' : 'Pick a bedroom count, or "not sure yet".');
+      return;
+    }
+    if (!bandKey) {
+      setError(isAr ? 'اختار الميزانية، أو "مش متأكد".' : 'Pick a price range, or "not sure yet".');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const passCode = generatePassCode({
         phone: digits,
         compounds: picked,
-        mode,
+        mode: mode,
         beds,
-        band: band.key,
+        band: bandKey,
         unitRef: listingId ?? undefined,
       });
       const notes = [
@@ -220,13 +248,13 @@ export default function RequestFilterFlow() {
         `[Campaign: ${CAMPAIGN_KEY}]`,
         `[Discount: ${DISCOUNT_PERCENT}%]`,
         `[VIP Pass: ${passCode}]`,
-        picked.length ? `[Preferred Compounds: ${picked.join(', ')}]` : '[Preferred: Greater New Cairo]',
+        picked.length ? `[Preferred Compounds: ${picked.join(', ')}]` : '[Preferred: not specified]',
         ...(listingId ? [`[Unit Reference: ${listingId}]`] : []),
-        `[Mode: ${mode}]`,
-        `[Bedrooms: ${beds}]`,
-        `[Budget: ${band.en}]`,
+        `[Mode: ${mode === 'unsure' ? 'not sure' : mode === 'rent' ? 'rent' : 'sale'}]`,
+        `[Bedrooms: ${beds === 'unsure' ? 'not sure' : beds}]`,
+        `[Budget: ${band ? band.en : 'not sure'}]`,
         ...(startDate ? [`[Start: ${startDate}]`] : []),
-        `[Duration: ${mode === 'rent' ? (months ? `${months} months` : 'not stated') : 'purchase'}]`,
+        `[Duration: ${mode === 'rent' ? (months ? `${months} months` : 'not stated') : mode === 'unsure' ? 'not stated' : 'purchase'}]`,
         ...(wish.trim() ? [`[Wish: ${wish.trim()}]`] : []),
       ].join(' | ');
 
@@ -234,15 +262,19 @@ export default function RequestFilterFlow() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          mode,
+          // Only a real answer is sent as a value. "Not sure" travels in
+          // `requirement`, so the record says the question was asked and the
+          // answer was "don't know" - which is not the same as a blank field.
+          ...(mode === 'sale' || mode === 'rent' ? { mode } : {}),
           name: trimmedName,
           phone: digits,
           zone: picked[0] || undefined,
-          compounds: picked,
-          bedrooms: Number.parseInt(beds, 10) || 3,
-          budget: band.en,
-          budgetMax: band.max || undefined,
-          dealType: mode === 'rent' ? 'rent' : 'resale',
+          compounds: picked.length ? picked : undefined,
+          ...(beds !== '' && beds !== 'unsure' ? { bedrooms: Number.parseInt(beds, 10) } : {}),
+          ...(band ? { budget: band.en } : {}),
+          ...(band && band.max ? { budgetMax: band.max } : {}),
+          ...(mode === 'sale' || mode === 'rent' ? { dealType: mode === 'rent' ? 'rent' : 'resale' } : {}),
+          requirement: { mode: mode || 'unsure', bedrooms: beds || 'unsure', budget: band ? band.en : 'unsure' },
           // When the visitor wants to start, and for how long. Both optional:
           // a request with neither still reaches the desk exactly as before.
           targetDate: startDate || undefined,
@@ -287,9 +319,9 @@ export default function RequestFilterFlow() {
         code: data.requestCode || data.id || `REQ-${Date.now().toString(36).toUpperCase()}`,
         passCode,
         compound: compoundLabel,
-        mode,
-        beds,
-        band: band.en,
+        mode: mode === 'sale' || mode === 'rent' ? mode : 'unsure',
+        beds: beds === 'unsure' ? 'unsure' : beds,
+        band: band ? band.en : 'unsure',
         compoundFallback: data.matchFunnel?.compoundFallback ?? null,
       });
     } catch (err) {
@@ -304,12 +336,12 @@ export default function RequestFilterFlow() {
     setError(null);
     setPicked([]);
     setQuery('');
-    setMode('sale');
-    setBeds(DEFAULT_BEDS);
+    setMode('');
+    setBeds('');
     setStartDate('');
     setMonths('');
-    setSaleBand(DEFAULT_SALE_BAND);
-    setRentBand(DEFAULT_RENT_BAND);
+    setSaleBand('');
+    setRentBand('');
     setName('');
     setPhone('');
   }
@@ -343,9 +375,9 @@ export default function RequestFilterFlow() {
         </div>
         <ul className="srf-summary">
           <li><MapPin style={{ width: 14, height: 14 }} /> {done.compound}</li>
-          <li><BedDouble style={{ width: 14, height: 14 }} /> {done.beds} {isAr ? 'غرف' : 'bed'}</li>
-          <li><Wallet style={{ width: 14, height: 14 }} /> {done.band}</li>
-          <li>{done.mode === 'rent' ? (isAr ? 'إيجار' : 'Rent') : (isAr ? 'بيع' : 'Sale')}</li>
+          <li><BedDouble style={{ width: 14, height: 14 }} /> {done.beds === 'unsure' ? (isAr ? 'مش متأكد' : 'Not sure yet') : `${done.beds} ${isAr ? 'غرف' : 'bed'}`}</li>
+          <li><Wallet style={{ width: 14, height: 14 }} /> {done.band === 'unsure' ? (isAr ? 'مش متأكد' : 'Not sure yet') : done.band}</li>
+          <li>{done.mode === 'rent' ? (isAr ? 'إيجار' : 'Rent') : done.mode === 'unsure' ? (isAr ? 'مش متأكد' : 'Not sure yet') : (isAr ? 'بيع' : 'Sale')}</li>
         </ul>
         <div className="srf-done-actions">
           <a
@@ -510,6 +542,14 @@ export default function RequestFilterFlow() {
           >
             {isAr ? 'إيجار' : 'Rent'}
           </button>
+          <button
+            type="button"
+            className={`srf-chip wide${mode === 'unsure' ? ' on' : ''}`}
+            aria-pressed={mode === 'unsure'}
+            onClick={() => setMode('unsure')}
+          >
+            {unsureLabel}
+          </button>
         </div>
       </div>
 
@@ -530,6 +570,14 @@ export default function RequestFilterFlow() {
               {b}
             </button>
           ))}
+          <button
+            type="button"
+            className={`srf-chip wide${beds === 'unsure' ? ' on' : ''}`}
+            aria-pressed={beds === 'unsure'}
+            onClick={() => setBeds('unsure')}
+          >
+            {unsureLabel}
+          </button>
         </div>
       </div>
 
@@ -543,13 +591,21 @@ export default function RequestFilterFlow() {
             <button
               key={b.key}
               type="button"
-              className={`srf-chip${band.key === b.key ? ' on' : ''}`}
-              aria-pressed={band.key === b.key}
+              className={`srf-chip${band?.key === b.key ? ' on' : ''}`}
+              aria-pressed={band?.key === b.key}
               onClick={() => (mode === 'rent' ? setRentBand(b.key) : setSaleBand(b.key))}
             >
               {isAr ? b.ar : b.en}
             </button>
           ))}
+          <button
+            type="button"
+            className={`srf-chip wide${bandKey === 'unsure' ? ' on' : ''}`}
+            aria-pressed={bandKey === 'unsure'}
+            onClick={() => (mode === 'rent' ? setRentBand('unsure') : setSaleBand('unsure'))}
+          >
+            {unsureLabel}
+          </button>
         </div>
       </div>
 
@@ -583,7 +639,15 @@ export default function RequestFilterFlow() {
             ) : (
               <input
                 readOnly
-                value={isAr ? 'شراء' : 'Purchase'}
+                value={
+                  mode === 'sale'
+                    ? isAr
+                      ? 'شراء'
+                      : 'Purchase'
+                    : isAr
+                      ? 'مش متأكد'
+                      : 'Not sure yet'
+                }
                 aria-label={isAr ? 'المدة' : 'Duration'}
               />
             )}

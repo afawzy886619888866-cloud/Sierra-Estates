@@ -14,6 +14,13 @@ on:
     - cron: '0 4 * * *'
   workflow_dispatch:
 
+# Least privilege, stated (2026-12-26). This workflow reads the repository and
+# calls an external evaluation endpoint with two secrets; it writes nothing.
+# Every other workflow here already declares its own block, so this one was the
+# only file inheriting the repository default - and that default is read-write.
+permissions:
+  contents: read
+
 jobs:
   retrieval:
     runs-on: ubuntu-latest

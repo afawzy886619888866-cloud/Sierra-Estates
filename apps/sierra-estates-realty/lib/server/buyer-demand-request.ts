@@ -10,6 +10,13 @@ type WhereClauseLike = { column: string; op: 'ilike'; value: string };
 
 export interface BuyerDemandInput {
   mode?: 'sale' | 'rent';
+  /**
+   * What the visitor answered to the three requirement questions, verbatim:
+   * a real value, or 'unsure' when they picked "not sure yet". Absent means
+   * the question was never put to them. The two are different facts and this
+   * field is what keeps them apart.
+   */
+  requirement?: { mode?: string; bedrooms?: string; budget?: string };
   name: string;
   phone: string;
   email?: string;
@@ -1011,7 +1018,7 @@ export async function processBuyerDemandRequest(
   const inquiries = (async () => {
     const inquiryPayload: Record<string, unknown> = {
       id: requestId,
-      mode: input.mode ?? 'sale',
+      ...(input.mode ? { mode: input.mode } : {}),
       name: input.name.trim(),
       phone: normalizedPhone,
       email: input.email?.trim() || null,
@@ -1053,7 +1060,12 @@ export async function processBuyerDemandRequest(
       phone: normalizedPhone,
       email: input.email?.trim() || null,
       channel: 'web',
-      mode: input.mode ?? 'sale',
+      // No mode is invented here. A visitor who said "not sure" has no mode, and
+      // a visitor who was never asked has no mode either; the difference is in
+      // `requirement` and in the notes, not in a default that reads like an answer.
+      ...(input.mode ? { mode: input.mode } : {}),
+      ...(compoundList.length ? { targetCompound: compoundList[0] } : {}),
+      ...(input.bedrooms != null ? { preferredBedrooms: input.bedrooms } : {}),
       source: 'website',
       originChannel: 'website_request_landing',
       status: 'new',
@@ -1079,6 +1091,7 @@ export async function processBuyerDemandRequest(
         unitType: resolvedUnitType || null,
         bedrooms: input.bedrooms ?? null,
         budgetMax: input.budgetMax ?? null,
+        requirement: input.requirement ?? null,
       },
       createdAt,
       updatedAt: createdAt,
