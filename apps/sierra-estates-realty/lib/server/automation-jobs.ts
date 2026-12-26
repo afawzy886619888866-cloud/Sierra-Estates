@@ -151,7 +151,10 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
     },
     {
         name: 'expire-photo-requests',
-        work: { counts: ['expiredCount'], idleReason: 'no photo request reached the end of its wait' },
+        // examinedCount as well as expiredCount: the run record then says what the
+        // sweep looked at, so a zero is a fact about the table rather than a
+        // silence that could equally be a broken query.
+        work: { counts: ['examinedCount', 'expiredCount'], idleReason: 'no photo request reached the end of its wait' },
         window: 'night',
         dedupeHours: 0.75, // 45m of a 3h cadence, the same trade lead-timers makes (R38)
         expectedEveryMinutes: 180,
