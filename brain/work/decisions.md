@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 27 Dec 2026, 07:22 Cairo · commit `b2fd85f2e`. The open questions come from the queue;
+> Generated 27 Dec 2026, 07:54 Cairo · commit `49d721c2e`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -8,7 +8,7 @@
 ### inventory-snapshot
 
 - **The question:** A person must supply the last error message from the automation run, then apply the fix and manually trigger one dispatch of inventory‑snapshot.
-- **Lane:** automation · **waiting:** 1d 1h · **source:** automation_runs cron:inventory-snapshot
+- **Lane:** automation · **waiting:** 1d 2h · **source:** automation_runs cron:inventory-snapshot
 - **Next action after his answer:** Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close
 
 ### protection-check has failed twice in a row
