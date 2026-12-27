@@ -21,6 +21,26 @@ docs_precedence: [RULES.md, PROJECT.md, README.md, AGENTS.md, BRAIN.md, docs/MAS
 updated: 2026-12-24
 ---
 
+## The system, in facts
+
+<!-- CANONICAL:START. These identities are stated here and nowhere else. Every other
+     file an agent reads points at this block instead of restating it. If a fact below
+     changes, it changes here first, in the same commit as the code that moves. -->
+
+- **Site:** `https://sierra-estates.net` · **console:** `https://admin.sierra-estates.net` (Cloudflare Zero Trust Access)
+- **Host:** one Cloudflare Worker named `sierra-estates` (account `22804b3ba513993444a33357d7bca953`, zone `sierra-estates.net` / `e2263fa4159f29a08a8d589d08e9ce8e`), built with `@opennextjs/cloudflare`, deployed only by `.github/workflows/deploy-cloudflare.yml`
+- **Database:** Supabase project `tyubilswpgmyjiaiyogh` — the only live one
+- **Dead database:** `gaxfqcietzoonlmatiot` — never write to it; its storage answers 402
+- **Master sheet:** `1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY` ("King Master"), tab `Master_Inventory`, gid `1734301610`, 27 columns `A:AA`
+- **The one sheet writer:** `scripts/inventory/sync-master-sheet.mjs`, dispatched by `.github/workflows/inventory-sync.yml`
+- **Schema:** `supabase/migrations/`, applied only by `.github/workflows/deploy-supabase.yml`
+- **WhatsApp transport:** the OpenWA station on the owner's PC, port 2785, reached through a Cloudflare tunnel
+- **Scheduler:** the Worker's `/api/cron/*` routes; a GitHub workflow is the manual door to the same job
+- **Retired, not to be reintroduced:** Vercel, Firebase, AWS EC2, GCP schedulers
+
+<!-- CANONICAL:END -->
+
+
 # Sierra Estates — the direction file
 
 **Read this first, then stop reading and start working.** This file says what the
@@ -154,7 +174,7 @@ answer for most units.
 2. **The sheet path.** `.github/workflows/inventory-sync.yml` runs
    `scripts/inventory/sync-master-sheet.mjs` (the Cloudflare cron router dispatches
    that workflow at 03:40 UTC; the GitHub `schedule:` line is commented out on
-   purpose, so a missing fire is visible rather than late). It reads `Master_Inventory!A:Y`,
+   purpose, so a missing fire is visible rather than late). It reads `Master_Inventory!A:AA`,
    resolves columns by **exact header name only** and fails closed if a required
    header is missing or duplicated. There is no positional fallback, on purpose: the
    old one read the price column as the owner phone.
@@ -217,7 +237,9 @@ the ref, never the name. Acting on the label is how the wrong database gets edit
    WhatsApp lines, Property Finder, and any sheet or mailbox a client can see.
    Preparing and staging is always allowed; committing and sending is not.
 3. **Branch, never `main`.** `main` deploys itself when CI is green, so a push to
-   `main` is a production write.
+   `main` is a production write. A clean pull request whose checks are all green
+   merges itself (`auto-merge.yml`, RULES.md R49) and that is the normal path. What is
+   forbidden is a manual merge to `main` outside a pull request, and a force-push.
 4. **Supabase is the source of truth.** A failed write reports failure. Nothing
    fakes success and nothing mints a local id.
 5. **Nothing is invented.** An unreachable source returns an empty set. A missing
@@ -226,6 +248,17 @@ the ref, never the name. Acting on the label is how the wrong database gets edit
    owner or broker phone column; `__tests__/data-paths.test.ts` fails if it does.
 7. **One owner per path.** `.github/agents/roster.yml` says who may commit where.
    Every pull request states its `Areas:`, `Lane:` and, for the fleet, `Owner:`.
+8. **The dead project stays dead.** Nothing reads from or writes to
+   `gaxfqcietzoonlmatiot`. It is retired, not a backup.
+9. **One host, one database, one sheet.** No second hosting provider, no second
+   Worker, no second Supabase project, no second master sheet or tab. A sheet with the
+   same name is still the wrong sheet.
+10. **Schema has one home.** DDL lives in `supabase/migrations/` and is applied only by
+    `.github/workflows/deploy-supabase.yml`. No route, script or dashboard edit changes
+    schema. The guard is `scripts/guards/r51-write-home.mjs`.
+11. **A key is never written down.** No project ref, sheet id, token or key in code,
+    in a document or in a message. The names are in `.github/env-contract.json`; the
+    values live in GitHub, Cloudflare and the owner's vault.
 
 `RULES.md` holds the full list, each rule next to the failure that earned it and the
 check that enforces it. Read it before your first commit, not after your first
