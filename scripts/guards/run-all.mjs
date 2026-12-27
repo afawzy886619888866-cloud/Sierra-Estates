@@ -36,8 +36,9 @@ import * as r43 from './r43-normalizer-parity.mjs';
 import * as r44 from './r44-mutation-log-covers-delete.mjs';
 import * as r46 from './r46-a-green-names-its-evidence.mjs';
 import * as r50 from './r50-two-tabs-and-a-read-only-view.mjs';
+import * as r51 from './r51-write-home.mjs';
 
-const GUARDS = [r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12, r13, r14, r16, r17, r19, r20, r30, r31, r32, r33, r34, r35, r36, r38, r39, r43, r44, r46, r50];
+const GUARDS = [r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12, r13, r14, r16, r17, r19, r20, r30, r31, r32, r33, r34, r35, r36, r38, r39, r43, r44, r46, r50, r51];
 const filter = process.argv[2];
 let failed = 0;
 
