@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T21:06:56Z",
-  "generated_at_cairo": "27 Dec 2026, 23:06",
-  "commit": "3424cea95",
+  "generated_at": "2026-12-27T21:15:38Z",
+  "generated_at_cairo": "27 Dec 2026, 23:15",
+  "commit": "092f6fc7d",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T10:40:03.718+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T10:45:57.614+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2691,13 +2691,13 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T21:03:37.253+00:00",
+      "started_at": "2026-12-27T21:09:44.637+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T21:03:35.586+00:00",
+      "started_at": "2026-12-27T21:09:39.007+00:00",
       "error": null
     },
     {
@@ -2731,16 +2731,16 @@
       "error": "ingest-tiers has not succeeded for 42.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success."
     },
     {
-      "job": "llm-catalog-refresh",
-      "status": "failed",
-      "started_at": "2026-12-27T20:01:03.843+00:00",
-      "error": "llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-27T15:25:41.334+00:00; it has run since (newest row 2026-12-27T19:26:04.623+00:00, status failed), and that run does not count as a success."
-    },
-    {
       "job": "protection-check",
       "status": "failed",
       "started_at": "2026-12-27T20:01:03.843+00:00",
       "error": "protection-check has not succeeded for 54.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success."
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "failed",
+      "started_at": "2026-12-27T20:01:03.843+00:00",
+      "error": "llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-27T15:25:41.334+00:00; it has run since (newest row 2026-12-27T19:26:04.623+00:00, status failed), and that run does not count as a success."
     },
     {
       "job": "job-liveness",
