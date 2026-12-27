@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T12:15:50Z",
-  "generated_at_cairo": "27 Dec 2026, 14:15",
-  "commit": "24dbe61e1",
+  "generated_at": "2026-12-27T12:23:14Z",
+  "generated_at_cairo": "27 Dec 2026, 14:23",
+  "commit": "20fa47cd8",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T02:01:01.444+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T02:10:04.116+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2899,6 +2899,36 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-27T12:18:34.457+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-27T12:18:10.24+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-27T12:15:59.877+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-27T12:15:57.358+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-27T12:15:55.51+00:00",
+      "error": null
+    },
+    {
       "job": "client-followup",
       "status": "skipped",
       "started_at": "2026-12-27T12:10:38.734+00:00",
@@ -2911,39 +2941,9 @@
       "error": null
     },
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-27T12:09:56.866+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-27T12:09:48.85+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-27T12:01:03.806+00:00",
-      "error": null
-    },
-    {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-27T12:01:01.174+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-27T12:00:58.971+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-27T12:00:56.689+00:00",
       "error": null
     },
     {
