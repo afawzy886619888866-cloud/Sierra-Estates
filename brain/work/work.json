@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T09:22:57Z",
-  "generated_at_cairo": "27 Dec 2026, 11:22",
-  "commit": "74c3fe9c7",
+  "generated_at": "2026-12-27T09:30:34Z",
+  "generated_at_cairo": "27 Dec 2026, 11:30",
+  "commit": "e4e39ce6e",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-25T22:21:00.009+00:00"
+      "detail": "29 jobs, window back to 2026-12-25T22:26:05.698+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2817,13 +2817,37 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T09:19:21.607+00:00",
+      "started_at": "2026-12-27T09:25:39.278+00:00",
+      "error": null
+    },
+    {
+      "job": "expire-photo-requests",
+      "status": "skipped",
+      "started_at": "2026-12-27T09:25:39.208+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "skipped",
+      "started_at": "2026-12-27T09:25:37.605+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2026-12-27T09:25:34.448+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-27T09:25:32.177+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T09:19:02.048+00:00",
+      "started_at": "2026-12-27T09:25:29.477+00:00",
       "error": null
     },
     {
@@ -2867,30 +2891,6 @@
       "status": "failed",
       "started_at": "2026-12-27T07:02:06.754+00:00",
       "error": "1 scheduled job did not run inside the window its own registry promises: protection-check"
-    },
-    {
-      "job": "expire-photo-requests",
-      "status": "skipped",
-      "started_at": "2026-12-27T06:25:44.517+00:00",
-      "error": null
-    },
-    {
-      "job": "research-sweep",
-      "status": "skipped",
-      "started_at": "2026-12-27T06:25:42.527+00:00",
-      "error": null
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2026-12-27T06:25:37.974+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-27T06:25:35.036+00:00",
-      "error": null
     },
     {
       "job": "client-matches",
