@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 23:15 Cairo · commit `092f6fc7d` · read 2026-12-27T21:15:38Z.
+> Generated 27 Dec 2026, 23:23 Cairo · commit `eb14d6cf4` · read 2026-12-27T21:23:16Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -109,12 +109,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 6m ago | success | — |
-| lead-timers | 6m ago | skipped | — |
-| queue-executor | 15m ago | skipped | — |
-| work-queue | 15m ago | skipped | — |
-| tasks-reminders | 15m ago | skipped | — |
-| staleness-guard | 45m ago | success | — |
+| production-smoke | 7m ago | success | — |
+| lead-timers | 7m ago | skipped | — |
+| queue-executor | 7m ago | skipped | — |
+| work-queue | 7m ago | skipped | — |
+| tasks-reminders | 7m ago | skipped | — |
+| staleness-guard | 52m ago | success | — |
 | ingest-tiers | 1h ago | failed | ingest-tiers has not succeeded for 42.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success. |
 | protection-check | 1h ago | failed | protection-check has not succeeded for 54.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
 | llm-catalog-refresh | 1h ago | failed | llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-27T15:25:41.334+00:00; it has run since (newest row 2026-12-27T19:26:04.623+00:00, status failed), and that run does not count as a success. |
@@ -137,7 +137,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | sync-listings | 15h ago | success | — |
 | brain-brief | 15h ago | success | — |
 | memory-consolidation | 17h ago | success | — |
-| inventory-sync | 17h ago | success | — |
+| inventory-sync | 18h ago | success | — |
 
 ## Known defects
 
@@ -150,6 +150,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 104 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T10:45:57.614+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T11:00:55.665+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
