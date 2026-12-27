@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T14:06:59Z",
-  "generated_at_cairo": "27 Dec 2026, 16:06",
-  "commit": "9a3fb7d96",
+  "generated_at": "2026-12-27T14:14:19Z",
+  "generated_at_cairo": "27 Dec 2026, 16:14",
+  "commit": "5776bc77b",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T04:00:00.921+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T04:02:37.117+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2858,15 +2858,33 @@
   },
   "ledger": [
     {
+      "job": "client-followup",
+      "status": "skipped",
+      "started_at": "2026-12-27T14:10:37.663+00:00",
+      "error": null
+    },
+    {
+      "job": "whatsapp-dispatch",
+      "status": "skipped",
+      "started_at": "2026-12-27T14:10:34.468+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T14:03:56.608+00:00",
+      "started_at": "2026-12-27T14:10:32.418+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T14:03:43.95+00:00",
+      "started_at": "2026-12-27T14:10:15.585+00:00",
+      "error": null
+    },
+    {
+      "job": "stack-health",
+      "status": "success",
+      "started_at": "2026-12-27T14:07:51.433+00:00",
       "error": null
     },
     {
@@ -2918,27 +2936,9 @@
       "error": null
     },
     {
-      "job": "client-followup",
-      "status": "skipped",
-      "started_at": "2026-12-27T13:10:37.076+00:00",
-      "error": null
-    },
-    {
-      "job": "whatsapp-dispatch",
-      "status": "skipped",
-      "started_at": "2026-12-27T13:10:35.22+00:00",
-      "error": null
-    },
-    {
       "job": "mutation-log-guard",
       "status": "success",
       "started_at": "2026-12-27T13:01:08.028+00:00",
-      "error": null
-    },
-    {
-      "job": "stack-health",
-      "status": "success",
-      "started_at": "2026-12-27T12:38:44.262+00:00",
       "error": null
     },
     {
