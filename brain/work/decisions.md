@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 27 Dec 2026, 03:47 Cairo · commit `52ed44a48`. The open questions come from the queue;
+> Generated 27 Dec 2026, 03:55 Cairo · commit `8de9298d6`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -8,7 +8,7 @@
 ### protection-check
 
 - **The question:** A person must (a) fetch the error log for the failed run (e.g., `sierractl logs protection-check --last-failure`), (b) apply the appropriate fix based on that error, (c) execute the force command, and (d) verify that a new successful row appears.
-- **Lane:** automation · **waiting:** 12h · **source:** automation_runs cron:protection-check
+- **Lane:** automation · **waiting:** 13h · **source:** automation_runs cron:protection-check
 - **Next action after his answer:** Read the last error above and fix protection-check, then force one dispatch of protection-check and watch this row close
 
 ### PR #462 والـmerge queue
