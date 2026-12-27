@@ -90,7 +90,14 @@ async function listableUnitsFromSnapshot(): Promise<MetadataRoute.Sitemap | null
   return urls;
 }
 
-async function listableUnitsFromDatabase(): Promise<MetadataRoute.Sitemap> {
+/**
+ * THE DATABASE FALLBACK, KEPT BUT NO LONGER WIRED IN (2026-12-28).
+ *
+ * The sitemap serves the snapshot or the static routes. This stays as the
+ * reference for the predicate and for a one-off rebuild that a human runs, not
+ * as something a crawler can trigger: one traversal is 13.1 MB of egress.
+ */
+export async function listableUnitsFromDatabase(): Promise<MetadataRoute.Sitemap> {
   let supabase: ReturnType<typeof getSupabase>;
   try {
     supabase = getSupabase();
@@ -178,5 +185,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const fromSnapshot = await listableUnitsFromSnapshot();
-  return [...staticRoutes, ...(fromSnapshot ?? (await listableUnitsFromDatabase()))];
+  if (!fromSnapshot) {
+    // THE SNAPSHOT IS THE ONLY LISTING SOURCE HERE ANY MORE (2026-12-28).
+    //
+    // This used to fall back to the database, and one traversal of that fallback
+    // is PAGE=1000 rows at a time over the whole publishable table, ~13 pages,
+    // each row carrying its `images` array — 13.1 MB, the figure measured in the
+    // inventory-snapshot header. The logs on 2026-12-28 showed 94 such pages in a
+    // day from this file's column list, i.e. crawlers pulling the sitemap several
+    // times a day and paying the full catalogue each time.
+    //
+    // A sitemap without listings is a smaller problem than a sitemap that spends
+    // the month's egress: the static routes still go out, and the next snapshot
+    // run restores the listings. Same rule the file already states above.
+    console.error(
+      '[sitemap] ALERT catalogue snapshot missing (KV inventory/snapshot.json). Serving static routes only instead of a full-table database read; the inventory-snapshot job has not written the key.',
+    );
+  }
+  return [...staticRoutes, ...(fromSnapshot ?? [])];
 }
