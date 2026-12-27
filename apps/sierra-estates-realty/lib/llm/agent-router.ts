@@ -108,9 +108,21 @@ export interface ProviderRow {
     notes?: string;
 }
 
+export interface ToolCall {
+    id: string;
+    type: 'function';
+    function: {
+        name: string;
+        arguments: string;
+    };
+}
+
 export interface ChatMessage {
-    role: 'system' | 'user' | 'assistant';
-    content: string | Array<Record<string, unknown>>;
+    role: 'system' | 'user' | 'assistant' | 'tool';
+    content: string | null | Array<Record<string, unknown>>;
+    tool_calls?: ToolCall[];
+    tool_call_id?: string;
+    name?: string;
 }
 
 export interface RouteRequest {
@@ -121,11 +133,15 @@ export interface RouteRequest {
     temperature?: number;
     maxTokens?: number;
     jsonMode?: boolean;
+    tools?: Array<Record<string, unknown>>;
+    toolChoice?: unknown;
 }
 
 export interface RouteResult {
     ok: boolean;
     content: string;
+    toolCalls?: ToolCall[];
+    finishReason?: string;
     provider: string;
     model: string;
     latencyMs: number;
@@ -506,6 +522,8 @@ async function executeCandidateChain(
                 max_tokens: req.maxTokens,
             };
             if (req.jsonMode) body.response_format = { type: 'json_object' };
+            if (req.tools && req.tools.length > 0) body.tools = req.tools;
+            if (req.toolChoice !== undefined) body.tool_choice = req.toolChoice;
 
             const res = await fetch(`${baseUrl}/chat/completions`, {
                 method: 'POST',
@@ -533,11 +551,19 @@ async function executeCandidateChain(
             }
 
             const data = (await res.json()) as {
-                choices?: Array<{ message?: { content?: string } }>;
+                choices?: Array<{
+                    message?: { content?: string | null; tool_calls?: ToolCall[] };
+                    finish_reason?: string;
+                }>;
                 usage?: { prompt_tokens?: number; completion_tokens?: number };
             };
-            const content = data.choices?.[0]?.message?.content ?? '';
-            if (!content) {
+            const choice = data.choices?.[0];
+            const content = choice?.message?.content ?? '';
+            const toolCalls = Array.isArray(choice?.message?.tool_calls) && choice.message.tool_calls.length > 0
+                ? choice.message.tool_calls
+                : undefined;
+            const finishReason = choice?.finish_reason ?? (toolCalls ? 'tool_calls' : 'stop');
+            if (!content && !toolCalls) {
                 lastError = 'empty completion content';
                 attempts.push({ provider: provider.slug, model, status: 'empty', latencyMs, error: lastError });
                 await logUsage({ agent: req.agent, task: req.task, providerSlug: provider.slug, model, status: 'error', latencyMs, error: lastError });
@@ -558,7 +584,16 @@ async function executeCandidateChain(
                 completionTokens: data.usage?.completion_tokens,
             });
             await markHealth(provider, true, latencyMs);
-            return { ok: true, content, provider: provider.slug, model, latencyMs, attempts };
+            return {
+                ok: true,
+                content,
+                ...(toolCalls ? { toolCalls } : {}),
+                finishReason,
+                provider: provider.slug,
+                model,
+                latencyMs,
+                attempts,
+            };
         } catch (err) {
             const latencyMs = Date.now() - attemptStart;
             lastError = (err as Error).message;
