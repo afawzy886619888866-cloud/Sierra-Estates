@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-27T07:15:39Z",
-  "generated_at_cairo": "27 Dec 2026, 09:15",
-  "commit": "06e236a12",
+  "generated_at": "2026-12-27T07:21:56Z",
+  "generated_at_cairo": "27 Dec 2026, 09:21",
+  "commit": "ba8d57432",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
-    "queued_unclaimed": 0,
-    "finished_24h": 6,
+    "queued_unclaimed": 1,
+    "finished_24h": 5,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-25T20:31:17.764+00:00"
+      "detail": "28 jobs, window back to 2026-12-25T20:38:07.792+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2303,8 +2303,7 @@
       }
     ],
     "blocked": [],
-    "queued": [],
-    "finished": [
+    "queued": [
       {
         "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
         "source": "automation_runs",
@@ -2314,20 +2313,20 @@
         "lane": "automation",
         "next_action": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close",
         "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 88 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52064109202",
+        "status": "queued",
+        "stop_reason": null,
+        "stop_note": null,
         "waiting_on": null,
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
         "attempts": 8,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52064109202",
+        "evidence": null,
         "created_at": "2026-12-22T13:37:55.391291+00:00",
-        "updated_at": "2026-12-27T05:41:09.962939+00:00",
-        "closed_at": "2026-12-27T05:41:09.962939+00:00",
-        "failure_count": 88,
+        "updated_at": "2026-12-27T07:19:20.363536+00:00",
+        "closed_at": null,
+        "failure_count": 89,
         "last_failure": "no model answered: HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy one with USDC (x402) at https://enter.pollinations.ai/api/x402/keys. Fr",
         "last_failure_at": "2026-12-22T16:16:11.574254+00:00",
         "last_output": null,
@@ -2346,7 +2345,9 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close"
-      },
+      }
+    ],
+    "finished": [
       {
         "id": "5e560e0c-ee62-497e-88da-548afef42e21",
         "source": "automation_runs",
@@ -2816,14 +2817,32 @@
   "ledger": [
     {
       "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-27T07:10:37.861+00:00",
-      "error": null
+      "status": "failed",
+      "started_at": "2026-12-27T07:19:18.201+00:00",
+      "error": "the job reported failure with no cause"
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T07:10:20.763+00:00",
+      "started_at": "2026-12-27T07:19:16.373+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-27T07:16:02.644+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-27T07:15:58.465+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-27T07:15:56.819+00:00",
       "error": null
     },
     {
@@ -2831,24 +2850,6 @@
       "status": "failed",
       "started_at": "2026-12-27T07:02:06.754+00:00",
       "error": "1 scheduled job did not run inside the window its own registry promises: protection-check"
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-27T07:01:00.546+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-27T07:00:56.864+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-27T07:00:56.013+00:00",
-      "error": null
     },
     {
       "job": "staleness-guard",
