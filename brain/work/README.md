@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 15:42 Cairo · commit `bd348e03c` · read 2026-12-27T13:42:13Z.
+> Generated 27 Dec 2026, 15:51 Cairo · commit `73282645f` · read 2026-12-27T13:51:01Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -68,7 +68,7 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 5d 12h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 5d 12h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 5d 12h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| ingest-tiers has failed twice in a row | A person must implement the suggested configuration changes, redeploy the ingest‑tiers job, and confirm that the next scheduled run completes successfully. | data-core | 2h | Open the last failed run of ingest-tiers (2026-12-27T10:40:37.817+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
+| ingest-tiers has failed twice in a row | A person must implement the suggested configuration changes, redeploy the ingest‑tiers job, and confirm that the next scheduled run completes successfully. | data-core | 3h | Open the last failed run of ingest-tiers (2026-12-27T10:40:37.817+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 
 ## 2. Blocked on a system
 
@@ -113,18 +113,18 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 5m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
-| queue-executor | 11m ago | skipped | — |
-| work-queue | 11m ago | skipped | — |
-| tasks-reminders | 11m ago | skipped | — |
-| llm-catalog-refresh | 17m ago | success | — |
-| check-availability-sla | 17m ago | skipped | — |
-| client-followup | 32m ago | skipped | — |
-| whatsapp-dispatch | 32m ago | skipped | — |
-| protection-check | 35m ago | failed | the job reported failure with no cause |
-| mutation-log-guard | 41m ago | success | — |
-| staleness-guard | 41m ago | success | — |
+| production-smoke | 4m ago | success | — |
+| lead-timers | 4m ago | skipped | — |
+| queue-executor | 5m ago | skipped | — |
+| protection-check | 5m ago | failed | protection-check has not succeeded for 48.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
+| work-queue | 5m ago | skipped | — |
+| tasks-reminders | 5m ago | skipped | — |
+| llm-catalog-refresh | 25m ago | success | — |
+| check-availability-sla | 26m ago | skipped | — |
+| client-followup | 40m ago | skipped | — |
+| whatsapp-dispatch | 40m ago | skipped | — |
+| mutation-log-guard | 50m ago | success | — |
+| staleness-guard | 50m ago | success | — |
 | stack-health | 1h ago | success | — |
 | sunday-list | 1h ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
@@ -154,6 +154,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 104 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T03:30:57.475+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T03:45:58.613+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
