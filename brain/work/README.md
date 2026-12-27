@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 03:16 Cairo · commit `5c7d3f653` · read 2026-12-27T01:16:54Z.
+> Generated 27 Dec 2026, 03:25 Cairo · commit `62c795642` · read 2026-12-27T01:25:57Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -87,7 +87,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| llm-catalog-refresh | automation | 51m | f4f2af0d-61eb-476c-91c6-fcf8045b1087 |
+| llm-catalog-refresh | automation | 1h | f4f2af0d-61eb-476c-91c6-fcf8045b1087 |
 | research-sweep has failed twice in a row | analytics | 2h | The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z. |
 | research-sweep | automation | 12h | success run |
 | production-smoke has failed twice in a row | automation | 15h | The job's newest run succeeded at 2026-12-26T09:28:24.322+00:00 (run a6663058-86ff-4713-9121-63d31f0f6403), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T09:31:02.496Z. |
@@ -113,20 +113,20 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 1m ago | skipped | — |
-| work-queue | 1m ago | skipped | — |
-| tasks-reminders | 1m ago | skipped | — |
 | production-smoke | 3m ago | success | — |
-| lead-timers | 3m ago | skipped | — |
-| staleness-guard | 16m ago | success | — |
-| job-liveness | 41m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations |
-| expire-photo-requests | 51m ago | skipped | — |
-| research-sweep | 51m ago | skipped | — |
-| llm-catalog-refresh | 51m ago | success | — |
-| check-availability-sla | 51m ago | skipped | — |
+| lead-timers | 4m ago | skipped | — |
+| queue-executor | 10m ago | skipped | — |
+| work-queue | 10m ago | skipped | — |
+| tasks-reminders | 10m ago | skipped | — |
+| staleness-guard | 25m ago | success | — |
+| job-liveness | 50m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations |
+| expire-photo-requests | 1h ago | skipped | — |
+| research-sweep | 1h ago | skipped | — |
+| llm-catalog-refresh | 1h ago | success | — |
+| check-availability-sla | 1h ago | skipped | — |
 | inventory-sync | 1h ago | success | — |
-| maintenance | 4h ago | failed | maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success. |
 | expire-reservations | 4h ago | failed | expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success. |
+| maintenance | 4h ago | failed | maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success. |
 | client-followup | 8h ago | skipped | — |
 | whatsapp-dispatch | 8h ago | skipped | — |
 | stack-health | 11h ago | success | — |
@@ -153,6 +153,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 102 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T12:00:59.803+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T12:10:39.044+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
