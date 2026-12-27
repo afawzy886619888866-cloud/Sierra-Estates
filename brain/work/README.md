@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 00:47 Cairo · commit `e4a81c539` · read 2026-12-27T22:47:18Z.
+> Generated 28 Dec 2026, 00:55 Cairo · commit `467dc8353` · read 2026-12-27T22:55:02Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -111,14 +111,14 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 1m ago | skipped | — |
-| work-queue | 1m ago | skipped | — |
-| tasks-reminders | 1m ago | skipped | — |
-| production-smoke | 4m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
-| llm-catalog-refresh | 21m ago | success | — |
-| check-availability-sla | 21m ago | skipped | — |
-| staleness-guard | 31m ago | success | — |
+| production-smoke | 1m ago | success | — |
+| lead-timers | 2m ago | skipped | — |
+| queue-executor | 9m ago | skipped | — |
+| work-queue | 9m ago | skipped | — |
+| tasks-reminders | 9m ago | skipped | — |
+| llm-catalog-refresh | 29m ago | success | — |
+| check-availability-sla | 29m ago | skipped | — |
+| staleness-guard | 39m ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | skipped | — |
 | ingest-tiers | 2h ago | failed | ingest-tiers has not succeeded for 42.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success. |
@@ -133,7 +133,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | mutation-log-guard | 9h ago | success | — |
 | sunday-list | 10h ago | success | — |
 | docs-rag-eval | 11h ago | success | — |
-| inventory-snapshot | 11h ago | success | — |
+| inventory-snapshot | 12h ago | success | — |
 | sync-leads | 12h ago | skipped | — |
 | client-matches | 16h ago | success | — |
 | sync-listings | 16h ago | success | — |
@@ -152,6 +152,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 104 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T13:01:13.473+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T13:10:35.554+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
