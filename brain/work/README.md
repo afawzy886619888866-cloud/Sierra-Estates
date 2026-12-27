@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 14:23 Cairo · commit `20fa47cd8` · read 2026-12-27T12:23:14Z.
+> Generated 27 Dec 2026, 14:30 Cairo · commit `fc824556a` · read 2026-12-27T12:30:49Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**55 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 7 finished in the last 24h**
+**55 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 6 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -88,13 +88,12 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| agent-fleet | automation | 43m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52102853625 |
+| agent-fleet | automation | 51m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52102853625 |
 | inventory-snapshot | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
 | production-smoke | automation | 4h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
 | llm-catalog-refresh has failed twice in a row | automation | 10h | The job's newest run succeeded at 2026-12-27T00:25:39.657+00:00 (run f4f2af0d-61eb-476c-91c6-fcf8045b1087), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T02:01:01.355Z. |
-| llm-catalog-refresh | automation | 11h | f4f2af0d-61eb-476c-91c6-fcf8045b1087 |
+| llm-catalog-refresh | automation | 12h | f4f2af0d-61eb-476c-91c6-fcf8045b1087 |
 | research-sweep has failed twice in a row | analytics | 13h | The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z. |
-| research-sweep | automation | 23h | success run |
 
 ## Malformed rows
 
@@ -114,23 +113,23 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 5m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
-| queue-executor | 7m ago | skipped | — |
-| work-queue | 7m ago | skipped | — |
-| tasks-reminders | 7m ago | skipped | — |
-| client-followup | 13m ago | skipped | — |
-| whatsapp-dispatch | 13m ago | skipped | — |
-| staleness-guard | 22m ago | success | — |
-| agent-fleet | 43m ago | success | — |
+| production-smoke | 3m ago | success | — |
+| lead-timers | 3m ago | skipped | — |
+| expire-photo-requests | 5m ago | skipped | — |
+| research-sweep | 5m ago | success | workflow concluded success |
+| llm-catalog-refresh | 5m ago | success | — |
+| check-availability-sla | 5m ago | skipped | — |
+| queue-executor | 15m ago | skipped | — |
+| work-queue | 15m ago | skipped | — |
+| tasks-reminders | 15m ago | skipped | — |
+| client-followup | 20m ago | skipped | — |
+| whatsapp-dispatch | 20m ago | skipped | — |
+| staleness-guard | 30m ago | success | — |
+| agent-fleet | 51m ago | success | — |
 | docs-rag-eval | 1h ago | success | — |
 | inventory-snapshot | 1h ago | success | — |
 | ingest-tiers | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | sync-leads | 2h ago | skipped | — |
-| expire-photo-requests | 2h ago | skipped | — |
-| research-sweep | 2h ago | skipped | — |
-| llm-catalog-refresh | 2h ago | success | — |
-| check-availability-sla | 2h ago | skipped | — |
 | protection-check | 4h ago | failed | protection-check has not succeeded for 42.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-26T12:55:08.048+00:00, status failed), and that run does not count as a success. |
 | sunday-list | 4h ago | success | — |
 | job-liveness | 5h ago | failed | 1 scheduled job did not run inside the window its own registry promises: protection-check |
@@ -155,6 +154,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 104 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T02:10:04.116+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T02:15:24.036+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
