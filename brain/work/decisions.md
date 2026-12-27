@@ -1,21 +1,9 @@
 # Decisions
 
-> Generated 27 Dec 2026, 08:42 Cairo · commit `21dfe4214`. The open questions come from the queue;
+> Generated 27 Dec 2026, 08:50 Cairo · commit `e97c8985d`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
-
-### inventory-snapshot
-
-- **The question:** A person must supply the last error message from the automation run, then apply the fix and manually trigger one dispatch of inventory‑snapshot.
-- **Lane:** automation · **waiting:** 1d 3h · **source:** automation_runs cron:inventory-snapshot
-- **Next action after his answer:** Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close
-
-### protection-check has failed twice in a row
-
-- **The question:** A person must execute the plan: access the run logs, diagnose and fix the issue, and confirm the next run succeeds or close the item as waiting with the reason.
-- **Lane:** automation · **waiting:** 4h · **source:** automation_runs protection-check
-- **Next action after his answer:** Open the last failed run of protection-check (2026-12-27T01:45:59.005+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### PR #462 والـmerge queue
 
