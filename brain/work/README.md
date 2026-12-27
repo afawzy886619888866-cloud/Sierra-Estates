@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 02:47 Cairo · commit `b682b6905` · read 2026-12-27T00:47:50Z.
+> Generated 27 Dec 2026, 02:55 Cairo · commit `2f3a52388` · read 2026-12-27T00:55:19Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -87,7 +87,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| llm-catalog-refresh | automation | 22m | f4f2af0d-61eb-476c-91c6-fcf8045b1087 |
+| llm-catalog-refresh | automation | 30m | f4f2af0d-61eb-476c-91c6-fcf8045b1087 |
 | research-sweep has failed twice in a row | analytics | 1h | The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z. |
 | research-sweep | automation | 12h | success run |
 | production-smoke has failed twice in a row | automation | 15h | The job's newest run succeeded at 2026-12-26T09:28:24.322+00:00 (run a6663058-86ff-4713-9121-63d31f0f6403), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T09:31:02.496Z. |
@@ -113,33 +113,33 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 1m ago | success | — |
-| lead-timers | 2m ago | skipped | — |
-| queue-executor | 2m ago | skipped | — |
-| work-queue | 2m ago | skipped | — |
-| tasks-reminders | 2m ago | skipped | — |
-| job-liveness | 12m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations |
-| expire-photo-requests | 22m ago | skipped | — |
-| research-sweep | 22m ago | skipped | — |
-| llm-catalog-refresh | 22m ago | success | — |
-| check-availability-sla | 22m ago | skipped | — |
-| staleness-guard | 47m ago | success | — |
+| production-smoke | 4m ago | success | — |
+| lead-timers | 4m ago | skipped | — |
+| queue-executor | 9m ago | skipped | — |
+| work-queue | 9m ago | skipped | — |
+| tasks-reminders | 9m ago | skipped | — |
+| job-liveness | 19m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations |
+| expire-photo-requests | 30m ago | skipped | — |
+| research-sweep | 30m ago | skipped | — |
+| llm-catalog-refresh | 30m ago | success | — |
+| check-availability-sla | 30m ago | skipped | — |
+| staleness-guard | 54m ago | success | — |
 | inventory-sync | 1h ago | success | — |
 | maintenance | 3h ago | failed | maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success. |
 | expire-reservations | 3h ago | failed | expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success. |
 | client-followup | 7h ago | skipped | — |
 | whatsapp-dispatch | 7h ago | skipped | — |
-| stack-health | 10h ago | success | — |
+| stack-health | 11h ago | success | — |
 | agent-fleet | 11h ago | failed | the job reported failure with no cause |
-| protection-check | 11h ago | failed | the job reported failure with no cause |
-| mutation-log-guard | 11h ago | success | — |
-| docs-rag-eval | 13h ago | success | — |
+| protection-check | 12h ago | failed | the job reported failure with no cause |
+| mutation-log-guard | 12h ago | success | — |
+| docs-rag-eval | 14h ago | success | — |
 | ingest-tiers | 14h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | sync-leads | 14h ago | skipped | — |
 | client-matches | 18h ago | skipped | — |
 | sync-listings | 18h ago | skipped | — |
 | brain-brief | 18h ago | success | — |
-| inventory-snapshot | 19h ago | success | — |
+| inventory-snapshot | 20h ago | success | — |
 | memory-consolidation | 21h ago | success | — |
 
 ## Known defects
@@ -153,6 +153,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 102 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T11:10:38.035+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T11:15:56.615+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
