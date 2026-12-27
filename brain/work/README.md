@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 02:40 Cairo · commit `d03aa4316` · read 2026-12-27T00:40:09Z.
+> Generated 27 Dec 2026, 02:47 Cairo · commit `b682b6905` · read 2026-12-27T00:47:50Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**54 waiting on him · 0 blocked on a system · 1 queued with nobody on them · 7 finished in the last 24h**
+**54 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 7 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -79,9 +79,7 @@ _Nothing here._
 
 Queued for more than an hour. Any bot may pull these.
 
-| What | Lane | Waiting | Next action |
-|---|---|---|---|
-| job-liveness | automation | 2d 9h | Read the last error above and fix job-liveness, then force one dispatch of job-liveness and watch this row close |
+_Nothing here._
 
 ## 4. Finished in the last 24h
 
@@ -89,7 +87,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| llm-catalog-refresh | automation | 14m | f4f2af0d-61eb-476c-91c6-fcf8045b1087 |
+| llm-catalog-refresh | automation | 22m | f4f2af0d-61eb-476c-91c6-fcf8045b1087 |
 | research-sweep has failed twice in a row | analytics | 1h | The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z. |
 | research-sweep | automation | 12h | success run |
 | production-smoke has failed twice in a row | automation | 15h | The job's newest run succeeded at 2026-12-26T09:28:24.322+00:00 (run a6663058-86ff-4713-9121-63d31f0f6403), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T09:31:02.496Z. |
@@ -115,24 +113,24 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 2m ago | success | — |
-| lead-timers | 3m ago | skipped | — |
-| job-liveness | 4m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations |
-| queue-executor | 9m ago | skipped | — |
-| work-queue | 9m ago | skipped | — |
-| tasks-reminders | 9m ago | skipped | — |
-| expire-photo-requests | 14m ago | skipped | — |
-| research-sweep | 14m ago | skipped | — |
-| llm-catalog-refresh | 14m ago | success | — |
-| check-availability-sla | 15m ago | skipped | — |
-| staleness-guard | 39m ago | success | — |
-| inventory-sync | 55m ago | success | — |
+| production-smoke | 1m ago | success | — |
+| lead-timers | 2m ago | skipped | — |
+| queue-executor | 2m ago | skipped | — |
+| work-queue | 2m ago | skipped | — |
+| tasks-reminders | 2m ago | skipped | — |
+| job-liveness | 12m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations |
+| expire-photo-requests | 22m ago | skipped | — |
+| research-sweep | 22m ago | skipped | — |
+| llm-catalog-refresh | 22m ago | success | — |
+| check-availability-sla | 22m ago | skipped | — |
+| staleness-guard | 47m ago | success | — |
+| inventory-sync | 1h ago | success | — |
 | maintenance | 3h ago | failed | maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success. |
 | expire-reservations | 3h ago | failed | expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success. |
 | client-followup | 7h ago | skipped | — |
 | whatsapp-dispatch | 7h ago | skipped | — |
 | stack-health | 10h ago | success | — |
-| agent-fleet | 10h ago | failed | the job reported failure with no cause |
+| agent-fleet | 11h ago | failed | the job reported failure with no cause |
 | protection-check | 11h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 11h ago | success | — |
 | docs-rag-eval | 13h ago | success | — |
@@ -155,6 +153,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 102 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T11:00:58.556+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T11:10:38.035+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
