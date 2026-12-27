@@ -176,13 +176,11 @@
 [data-theme="light"] .mobile-drawer-header{border-bottom-color:#e6ebf2!important}
 [data-theme="light"] .mobile-drawer-header b{color:#1b2f4b!important}
 [data-theme="light"] .mobile-drawer-header small{color:#D4AF37!important}
-[data-theme="light"] .drawer-close-btn{background:rgba(27,47,75,.05)!important;border:1px solid rgba(27,47,75,.12)!important;color:#1b2f4b!important}
 [data-theme="light"] .mobile-drawer-link{background:#fff!important;border:1px solid #e6ebf2!important;color:#1b2f4b!important}
 [data-theme="light"] .mobile-drawer-link:hover,[data-theme="light"] .mobile-drawer-link.active{background:rgba(198,139,88,.10)!important;border-color:rgba(198,139,88,.4)!important;color:#1b2f4b!important}
 [data-theme="light"] .mobile-drawer-link svg{color:#D4AF37!important}
 [data-theme="light"] .mobile-drawer-link[href*="wa.me"]{color:#0f7a56!important}
 [data-theme="light"] .mobile-drawer-link[href*="wa.me"] svg{color:#0f7a56!important}
-[data-theme="light"] .drawer-lang>span:last-child{color:#B8912B!important;border-color:rgba(198,139,88,.45)!important}
 [data-theme="light"] .mobile-drawer-links>div{border-top-color:#e6ebf2!important}
 [data-theme="light"] .mobile-drawer-footer{border-top-color:#e6ebf2!important}
 [data-theme="light"] .mobile-drawer-footer .btn[type="button"]{background:rgba(27,47,75,.04)!important;border:1px solid rgba(27,47,75,.12)!important;color:#1b2f4b!important}
