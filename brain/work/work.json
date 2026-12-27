@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T01:10:27Z",
-  "generated_at_cairo": "27 Dec 2026, 03:10",
-  "commit": "1ee65d49b",
+  "generated_at": "2026-12-27T01:16:54Z",
+  "generated_at_cairo": "27 Dec 2026, 03:16",
+  "commit": "5c7d3f653",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-25T11:46:00.485+00:00"
+      "detail": "28 jobs, window back to 2026-12-25T12:00:59.803+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2857,39 +2857,39 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-27T01:16:01.355+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-27T01:15:58.884+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-27T01:15:56.668+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T01:07:17.542+00:00",
+      "started_at": "2026-12-27T01:14:14.483+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T01:07:01.043+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-27T01:01:01.214+00:00",
+      "started_at": "2026-12-27T01:14:05.321+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-27T01:00:59.383+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-27T01:00:58.37+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-27T01:00:56.201+00:00",
       "error": null
     },
     {
