@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 08:50 Cairo · commit `e97c8985d` · read 2026-12-27T06:50:38Z.
+> Generated 27 Dec 2026, 08:59 Cairo · commit `aa8eea3f4` · read 2026-12-27T06:59:07Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -112,21 +112,21 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 5m ago | skipped | — |
-| work-queue | 5m ago | skipped | — |
-| tasks-reminders | 5m ago | skipped | — |
-| production-smoke | 6m ago | success | — |
-| lead-timers | 6m ago | skipped | — |
-| job-liveness | 15m ago | failed | 1 scheduled job did not run inside the window its own registry promises: protection-check |
-| staleness-guard | 15m ago | success | — |
-| expire-photo-requests | 25m ago | skipped | — |
-| research-sweep | 25m ago | skipped | — |
-| llm-catalog-refresh | 25m ago | success | — |
-| check-availability-sla | 25m ago | skipped | — |
-| client-matches | 40m ago | success | — |
-| sync-leads | 40m ago | success | — |
-| sync-listings | 41m ago | success | — |
-| brain-brief | 44m ago | success | — |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| queue-executor | 13m ago | skipped | — |
+| work-queue | 13m ago | skipped | — |
+| tasks-reminders | 13m ago | skipped | — |
+| job-liveness | 23m ago | failed | 1 scheduled job did not run inside the window its own registry promises: protection-check |
+| staleness-guard | 24m ago | success | — |
+| expire-photo-requests | 33m ago | skipped | — |
+| research-sweep | 33m ago | skipped | — |
+| llm-catalog-refresh | 33m ago | success | — |
+| check-availability-sla | 34m ago | skipped | — |
+| client-matches | 49m ago | success | — |
+| sync-leads | 49m ago | success | — |
+| sync-listings | 49m ago | success | — |
+| brain-brief | 53m ago | success | — |
 | inventory-snapshot | 3h ago | failed | the job reported failure with no cause |
 | memory-consolidation | 3h ago | success | — |
 | inventory-sync | 3h ago | success | — |
@@ -136,7 +136,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | protection-check | 5h ago | failed | protection-check has not succeeded for 36.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-26T12:55:08.048+00:00, status failed), and that run does not count as a success. |
 | client-followup | 13h ago | skipped | — |
 | whatsapp-dispatch | 13h ago | skipped | — |
-| stack-health | 16h ago | success | — |
+| stack-health | 17h ago | success | — |
 | agent-fleet | 17h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 18h ago | success | — |
 | docs-rag-eval | 20h ago | success | — |
@@ -152,6 +152,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 103 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T20:07:09.688+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T20:15:49.478+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
