@@ -137,10 +137,20 @@ export const SNAPSHOT_CRON = '40 3 * * *';
  * not carry yesterday's inventory. Minutes 20 and 35 in the router's other
  * hours (02, 06, 10) are unmapped and answer as honest no-ops.
  *
+ * 2026-12-27: the router gained the 0 minute and the 07 hour for the Sunday
+ * list. Its GitHub cron ('0 6,7 * * 0') never delivered a run at 09:00 Cairo:
+ * it has produced no scheduled run at all, and every other scheduled workflow
+ * in this repository that did fire landed 6 to 8 hours after its cron time
+ * (production-smoke 07:00 → 14:00, stack-health 07:00 → 13:00-14:30,
+ * docs-rag-eval 04:00 → 11:00, mutation-log-guard 06:10 → 13:00). A promise of
+ * "the list is ready at nine" cannot ride a clock that late. 06:00 and 07:00
+ * UTC are 09:00 Cairo in summer and winter, and the route keeps the right one
+ * by reading the Cairo hour, exactly as the two GitHub crons were meant to.
+ *
  * A fire that lands in an unmapped slot is a no-op that says so; it is not an
  * error, because the trigger fires on every minute in its list.
  */
-export const ROUTER_CRON = '5,10,20,35,40 2,3,6,10 * * *';
+export const ROUTER_CRON = '0,5,10,20,35,40 2,3,6,7,10 * * *';
 
 /** A router target that means "dispatch the GitHub snapshot workflow". */
 export const SNAPSHOT_TARGET = '__snapshot__';
@@ -153,6 +163,9 @@ export const INVENTORY_SYNC_TARGET = '__inventory_sync__';
 
 /** A router target that means "dispatch the memory-consolidation workflow". */
 export const MEMORY_CONSOLIDATION_TARGET = '__memory_consolidation__';
+
+/** A router target that means "dispatch the Sunday list workflow". */
+export const SUNDAY_LIST_TARGET = '__sunday_list__';
 
 /** UTC `HH:MM` → what that fire runs. */
 export const ROUTED_JOBS: Record<string, string[]> = {
@@ -184,6 +197,14 @@ export const ROUTED_JOBS: Record<string, string[]> = {
     // CPU budget) and this slot only asks for it.
     '06:05': [BRAIN_TARGET],
     '06:10': ['morning'],
+    // 2026-12-27: the Sunday list. Two slots for the same reason the workflow
+    // carried two crons: 09:00 Africa/Cairo is 06:00 UTC in summer and 07:00
+    // UTC in winter, and the route keeps whichever of the two is 09:00 there.
+    // Both slots fire daily on this trigger, so the router asks for the list on
+    // Sundays only (the guard in runScheduledCron); on the other six days the
+    // job is not dispatched at all.
+    '06:00': [SUNDAY_LIST_TARGET],
+    '07:00': [SUNDAY_LIST_TARGET],
     '10:10': ['sync-leads'],
 };
 
@@ -386,6 +407,24 @@ export function dispatchMemoryConsolidationWorkflow(
 }
 
 /**
+ * The Sunday list (sunday-list.yml).
+ *
+ * It runs in GitHub because it writes a Google Sheet with the keyless
+ * Workload Identity lane, which a Worker invocation cannot do, so the Worker
+ * can only ask for it. The router's 06:00 and 07:00 slots are its schedule
+ * since 2026-12-27: its own GitHub cron is Sunday-only and was never delivered
+ * on time here (see ROUTER_CRON). The workflow keeps its GitHub cron as a
+ * backstop, and that fire is harmless: it lands hours late, outside the 09:00
+ * Cairo hour, and the route skips it.
+ */
+export function dispatchSundayListWorkflow(
+    env: CronEnv,
+    fetchImpl: typeof fetch = fetch,
+): Promise<CronResult> {
+    return dispatchWorkflow('sunday-list.yml', ROUTER_CRON, env, fetchImpl);
+}
+
+/**
  * The job watcher (2026-12-25).
  *
  * It is a route - `GET /api/cron/job-liveness` - not a dispatcher job: it
@@ -460,6 +499,14 @@ export async function runScheduledCron(
         if (jobs.includes(INVENTORY_SYNC_TARGET)) return dispatchInventorySyncWorkflow(env, fetchImpl);
         if (jobs.includes(MEMORY_CONSOLIDATION_TARGET)) {
             return dispatchMemoryConsolidationWorkflow(env, fetchImpl);
+        }
+        if (jobs.includes(SUNDAY_LIST_TARGET)) {
+            // The slot fires every day; the list is a Sunday thing. Read the day
+            // off the fire time, not the clock, so a test can fire any day.
+            if (at.getUTCDay() !== 0) {
+                return { cron, ok: true, skipped: `${slot} UTC is not Sunday, so the Sunday list is not built` };
+            }
+            return dispatchSundayListWorkflow(env, fetchImpl);
         }
         return dispatchCronJob(cron, env, fetchImpl, jobs);
     }

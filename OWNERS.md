@@ -43,6 +43,7 @@ Keep this to one screen. A claim log nobody maintains is worse than none.
 
 | Area | Claimed by | Since | Doing |
 | --- | --- | --- | --- |
+| automation: apps/sierra-estates-realty/lib/server/cron-dispatch.ts, apps/sierra-estates-realty/__tests__/cron-dispatch.test.ts, apps/sierra-estates-realty/wrangler.jsonc | Instinct (cloud) | 2026-12-27 | move the Sunday list onto the Cloudflare router, so 09:00 Africa/Cairo is a real clock instead of a GitHub cron that never delivered |
 | whatsapp-channel: apps/sierra-estates-realty/lib/server/whatsapp-queue.ts, apps/sierra-estates-realty/__tests__/whatsapp-queue.test.ts, supabase/migrations/20261224_139_atomic_whatsapp_sender_claim.sql | Instinct (cloud) | 2026-12-24 | replace sender quota read-modify-write with an atomic Postgres claim and add concurrency coverage |
 | whatsapp-channel: apps/agents/whatsapp-multi-session | Anti-Gravity (local PC) | 2026-12-22 | honor the selected platform in session-storage paths and fix cross-platform tests |
 | CI and deploy: .github/workflows/deploy-cloudflare.yml, scripts/ops/sierra/smoke_production.sh + smoke-allowlist.json | Instinct (cloud) | 2026-12-23 | record the deployment against the sha that was built, and allowlist five known-bad prices so the smoke gate stops drowning real failures |

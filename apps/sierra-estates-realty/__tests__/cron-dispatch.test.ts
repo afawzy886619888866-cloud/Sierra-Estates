@@ -22,6 +22,7 @@ import {
   INVENTORY_SYNC_TARGET,
   LIVENESS_JOB,
   MEMORY_CONSOLIDATION_TARGET,
+  SUNDAY_LIST_TARGET,
   TASKS_CRON,
   dispatchBrainWorkflow,
   dispatchCronJob,
@@ -441,8 +442,10 @@ describe('the router trigger', () => {
       '03:20',
       '03:35',
       '03:40',
+      '06:00',
       '06:05',
       '06:10',
+      '07:00',
       '10:10',
       '10:40',
     ]);
@@ -450,6 +453,36 @@ describe('the router trigger', () => {
     expect(Object.values(ROUTED_JOBS).flat()).toContain(BRAIN_TARGET);
     expect(Object.values(ROUTED_JOBS).flat()).toContain(INVENTORY_SYNC_TARGET);
     expect(Object.values(ROUTED_JOBS).flat()).toContain(MEMORY_CONSOLIDATION_TARGET);
+    expect(Object.values(ROUTED_JOBS).flat()).toContain(SUNDAY_LIST_TARGET);
+  });
+
+  // 2026-12-27: the Sunday list. Its GitHub cron never delivered 09:00 Cairo,
+  // so the router asks for it at the two UTC hours that are 09:00 there.
+  it('sends the 06:00 and 07:00 slots to the Sunday list workflow on a Sunday', async () => {
+    for (const iso of ['2026-12-27T06:00:00Z', '2026-12-27T07:00:00Z']) {
+      const calls: string[] = [];
+      const fakeFetch = (async (url: string) => {
+        calls.push(url);
+        return okResponse(204);
+      }) as unknown as typeof fetch;
+      const result = await runScheduledCron(ROUTER_CRON, { GITHUB_DISPATCH_TOKEN: 'gh' }, fakeFetch, fire(iso));
+      expect(result.ok).toBe(true);
+      expect(calls).toHaveLength(1);
+      expect(calls[0]).toContain('sunday-list.yml/dispatches');
+    }
+  });
+
+  it('does not ask for the Sunday list on any other day', async () => {
+    let called = false;
+    const fakeFetch = (async () => {
+      called = true;
+      return okResponse(204);
+    }) as unknown as typeof fetch;
+    // 2026-12-22 is a Tuesday.
+    const result = await runScheduledCron(ROUTER_CRON, { GITHUB_DISPATCH_TOKEN: 'gh' }, fakeFetch, fire('2026-12-22T06:00:00Z'));
+    expect(result.ok).toBe(true);
+    expect(result.skipped).toContain('not Sunday');
+    expect(called).toBe(false);
   });
 });
 
