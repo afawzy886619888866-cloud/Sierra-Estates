@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T06:59:07Z",
-  "generated_at_cairo": "27 Dec 2026, 08:59",
-  "commit": "aa8eea3f4",
+  "generated_at": "2026-12-27T07:08:03Z",
+  "generated_at_cairo": "27 Dec 2026, 09:08",
+  "commit": "7e1e75311",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-25T20:15:49.478+00:00"
+      "detail": "28 jobs, window back to 2026-12-25T20:30:56.895+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2817,38 +2817,38 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T06:54:18.594+00:00",
+      "started_at": "2026-12-27T07:03:32.131+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T06:54:09.756+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-27T06:46:07.443+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-27T06:45:59.721+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-27T06:45:56.42+00:00",
+      "started_at": "2026-12-27T07:03:19.579+00:00",
       "error": null
     },
     {
       "job": "job-liveness",
       "status": "failed",
-      "started_at": "2026-12-27T06:35:42.925+00:00",
+      "started_at": "2026-12-27T07:02:06.754+00:00",
       "error": "1 scheduled job did not run inside the window its own registry promises: protection-check"
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-27T07:01:00.546+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-27T07:00:56.864+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-27T07:00:56.013+00:00",
+      "error": null
     },
     {
       "job": "staleness-guard",
