@@ -1,24 +1,24 @@
 {
-  "generated_at": "2026-12-27T10:38:28Z",
-  "generated_at_cairo": "27 Dec 2026, 12:38",
-  "commit": "851271128",
+  "generated_at": "2026-12-27T10:51:59Z",
+  "generated_at_cairo": "27 Dec 2026, 12:51",
+  "commit": "7f6e845b6",
   "counts": {
-    "waiting_on_him": 54,
+    "waiting_on_him": 55,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 5,
+    "finished_24h": 6,
     "malformed": 6
   },
   "sources": [
     {
       "name": "work_queue",
       "ok": true,
-      "detail": "103 rows"
+      "detail": "104 rows"
     },
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-25T23:46:04.942+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T00:08:41.914+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2300,11 +2300,95 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
+      },
+      {
+        "id": "86ea38cd-284e-4b6a-9b73-bcc41fb7ccd6",
+        "source": "automation_runs",
+        "source_ref": "ingest-tiers",
+        "title": "ingest-tiers has failed twice in a row",
+        "detail": "Last failure 2026-12-27T10:40:37.817+00:00. Ledger says: worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger",
+        "lane": "data-core",
+        "next_action": "Open the last failed run of ingest-tiers (2026-12-27T10:40:37.817+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "priority": 0,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "A person must implement the suggested configuration changes, redeploy the ingest‑tiers job, and confirm that the next scheduled run completes successfully.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 1,
+        "evidence": null,
+        "created_at": "2026-12-27T10:46:08.097757+00:00",
+        "updated_at": "2026-12-27T10:46:33.608135+00:00",
+        "closed_at": null,
+        "failure_count": 0,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "ingest-tiers فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فاشل لـ ingest-tiers (2026-12-27T10:40:37.817+00:00)، صلح السبب، وسيب التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو ما تقدرش تحلها دلوقتي، اقفلها كـ waiting واذكر السبب.",
+        "stop_note_ar": "شخص لازم يطبق التغييرات المقترحة، يعيد نشر مهمة ingest‑tiers، ويتأكد إنّ التشغيل المجدول التالي ينجح.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Open the last failed run of ingest-tiers (2026-12-27T10:40:37.817+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       }
     ],
     "blocked": [],
     "queued": [],
     "finished": [
+      {
+        "id": "b9b12ea0-88f5-49a8-93e6-5956c6e625cd",
+        "source": "automation_runs",
+        "source_ref": "cron:inventory-snapshot",
+        "title": "inventory-snapshot",
+        "detail": "the job reported failure with no cause",
+        "lane": "automation",
+        "next_action": "Read the last run of cron:inventory-snapshot in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-27T03:40:20.886+00:00 (run d47a164c-10a3-4a39-bd8e-4c5a5611d038) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone.",
+        "priority": 50,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "resolved after 3 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034",
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 4,
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034",
+        "created_at": "2026-12-26T03:40:22.790926+00:00",
+        "updated_at": "2026-12-27T10:38:54.233206+00:00",
+        "closed_at": "2026-12-27T10:38:54.233206+00:00",
+        "failure_count": 3,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "صورة المخزون",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-snapshot، وبعدين شغّل inventory-snapshot مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "شخص يجب أن يزودنا برسالة الخطأ الأخيرة من تشغيل الأتمتة، ثم يطبق الإصلاح ويُشغّل يدويًا مرة واحدة مهمة inventory‑snapshot.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last run of cron:inventory-snapshot in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-27T03:40:20.886+00:00 (run d47a164c-10a3-4a39-bd8e-4c5a5611d038) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone."
+      },
       {
         "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
         "source": "automation_runs",
@@ -2775,31 +2859,43 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T10:34:33.165+00:00",
+      "started_at": "2026-12-27T10:50:32.076+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
-      "status": "success",
-      "started_at": "2026-12-27T10:34:17.78+00:00",
+      "status": "skipped",
+      "started_at": "2026-12-27T10:50:17.309+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-27T10:31:00.861+00:00",
+      "status": "success",
+      "started_at": "2026-12-27T10:46:16.31+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-27T10:30:57.973+00:00",
+      "started_at": "2026-12-27T10:46:06.42+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-27T10:30:55.939+00:00",
+      "started_at": "2026-12-27T10:46:01.684+00:00",
+      "error": null
+    },
+    {
+      "job": "ingest-tiers",
+      "status": "failed",
+      "started_at": "2026-12-27T10:40:37.817+00:00",
+      "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
+    },
+    {
+      "job": "inventory-snapshot",
+      "status": "success",
+      "started_at": "2026-12-27T10:38:53.786+00:00",
       "error": null
     },
     {
@@ -2887,12 +2983,6 @@
       "error": null
     },
     {
-      "job": "inventory-snapshot",
-      "status": "failed",
-      "started_at": "2026-12-27T03:40:20.886+00:00",
-      "error": "the job reported failure with no cause"
-    },
-    {
       "job": "memory-consolidation",
       "status": "success",
       "started_at": "2026-12-27T03:35:49.511+00:00",
@@ -2915,12 +3005,6 @@
       "status": "skipped",
       "started_at": "2026-12-27T02:10:04.447+00:00",
       "error": null
-    },
-    {
-      "job": "ingest-tiers",
-      "status": "failed",
-      "started_at": "2026-12-27T02:05:05.972+00:00",
-      "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
     },
     {
       "job": "stack-health",
