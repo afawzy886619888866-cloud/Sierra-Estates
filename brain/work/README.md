@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 15:28 Cairo · commit `15a4dc00d` · read 2026-12-27T13:28:20Z.
+> Generated 27 Dec 2026, 15:35 Cairo · commit `79efa979c` · read 2026-12-27T13:35:56Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -90,7 +90,7 @@ Closed with evidence another person can open.
 |---|---|---|---|
 | agent-fleet | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52102853625 |
 | inventory-snapshot | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
-| production-smoke | automation | 5h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
+| production-smoke | automation | 6h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
 | llm-catalog-refresh has failed twice in a row | automation | 11h | The job's newest run succeeded at 2026-12-27T00:25:39.657+00:00 (run f4f2af0d-61eb-476c-91c6-fcf8045b1087), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T02:01:01.355Z. |
 | llm-catalog-refresh | automation | 13h | f4f2af0d-61eb-476c-91c6-fcf8045b1087 |
 | research-sweep has failed twice in a row | analytics | 14h | The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z. |
@@ -113,20 +113,20 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| llm-catalog-refresh | 3m ago | success | — |
-| check-availability-sla | 3m ago | skipped | — |
-| lead-timers | 3m ago | skipped | — |
-| production-smoke | 8m ago | success | — |
-| queue-executor | 12m ago | skipped | — |
-| work-queue | 12m ago | skipped | — |
-| tasks-reminders | 12m ago | skipped | — |
-| client-followup | 18m ago | skipped | — |
-| whatsapp-dispatch | 18m ago | skipped | — |
-| protection-check | 22m ago | failed | the job reported failure with no cause |
-| mutation-log-guard | 27m ago | success | — |
-| staleness-guard | 27m ago | success | — |
-| stack-health | 50m ago | success | — |
-| sunday-list | 54m ago | success | — |
+| queue-executor | 5m ago | skipped | — |
+| work-queue | 5m ago | skipped | — |
+| tasks-reminders | 5m ago | skipped | — |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| llm-catalog-refresh | 10m ago | success | — |
+| check-availability-sla | 10m ago | skipped | — |
+| client-followup | 25m ago | skipped | — |
+| whatsapp-dispatch | 25m ago | skipped | — |
+| protection-check | 29m ago | failed | the job reported failure with no cause |
+| mutation-log-guard | 35m ago | success | — |
+| staleness-guard | 35m ago | success | — |
+| stack-health | 57m ago | success | — |
+| sunday-list | 1h ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | success | workflow concluded success |
 | agent-fleet | 1h ago | success | — |
@@ -138,7 +138,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | client-matches | 7h ago | success | — |
 | sync-listings | 7h ago | success | — |
 | brain-brief | 7h ago | success | — |
-| memory-consolidation | 9h ago | success | — |
+| memory-consolidation | 10h ago | success | — |
 | inventory-sync | 10h ago | success | — |
 | expire-reservations | 11h ago | skipped | — |
 | maintenance | 11h ago | skipped | — |
@@ -154,6 +154,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 104 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T03:23:46.765+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T03:25:36.705+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
