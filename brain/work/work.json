@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-27T03:39:18Z",
-  "generated_at_cairo": "27 Dec 2026, 05:39",
-  "commit": "f7806b3ec",
+  "generated_at": "2026-12-27T03:48:28Z",
+  "generated_at_cairo": "27 Dec 2026, 05:48",
+  "commit": "481221670",
   "counts": {
-    "waiting_on_him": 55,
+    "waiting_on_him": 56,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 8,
+    "finished_24h": 7,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-25T16:28:25.97+00:00"
+      "detail": "28 jobs, window back to 2026-12-25T16:46:02.455+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2302,6 +2302,48 @@
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       },
       {
+        "id": "b9b12ea0-88f5-49a8-93e6-5956c6e625cd",
+        "source": "automation_runs",
+        "source_ref": "cron:inventory-snapshot",
+        "title": "inventory-snapshot",
+        "detail": "the job reported failure with no cause",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close",
+        "priority": 50,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "A person must supply the last error message from the automation run, then apply the fix and manually trigger one dispatch of inventory‑snapshot.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 3,
+        "evidence": null,
+        "created_at": "2026-12-26T03:40:22.790926+00:00",
+        "updated_at": "2026-12-27T03:46:15.376575+00:00",
+        "closed_at": null,
+        "failure_count": 3,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "صورة المخزون",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-snapshot، وبعدين شغّل inventory-snapshot مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "شخص يجب أن يزودنا برسالة الخطأ الأخيرة من تشغيل الأتمتة، ثم يطبق الإصلاح ويُشغّل يدويًا مرة واحدة مهمة inventory‑snapshot.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close"
+      },
+      {
         "id": "3bce7501-7f2f-4ea9-85a4-33564ee87fde",
         "source": "automation_runs",
         "source_ref": "protection-check",
@@ -2640,48 +2682,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Open the last failed run of inventory-snapshot (2026-12-26T03:50:54.687+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
-      },
-      {
-        "id": "b9b12ea0-88f5-49a8-93e6-5956c6e625cd",
-        "source": "automation_runs",
-        "source_ref": "cron:inventory-snapshot",
-        "title": "inventory-snapshot",
-        "detail": "the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Read the last run of cron:inventory-snapshot in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-26T03:50:54.687+00:00 (run be051ce4-b304-47cd-8b2c-88e56f9bbc31) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone.",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 2 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51893915831",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 2,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/51893915831",
-        "created_at": "2026-12-26T03:40:22.790926+00:00",
-        "updated_at": "2026-12-26T04:16:18.946094+00:00",
-        "closed_at": "2026-12-26T04:02:39.117207+00:00",
-        "failure_count": 2,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "صورة المخزون",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-snapshot، وبعدين شغّل inventory-snapshot مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "احصل على سجل الخطأ الأخير من تشغيل الأتمتة حتى يمكن تشخيص السبب وإصلاح مهمة inventory‑snapshot ثم تشغيلها مرة واحدة.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last run of cron:inventory-snapshot in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-26T03:50:54.687+00:00 (run be051ce4-b304-47cd-8b2c-88e56f9bbc31) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone."
       }
     ],
     "malformed": [
@@ -2941,39 +2941,45 @@
   },
   "ledger": [
     {
-      "job": "memory-consolidation",
-      "status": "success",
-      "started_at": "2026-12-27T03:35:49.511+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-27T03:33:53.618+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-27T03:33:43.489+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-27T03:31:16.197+00:00",
+      "status": "success",
+      "started_at": "2026-12-27T03:46:06.922+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-27T03:31:04.152+00:00",
+      "started_at": "2026-12-27T03:46:01.543+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-27T03:30:57.856+00:00",
+      "started_at": "2026-12-27T03:45:57.458+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-27T03:40:49.592+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-27T03:40:24.918+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-snapshot",
+      "status": "failed",
+      "started_at": "2026-12-27T03:40:20.886+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "memory-consolidation",
+      "status": "success",
+      "started_at": "2026-12-27T03:35:49.511+00:00",
       "error": null
     },
     {
@@ -3100,12 +3106,6 @@
       "job": "brain-brief",
       "status": "success",
       "started_at": "2026-12-26T06:06:16.854+00:00",
-      "error": null
-    },
-    {
-      "job": "inventory-snapshot",
-      "status": "success",
-      "started_at": "2026-12-26T04:54:57.688+00:00",
       "error": null
     }
   ],
