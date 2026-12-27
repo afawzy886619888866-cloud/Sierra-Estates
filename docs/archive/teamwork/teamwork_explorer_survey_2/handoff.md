@@ -1,3 +1,5 @@
+> **Historical record (2026-11-04).** Archived as written. The sheet ids below are the ones in use on that date, kept unchanged so the record stays true. Current identity, sheet ids and policy live in `PROJECT.md`; nothing in this file overrides it.
+
 # Handoff Report: Explorer 2 (Supply Engine, Easy Listing, DQE & Supabase Sync)
 
 **From**: Explorer 2 (`teamwork_explorer_survey_2`, ID `2b01588e-64b0-49ca-bcdc-46aa55156af3`)  
