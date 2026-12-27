@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 10:38 Cairo · commit `a45be3ed0` · read 2026-12-27T08:38:09Z.
+> Generated 27 Dec 2026, 10:44 Cairo · commit `01c2aeafc` · read 2026-12-27T08:44:54Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -113,12 +113,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | Job | Last run | Status | Error |
 |---|---|---|---|
 | production-smoke | 4m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
-| queue-executor | 7m ago | skipped | — |
-| staleness-guard | 7m ago | success | — |
-| work-queue | 7m ago | skipped | — |
-| tasks-reminders | 7m ago | skipped | — |
-| protection-check | 52m ago | failed | protection-check has not succeeded for 42.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-26T12:55:08.048+00:00, status failed), and that run does not count as a success. |
+| lead-timers | 4m ago | skipped | — |
+| queue-executor | 14m ago | skipped | — |
+| staleness-guard | 14m ago | success | — |
+| work-queue | 14m ago | skipped | — |
+| tasks-reminders | 14m ago | skipped | — |
+| protection-check | 59m ago | failed | protection-check has not succeeded for 42.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-26T12:55:08.048+00:00, status failed), and that run does not count as a success. |
 | sunday-list | 1h ago | success | — |
 | job-liveness | 1h ago | failed | 1 scheduled job did not run inside the window its own registry promises: protection-check |
 | expire-photo-requests | 2h ago | skipped | — |
@@ -129,7 +129,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | sync-leads | 2h ago | success | — |
 | sync-listings | 2h ago | success | — |
 | brain-brief | 2h ago | success | — |
-| inventory-snapshot | 4h ago | failed | the job reported failure with no cause |
+| inventory-snapshot | 5h ago | failed | the job reported failure with no cause |
 | memory-consolidation | 5h ago | success | — |
 | inventory-sync | 5h ago | success | — |
 | expire-reservations | 6h ago | skipped | — |
@@ -153,6 +153,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 103 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-25T21:42:27.069+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-25T21:45:56.167+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
