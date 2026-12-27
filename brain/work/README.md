@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 03:34 Cairo · commit `a6de5d095` · read 2026-12-27T01:34:20Z.
+> Generated 27 Dec 2026, 03:40 Cairo · commit `15ebbde94` · read 2026-12-27T01:40:51Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -113,13 +113,13 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 3m ago | skipped | — |
-| work-queue | 3m ago | skipped | — |
-| tasks-reminders | 3m ago | skipped | — |
-| production-smoke | 7m ago | success | — |
-| lead-timers | 7m ago | skipped | — |
-| staleness-guard | 33m ago | success | — |
-| job-liveness | 58m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations |
+| production-smoke | 1m ago | success | — |
+| lead-timers | 1m ago | skipped | — |
+| queue-executor | 10m ago | skipped | — |
+| work-queue | 10m ago | skipped | — |
+| tasks-reminders | 10m ago | skipped | — |
+| staleness-guard | 40m ago | success | — |
+| job-liveness | 1h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | skipped | — |
 | llm-catalog-refresh | 1h ago | success | — |
@@ -134,13 +134,13 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | protection-check | 12h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 12h ago | success | — |
 | docs-rag-eval | 14h ago | success | — |
-| ingest-tiers | 14h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| ingest-tiers | 15h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | sync-leads | 15h ago | skipped | — |
 | client-matches | 19h ago | skipped | — |
 | sync-listings | 19h ago | skipped | — |
 | brain-brief | 19h ago | success | — |
 | inventory-snapshot | 20h ago | success | — |
-| memory-consolidation | 21h ago | success | — |
+| memory-consolidation | 22h ago | success | — |
 
 ## Known defects
 
@@ -153,6 +153,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 102 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T12:25:31.104+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T12:30:56.53+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
