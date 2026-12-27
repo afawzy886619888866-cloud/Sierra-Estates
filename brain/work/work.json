@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-27T00:33:45Z",
-  "generated_at_cairo": "27 Dec 2026, 02:33",
-  "commit": "540f93138",
+  "generated_at": "2026-12-27T00:40:09Z",
+  "generated_at_cairo": "27 Dec 2026, 02:40",
+  "commit": "d03aa4316",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
-    "queued_unclaimed": 0,
-    "finished_24h": 8,
+    "queued_unclaimed": 1,
+    "finished_24h": 7,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-25T10:55:33.906+00:00"
+      "detail": "28 jobs, window back to 2026-12-25T11:00:58.556+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2303,7 +2303,50 @@
       }
     ],
     "blocked": [],
-    "queued": [],
+    "queued": [
+      {
+        "id": "3d81f67a-7970-4cf9-a0d2-d169e1bb0872",
+        "source": "automation_runs",
+        "source_ref": "cron:job-liveness",
+        "title": "job-liveness",
+        "detail": "2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix job-liveness, then force one dispatch of job-liveness and watch this row close",
+        "priority": 50,
+        "status": "queued",
+        "stop_reason": null,
+        "stop_note": null,
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 12,
+        "evidence": null,
+        "created_at": "2026-12-24T14:47:03.521791+00:00",
+        "updated_at": "2026-12-27T00:36:06.770962+00:00",
+        "closed_at": null,
+        "failure_count": 12,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "حيوية الشغل",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح job-liveness، وبعدين شغّل job-liveness مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "قفلناها لأن السجل مبقاش يبلّغ عن الفشل المتكرر للشغل. مفيش حد راجع الحالة: مفيش صف نجاح، ولا قراءة حية، ولا SHA متقدَّم.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix job-liveness, then force one dispatch of job-liveness and watch this row close"
+      }
+    ],
     "finished": [
       {
         "id": "842aec4b-9858-4635-9817-6a4c9597cbfb",
@@ -2388,48 +2431,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last run of research-sweep in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2026-12-26T18:25:38.95+00:00 (run 8986dd4e-1b49-4425-aca8-0da1cb119537). It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
-        "id": "3d81f67a-7970-4cf9-a0d2-d169e1bb0872",
-        "source": "automation_runs",
-        "source_ref": "cron:job-liveness",
-        "title": "job-liveness",
-        "detail": "the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Read the last run of cron:job-liveness in automation_runs and decide whether the failure is gone. The ingest last saw: Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered.",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 11 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52006362456",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 12,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52006362456",
-        "created_at": "2026-12-24T14:47:03.521791+00:00",
-        "updated_at": "2026-12-26T20:46:48.888113+00:00",
-        "closed_at": "2026-12-26T20:46:48.888113+00:00",
-        "failure_count": 11,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "حيوية الشغل",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح job-liveness، وبعدين شغّل job-liveness مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "قفلناها لأن السجل مبقاش يبلّغ عن الفشل المتكرر للشغل. مفيش حد راجع الحالة: مفيش صف نجاح، ولا قراءة حية، ولا SHA متقدَّم.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last run of cron:job-liveness in automation_runs and decide whether the failure is gone. The ingest last saw: Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered."
       },
       {
         "id": "66c1a910-823c-472b-9a43-4dbe97068a7b",
@@ -2899,6 +2900,24 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-27T00:37:42.02+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-27T00:37:36.056+00:00",
+      "error": null
+    },
+    {
+      "job": "job-liveness",
+      "status": "failed",
+      "started_at": "2026-12-27T00:36:03.61+00:00",
+      "error": "2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations"
+    },
+    {
       "job": "queue-executor",
       "status": "skipped",
       "started_at": "2026-12-27T00:31:08.625+00:00",
@@ -2941,18 +2960,6 @@
       "error": null
     },
     {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-27T00:25:30.412+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-27T00:18:29.791+00:00",
-      "error": null
-    },
-    {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-27T00:01:11.695+00:00",
@@ -2975,12 +2982,6 @@
       "status": "failed",
       "started_at": "2026-12-26T21:00:59.526+00:00",
       "error": "expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success."
-    },
-    {
-      "job": "job-liveness",
-      "status": "success",
-      "started_at": "2026-12-26T20:46:47.965+00:00",
-      "error": null
     },
     {
       "job": "client-followup",
