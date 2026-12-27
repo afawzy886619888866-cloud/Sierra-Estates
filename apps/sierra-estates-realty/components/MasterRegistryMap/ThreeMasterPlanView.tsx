@@ -17,6 +17,22 @@ const _vec3 = new THREE.Vector3();
 const _raycaster = new THREE.Raycaster();
 const _mouse = new THREE.Vector2();
 
+/**
+ * A browser without WebGL cannot build a THREE.WebGLRenderer, and the throw used
+ * to reach the app-level error boundary and replace the whole page with
+ * "Something went wrong". Older Android builds, browsers with hardware
+ * acceleration off and several in-app browsers all land here, so the scene has
+ * to degrade instead of taking the route with it.
+ */
+function hasWebGL(): boolean {
+  try {
+    const probe = document.createElement('canvas');
+    return Boolean(probe.getContext('webgl2') || probe.getContext('webgl') || probe.getContext('experimental-webgl'));
+  } catch {
+    return false;
+  }
+}
+
 export const ThreeMasterPlanView: React.FC<ThreeMasterPlanViewProps> = ({
   lang,
   isDarkMode,
@@ -27,6 +43,7 @@ export const ThreeMasterPlanView: React.FC<ThreeMasterPlanViewProps> = ({
   const [selectedCompound, setSelectedCompound] = useState<Compound>(COMPOUNDS[0]);
   const [cameraPreset, setCameraPreset] = useState<'overview' | 'auc' | 'golden' | 'cinematic'>('overview');
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [glUnavailable, setGlUnavailable] = useState(false);
 
   // References to communicate with three loop without re-triggering effect
   const activePresetRef = useRef<'overview' | 'auc' | 'golden' | 'cinematic'>('overview');
@@ -45,6 +62,11 @@ export const ThreeMasterPlanView: React.FC<ThreeMasterPlanViewProps> = ({
     const container = mountRef.current;
     if (!container) return;
 
+    if (!hasWebGL()) {
+      setGlUnavailable(true);
+      return;
+    }
+
     // 1. Scene, Camera, Renderer Setup
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(isDarkMode ? 0x050b14 : 0xf2ece1);
@@ -58,7 +80,15 @@ export const ThreeMasterPlanView: React.FC<ThreeMasterPlanViewProps> = ({
     camera.lookAt(0, 0, 0);
 
     const isHeadless = navigator.webdriver || /HeadlessChrome/i.test(navigator.userAgent);
-    const renderer = new THREE.WebGLRenderer({ antialias: !isHeadless, powerPreference: 'high-performance' });
+    // The capability probe can pass and the context still fail (driver blocks,
+    // too many live contexts). Never let that throw out of the effect.
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: !isHeadless, powerPreference: 'high-performance' });
+    } catch {
+      setGlUnavailable(true);
+      return;
+    }
     renderer.setSize(width, height);
     renderer.setPixelRatio(isHeadless ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -311,8 +341,37 @@ export const ThreeMasterPlanView: React.FC<ThreeMasterPlanViewProps> = ({
         isDarkMode ? 'border-amber-900/40 bg-[#050B14]' : 'border-[#B8860B]/40 bg-[#F2ECE1]'
       }`}>
         
-        {/* Three.js Canvas Mount */}
-        <div ref={mountRef} className="w-full h-full cursor-pointer" />
+        {/* Three.js Canvas Mount - or the readable fallback when this browser
+            cannot give us a WebGL context. */}
+        {glUnavailable ? (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 p-6 overflow-auto">
+            <p className={`text-sm font-semibold text-center ${isDarkMode ? 'text-stone-200' : 'text-stone-800'}`}>
+              {isAr ? 'العرض ثلاثي الأبعاد غير متاح في هذا المتصفح.' : 'The 3D masterplan is unavailable in this browser.'}
+            </p>
+            <p className={`text-xs text-center ${isDarkMode ? 'text-stone-400' : 'text-stone-600'}`}>
+              {isAr ? 'اختر الكمبوند من القائمة.' : 'Pick a compound from the list.'}
+            </p>
+            <div className="flex flex-wrap justify-center gap-2 max-w-2xl">
+              {COMPOUNDS.map((compound) => (
+                <button
+                  key={compound.id}
+                  onClick={() => onSelectCompoundToExcel(compound)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                    selectedCompound?.id === compound.id
+                      ? 'bg-amber-600 text-white border-amber-500'
+                      : isDarkMode
+                        ? 'bg-stone-800 text-stone-200 border-stone-700 hover:bg-stone-700'
+                        : 'bg-white text-stone-800 border-stone-300 hover:bg-stone-100'
+                  }`}
+                >
+                  {isAr ? compound.nameAr : compound.nameEn}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div ref={mountRef} className="w-full h-full cursor-pointer" />
+        )}
 
         {/* Top Minimal Spec Badge */}
         <div className="absolute top-4 left-4 z-20 pointer-events-none bg-black/60 backdrop-blur-xs px-3.5 py-2 rounded-xl border border-white/20 text-white flex items-center gap-3">
