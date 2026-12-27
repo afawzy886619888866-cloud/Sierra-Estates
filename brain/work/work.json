@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-27T23:11:52Z",
-  "generated_at_cairo": "28 Dec 2026, 01:11",
-  "commit": "5c724c8b7",
+  "generated_at": "2026-12-27T23:19:41Z",
+  "generated_at_cairo": "28 Dec 2026, 01:19",
+  "commit": "e3516096f",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 5,
+    "finished_24h": 4,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T13:25:53.735+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T13:54:52.041+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2472,48 +2472,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last run of cron:production-smoke in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-27T07:19:18.201+00:00 (run 0b020ba2-452a-4a51-97f3-c29a77597c89) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
-        "id": "c5d27fa3-edd2-4e56-ac16-9e7ace54849b",
-        "source": "automation_runs",
-        "source_ref": "research-sweep",
-        "title": "research-sweep has failed twice in a row",
-        "detail": "Last failure 2026-12-26T09:31:09.64+00:00. Ledger says: research-sweep has not succeeded for 9.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Its last success was 2026-12-26T00:25:38.455+00:00; it has run since (newest row 2026-12-26T09:25:54.597+00:00, status handed_off), and that run does not count as a success.",
-        "lane": "analytics",
-        "next_action": "Read the last run of research-sweep in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2026-12-26T18:25:38.95+00:00 (run 8986dd4e-1b49-4425-aca8-0da1cb119537). It has not reported a success since, so the failure is not shown to be gone.",
-        "priority": 0,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 4,
-        "evidence": "The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z.",
-        "created_at": "2026-12-24T06:31:01.870286+00:00",
-        "updated_at": "2026-12-26T23:16:00.923+00:00",
-        "closed_at": "2026-12-26T23:16:00.923+00:00",
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "research-sweep فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فاشل للـ research-sweep (2026-12-24T06:25:35.467+00:00)، صلح السبب، وخلي التشغيل اللي مجدول بعد كده يثبت إن المشكلة اتحلت. لو مش هتقدر تصلحه دلوقتي، اقفل ده كـ waiting واكتب السبب.",
-        "stop_note_ar": "شخص يحتاج إلى جلب سجلات التشغيل الفاشل، تحديد سبب الفشل بالضبط، تنفيذ الإصلاح، والتأكد من نجاح التشغيل المجدول التالي.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last run of research-sweep in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2026-12-26T18:25:38.95+00:00 (run 8986dd4e-1b49-4425-aca8-0da1cb119537). It has not reported a success since, so the failure is not shown to be gone."
       }
     ],
     "malformed": [
@@ -2773,33 +2731,39 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-27T23:06:14.124+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-27T23:06:00.452+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-27T23:01:02.047+00:00",
+      "started_at": "2026-12-27T23:16:03.806+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-27T23:16:01.706+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-27T23:00:58.835+00:00",
+      "started_at": "2026-12-27T23:15:57.705+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-27T23:00:56.672+00:00",
+      "started_at": "2026-12-27T23:15:56.311+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-27T23:13:27.083+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-27T23:12:55.927+00:00",
       "error": null
     },
     {
@@ -2812,12 +2776,6 @@
       "job": "check-availability-sla",
       "status": "skipped",
       "started_at": "2026-12-27T22:26:04.714+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-27T22:16:06.655+00:00",
       "error": null
     },
     {
@@ -2851,16 +2809,16 @@
       "error": "4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check"
     },
     {
-      "job": "expire-reservations",
-      "status": "failed",
-      "started_at": "2026-12-27T17:46:10.758+00:00",
-      "error": "expire-reservations has not succeeded for 111.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-27T02:10:07.491+00:00), and that run does not count as a success."
-    },
-    {
       "job": "maintenance",
       "status": "failed",
       "started_at": "2026-12-27T17:46:10.758+00:00",
       "error": "maintenance has not succeeded for 111.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-27T02:10:04.447+00:00), and that run does not count as a success."
+    },
+    {
+      "job": "expire-reservations",
+      "status": "failed",
+      "started_at": "2026-12-27T17:46:10.758+00:00",
+      "error": "expire-reservations has not succeeded for 111.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-27T02:10:07.491+00:00), and that run does not count as a success."
     },
     {
       "job": "client-followup",
