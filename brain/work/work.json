@@ -1,24 +1,24 @@
 {
-  "generated_at": "2026-12-27T01:55:46Z",
-  "generated_at_cairo": "27 Dec 2026, 03:55",
-  "commit": "8de9298d6",
+  "generated_at": "2026-12-27T02:02:57Z",
+  "generated_at_cairo": "27 Dec 2026, 04:02",
+  "commit": "787d64274",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 7,
+    "finished_24h": 8,
     "malformed": 6
   },
   "sources": [
     {
       "name": "work_queue",
       "ok": true,
-      "detail": "102 rows"
+      "detail": "103 rows"
     },
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-25T13:00:57.471+00:00"
+      "detail": "28 jobs, window back to 2026-12-25T13:16:02.09+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2302,34 +2302,34 @@
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       },
       {
-        "id": "9c7c2333-80e8-44f9-abbe-30e150bd3bee",
+        "id": "3bce7501-7f2f-4ea9-85a4-33564ee87fde",
         "source": "automation_runs",
-        "source_ref": "cron:protection-check",
-        "title": "protection-check",
-        "detail": "protection-check has not succeeded for 36.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-26T12:55:08.048+00:00, status failed), and that run does not count as a success.",
+        "source_ref": "protection-check",
+        "title": "protection-check has failed twice in a row",
+        "detail": "Last failure 2026-12-27T01:45:59.005+00:00. Ledger says: protection-check has not succeeded for 36.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-26T12:55:08.048+00:00, status failed), and that run does not count as a success.",
         "lane": "automation",
-        "next_action": "Read the last error above and fix protection-check, then force one dispatch of protection-check and watch this row close",
-        "priority": 50,
+        "next_action": "Open the last failed run of protection-check (2026-12-27T01:45:59.005+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "priority": 0,
         "status": "waiting",
         "stop_reason": "needs_ahmed_decision",
-        "stop_note": "A person must (a) fetch the error log for the failed run (e.g., `sierractl logs protection-check --last-failure`), (b) apply the appropriate fix based on that error, (c) execute the force command, and (d) verify that a new successful row appears.",
+        "stop_note": "A person must execute the plan: access the run logs, diagnose and fix the issue, and confirm the next run succeeds or close the item as waiting with the reason.",
         "waiting_on": "Ahmed",
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
-        "attempts": 3,
+        "attempts": 1,
         "evidence": null,
-        "created_at": "2026-12-26T12:55:10.443922+00:00",
-        "updated_at": "2026-12-27T01:46:07.763427+00:00",
+        "created_at": "2026-12-27T02:01:01.28904+00:00",
+        "updated_at": "2026-12-27T02:01:34.922455+00:00",
         "closed_at": null,
-        "failure_count": 2,
+        "failure_count": 0,
         "last_failure": null,
         "last_failure_at": null,
         "last_output": null,
-        "title_ar": "فحص الحماية",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح protection-check، وبعدين شغّل protection-check مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "شخص يحتاج إلى (أ) جلب سجل الخطأ للـ run الفاشل الأخير (مثلاً `sierractl logs protection-check --last-failure`)، (ب) تطبيق الإصلاح المناسب بناءً على الخطأ، (ج) تنفيذ أمر الإرسال القسري (`sierractl run protection-check --force`)، (د) التأكد من ظهور صف نجاح جديد.",
+        "title_ar": "فحص الحماية فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فشل لفحص الحماية (2026-12-27T01:45:59.005+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو ما تقدرش تصلحه دلوقتي، اقفل الموضوع كـ \"مستني\" مع السبب.",
+        "stop_note_ar": "شخص لازم ين",
         "command": null,
         "command_args": {},
         "requested_by": null,
@@ -2341,12 +2341,54 @@
         "duration_ms": null,
         "dismissed_by": null,
         "dismissed_at": null,
-        "nextAction": "Read the last error above and fix protection-check, then force one dispatch of protection-check and watch this row close"
+        "nextAction": "Open the last failed run of protection-check (2026-12-27T01:45:59.005+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       }
     ],
     "blocked": [],
     "queued": [],
     "finished": [
+      {
+        "id": "5e560e0c-ee62-497e-88da-548afef42e21",
+        "source": "automation_runs",
+        "source_ref": "llm-catalog-refresh",
+        "title": "llm-catalog-refresh has failed twice in a row",
+        "detail": "Last failure 2026-12-26T23:00:59.172+00:00. Ledger says: llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-26T18:25:36.596+00:00; it has run since (newest row 2026-12-26T21:25:34.534+00:00, status failed), and that run does not count as a success.",
+        "lane": "automation",
+        "next_action": "Open the last failed run of llm-catalog-refresh (2026-12-26T23:00:59.172+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "priority": 0,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
+        "waiting_on": "a person",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 6,
+        "evidence": "The job's newest run succeeded at 2026-12-27T00:25:39.657+00:00 (run f4f2af0d-61eb-476c-91c6-fcf8045b1087), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T02:01:01.355Z.",
+        "created_at": "2026-12-24T03:16:01.456776+00:00",
+        "updated_at": "2026-12-27T02:01:01.355+00:00",
+        "closed_at": "2026-12-27T02:01:01.355+00:00",
+        "failure_count": 0,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "llm-catalog-refresh فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فاشل للـ llm-catalog-refresh (2026-12-24T03:00:56.774+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت كده. لو مش قادر تصلحه دلوقتي، اقفل كـ waiting وادي السبب.",
+        "stop_note_ar": "شخص يحتاج إلى تنفيذ الخطة: جلب السجلات، تطبيق الإصلاح، ومراقبة تشغيل التالي.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Open the last failed run of llm-catalog-refresh (2026-12-26T23:00:59.172+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
+      },
       {
         "id": "842aec4b-9858-4635-9817-6a4c9597cbfb",
         "source": "automation_runs",
@@ -2899,21 +2941,39 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "success",
+      "started_at": "2026-12-27T02:01:12.178+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-27T02:01:09.522+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-27T02:00:58.268+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-27T02:00:55.235+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T01:51:39.262+00:00",
+      "started_at": "2026-12-27T01:59:15.136+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T01:51:16.369+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "success",
-      "started_at": "2026-12-27T01:46:01.5+00:00",
+      "started_at": "2026-12-27T01:58:58.407+00:00",
       "error": null
     },
     {
@@ -2921,24 +2981,6 @@
       "status": "failed",
       "started_at": "2026-12-27T01:45:59.005+00:00",
       "error": "protection-check has not succeeded for 36.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-26T12:55:08.048+00:00, status failed), and that run does not count as a success."
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-27T01:45:58.175+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-27T01:45:56.679+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-27T01:00:59.383+00:00",
-      "error": null
     },
     {
       "job": "job-liveness",
