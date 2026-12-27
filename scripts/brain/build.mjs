@@ -933,6 +933,27 @@ function suggestions() {
   return { items, broken };
 }
 
+/**
+ * The identity block from `PROJECT.md`, between its CANONICAL markers (2026-12-28).
+ *
+ * The brain is what an agent reads first, and until now it carried no project
+ * ref, no sheet id and no tab - so the fleet could read the whole map and still
+ * not know which database it describes. The facts are lifted from the file that
+ * owns them, at build time, and never restated here: change PROJECT.md and this
+ * follows on the next rebuild.
+ */
+function canonicalFacts() {
+  const text = repairMojibake(read('PROJECT.md') ?? '');
+  const start = text.indexOf('<!-- CANONICAL:START');
+  const end = text.indexOf('<!-- CANONICAL:END -->');
+  if (start === -1 || end === -1 || end < start) return [];
+  const block = text.slice(start, end).replace(/<!--[\s\S]*?-->/g, '');
+  return block
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .filter((line) => line.trim().length > 0);
+}
+
 /** The instruction half of the export: the rules, the lanes, the checks. */
 function guide() {
   return [
@@ -1017,6 +1038,18 @@ function renderMarkdown(sections, meta) {
   );
   out.push('<!-- BRAIN-MANIFEST:END -->');
   out.push('');
+
+  // THE IDENTITY. Lifted from PROJECT.md at build time, because the map is
+  // useless to an agent that cannot tell which database and which sheet it maps.
+  const facts = canonicalFacts();
+  if (facts.length > 0) {
+    out.push('## The system, in facts');
+    out.push('');
+    out.push('> Copied at build time from `PROJECT.md`, "The system, in facts". Change it there, never here.');
+    out.push('');
+    out.push(...facts);
+    out.push('');
+  }
 
   // THE INSTRUCTIONS. He wants one file he can drop into any agent as CLAUDE.md
   // or AGENTS.md: this is the half that tells a new agent how to work here. The
