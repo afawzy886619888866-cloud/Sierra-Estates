@@ -2,7 +2,7 @@ import 'server-only';
 import { getSupabase } from '@sierra-estates/db';
 import { publicDescription, scrubOwnerContactText } from '@/lib/server/owner-privacy';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
-import { isPriceImpossible } from '@/lib/server/price-sanity';
+import { isPriceRefused } from '@/lib/server/price-sanity';
 import { isClientPublished, isPublishableCode } from '@/lib/inventory/public-surface';
 import { isListingExpired } from '@/lib/inventory/freshness';
 import { getCuratedListingImage } from '@/lib/site/luxury-images';
@@ -53,7 +53,18 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
     // but a row that was already live when the gate arrived stays live. Serving
     // it here would put 700,000,000 EGP for 38 sqm behind a working link, so an
     // impossible price answers exactly like a missing listing: 404, no page.
-    if (isPriceImpossible({ price: row.price, areaSqm: row.area_sqm, currency: row.price_currency })) return null;
+    // The same answer covers a rent below the 1,000 EGP floor (2026-12-27): the
+    // gate refuses those rows, and six of them were still reachable by direct
+    // link because this reader only asked the per-sqm question.
+    if (
+      isPriceRefused({
+        price: row.price,
+        areaSqm: row.area_sqm,
+        currency: row.price_currency,
+        mode: row.deal_type,
+      })
+    )
+      return null;
     // THE PUBLIC SURFACE (owner decision, 2026-12-18 3:41pm): the site carries
     // only units that are available now and have a real photo. A row without a
     // photo is not published here — it is served as a compound sheet instead.

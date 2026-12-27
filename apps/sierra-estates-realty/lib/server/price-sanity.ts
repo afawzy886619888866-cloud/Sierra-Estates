@@ -18,8 +18,10 @@ import {
   MAX_PRICE_PER_SQM_EGP,
   evaluatePriceSanity,
 } from '../../../../workflows/lib/price-sanity.js';
+import { RENT_FLOOR_EGP, isRentBelowFloor } from '@/lib/inventory/rent-floor';
 
 export { MAX_PRICE_PER_SQM_EGP, evaluatePriceSanity };
+export { RENT_FLOOR_EGP, isRentBelowFloor };
 
 /** What the rule says about one row, as the read paths consume it. */
 export type PriceSanityVerdict = 'ok' | 'gate' | 'unknown';
@@ -38,4 +40,27 @@ export function isPriceImpossible(row: {
 }): boolean {
   const { verdict } = evaluatePriceSanity(row) as { verdict: PriceSanityVerdict };
   return verdict === 'gate';
+}
+
+/**
+ * Every price rule a public surface applies to the row it is about to serve.
+ *
+ * Two rules, both about the number itself: the per-sqm ceiling above, and the
+ * rent floor (R32, 1,000 EGP a month). They are separate rules with separate
+ * modules, and every public read applies both — the detail route, the property
+ * page, the grid feed and the sitemap. Keeping one entry point is what stops a
+ * new surface from picking up half the rule, which is how six sub-floor rents
+ * stayed reachable by direct link after the gate that refuses them landed.
+ */
+export function isPriceRefused(row: {
+  price?: unknown;
+  areaSqm?: unknown;
+  currency?: unknown;
+  mode?: unknown;
+  dealType?: unknown;
+  deal_type?: unknown;
+  priceCurrency?: unknown;
+  price_currency?: unknown;
+}): boolean {
+  return isPriceImpossible(row) || isRentBelowFloor(row);
 }
