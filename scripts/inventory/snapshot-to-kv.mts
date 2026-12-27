@@ -49,6 +49,11 @@ import { hasPublicPhoto, isClientPublished, isPublishableCode } from '@/lib/inve
 // in it: an 8 EGP monthly rent with a working page is the defect this keeps out.
 // The rule itself is the shared constant in packages/db/lib/price-sanity.ts.
 import { isRentBelowFloor } from '@/lib/inventory/rent-floor';
+// THE 30-DAY CLOCK (2026-12-27). The page and the feed already refuse a unit
+// whose ad is older than 30 days; the builder did not, so the catalogue and the
+// map carried units whose page answers 404 - a stale count with extra steps.
+// Same reader, same rule, applied to the page-backed set.
+import { isListingExpired } from '@/lib/inventory/freshness';
 // The price rule comes from the shared module, NOT from the app adapter:
 // '@/lib/server/price-sanity' starts with `import 'server-only'`, which throws
 // outside a React Server Component - this script is plain Node under tsx, and
@@ -278,20 +283,46 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
   // "served must equal photographedPool" holds on the builder's own numbers.
   // Filtering first also means selectPublicSurface never ranks a row the site
   // cannot serve, so curatedOnMap counts only servable units.
-  const servable = deduped.filter((u) => {
+  // WHY EACH ROW LEFT (2026-12-27). One lumped number cannot answer "why did the
+  // count move", and inferring it from the totals is how a 43-row drop got
+  // explained by a 6-row rule. Every row is attributed to the first rule it
+  // fails, in this order, and the counts are logged together with the total so
+  // the arithmetic closes: visible + sheet + dropped = deduped.
+  type Rule = 'photo' | 'code' | 'client_switch' | 'price_ceiling' | 'rent_floor' | 'freshness';
+  const drops: Record<Exclude<Rule, 'photo'>, number> = {
+    code: 0, client_switch: 0, price_ceiling: 0, rent_floor: 0, freshness: 0,
+  };
+  const firstFailingRule = (u: unknown): Rule | null => {
     const row = u as unknown as Record<string, unknown>;
-    return hasPublicPhoto({ img: row.img, images: row.images })
-      && isPublishableCode(String(row.code ?? row.id ?? ''))
-      && isClientPublished({ publishToClient: row.publishToClient })
-      && (evaluatePriceSanity({
-        price: (row.price as number | null) ?? null,
-        areaSqm: (row.area as number | null) ?? null,
-        currency: (row.priceCurrency as string | null) ?? null,
-      }) as { verdict?: string }).verdict !== 'gate'
-      && !isRentBelowFloor({ price: row.price, currency: row.priceCurrency, dealType: row.dealType });
-  });
+    if (!isPublishableCode(String(row.code ?? row.id ?? ''))) return 'code';
+    if (!isClientPublished({ publishToClient: row.publishToClient })) return 'client_switch';
+    if ((evaluatePriceSanity({
+      price: (row.price as number | null) ?? null,
+      areaSqm: (row.area as number | null) ?? null,
+      currency: (row.priceCurrency as string | null) ?? null,
+    }) as { verdict?: string }).verdict === 'gate') return 'price_ceiling';
+    if (isRentBelowFloor({ price: row.price, currency: row.priceCurrency, dealType: row.dealType })) return 'rent_floor';
+    // The page's clock. `listedAt` is published_at on the unit; a unit with no
+    // anchor at all is never expired, the same fail-open the page applies.
+    if (isListingExpired({
+      publishedAt: row.listedAt,
+      reconfirmedAt: row.reconfirmedAt,
+    })) return 'freshness';
+    if (!hasPublicPhoto({ img: row.img, images: row.images })) return 'photo';
+    return null;
+  };
+
+  const servable: typeof deduped = [];
+  const photoOnly: typeof deduped = [];
+  for (const u of deduped) {
+    const rule = firstFailingRule(u);
+    if (rule === null) servable.push(u);
+    else if (rule === 'photo') photoOnly.push(u);
+    else drops[rule] += 1;
+  }
+  const droppedTotal = Object.values(drops).reduce((a, b) => a + b, 0);
   if (servable.length !== deduped.length) {
-    log(`surface filters dropped ${deduped.length - servable.length} of ${deduped.length} photographed units (photo, code, client switch, price)`);
+    log(`surface filters: ${deduped.length} rows -> ${servable.length} visible, ${photoOnly.length} sheet (no real photo); dropped ${droppedTotal}: code ${drops.code}, client switch ${drops.client_switch}, price ceiling ${drops.price_ceiling}, rent floor ${drops.rent_floor}, freshness ${drops.freshness}`);
   }
 
   const selection = selectPublicSurface(servable as never);
@@ -317,19 +348,11 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
   // same three tests pass and the photo test is the only one that fails. Rows
   // that fail the code, client or price test stay out of both lists - those are
   // not "no photo yet", they are rows the site must not carry at all.
-  const sheetRows = deduped
-    .filter((u) => {
-      const row = u as unknown as Record<string, unknown>;
-      return !hasPublicPhoto({ img: row.img, images: row.images })
-        && isPublishableCode(String(row.code ?? row.id ?? ''))
-        && isClientPublished({ publishToClient: row.publishToClient })
-        && (evaluatePriceSanity({
-          price: (row.price as number | null) ?? null,
-          areaSqm: (row.area as number | null) ?? null,
-          currency: (row.priceCurrency as string | null) ?? null,
-        }) as { verdict?: string }).verdict !== 'gate'
-        && !isRentBelowFloor({ price: row.price, currency: row.priceCurrency, dealType: row.dealType });
-    })
+  // The sheet is the photo-only complement, computed in the same pass above, so
+  // the two lists cannot disagree about who failed what. The 30-day clock is
+  // deliberately not applied here: the sheet has no page, and its rows are the
+  // leads a person asks about, not URLs a crawler follows.
+  const sheetRows = photoOnly
     .map((u) => {
       const row = u as unknown as Record<string, unknown>;
       const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
@@ -370,10 +393,16 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
     compoundCounts,
     compoundSheetCounts,
     observedUniqueTotal: served.length,
-    // With the four surface tests applied before the selection, the pool is
-    // exactly the servable photographed set, so this count is the rows the
-    // publish gate hid for having no photo (or failing code/price/client).
-    hiddenWithoutPhoto: deduped.length - selection.poolCount,
+    // Rows the site hides only because they have no real photo. Named for what
+    // it is: before 2026-12-27 this number was "everything that did not make
+    // the surface", which quietly bundled the code, client, price, rent-floor
+    // and freshness refusals into a photo count.
+    hiddenWithoutPhoto: photoOnly.length,
+    /** Every row that left, attributed to the first rule it failed. The five
+     *  numbers plus `hiddenWithoutPhoto` and the visible count add up to the
+     *  rows read, so "why did the count move" is answered from the object
+     *  itself rather than by inferring it from a total. */
+    droppedByRule: { ...drops, droppedTotal },
     selection: {
       rule: 'the whole available-with-photos surface; the map curates owner-direct first, then the best 100 of the rest',
       photographedPool: selection.poolCount,
