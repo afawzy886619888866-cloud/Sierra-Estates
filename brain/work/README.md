@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 14:39 Cairo · commit `3335ad1d4` · read 2026-12-27T12:39:17Z.
+> Generated 27 Dec 2026, 14:45 Cairo · commit `d4d1fc55c` · read 2026-12-27T12:45:27Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -88,7 +88,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| agent-fleet | automation | 59m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52102853625 |
+| agent-fleet | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52102853625 |
 | inventory-snapshot | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
 | production-smoke | automation | 5h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
 | llm-catalog-refresh has failed twice in a row | automation | 10h | The job's newest run succeeded at 2026-12-27T00:25:39.657+00:00 (run f4f2af0d-61eb-476c-91c6-fcf8045b1087), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T02:01:01.355Z. |
@@ -113,24 +113,24 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| stack-health | 1m ago | success | — |
-| sunday-list | 5m ago | success | — |
-| production-smoke | 6m ago | success | — |
-| lead-timers | 6m ago | skipped | — |
-| queue-executor | 8m ago | skipped | — |
-| work-queue | 8m ago | skipped | — |
-| tasks-reminders | 8m ago | skipped | — |
-| expire-photo-requests | 14m ago | skipped | — |
-| research-sweep | 14m ago | success | workflow concluded success |
-| llm-catalog-refresh | 14m ago | success | — |
-| check-availability-sla | 14m ago | skipped | — |
-| client-followup | 29m ago | skipped | — |
-| whatsapp-dispatch | 29m ago | skipped | — |
-| staleness-guard | 38m ago | success | — |
-| agent-fleet | 59m ago | success | — |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| stack-health | 7m ago | success | — |
+| sunday-list | 11m ago | success | — |
+| queue-executor | 14m ago | skipped | — |
+| work-queue | 14m ago | skipped | — |
+| tasks-reminders | 15m ago | skipped | — |
+| expire-photo-requests | 20m ago | skipped | — |
+| research-sweep | 20m ago | success | workflow concluded success |
+| llm-catalog-refresh | 20m ago | success | — |
+| check-availability-sla | 20m ago | skipped | — |
+| client-followup | 35m ago | skipped | — |
+| whatsapp-dispatch | 35m ago | skipped | — |
+| staleness-guard | 44m ago | success | — |
+| agent-fleet | 1h ago | success | — |
 | docs-rag-eval | 1h ago | success | — |
 | inventory-snapshot | 1h ago | success | — |
-| ingest-tiers | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| ingest-tiers | 2h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | sync-leads | 2h ago | skipped | — |
 | protection-check | 4h ago | failed | protection-check has not succeeded for 42.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-26T12:55:08.048+00:00, status failed), and that run does not count as a success. |
 | job-liveness | 5h ago | failed | 1 scheduled job did not run inside the window its own registry promises: protection-check |
@@ -154,6 +154,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 104 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T02:29:08.628+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T02:30:57.19+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |

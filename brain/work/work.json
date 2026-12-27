@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T12:39:17Z",
-  "generated_at_cairo": "27 Dec 2026, 14:39",
-  "commit": "3335ad1d4",
+  "generated_at": "2026-12-27T12:45:27Z",
+  "generated_at_cairo": "27 Dec 2026, 14:45",
+  "commit": "d4d1fc55c",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T02:29:08.628+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T02:30:57.19+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2857,6 +2857,18 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-27T12:40:44.126+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-27T12:40:29.505+00:00",
+      "error": null
+    },
+    {
       "job": "stack-health",
       "status": "success",
       "started_at": "2026-12-27T12:38:44.262+00:00",
@@ -2866,18 +2878,6 @@
       "job": "sunday-list",
       "status": "success",
       "started_at": "2026-12-27T12:34:24.105+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-27T12:33:43.165+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-27T12:33:28.062+00:00",
       "error": null
     },
     {
