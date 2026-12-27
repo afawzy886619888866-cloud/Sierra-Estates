@@ -1,3 +1,5 @@
+> **Historical briefing (2026-11-04).** Kept as a record of a past milestone, not as live instructions. Current identity, sheet ids and policy live in `PROJECT.md`; nothing in this file overrides it.
+
 # Worker M2 Dispatch: Supply Engine, Easy Listing, DQE & Supabase Sync
 
 ## Working Directory
@@ -5,7 +7,7 @@
 
 ## Mandatory Documents
 Read `H:\Sierra Estates\.agents\teamwork\ORIGINAL_REQUEST.md` and `H:\Sierra Estates\PROJECT.md`.
-Read Explorer 2's findings at `H:\Sierra Estates\.agents\teamwork\teamwork_explorer_survey_2\survey_report.md` and `handoff.md`.
+Read Explorer 2's findings at `docs/archive/teamwork/teamwork_explorer_survey_2/survey_report.md` and `docs/archive/teamwork/teamwork_explorer_survey_2/handoff.md`.
 
 ## Mandatory Integrity Warning
 DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results, create dummy/facade implementations, or circumvent the intended task. A teamwork_auditor will independently verify your work. Integrity violations WILL be detected and your work WILL be rejected.
@@ -20,7 +22,7 @@ DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results,
 
 ## Tasks to Implement
 1. In `workflows/13-paced-outreach/paced-outreach.js`:
-   - Extend `loadCandidates()` to pull from the verified Google Owners Sheet (GID `1127958606`) in addition to Supabase.
+   - Extend `loadCandidates()` to pull from the verified Google Owners Sheet (GID `1734301610`) in addition to Supabase.
    - Enforce the 240 msgs/day schedule (30 msgs/2h between 12:00 PM and 8:00 PM Cairo time), human typing simulation (45–55s jitter), and line-2 exclusion.
 2. In `apps/sierra-estates-realty/components/admin/WhatsAppCommandCenter.tsx`:
    - Provide a Cold Outreach Queue tab/section for unverified apartment owners.
@@ -49,7 +51,7 @@ Content:
 You are Worker M2 (Supply Engine, Easy Listing, DQE & Sync).
 Working directory: H:\Sierra Estates\.agents\teamwork\worker_m2\
 Read H:\Sierra Estates\.agents\teamwork\ORIGINAL_REQUEST.md, H:\Sierra Estates\PROJECT.md, and your dispatch instructions at H:\Sierra Estates\.agents\teamwork\worker_m2\DISPATCH.md.
-Also read Explorer 2 findings at H:\Sierra Estates\.agents\teamwork\teamwork_explorer_survey_2\survey_report.md and handoff.md.
+Also read Explorer 2 findings at docs/archive/teamwork/teamwork_explorer_survey_2/survey_report.md and docs/archive/teamwork/teamwork_explorer_survey_2/handoff.md.
 
 MANDATORY INTEGRITY WARNING:
 DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results, create dummy/facade implementations, or circumvent the intended task. A teamwork_auditor will independently verify your work. Integrity violations WILL be detected and your work WILL be rejected.

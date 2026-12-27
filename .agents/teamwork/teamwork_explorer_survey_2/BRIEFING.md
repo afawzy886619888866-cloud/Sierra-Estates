@@ -1,3 +1,5 @@
+> **Historical briefing (2026-11-04).** Kept as a record of a past milestone, not as live instructions. Current identity, sheet ids and policy live in `PROJECT.md`; nothing in this file overrides it.
+
 # BRIEFING — 2026-11-04T21:51:00Z
 
 ## Mission
@@ -23,7 +25,7 @@ Investigate R2 (Supply Engine, Owner Bots, Scrapers & Easy Listing) and R3 (Data
 ## Investigation State
 - **Explored paths**:
   - `workflows/13-paced-outreach/paced-outreach.js`: OpenWA 8-line pool (:2785), dual-worker pacing, 12-20 Cairo window, 30 msgs/2h slot (240/day total), 45-55s typing delay, line-2 exclusion.
-  - `workflows/09-owner-outreach/outreach.js`: Sheet-driven owner outreach (gid 1127958606), 8-line pool.
+  - `workflows/09-owner-outreach/outreach.js`: Sheet-driven owner outreach (gid 1734301610), 8-line pool.
   - `workflows/01-whatsapp-scraper/index.js`: Gateway Harvester HTTP consumer on :2785/api/harvester/recent, raw_messages tab writer.
   - `workflows/15-scribe-guardian/scribe.js`: Scribe supply & harvester guardian, >=15% discount GEM detection, photo request queue.
   - `workflows/14-sheets-supabase-sync/sync.js`: Two-way responsive sync, 23-column Master_Inventory, 24-column Real_Available_Units, external feed unpublish.
