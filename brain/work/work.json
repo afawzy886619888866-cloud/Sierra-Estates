@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T15:10:14Z",
-  "generated_at_cairo": "27 Dec 2026, 17:10",
-  "commit": "0704cf118",
+  "generated_at": "2026-12-27T15:19:08Z",
+  "generated_at_cairo": "27 Dec 2026, 17:19",
+  "commit": "441a3dad8",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T04:49:42.699+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T05:01:06.959+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2773,39 +2773,51 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-27T15:16:04.033+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-27T15:15:59.054+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-27T15:15:57.112+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T15:05:15.078+00:00",
+      "started_at": "2026-12-27T15:13:52.472+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T15:04:58.028+00:00",
+      "started_at": "2026-12-27T15:13:37.848+00:00",
       "error": null
     },
     {
-      "job": "queue-executor",
+      "job": "client-followup",
       "status": "skipped",
-      "started_at": "2026-12-27T15:01:01.971+00:00",
+      "started_at": "2026-12-27T15:10:42.776+00:00",
+      "error": null
+    },
+    {
+      "job": "whatsapp-dispatch",
+      "status": "skipped",
+      "started_at": "2026-12-27T15:10:37.134+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-27T15:01:00.098+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-27T15:00:58.004+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-27T15:00:56.063+00:00",
       "error": null
     },
     {
@@ -2819,18 +2831,6 @@
       "status": "failed",
       "started_at": "2026-12-27T14:16:01.503+00:00",
       "error": "ingest-tiers has not succeeded for 36.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success."
-    },
-    {
-      "job": "client-followup",
-      "status": "skipped",
-      "started_at": "2026-12-27T14:10:37.663+00:00",
-      "error": null
-    },
-    {
-      "job": "whatsapp-dispatch",
-      "status": "skipped",
-      "started_at": "2026-12-27T14:10:34.468+00:00",
-      "error": null
     },
     {
       "job": "stack-health",
