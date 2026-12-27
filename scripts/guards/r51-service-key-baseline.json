@@ -26,6 +26,7 @@
   ".github/workflows/schema-probe.yml",
   ".github/workflows/supabase-secrets-check.yml",
   ".github/workflows/units-export.yml",
+  ".github/workflows/visual-contrast.yml",
   ".github/workflows/whatsapp-outreach.yml",
   "agents/register-fleet.mjs",
   "agents/run-agent.mjs",
