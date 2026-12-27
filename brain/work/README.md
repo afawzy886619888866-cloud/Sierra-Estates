@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 05:16 Cairo · commit `a0f821c2a` · read 2026-12-27T03:16:23Z.
+> Generated 27 Dec 2026, 05:22 Cairo · commit `0d17f82bf` · read 2026-12-27T03:22:55Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -115,12 +115,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 0m ago | skipped | — |
-| work-queue | 0m ago | skipped | — |
-| tasks-reminders | 0m ago | skipped | — |
-| production-smoke | 6m ago | success | — |
-| lead-timers | 6m ago | skipped | — |
-| staleness-guard | 15m ago | success | — |
+| production-smoke | 0m ago | success | — |
+| lead-timers | 0m ago | skipped | — |
+| queue-executor | 7m ago | skipped | — |
+| work-queue | 7m ago | skipped | — |
+| tasks-reminders | 7m ago | skipped | — |
+| staleness-guard | 22m ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | expire-reservations | 1h ago | skipped | — |
@@ -155,6 +155,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 103 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T15:30:56.9+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T15:31:06.242+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
