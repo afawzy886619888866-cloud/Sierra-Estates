@@ -23,11 +23,17 @@
  * read as 800 EGP. A missing or zero price is a different defect, left to the
  * gate.
  */
-// Imported from the module that declares them, not the package root: the root
-// pulls the whole database client in, and the test suites that mock
-// '@sierra-estates/db' (the detail reader's own among them) would hand this
-// module an empty object instead of the rule.
-import { RENT_FLOOR_EGP, modeOf } from '@sierra-estates/db/lib/price-sanity';
+// Imported by path from the module that declares them, for two reasons the
+// package specifier cannot satisfy at once. The package root pulls the whole
+// database client in, and the suites that mock '@sierra-estates/db' (the detail
+// reader's own among them) would hand this module an empty object instead of
+// the rule. A subpath import ('@sierra-estates/db/lib/price-sanity') reads
+// correctly under Next and jest but does not resolve in the snapshot job, which
+// runs the builder under tsx — that failed the 2026-12-27 03:40Z run with
+// "Cannot find module". The same relative import the price adapter beside this
+// module already uses for workflows/lib/price-sanity.js is the one spelling all
+// three resolve.
+import { RENT_FLOOR_EGP, modeOf } from '../../../../packages/db/lib/price-sanity';
 
 export { RENT_FLOOR_EGP };
 
