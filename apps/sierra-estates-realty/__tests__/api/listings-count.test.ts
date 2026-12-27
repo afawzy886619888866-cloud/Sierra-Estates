@@ -8,8 +8,12 @@
  * response time. The count itself and the rule label are unchanged — this file
  * pins both, so a provenance change can never quietly move the number.
  */
+import fs from 'node:fs';
+import path from 'node:path';
+
 const readSnapshotJsonMock = jest.fn();
-const rangeMock = jest.fn();
+const limitMock = jest.fn();
+const gtMock = jest.fn();
 
 jest.mock('@/lib/server/inventory-snapshot', () => ({
   readSnapshotJson: (...args: unknown[]) => readSnapshotJsonMock(...args),
@@ -22,7 +26,16 @@ jest.mock('@/lib/supabase', () => ({
       select: () => ({
         eq: () => ({
           in: () => ({
-            order: () => ({ range: (...args: unknown[]) => rangeMock(...args) }),
+            order: () => {
+              const chain = {
+                gt: (...args: unknown[]) => {
+                  gtMock(...args);
+                  return chain;
+                },
+                limit: (...args: unknown[]) => limitMock(...args),
+              };
+              return chain;
+            },
           }),
         }),
       }),
@@ -57,8 +70,9 @@ describe('GET /api/listings/count — the number says where it came from', () =>
     // Reset, not just clear: a `mockResolvedValueOnce` a test did not consume
     // would otherwise be handed to the next test.
     readSnapshotJsonMock.mockReset();
-    rangeMock.mockReset();
-    rangeMock.mockResolvedValue({ data: [], error: null });
+    limitMock.mockReset();
+    gtMock.mockReset();
+    limitMock.mockResolvedValue({ data: [], error: null });
   });
 
   afterEach(() => jest.useRealTimers());
@@ -97,7 +111,7 @@ describe('GET /api/listings/count — the number says where it came from', () =>
   it('says the live table answered, at age zero, when there is no snapshot to quote', async () => {
     jest.useFakeTimers().setSystemTime(new Date('2026-12-26T09:41:30.000Z'));
     readSnapshotJsonMock.mockResolvedValueOnce(null);
-    rangeMock.mockResolvedValueOnce({
+    limitMock.mockResolvedValueOnce({
       data: [
         { id: 'unit-1', code: 'SE-1', img: 'https://cdn.example/unit-1.jpg', images: [], price: 5_000_000, area_sqm: 150, price_currency: 'EGP', publish_to_client: true },
         { id: 'unit-2', code: 'SE-2', img: '', images: [], price: 5_000_000, area_sqm: 150, price_currency: 'EGP', publish_to_client: true },
@@ -120,7 +134,7 @@ describe('GET /api/listings/count — the number says where it came from', () =>
       ...snapshot([unit()]),
       selection: { rule: 'the whole catalogue, photos or not' },
     });
-    rangeMock.mockResolvedValueOnce({
+    limitMock.mockResolvedValueOnce({
       data: [
         { id: 'unit-1', code: 'SE-1', img: 'https://cdn.example/unit-1.jpg', images: [], price: 5_000_000, area_sqm: 150, price_currency: 'EGP', publish_to_client: true },
       ],
@@ -136,12 +150,63 @@ describe('GET /api/listings/count — the number says where it came from', () =>
 
   it('prints no number at all when neither source can answer', async () => {
     readSnapshotJsonMock.mockResolvedValueOnce(null);
-    rangeMock.mockResolvedValueOnce({ data: null, error: { message: 'connection refused' } });
+    limitMock.mockResolvedValueOnce({ data: null, error: { message: 'connection refused' } });
 
     const res = await GET();
     expect(res.status).toBe(503);
     const body = await res.json();
     expect(body.success).toBe(false);
     expect(body.count).toBeUndefined();
+  });
+
+  it('paginates live reads with keyset gt(id, lastId) instead of OFFSET', async () => {
+    readSnapshotJsonMock.mockResolvedValueOnce(null);
+    const page1 = Array.from({ length: 1000 }, (_, i) => ({
+      id: `unit-${String(i).padStart(4, '0')}`,
+      code: `SE-${i + 1}`,
+      img: 'https://cdn.example/unit.jpg',
+      images: [],
+      price: 5_000_000,
+      area_sqm: 150,
+      price_currency: 'EGP',
+      publish_to_client: true,
+    }));
+    const page2 = [
+      {
+        id: 'unit-1000',
+        code: 'SE-1001',
+        img: 'https://cdn.example/unit.jpg',
+        images: [],
+        price: 5_000_000,
+        area_sqm: 150,
+        price_currency: 'EGP',
+        publish_to_client: true,
+      },
+    ];
+    limitMock.mockResolvedValueOnce({ data: page1, error: null });
+    limitMock.mockResolvedValueOnce({ data: page2, error: null });
+
+    const res = await GET();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+
+    expect(body.count).toBe(1001);
+    expect(limitMock).toHaveBeenCalledTimes(2);
+    expect(limitMock).toHaveBeenNthCalledWith(1, 1000);
+    expect(limitMock).toHaveBeenNthCalledWith(2, 1000);
+    expect(gtMock).toHaveBeenCalledTimes(1);
+    expect(gtMock).toHaveBeenCalledWith('id', 'unit-0999');
+  });
+
+  it('has a matching partial index for PUBLIC_SURFACE_STATUSES in migration 156', () => {
+    const sql = fs.readFileSync(
+      path.join(process.cwd(), '..', '..', 'supabase/migrations/20261227_156_postgres_query_and_index_optimizations.sql'),
+      'utf8',
+    );
+    expect(sql).toContain('idx_listings_public_surface_cursor');
+    expect(sql).toContain("status IN ('active', 'available')");
+    expect(sql).toContain("publish_status = 'PUBLISHABLE'");
+    expect(sql).toContain('idx_whatsapp_queue_active_scheduled');
+    expect(sql).toContain('(SELECT auth.uid())');
   });
 });

@@ -93,15 +93,20 @@ async function countFromSnapshot(): Promise<SourcedCount | null> {
 async function countFromDatabase(): Promise<SourcedCount | null> {
   const { supabase } = await import('@/lib/supabase');
   let count = 0;
-  for (let from = 0; from < MAX_ROWS; from += PAGE) {
-    const { data, error } = await supabase
+  let lastId: string | null = null;
+  for (let scanned = 0; scanned < MAX_ROWS; scanned += PAGE) {
+    let query = supabase
       .from('listings')
       .select('id,code,sbr_code,ref_id,img,images,price,area_sqm,price_currency,publish_to_client')
       .eq('publish_status', PUBLIC_SURFACE_PUBLISH_STATUS)
       .in('status', [...PUBLIC_SURFACE_STATUSES])
-      .order('id', { ascending: true })
-      .range(from, from + PAGE - 1);
+      .order('id', { ascending: true });
+    if (lastId !== null) {
+      query = query.gt('id', lastId);
+    }
+    const { data, error } = await query.limit(PAGE);
     if (error || !Array.isArray(data)) return null;
+    if (data.length === 0) break;
     count += data.filter((row) => {
       const r = row as Record<string, unknown>;
       return hasPublicPhoto(r as { img?: unknown; images?: unknown })
@@ -113,7 +118,9 @@ async function countFromDatabase(): Promise<SourcedCount | null> {
           currency: (r.price_currency as string | null) ?? null,
         });
     }).length;
-    if (data.length < PAGE) break;
+    const tailId = (data[data.length - 1] as Record<string, unknown>).id;
+    lastId = typeof tailId === 'string' && tailId.length > 0 ? tailId : null;
+    if (data.length < PAGE || lastId === null) break;
   }
   // Read from the live table in this request, so the data is true as of now and
   // the age is zero. The number is the same rule; only its provenance differs.
