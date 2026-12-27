@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 21:41 Cairo · commit `1582314ab` · read 2026-12-27T19:41:26Z.
+> Generated 27 Dec 2026, 21:48 Cairo · commit `7afb0940d` · read 2026-12-27T19:48:23Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**54 waiting on him · 0 blocked on a system · 1 queued with nobody on them · 3 finished in the last 24h**
+**54 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 3 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -79,9 +79,7 @@ _Nothing here._
 
 Queued for more than an hour. Any bot may pull these.
 
-| What | Lane | Waiting | Next action |
-|---|---|---|---|
-| job-liveness | automation | 3d 4h | Read the last error above and fix job-liveness, then force one dispatch of job-liveness and watch this row close |
+_Nothing here._
 
 ## 4. Finished in the last 24h
 
@@ -111,25 +109,25 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| job-liveness | 4m ago | failed | 4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check |
-| production-smoke | 5m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
-| queue-executor | 10m ago | skipped | — |
-| staleness-guard | 10m ago | success | — |
-| work-queue | 10m ago | skipped | — |
-| tasks-reminders | 11m ago | skipped | — |
-| llm-catalog-refresh | 15m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| check-availability-sla | 15m ago | skipped | — |
+| queue-executor | 2m ago | skipped | — |
+| work-queue | 2m ago | skipped | — |
+| tasks-reminders | 2m ago | skipped | — |
+| production-smoke | 4m ago | success | — |
+| lead-timers | 4m ago | skipped | — |
+| job-liveness | 11m ago | failed | 4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check |
+| staleness-guard | 17m ago | success | — |
+| llm-catalog-refresh | 22m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 22m ago | skipped | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | success | workflow concluded success |
-| expire-reservations | 1h ago | failed | expire-reservations has not succeeded for 111.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-27T02:10:07.491+00:00), and that run does not count as a success. |
-| maintenance | 1h ago | failed | maintenance has not succeeded for 111.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-27T02:10:04.447+00:00), and that run does not count as a success. |
+| expire-reservations | 2h ago | failed | expire-reservations has not succeeded for 111.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-27T02:10:07.491+00:00), and that run does not count as a success. |
+| maintenance | 2h ago | failed | maintenance has not succeeded for 111.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-27T02:10:04.447+00:00), and that run does not count as a success. |
 | client-followup | 2h ago | skipped | — |
 | whatsapp-dispatch | 2h ago | skipped | — |
 | ingest-tiers | 5h ago | failed | ingest-tiers has not succeeded for 36.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success. |
 | stack-health | 5h ago | success | — |
 | agent-fleet | 5h ago | failed | the job reported failure with no cause |
-| protection-check | 5h ago | failed | protection-check has not succeeded for 48.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
+| protection-check | 6h ago | failed | protection-check has not succeeded for 48.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
 | mutation-log-guard | 6h ago | success | — |
 | sunday-list | 7h ago | success | — |
 | docs-rag-eval | 8h ago | success | — |
@@ -152,6 +150,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 104 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T08:45:59.925+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T09:11:39.572+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
