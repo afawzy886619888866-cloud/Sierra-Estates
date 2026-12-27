@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T10:14:29Z",
-  "generated_at_cairo": "27 Dec 2026, 12:14",
-  "commit": "091270967",
+  "generated_at": "2026-12-27T10:22:02Z",
+  "generated_at_cairo": "27 Dec 2026, 12:22",
+  "commit": "60639574a",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-25T23:15:58.547+00:00"
+      "detail": "29 jobs, window back to 2026-12-25T23:30:55.93+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2775,13 +2775,37 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T10:14:07.549+00:00",
+      "started_at": "2026-12-27T10:18:52.824+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T10:13:55.1+00:00",
+      "started_at": "2026-12-27T10:18:35.064+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-27T10:16:02.08+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-27T10:15:59.782+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-27T10:15:56.555+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-27T10:15:55.354+00:00",
       "error": null
     },
     {
@@ -2800,30 +2824,6 @@
       "job": "whatsapp-dispatch",
       "status": "skipped",
       "started_at": "2026-12-27T10:10:34.953+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-27T10:01:01.492+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-27T10:00:58.181+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-27T10:00:56.426+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-27T09:30:58.779+00:00",
       "error": null
     },
     {
