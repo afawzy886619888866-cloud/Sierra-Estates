@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T23:45:35Z",
-  "generated_at_cairo": "28 Dec 2026, 01:45",
-  "commit": "1b71d56dc",
+  "generated_at": "2026-12-27T23:54:37Z",
+  "generated_at_cairo": "28 Dec 2026, 01:54",
+  "commit": "e455600b5",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T14:16:01.82+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T15:00:56.71+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2731,40 +2731,40 @@
   },
   "ledger": [
     {
-      "job": "job-liveness",
-      "status": "failed",
-      "started_at": "2026-12-27T23:43:01.834+00:00",
-      "error": "4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check"
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-27T23:54:30.173+00:00",
+      "error": null
     },
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T23:38:25.146+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-27T23:38:13.187+00:00",
+      "started_at": "2026-12-27T23:51:05.241+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-27T23:31:00.091+00:00",
+      "started_at": "2026-12-27T23:46:01.467+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-27T23:30:56.542+00:00",
+      "started_at": "2026-12-27T23:45:57.598+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-27T23:30:55.682+00:00",
+      "started_at": "2026-12-27T23:45:55.761+00:00",
       "error": null
+    },
+    {
+      "job": "job-liveness",
+      "status": "failed",
+      "started_at": "2026-12-27T23:43:01.834+00:00",
+      "error": "4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check"
     },
     {
       "job": "staleness-guard",
