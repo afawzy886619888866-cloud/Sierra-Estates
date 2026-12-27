@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 03:40 Cairo · commit `15ebbde94` · read 2026-12-27T01:40:51Z.
+> Generated 27 Dec 2026, 03:47 Cairo · commit `52ed44a48` · read 2026-12-27T01:47:04Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**54 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 7 finished in the last 24h**
+**55 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 7 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -68,6 +68,7 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 5d 0h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 5d 0h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 5d 0h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
+| protection-check | A person must (a) fetch the error log for the failed run (e.g., `sierractl logs protection-check --last-failure`), (b) apply the appropriate fix based on that error, (c) execute the force command, and (d) verify that a new successful row appears. | automation | 12h | Read the last error above and fix protection-check, then force one dispatch of protection-check and watch this row close |
 
 ## 2. Blocked on a system
 
@@ -113,25 +114,25 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
+| queue-executor | 1m ago | success | — |
+| protection-check | 1m ago | failed | protection-check has not succeeded for 36.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-26T12:55:08.048+00:00, status failed), and that run does not count as a success. |
+| work-queue | 1m ago | skipped | — |
+| tasks-reminders | 1m ago | skipped | — |
 | production-smoke | 1m ago | success | — |
-| lead-timers | 1m ago | skipped | — |
-| queue-executor | 10m ago | skipped | — |
-| work-queue | 10m ago | skipped | — |
-| tasks-reminders | 10m ago | skipped | — |
-| staleness-guard | 40m ago | success | — |
+| lead-timers | 2m ago | skipped | — |
+| staleness-guard | 46m ago | success | — |
 | job-liveness | 1h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | skipped | — |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
-| inventory-sync | 1h ago | success | — |
-| maintenance | 4h ago | failed | maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success. |
+| inventory-sync | 2h ago | success | — |
 | expire-reservations | 4h ago | failed | expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success. |
+| maintenance | 4h ago | failed | maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success. |
 | client-followup | 8h ago | skipped | — |
 | whatsapp-dispatch | 8h ago | skipped | — |
 | stack-health | 11h ago | success | — |
-| agent-fleet | 11h ago | failed | the job reported failure with no cause |
-| protection-check | 12h ago | failed | the job reported failure with no cause |
+| agent-fleet | 12h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 12h ago | success | — |
 | docs-rag-eval | 14h ago | success | — |
 | ingest-tiers | 15h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
@@ -153,6 +154,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 102 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T12:30:56.53+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T13:00:33.396+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
