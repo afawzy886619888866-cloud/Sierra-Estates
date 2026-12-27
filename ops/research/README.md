@@ -75,7 +75,12 @@ unknown compound must refuse, and Dubizzle must stay absent.
    `area_not_a_known_compound_or_area`, and that is the compound table being
    thin, not the sweep being wrong.
 4. **One owner lane and one action.** A finding no lane can act on is trivia.
-5. **No phone number anywhere in the payload.** This repository is public and
+5. **A unit carries its compound.** The owner-units lane reads the feed's own
+   listing data (`__NEXT_DATA__`) before it asks a model anything, and a listing
+   whose page names a street or a district instead of a compound is dropped as
+   `unit_without_compound`. A note about an area is not a unit: that is the
+   difference between a ledger of leads and a ledger of sentences.
+6. **No phone number anywhere in the payload.** This repository is public and
    the ledger is a row a report can print (R2, R14).
 
 Plus the evidence rule: a price or a size must arrive with the exact line it
@@ -106,3 +111,6 @@ Dubizzle; print a real contact in a committed file or a public log.
 ## Runs
 
 - `findings/2026-12-22.md` — the first real run: six findings, each with its source.
+- `findings/2026-12-27.md` — the owner-units lane reading the feed as data: 31 units, each with a
+  compound, a price, a size and its advert; the same run repeated reports zero new, which is the
+  dedupe holding.
