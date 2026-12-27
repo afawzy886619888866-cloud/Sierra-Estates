@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-27T14:23:08Z",
-  "generated_at_cairo": "27 Dec 2026, 16:23",
-  "commit": "df361639d",
+  "generated_at": "2026-12-27T14:29:53Z",
+  "generated_at_cairo": "27 Dec 2026, 16:29",
+  "commit": "cf0d60825",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
-    "queued_unclaimed": 0,
+    "queued_unclaimed": 1,
     "finished_24h": 5,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T04:15:28.358+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T04:16:06.911+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2303,7 +2303,50 @@
       }
     ],
     "blocked": [],
-    "queued": [],
+    "queued": [
+      {
+        "id": "3d81f67a-7970-4cf9-a0d2-d169e1bb0872",
+        "source": "automation_runs",
+        "source_ref": "cron:job-liveness",
+        "title": "job-liveness",
+        "detail": "2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix job-liveness, then force one dispatch of job-liveness and watch this row close",
+        "priority": 50,
+        "status": "queued",
+        "stop_reason": null,
+        "stop_note": null,
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 14,
+        "evidence": null,
+        "created_at": "2026-12-24T14:47:03.521791+00:00",
+        "updated_at": "2026-12-27T14:26:03.522472+00:00",
+        "closed_at": null,
+        "failure_count": 15,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "حيوية الشغل",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح job-liveness، وبعدين شغّل job-liveness مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "قفلناها لأن السجل مبقاش يبلّغ عن الفشل المتكرر للشغل. مفيش حد راجع الحالة: مفيش صف نجاح، ولا قراءة حية، ولا SHA متقدَّم.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix job-liveness, then force one dispatch of job-liveness and watch this row close"
+      }
+    ],
     "finished": [
       {
         "id": "b9b12ea0-88f5-49a8-93e6-5956c6e625cd",
@@ -2773,21 +2816,27 @@
   },
   "ledger": [
     {
+      "job": "job-liveness",
+      "status": "failed",
+      "started_at": "2026-12-27T14:26:00.846+00:00",
+      "error": "2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check"
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T14:20:19.287+00:00",
+      "started_at": "2026-12-27T14:25:39.93+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-27T14:25:11.214+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
       "status": "success",
       "started_at": "2026-12-27T14:16:03.402+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-27T14:16:02.138+00:00",
       "error": null
     },
     {
@@ -2897,12 +2946,6 @@
       "status": "skipped",
       "started_at": "2026-12-27T10:10:37.184+00:00",
       "error": null
-    },
-    {
-      "job": "job-liveness",
-      "status": "failed",
-      "started_at": "2026-12-27T07:02:06.754+00:00",
-      "error": "1 scheduled job did not run inside the window its own registry promises: protection-check"
     },
     {
       "job": "client-matches",
