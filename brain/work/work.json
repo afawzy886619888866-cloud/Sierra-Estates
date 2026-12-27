@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T12:45:27Z",
-  "generated_at_cairo": "27 Dec 2026, 14:45",
-  "commit": "d4d1fc55c",
+  "generated_at": "2026-12-27T12:54:14Z",
+  "generated_at_cairo": "27 Dec 2026, 14:54",
+  "commit": "ab7ca8df7",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T02:30:57.19+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T02:45:58.624+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2859,13 +2859,31 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T12:40:44.126+00:00",
+      "started_at": "2026-12-27T12:49:21.59+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T12:40:29.505+00:00",
+      "started_at": "2026-12-27T12:49:03.054+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-27T12:46:02.958+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-27T12:45:57.36+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-27T12:45:54.953+00:00",
       "error": null
     },
     {
@@ -2878,24 +2896,6 @@
       "job": "sunday-list",
       "status": "success",
       "started_at": "2026-12-27T12:34:24.105+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-27T12:31:03.426+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-27T12:30:58.147+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-27T12:30:55.895+00:00",
       "error": null
     },
     {
