@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T10:51:59Z",
-  "generated_at_cairo": "27 Dec 2026, 12:51",
-  "commit": "7f6e845b6",
+  "generated_at": "2026-12-27T11:00:20Z",
+  "generated_at_cairo": "27 Dec 2026, 13:00",
+  "commit": "a93d54f09",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T00:08:41.914+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T00:10:33.46+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2857,15 +2857,27 @@
   },
   "ledger": [
     {
+      "job": "docs-rag-eval",
+      "status": "success",
+      "started_at": "2026-12-27T10:57:22.958+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T10:50:32.076+00:00",
+      "started_at": "2026-12-27T10:55:17.292+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T10:50:17.309+00:00",
+      "started_at": "2026-12-27T10:55:08.216+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-snapshot",
+      "status": "success",
+      "started_at": "2026-12-27T10:52:20.406+00:00",
       "error": null
     },
     {
@@ -2891,12 +2903,6 @@
       "status": "failed",
       "started_at": "2026-12-27T10:40:37.817+00:00",
       "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
-    },
-    {
-      "job": "inventory-snapshot",
-      "status": "success",
-      "started_at": "2026-12-27T10:38:53.786+00:00",
-      "error": null
     },
     {
       "job": "staleness-guard",
@@ -3022,12 +3028,6 @@
       "job": "mutation-log-guard",
       "status": "success",
       "started_at": "2026-12-26T12:50:48.28+00:00",
-      "error": null
-    },
-    {
-      "job": "docs-rag-eval",
-      "status": "success",
-      "started_at": "2026-12-26T10:49:34.081+00:00",
       "error": null
     }
   ],
