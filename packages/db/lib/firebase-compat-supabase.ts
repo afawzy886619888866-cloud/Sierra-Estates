@@ -440,6 +440,9 @@ export function createStorageCompat(customClient?: SupabaseClient) {
                             if (!storageBucket) return;
                             const { error } = await storageBucket.upload(filePath, buffer, {
                                 contentType: options?.contentType,
+                                // One year, same reasoning as StorageService: the path is
+                                // unique per object, so the bytes behind it never change.
+                                cacheControl: '31536000',
                                 upsert: true,
                             });
                             if (error) throw new Error(`[SupabaseStorageCompat] ${error.message}`);

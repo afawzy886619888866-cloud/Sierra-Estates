@@ -326,47 +326,80 @@ async function readCompounds(db: ReturnType<typeof getSupabase>): Promise<Array<
  * rows, written by the same job from the same read. A unit cannot be in both —
  * the job builds the second list as the complement of the first.
  *
- * The database is the fallback when there is no snapshot (local dev, missing
- * binding), and it now reads EVERY publish-gated row in pages. It used to take
- * the first 5,000 rows by id and drop the photo-less ones afterwards, which is
- * why this page carried 32 units on 2026-12-26 while /api/listings/count said
- * 225 and the sitemap listed 225 pages.
+ * There is no database fallback on this path any more (2026-12-28): a missing
+ * snapshot is an error and an alert. See readCatalogueFromDatabase for the read
+ * that is no longer allowed to happen on a public request.
  */
 async function readCatalogue(): Promise<
   { units: InventoryUnit[]; sheet: InventoryUnit[]; source: 'snapshot' | 'database' } | { error: string }
 > {
   if (cache && cache.expiresAt > Date.now()) return cache;
 
+  // THE SNAPSHOT IS THE ONLY CATALOGUE SOURCE ON THE REQUEST PATH (2026-12-28).
+  //
+  // This function used to fall back to reading every publish-gated row from
+  // Postgres whenever the KV object was missing: 13,305 rows carrying images,
+  // description and description_ar, in pages of 1,000 — 20-40 MB of Supabase
+  // egress per cold read, repeated per Worker isolate. That is the read the
+  // snapshot exists to retire (see the header of lib/server/inventory-snapshot.ts,
+  // which measured 13.1 MB per traversal against a 5 GB monthly allowance).
+  //
+  // A missing snapshot is now an incident with an alert, not a silent full-table
+  // read. The page says the catalogue is unavailable rather than spending the
+  // month's egress on one visitor.
+  let snapshot: Awaited<ReturnType<typeof readSnapshotJson>>;
   try {
-    const snapshot = await readSnapshotJson();
-    const stored = Array.isArray(snapshot?.units) ? (snapshot.units as Array<Record<string, unknown>>) : [];
-    // The snapshot is a day old at worst, so the four tests every other surface
-    // applies are re-applied here rather than trusted: a unit switched off for
-    // clients after 03:40 must not stay on this page until tomorrow.
-    const units = stored.filter((u) =>
-      listingPhotoLinks(u.img, u.images).length > 0
-      && isPublishableCode(String(u.code ?? u.id ?? ''))
-      && isClientPublished({ publishToClient: u.publishToClient })
-      && !isPriceImpossible({
-        price: (u.price as number | null) ?? null,
-        areaSqm: (u.area as number | null) ?? null,
-        currency: (u.priceCurrency as string | null) ?? null,
-      }),
-    ) as unknown as InventoryUnit[];
-    if (units.length > 0) {
-      // The rows the sheet carries. Absent means the job has not run since the
-      // key shipped: the page then shows the cards alone and says so, instead
-      // of claiming the inventory has nothing without a photo.
-      const sheet = (await readSheetJson())?.rows.map(sheetUnit) ?? [];
-      const entry = { units, sheet, source: 'snapshot' as const, expiresAt: Date.now() + CACHE_TTL_MS };
-      cache = entry;
-      return entry;
-    }
-  } catch {
-    // A missing or unreadable snapshot is a reason to read the database, not a
-    // reason to show the visitor an error.
+    snapshot = await readSnapshotJson();
+  } catch (err) {
+    console.error(
+      '[properties] ALERT catalogue snapshot read threw; refusing the database fallback:',
+      err instanceof Error ? err.message : err,
+    );
+    return { error: 'catalogue_snapshot_unavailable' };
+  }
+  if (!snapshot || !Array.isArray(snapshot.units)) {
+    console.error(
+      '[properties] ALERT catalogue snapshot missing (KV inventory/snapshot.json). /properties is serving an error instead of a full-table database read; the inventory-snapshot job has not written the key.',
+    );
+    return { error: 'catalogue_snapshot_missing' };
   }
 
+  // The snapshot is a day old at worst, so the four tests every other surface
+  // applies are re-applied here rather than trusted: a unit switched off for
+  // clients after 03:40 must not stay on this page until tomorrow.
+  const stored = snapshot.units as Array<Record<string, unknown>>;
+  const units = stored.filter((u) =>
+    listingPhotoLinks(u.img, u.images).length > 0
+    && isPublishableCode(String(u.code ?? u.id ?? ''))
+    && isClientPublished({ publishToClient: u.publishToClient })
+    && !isPriceImpossible({
+      price: (u.price as number | null) ?? null,
+      areaSqm: (u.area as number | null) ?? null,
+      currency: (u.priceCurrency as string | null) ?? null,
+    }),
+  ) as unknown as InventoryUnit[];
+
+  // The rows the sheet carries. Absent means the job has not run since the
+  // key shipped: the page then shows the cards alone and says so, instead of
+  // claiming the inventory has nothing without a photo.
+  const sheet = (await readSheetJson())?.rows.map(sheetUnit) ?? [];
+  const entry = { units, sheet, source: 'snapshot' as const, expiresAt: Date.now() + CACHE_TTL_MS };
+  cache = entry;
+  return entry;
+}
+
+/**
+ * THE DATABASE FALLBACK, KEPT BUT NO LONGER WIRED IN.
+ *
+ * Nothing calls this any more (2026-12-28): readCatalogue serves the KV
+ * snapshot or an error. It stays here because it is the reference for what the
+ * snapshot has to contain, and because a future non-public caller (a rebuild
+ * job, a one-off audit) may legitimately need the full read. Never put it back
+ * on a public request path: one cold read is a day of the egress budget.
+ */
+export async function readCatalogueFromDatabase(): Promise<
+  { units: InventoryUnit[]; sheet: InventoryUnit[]; source: 'snapshot' | 'database' } | { error: string }
+> {
   try {
     const db = getSupabase(); // anonymous client; RLS and the publication predicates both apply
     const compounds = await readCompounds(db);
