@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-27T20:07:20Z",
-  "generated_at_cairo": "27 Dec 2026, 22:07",
-  "commit": "a2c02e68e",
+  "generated_at": "2026-12-27T20:21:50Z",
+  "generated_at_cairo": "27 Dec 2026, 22:21",
+  "commit": "1ea913a2e",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
-    "queued_unclaimed": 1,
+    "queued_unclaimed": 0,
     "finished_24h": 3,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T09:25:54.597+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T09:31:09.64+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2303,50 +2303,7 @@
       }
     ],
     "blocked": [],
-    "queued": [
-      {
-        "id": "9c7c2333-80e8-44f9-abbe-30e150bd3bee",
-        "source": "automation_runs",
-        "source_ref": "cron:protection-check",
-        "title": "protection-check",
-        "detail": "protection-check has not succeeded for 54.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success.",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix protection-check, then force one dispatch of protection-check and watch this row close",
-        "priority": 50,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 7,
-        "evidence": null,
-        "created_at": "2026-12-26T12:55:10.443922+00:00",
-        "updated_at": "2026-12-27T20:01:06.609845+00:00",
-        "closed_at": null,
-        "failure_count": 6,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "فحص الحماية",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح protection-check، وبعدين شغّل protection-check مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "شخص يحتاج إلى (أ) جلب سجل الخطأ للـ run الفاشل الأخير (مثلاً `sierractl logs protection-check --last-failure`)، (ب) تطبيق الإصلاح المناسب بناءً على الخطأ، (ج) تنفيذ أمر الإرسال القسري (`sierractl run protection-check --force`)، (د) التأكد من ظهور صف نجاح جديد.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix protection-check, then force one dispatch of protection-check and watch this row close"
-      }
-    ],
+    "queued": [],
     "finished": [
       {
         "id": "b9b12ea0-88f5-49a8-93e6-5956c6e625cd",
@@ -2732,22 +2689,40 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-27T20:17:43.675+00:00",
+      "error": null
+    },
+    {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T20:07:09.389+00:00",
+      "started_at": "2026-12-27T20:17:22.384+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-27T20:01:08.432+00:00",
+      "started_at": "2026-12-27T20:16:10.068+00:00",
       "error": null
     },
     {
-      "job": "llm-catalog-refresh",
+      "job": "ingest-tiers",
       "status": "failed",
-      "started_at": "2026-12-27T20:01:03.843+00:00",
-      "error": "llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-27T15:25:41.334+00:00; it has run since (newest row 2026-12-27T19:26:04.623+00:00, status failed), and that run does not count as a success."
+      "started_at": "2026-12-27T20:16:06.121+00:00",
+      "error": "ingest-tiers has not succeeded for 42.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success."
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-27T20:15:56.054+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-27T20:15:54.355+00:00",
+      "error": null
     },
     {
       "job": "protection-check",
@@ -2756,22 +2731,10 @@
       "error": "protection-check has not succeeded for 54.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success."
     },
     {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-27T20:00:59.457+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-27T20:00:56.285+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-27T19:59:55.242+00:00",
-      "error": null
+      "job": "llm-catalog-refresh",
+      "status": "failed",
+      "started_at": "2026-12-27T20:01:03.843+00:00",
+      "error": "llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-27T15:25:41.334+00:00; it has run since (newest row 2026-12-27T19:26:04.623+00:00, status failed), and that run does not count as a success."
     },
     {
       "job": "job-liveness",
@@ -2826,12 +2789,6 @@
       "status": "skipped",
       "started_at": "2026-12-27T17:10:36.453+00:00",
       "error": null
-    },
-    {
-      "job": "ingest-tiers",
-      "status": "failed",
-      "started_at": "2026-12-27T14:16:01.503+00:00",
-      "error": "ingest-tiers has not succeeded for 36.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success."
     },
     {
       "job": "stack-health",
