@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 10:29 Cairo · commit `66ce1eb58` · read 2026-12-27T08:29:08Z.
+> Generated 27 Dec 2026, 10:38 Cairo · commit `a45be3ed0` · read 2026-12-27T08:38:09Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -87,12 +87,12 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 56m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
+| production-smoke | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
 | llm-catalog-refresh has failed twice in a row | automation | 6h | The job's newest run succeeded at 2026-12-27T00:25:39.657+00:00 (run f4f2af0d-61eb-476c-91c6-fcf8045b1087), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T02:01:01.355Z. |
 | llm-catalog-refresh | automation | 8h | f4f2af0d-61eb-476c-91c6-fcf8045b1087 |
 | research-sweep has failed twice in a row | analytics | 9h | The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z. |
 | research-sweep | automation | 20h | success run |
-| production-smoke has failed twice in a row | automation | 22h | The job's newest run succeeded at 2026-12-26T09:28:24.322+00:00 (run a6663058-86ff-4713-9121-63d31f0f6403), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T09:31:02.496Z. |
+| production-smoke has failed twice in a row | automation | 23h | The job's newest run succeeded at 2026-12-26T09:28:24.322+00:00 (run a6663058-86ff-4713-9121-63d31f0f6403), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T09:31:02.496Z. |
 
 ## Malformed rows
 
@@ -112,14 +112,14 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 3m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
-| queue-executor | 13m ago | skipped | — |
-| work-queue | 13m ago | skipped | — |
-| tasks-reminders | 13m ago | skipped | — |
-| protection-check | 43m ago | failed | protection-check has not succeeded for 42.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-26T12:55:08.048+00:00, status failed), and that run does not count as a success. |
-| sunday-list | 53m ago | success | — |
-| staleness-guard | 58m ago | success | — |
+| production-smoke | 4m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| queue-executor | 7m ago | skipped | — |
+| staleness-guard | 7m ago | success | — |
+| work-queue | 7m ago | skipped | — |
+| tasks-reminders | 7m ago | skipped | — |
+| protection-check | 52m ago | failed | protection-check has not succeeded for 42.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-26T12:55:08.048+00:00, status failed), and that run does not count as a success. |
+| sunday-list | 1h ago | success | — |
 | job-liveness | 1h ago | failed | 1 scheduled job did not run inside the window its own registry promises: protection-check |
 | expire-photo-requests | 2h ago | skipped | — |
 | research-sweep | 2h ago | skipped | — |
@@ -130,7 +130,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | sync-listings | 2h ago | success | — |
 | brain-brief | 2h ago | success | — |
 | inventory-snapshot | 4h ago | failed | the job reported failure with no cause |
-| memory-consolidation | 4h ago | success | — |
+| memory-consolidation | 5h ago | success | — |
 | inventory-sync | 5h ago | success | — |
 | expire-reservations | 6h ago | skipped | — |
 | maintenance | 6h ago | skipped | — |
@@ -153,6 +153,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 103 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-25T21:30:55.355+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-25T21:42:27.069+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
