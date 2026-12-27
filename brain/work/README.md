@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 06:48 Cairo · commit `2b921bad3` · read 2026-12-27T04:48:52Z.
+> Generated 27 Dec 2026, 06:57 Cairo · commit `6e05dc5cf` · read 2026-12-27T04:57:30Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -114,12 +114,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 0m ago | success | — |
-| lead-timers | 0m ago | skipped | — |
-| queue-executor | 3m ago | skipped | — |
-| staleness-guard | 3m ago | success | — |
-| work-queue | 3m ago | skipped | — |
-| tasks-reminders | 3m ago | skipped | — |
+| production-smoke | 9m ago | success | — |
+| lead-timers | 9m ago | skipped | — |
+| queue-executor | 11m ago | skipped | — |
+| staleness-guard | 11m ago | success | — |
+| work-queue | 12m ago | skipped | — |
+| tasks-reminders | 12m ago | skipped | — |
 | inventory-snapshot | 1h ago | failed | the job reported failure with no cause |
 | memory-consolidation | 1h ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
@@ -134,10 +134,10 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | job-liveness | 4h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations |
 | client-followup | 11h ago | skipped | — |
 | whatsapp-dispatch | 11h ago | skipped | — |
-| stack-health | 14h ago | success | — |
+| stack-health | 15h ago | success | — |
 | agent-fleet | 15h ago | failed | the job reported failure with no cause |
-| mutation-log-guard | 15h ago | success | — |
-| docs-rag-eval | 17h ago | success | — |
+| mutation-log-guard | 16h ago | success | — |
+| docs-rag-eval | 18h ago | success | — |
 | sync-leads | 18h ago | skipped | — |
 | client-matches | 22h ago | skipped | — |
 | sync-listings | 22h ago | skipped | — |
