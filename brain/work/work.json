@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T12:30:49Z",
-  "generated_at_cairo": "27 Dec 2026, 14:30",
-  "commit": "fc824556a",
+  "generated_at": "2026-12-27T12:39:17Z",
+  "generated_at_cairo": "27 Dec 2026, 14:39",
+  "commit": "3335ad1d4",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T02:15:24.036+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T02:29:08.628+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2857,15 +2857,45 @@
   },
   "ledger": [
     {
+      "job": "stack-health",
+      "status": "success",
+      "started_at": "2026-12-27T12:38:44.262+00:00",
+      "error": null
+    },
+    {
+      "job": "sunday-list",
+      "status": "success",
+      "started_at": "2026-12-27T12:34:24.105+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T12:27:43.467+00:00",
+      "started_at": "2026-12-27T12:33:43.165+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T12:27:34.82+00:00",
+      "started_at": "2026-12-27T12:33:28.062+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-27T12:31:03.426+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-27T12:30:58.147+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-27T12:30:55.895+00:00",
       "error": null
     },
     {
@@ -2890,24 +2920,6 @@
       "job": "check-availability-sla",
       "status": "skipped",
       "started_at": "2026-12-27T12:25:34.661+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-27T12:15:59.877+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-27T12:15:57.358+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-27T12:15:55.51+00:00",
       "error": null
     },
     {
@@ -2965,12 +2977,6 @@
       "error": "protection-check has not succeeded for 42.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-26T12:55:08.048+00:00, status failed), and that run does not count as a success."
     },
     {
-      "job": "sunday-list",
-      "status": "success",
-      "started_at": "2026-12-27T07:35:57.814+00:00",
-      "error": null
-    },
-    {
       "job": "job-liveness",
       "status": "failed",
       "started_at": "2026-12-27T07:02:06.754+00:00",
@@ -3016,12 +3022,6 @@
       "job": "maintenance",
       "status": "skipped",
       "started_at": "2026-12-27T02:10:04.447+00:00",
-      "error": null
-    },
-    {
-      "job": "stack-health",
-      "status": "success",
-      "started_at": "2026-12-26T13:54:52.041+00:00",
       "error": null
     },
     {
