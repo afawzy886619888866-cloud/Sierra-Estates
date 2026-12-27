@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T02:02:57Z",
-  "generated_at_cairo": "27 Dec 2026, 04:02",
-  "commit": "787d64274",
+  "generated_at": "2026-12-27T02:09:35Z",
+  "generated_at_cairo": "27 Dec 2026, 04:09",
+  "commit": "89251fd3b",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-25T13:16:02.09+00:00"
+      "detail": "28 jobs, window back to 2026-12-25T13:30:59.78+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2941,6 +2941,24 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-27T02:07:36.374+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-27T02:07:10.529+00:00",
+      "error": null
+    },
+    {
+      "job": "ingest-tiers",
+      "status": "in_flight",
+      "started_at": "2026-12-27T02:05:05.972+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "success",
       "started_at": "2026-12-27T02:01:12.178+00:00",
@@ -2962,18 +2980,6 @@
       "job": "tasks-reminders",
       "status": "skipped",
       "started_at": "2026-12-27T02:00:55.235+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-27T01:59:15.136+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-27T01:58:58.407+00:00",
       "error": null
     },
     {
@@ -3019,16 +3025,16 @@
       "error": null
     },
     {
-      "job": "maintenance",
-      "status": "failed",
-      "started_at": "2026-12-26T21:00:59.526+00:00",
-      "error": "maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success."
-    },
-    {
       "job": "expire-reservations",
       "status": "failed",
       "started_at": "2026-12-26T21:00:59.526+00:00",
       "error": "expire-reservations has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-26T02:10:10.219+00:00), and that run does not count as a success."
+    },
+    {
+      "job": "maintenance",
+      "status": "failed",
+      "started_at": "2026-12-26T21:00:59.526+00:00",
+      "error": "maintenance has not succeeded for 90.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-26T02:10:04.116+00:00), and that run does not count as a success."
     },
     {
       "job": "client-followup",
@@ -3065,12 +3071,6 @@
       "status": "success",
       "started_at": "2026-12-26T10:49:34.081+00:00",
       "error": null
-    },
-    {
-      "job": "ingest-tiers",
-      "status": "failed",
-      "started_at": "2026-12-26T10:40:03.718+00:00",
-      "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
     },
     {
       "job": "sync-leads",
