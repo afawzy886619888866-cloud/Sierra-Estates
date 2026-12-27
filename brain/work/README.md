@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 11:14 Cairo · commit `22560c697` · read 2026-12-27T09:14:02Z.
+> Generated 27 Dec 2026, 11:22 Cairo · commit `74c3fe9c7` · read 2026-12-27T09:22:57Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -90,7 +90,7 @@ Closed with evidence another person can open.
 | production-smoke | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
 | llm-catalog-refresh has failed twice in a row | automation | 7h | The job's newest run succeeded at 2026-12-27T00:25:39.657+00:00 (run f4f2af0d-61eb-476c-91c6-fcf8045b1087), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T02:01:01.355Z. |
 | llm-catalog-refresh | automation | 8h | f4f2af0d-61eb-476c-91c6-fcf8045b1087 |
-| research-sweep has failed twice in a row | analytics | 9h | The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z. |
+| research-sweep has failed twice in a row | analytics | 10h | The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z. |
 | research-sweep | automation | 20h | success run |
 | production-smoke has failed twice in a row | automation | 23h | The job's newest run succeeded at 2026-12-26T09:28:24.322+00:00 (run a6663058-86ff-4713-9121-63d31f0f6403), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T09:31:02.496Z. |
 
@@ -112,12 +112,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 12m ago | success | — |
-| lead-timers | 13m ago | skipped | — |
-| queue-executor | 13m ago | skipped | — |
-| work-queue | 13m ago | skipped | — |
-| tasks-reminders | 13m ago | skipped | — |
-| staleness-guard | 43m ago | success | — |
+| production-smoke | 4m ago | success | — |
+| lead-timers | 4m ago | skipped | — |
+| queue-executor | 7m ago | skipped | — |
+| work-queue | 7m ago | skipped | — |
+| tasks-reminders | 7m ago | skipped | — |
+| staleness-guard | 52m ago | success | — |
 | protection-check | 1h ago | failed | protection-check has not succeeded for 42.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-26T12:55:08.048+00:00, status failed), and that run does not count as a success. |
 | sunday-list | 1h ago | success | — |
 | job-liveness | 2h ago | failed | 1 scheduled job did not run inside the window its own registry promises: protection-check |
@@ -131,7 +131,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | brain-brief | 3h ago | success | — |
 | inventory-snapshot | 5h ago | failed | the job reported failure with no cause |
 | memory-consolidation | 5h ago | success | — |
-| inventory-sync | 5h ago | success | — |
+| inventory-sync | 6h ago | success | — |
 | expire-reservations | 7h ago | skipped | — |
 | maintenance | 7h ago | skipped | — |
 | ingest-tiers | 7h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
@@ -153,6 +153,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 103 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-25T22:05:39.141+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-25T22:21:00.009+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
