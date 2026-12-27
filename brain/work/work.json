@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T23:27:32Z",
-  "generated_at_cairo": "28 Dec 2026, 01:27",
-  "commit": "1438b7ebc",
+  "generated_at": "2026-12-27T23:45:35Z",
+  "generated_at_cairo": "28 Dec 2026, 01:45",
+  "commit": "1b71d56dc",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T14:00:58.903+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T14:16:01.82+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2731,39 +2731,45 @@
   },
   "ledger": [
     {
+      "job": "job-liveness",
+      "status": "failed",
+      "started_at": "2026-12-27T23:43:01.834+00:00",
+      "error": "4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check"
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T23:22:01.143+00:00",
+      "started_at": "2026-12-27T23:38:25.146+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T23:21:58.566+00:00",
+      "started_at": "2026-12-27T23:38:13.187+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-27T23:16:03.806+00:00",
+      "started_at": "2026-12-27T23:31:00.091+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-27T23:30:56.542+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-27T23:30:55.682+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-27T23:16:01.706+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-27T23:15:57.705+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-27T23:15:56.311+00:00",
       "error": null
     },
     {
@@ -2801,12 +2807,6 @@
       "status": "failed",
       "started_at": "2026-12-27T20:01:03.843+00:00",
       "error": "protection-check has not succeeded for 54.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success."
-    },
-    {
-      "job": "job-liveness",
-      "status": "failed",
-      "started_at": "2026-12-27T19:37:41.256+00:00",
-      "error": "4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check"
     },
     {
       "job": "maintenance",
