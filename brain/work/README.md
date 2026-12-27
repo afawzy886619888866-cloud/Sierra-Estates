@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 13:51 Cairo · commit `5a5035a71` · read 2026-12-27T11:51:50Z.
+> Generated 27 Dec 2026, 13:58 Cairo · commit `aba31de82` · read 2026-12-27T11:58:36Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -88,7 +88,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| agent-fleet | automation | 12m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52102853625 |
+| agent-fleet | automation | 19m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52102853625 |
 | inventory-snapshot | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
 | production-smoke | automation | 4h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
 | llm-catalog-refresh has failed twice in a row | automation | 9h | The job's newest run succeeded at 2026-12-27T00:25:39.657+00:00 (run f4f2af0d-61eb-476c-91c6-fcf8045b1087), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T02:01:01.355Z. |
@@ -114,16 +114,16 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 3m ago | success | — |
-| lead-timers | 3m ago | skipped | — |
-| queue-executor | 6m ago | skipped | — |
-| work-queue | 6m ago | skipped | — |
-| tasks-reminders | 6m ago | skipped | — |
-| agent-fleet | 12m ago | success | — |
-| client-followup | 41m ago | skipped | — |
-| whatsapp-dispatch | 41m ago | skipped | — |
-| staleness-guard | 51m ago | success | — |
-| docs-rag-eval | 54m ago | success | — |
+| production-smoke | 6m ago | success | — |
+| lead-timers | 6m ago | skipped | — |
+| queue-executor | 13m ago | skipped | — |
+| work-queue | 13m ago | skipped | — |
+| tasks-reminders | 13m ago | skipped | — |
+| agent-fleet | 19m ago | success | — |
+| client-followup | 48m ago | skipped | — |
+| whatsapp-dispatch | 48m ago | skipped | — |
+| staleness-guard | 57m ago | success | — |
+| docs-rag-eval | 1h ago | success | — |
 | inventory-snapshot | 1h ago | success | — |
 | ingest-tiers | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | sync-leads | 1h ago | skipped | — |
@@ -141,7 +141,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | inventory-sync | 8h ago | success | — |
 | expire-reservations | 9h ago | skipped | — |
 | maintenance | 9h ago | skipped | — |
-| stack-health | 21h ago | success | — |
+| stack-health | 22h ago | success | — |
 | mutation-log-guard | 23h ago | success | — |
 
 ## Known defects
@@ -155,6 +155,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 104 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T01:25:36.26+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T01:30:58.048+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
