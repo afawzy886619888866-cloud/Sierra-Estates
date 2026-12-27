@@ -620,3 +620,65 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .is-inline-250 { margin-inline-start:4px; }
 .is-inline-251 { font-family:var(--font-playfair,'Playfair Display'),serif;font-size:22px;letter-spacing:.2em; }
 .is-inline-252 { font-family:var(--font-mono,'JetBrains Mono'),monospace;font-size:11px;color:#e9c176;letter-spacing:.16em;text-transform:uppercase; }
+
+
+/* ─── Advanced Filter Bar (af-*) ───
+   The filter bar is a shared surface: /compounds, /matches, /advice and
+   /virtual-tour all render it. These rules used to live only in compounds.css,
+   which only the compounds route imports, so every other route that rendered
+   .af-bar got raw unstyled HTML (grey default buttons, chips running past the
+   viewport edge). A rule meant for the whole site belongs in a stylesheet both
+   locale layouts load — app/(site)/layout.tsx and app/ar/layout.tsx both import
+   this file. Keep it here, not in a single route's stylesheet. */
+.af-bar{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;padding:18px 22px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-s);margin-bottom:20px;}
+.af-search{position:relative;display:flex;align-items:center;gap:8px;min-width:180px;flex:1;}
+.af-search .i{width:17px;height:17px;color:var(--muted);flex:none;}
+.af-search input{flex:1;border:none;background:none;font-family:var(--font);font-size:14px;color:var(--ink);outline:none;padding:8px 0;}
+.af-search input::placeholder{color:var(--muted);}
+.af-group{display:flex;flex-direction:column;gap:6px;}
+.af-label{font-family:var(--mono);font-size:9.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding-inline-start:2px;}
+[dir="rtl"] .af-label{letter-spacing:.02em;font-family:var(--font);}
+.af-chips{display:flex;gap:5px;flex-wrap:wrap;}
+.af-chip{font-family:var(--font);font-weight:600;font-size:12px;color:var(--text);background:var(--surface-2);border:1.5px solid var(--line-2);border-radius:8px;padding:6px 11px;cursor:pointer;transition:.18s var(--silk);white-space:nowrap;}
+.af-chip:hover{border-color:var(--pri);color:var(--pri);}
+.af-chip.on{background:var(--pri);border-color:var(--pri);color:#fff;}
+[data-theme="dark"] .af-chip.on{color:#0d0d0f;}
+.af-price{display:flex;align-items:center;gap:8px;}
+.af-price input{width:72px;border:1.5px solid var(--line-2);border-radius:8px;padding:7px 9px;font-family:var(--mono);font-size:12px;color:var(--ink);background:var(--surface-2);outline:none;transition:.18s;}
+.af-price input:focus{border-color:var(--pri);}
+.af-price input::placeholder{color:var(--muted);}
+.af-price-sep{color:var(--muted);font-size:13px;}
+.af-seg{display:flex;gap:3px;background:var(--surface-2);border:1.5px solid var(--line-2);border-radius:8px;padding:3px;}
+.af-seg button{font-family:var(--font);font-weight:700;font-size:11.5px;color:var(--text);background:none;border:none;border-radius:6px;padding:6px 11px;cursor:pointer;transition:.18s;}
+.af-seg button.on{background:var(--pri);color:#fff;}
+[data-theme="dark"] .af-seg button.on{color:#0d0d0f;}
+.af-clear{display:inline-flex;align-items:center;gap:6px;font-family:var(--font);font-weight:600;font-size:12px;color:var(--muted);background:none;border:1.5px solid var(--line-2);border-radius:8px;padding:7px 12px;cursor:pointer;transition:.18s;align-self:flex-end;}
+.af-clear:hover{color:var(--red);border-color:var(--red);}
+.af-count{font-family:var(--mono);font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.04em;align-self:flex-end;padding-bottom:9px;min-width:90px;text-align:end;}
+
+/* Filter bar on a phone: tighter padding, and the search field may shrink. */
+@media(max-width:680px){
+  .af-bar{gap:12px;padding:14px;}
+  .af-search{min-width:140px;}
+}
+
+
+/* ─── Footer quick-links (mobile) ───
+   SiteFooter renders a two-up action grid under 680px. These rules lived in
+   quiet-system.css, which only the English layout imports, so every /ar page
+   got the raw <nav> instead: an unstyled inline list of links at the bottom of
+   the page, visible at every width. Moved here, where both locale layouts load
+   them, rather than loading all of quiet-system.css into the Arabic tree -
+   that file also repaints the nav and the CTAs, which is the class of change
+   the site-style-imports test exists to keep out of the Arabic surface. */
+.se-site .mobile-footer-actions{display:none}
+@media(max-width:680px){
+  .se-site .mobile-footer-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:20px 0 28px}
+  .se-site .mobile-footer-action{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 12px;border:1px solid #cfe3ee;border-radius:10px;background:#f7fbfe;color:#174e68;font-size:13px;font-weight:700;text-align:center;transition:transform 180ms cubic-bezier(.16,1,.3,1),box-shadow 180ms ease,background-color 180ms ease}
+  .se-site .mobile-footer-action:active{transform:scale(.97)}
+  .se-site .mobile-footer-action svg{width:17px;height:17px;flex:none;color:#168bbb}
+  .se-site .mobile-footer-action-primary{background:linear-gradient(115deg,#ad2d3e,#9b6b10);border-color:#aa7330;color:#fff;box-shadow:0 6px 16px rgba(144,48,54,.18)}
+  .se-site .mobile-footer-action-primary svg{color:#fff}
+  [data-theme="dark"] .se-site .mobile-footer-action{background:#172b3b;border-color:#304352;color:#e3edf3}
+}
+@media(prefers-reduced-motion:reduce){.se-site .mobile-footer-action{transition:none!important}}
