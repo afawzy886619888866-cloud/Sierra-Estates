@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T18:20:56Z",
-  "generated_at_cairo": "27 Dec 2026, 20:20",
-  "commit": "8079d7afa",
+  "generated_at": "2026-12-27T18:27:27Z",
+  "generated_at_cairo": "27 Dec 2026, 20:27",
+  "commit": "2faa42ee5",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T07:06:45.909+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T07:15:57.459+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2731,15 +2731,39 @@
   },
   "ledger": [
     {
+      "job": "expire-photo-requests",
+      "status": "skipped",
+      "started_at": "2026-12-27T18:25:46.811+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "success",
+      "started_at": "2026-12-27T18:25:44.613+00:00",
+      "error": "workflow concluded success"
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "in_flight",
+      "started_at": "2026-12-27T18:25:39.983+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-27T18:25:37.477+00:00",
+      "error": null
+    },
+    {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T18:16:55.522+00:00",
+      "started_at": "2026-12-27T18:25:30.021+00:00",
       "error": null
     },
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T18:16:54.982+00:00",
+      "started_at": "2026-12-27T18:24:45.202+00:00",
       "error": null
     },
     {
@@ -2761,10 +2785,10 @@
       "error": null
     },
     {
-      "job": "maintenance",
-      "status": "failed",
+      "job": "staleness-guard",
+      "status": "success",
       "started_at": "2026-12-27T17:46:10.758+00:00",
-      "error": "maintenance has not succeeded for 111.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-27T02:10:04.447+00:00), and that run does not count as a success."
+      "error": null
     },
     {
       "job": "expire-reservations",
@@ -2773,10 +2797,10 @@
       "error": "expire-reservations has not succeeded for 111.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-27T02:10:07.491+00:00), and that run does not count as a success."
     },
     {
-      "job": "staleness-guard",
-      "status": "success",
+      "job": "maintenance",
+      "status": "failed",
       "started_at": "2026-12-27T17:46:10.758+00:00",
-      "error": null
+      "error": "maintenance has not succeeded for 111.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-27T02:10:04.447+00:00), and that run does not count as a success."
     },
     {
       "job": "client-followup",
@@ -2788,30 +2812,6 @@
       "job": "whatsapp-dispatch",
       "status": "skipped",
       "started_at": "2026-12-27T17:10:36.453+00:00",
-      "error": null
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "failed",
-      "started_at": "2026-12-27T16:26:01.22+00:00",
-      "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-27T16:25:58.423+00:00",
-      "error": null
-    },
-    {
-      "job": "expire-photo-requests",
-      "status": "skipped",
-      "started_at": "2026-12-27T15:25:47.457+00:00",
-      "error": null
-    },
-    {
-      "job": "research-sweep",
-      "status": "skipped",
-      "started_at": "2026-12-27T15:25:45.942+00:00",
       "error": null
     },
     {
