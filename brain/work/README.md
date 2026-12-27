@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 09:15 Cairo · commit `06e236a12` · read 2026-12-27T07:15:39Z.
+> Generated 27 Dec 2026, 09:21 Cairo · commit `ba8d57432` · read 2026-12-27T07:21:56Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**54 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 6 finished in the last 24h**
+**54 waiting on him · 0 blocked on a system · 1 queued with nobody on them · 5 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -79,7 +79,9 @@ _Nothing here._
 
 Queued for more than an hour. Any bot may pull these.
 
-_Nothing here._
+| What | Lane | Waiting | Next action |
+|---|---|---|---|
+| production-smoke | automation | 4d 17h | Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close |
 
 ## 4. Finished in the last 24h
 
@@ -87,7 +89,6 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52064109202 |
 | llm-catalog-refresh has failed twice in a row | automation | 5h | The job's newest run succeeded at 2026-12-27T00:25:39.657+00:00 (run f4f2af0d-61eb-476c-91c6-fcf8045b1087), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T02:01:01.355Z. |
 | llm-catalog-refresh | automation | 6h | f4f2af0d-61eb-476c-91c6-fcf8045b1087 |
 | research-sweep has failed twice in a row | analytics | 8h | The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z. |
@@ -112,17 +113,17 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 5m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
-| job-liveness | 14m ago | failed | 1 scheduled job did not run inside the window its own registry promises: protection-check |
-| queue-executor | 15m ago | skipped | — |
-| work-queue | 15m ago | skipped | — |
-| tasks-reminders | 15m ago | skipped | — |
-| staleness-guard | 40m ago | success | — |
-| expire-photo-requests | 50m ago | skipped | — |
-| research-sweep | 50m ago | skipped | — |
-| llm-catalog-refresh | 50m ago | success | — |
-| check-availability-sla | 50m ago | skipped | — |
+| production-smoke | 3m ago | failed | the job reported failure with no cause |
+| lead-timers | 3m ago | skipped | — |
+| queue-executor | 6m ago | skipped | — |
+| work-queue | 6m ago | skipped | — |
+| tasks-reminders | 6m ago | skipped | — |
+| job-liveness | 20m ago | failed | 1 scheduled job did not run inside the window its own registry promises: protection-check |
+| staleness-guard | 46m ago | success | — |
+| expire-photo-requests | 56m ago | skipped | — |
+| research-sweep | 56m ago | skipped | — |
+| llm-catalog-refresh | 56m ago | success | — |
+| check-availability-sla | 56m ago | skipped | — |
 | client-matches | 1h ago | success | — |
 | sync-leads | 1h ago | success | — |
 | sync-listings | 1h ago | success | — |
@@ -152,6 +153,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 103 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T20:31:17.764+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T20:38:07.792+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
