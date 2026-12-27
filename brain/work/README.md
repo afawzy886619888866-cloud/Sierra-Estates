@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 07:54 Cairo · commit `49d721c2e` · read 2026-12-27T05:54:08Z.
+> Generated 27 Dec 2026, 08:01 Cairo · commit `d8de4e25f` · read 2026-12-27T06:01:39Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -69,7 +69,7 @@ Each row carries the question. Nothing here moves without his word.
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 5d 4h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 5d 4h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
 | inventory-snapshot | A person must supply the last error message from the automation run, then apply the fix and manually trigger one dispatch of inventory‑snapshot. | automation | 1d 2h | Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close |
-| protection-check has failed twice in a row | A person must execute the plan: access the run logs, diagnose and fix the issue, and confirm the next run succeeds or close the item as waiting with the reason. | automation | 3h | Open the last failed run of protection-check (2026-12-27T01:45:59.005+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
+| protection-check has failed twice in a row | A person must execute the plan: access the run logs, diagnose and fix the issue, and confirm the next run succeeds or close the item as waiting with the reason. | automation | 4h | Open the last failed run of protection-check (2026-12-27T01:45:59.005+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 
 ## 2. Blocked on a system
 
@@ -89,8 +89,8 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 13m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52064109202 |
-| llm-catalog-refresh has failed twice in a row | automation | 3h | The job's newest run succeeded at 2026-12-27T00:25:39.657+00:00 (run f4f2af0d-61eb-476c-91c6-fcf8045b1087), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T02:01:01.355Z. |
+| production-smoke | automation | 20m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52064109202 |
+| llm-catalog-refresh has failed twice in a row | automation | 4h | The job's newest run succeeded at 2026-12-27T00:25:39.657+00:00 (run f4f2af0d-61eb-476c-91c6-fcf8045b1087), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T02:01:01.355Z. |
 | llm-catalog-refresh | automation | 5h | f4f2af0d-61eb-476c-91c6-fcf8045b1087 |
 | research-sweep has failed twice in a row | analytics | 6h | The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z. |
 | research-sweep | automation | 17h | success run |
@@ -114,12 +114,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 8m ago | skipped | — |
-| staleness-guard | 8m ago | success | — |
-| work-queue | 8m ago | skipped | — |
-| tasks-reminders | 8m ago | skipped | — |
-| production-smoke | 13m ago | success | — |
-| lead-timers | 13m ago | skipped | — |
+| queue-executor | 1m ago | skipped | — |
+| work-queue | 1m ago | skipped | — |
+| tasks-reminders | 1m ago | skipped | — |
+| staleness-guard | 16m ago | success | — |
+| production-smoke | 21m ago | success | — |
+| lead-timers | 21m ago | skipped | — |
 | inventory-snapshot | 2h ago | failed | the job reported failure with no cause |
 | memory-consolidation | 2h ago | success | — |
 | expire-photo-requests | 2h ago | skipped | — |
@@ -134,7 +134,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | job-liveness | 5h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations |
 | client-followup | 12h ago | skipped | — |
 | whatsapp-dispatch | 12h ago | skipped | — |
-| stack-health | 15h ago | success | — |
+| stack-health | 16h ago | success | — |
 | agent-fleet | 16h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 17h ago | success | — |
 | docs-rag-eval | 19h ago | success | — |
@@ -154,6 +154,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 103 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T19:00:59.713+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T19:01:35.946+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
