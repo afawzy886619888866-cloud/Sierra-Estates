@@ -40,7 +40,7 @@ import { requireRole } from '@/lib/auth';
 import type { Listing } from '@/lib/types';
 import { calculateHaversineDistanceKm } from '@/lib/server/spatial-utils';
 import { publicDescription, scrubOwnerContactText } from '@/lib/server/owner-privacy';
-import { isPriceImpossible } from '@/lib/server/price-sanity';
+import { isPriceRefused } from '@/lib/server/price-sanity';
 import {
   PUBLIC_SURFACE_PUBLISH_STATUS,
   PUBLIC_SURFACE_STATUSES,
@@ -295,10 +295,11 @@ async function attemptReadListings(signal: AbortSignal): Promise<ListingsRead> {
             // lib/inventory/freshness.ts. Nothing is deleted; the row keeps its
             // owner, its history and its status.
             !isListingExpired(item) &&
-            !isPriceImpossible({
+            !isPriceRefused({
               price: item.price,
               areaSqm: item.area_sqm ?? item.areaSqm,
               currency: item.price_currency ?? item.priceCurrency,
+              dealType: item.deal_type ?? item.dealType,
             }),
         )
         .map((item: any) => {
@@ -415,10 +416,11 @@ export async function GET(request: Request) {
         // Same rule as the detail route and the publish gate: an impossible
         // price per square metre answers like a missing listing, so the public
         // surface never shows the number even when the row is PUBLISHABLE.
-        const impossible = isPriceImpossible({
+        const impossible = isPriceRefused({
           price: (row as Record<string, unknown>).price,
           areaSqm: (row as Record<string, unknown>).areaSqm ?? (row as Record<string, unknown>).area_sqm,
           currency: (row as Record<string, unknown>).priceCurrency ?? (row as Record<string, unknown>).price_currency,
+          dealType: (row as Record<string, unknown>).dealType ?? (row as Record<string, unknown>).deal_type,
         });
         // The surface rule this branch was missing: a code the site cannot put
         // in a link has no page, and a row a person switched off is not public.
@@ -498,7 +500,7 @@ export async function GET(request: Request) {
             // The grid feed and the detail route judge a row the same way, so
             // a price the detail page refuses cannot be listed here either.
             if (
-              isPriceImpossible({
+              isPriceRefused({
                 price: (row as Record<string, unknown>).price,
                 areaSqm:
                   (row as Record<string, unknown>).areaSqm ??
@@ -506,6 +508,9 @@ export async function GET(request: Request) {
                 currency:
                   (row as Record<string, unknown>).priceCurrency ??
                   (row as Record<string, unknown>).price_currency,
+                dealType:
+                  (row as Record<string, unknown>).dealType ??
+                  (row as Record<string, unknown>).deal_type,
               })
             ) {
               continue;
@@ -579,7 +584,14 @@ export async function GET(request: Request) {
           // PUBLISH GATE: the RPC returns full listing rows; only verified
           // PUBLISHABLE units may surface in public proximity search.
           const publishable = rpcData.filter(
-            (item: any) => String(item.publish_status ?? '') === 'PUBLISHABLE'
+            (item: any) =>
+              String(item.publish_status ?? '') === 'PUBLISHABLE' &&
+              !isPriceRefused({
+                price: item.price,
+                areaSqm: item.area_sqm,
+                currency: item.price_currency,
+                dealType: item.deal_type,
+              })
           );
           spatialItems = publishable.map((item: any) => {
             const price = Number(item.price) || 0;

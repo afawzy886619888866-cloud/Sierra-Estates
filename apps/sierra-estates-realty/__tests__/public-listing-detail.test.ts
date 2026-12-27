@@ -24,3 +24,17 @@ it('does not count a stock photo as the unit photo, and still serves the page',a
   expect((row?.images as string[]).some((u)=>u.includes('unsplash'))).toBe(false);
 });
 it('does not turn an outage into a missing listing',async()=>{limit.mockResolvedValueOnce({error:{message:'outage'}});await expect(readPublicListing('real')).rejects.toThrow('unavailable')});
+// THE RENT FLOOR ON THE DIRECT LINK (2026-12-27). The reader applied only the
+// per-sqm ceiling, so six rents below 1,000 EGP a month answered 200 by UUID and
+// by code while the gate that refuses them was already in the database. A rent
+// below the floor answers exactly like a missing listing.
+it('answers a sub-floor rent like a missing listing',async()=>{
+  limit.mockResolvedValueOnce({data:[{id:'rent-8',code:'MAD-S-2279',price:8,price_currency:'EGP',deal_type:'rent',images:['https://cdn.example.com/a.jpg']}],error:null});
+  expect(await readPublicListing('MAD-S-2279')).toBeNull();
+});
+it('still serves a real monthly rent',async()=>{
+  limit.mockResolvedValueOnce({data:[{id:'rent-25k',code:'MAD-FR-2207',price:25000,price_currency:'EGP',deal_type:'rent',images:['https://cdn.example.com/a.jpg']}],error:null});
+  const row=await readPublicListing('MAD-FR-2207');
+  expect(row).not.toBeNull();
+  expect(row?.price).toBe(25000);
+});

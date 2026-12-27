@@ -44,6 +44,11 @@ import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
 import { buildAtlasLiveData } from '@/lib/atlas/aggregate';
 import { selectPublicSurface } from '@/lib/inventory/public-selection';
 import { hasPublicPhoto, isClientPublished, isPublishableCode } from '@/lib/inventory/public-surface';
+// R32's rent floor (2026-12-27). The snapshot is what the map, the catalogue and
+// the sitemap's first branch read, so a unit the detail page refuses must not be
+// in it: an 8 EGP monthly rent with a working page is the defect this keeps out.
+// The rule itself is the shared constant in packages/db/lib/price-sanity.ts.
+import { isRentBelowFloor } from '@/lib/inventory/rent-floor';
 // The price rule comes from the shared module, NOT from the app adapter:
 // '@/lib/server/price-sanity' starts with `import 'server-only'`, which throws
 // outside a React Server Component - this script is plain Node under tsx, and
@@ -282,7 +287,8 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
         price: (row.price as number | null) ?? null,
         areaSqm: (row.area as number | null) ?? null,
         currency: (row.priceCurrency as string | null) ?? null,
-      }) as { verdict?: string }).verdict !== 'gate';
+      }) as { verdict?: string }).verdict !== 'gate'
+      && !isRentBelowFloor({ price: row.price, currency: row.priceCurrency, dealType: row.dealType });
   });
   if (servable.length !== deduped.length) {
     log(`surface filters dropped ${deduped.length - servable.length} of ${deduped.length} photographed units (photo, code, client switch, price)`);
@@ -321,7 +327,8 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
           price: (row.price as number | null) ?? null,
           areaSqm: (row.area as number | null) ?? null,
           currency: (row.priceCurrency as string | null) ?? null,
-        }) as { verdict?: string }).verdict !== 'gate';
+        }) as { verdict?: string }).verdict !== 'gate'
+        && !isRentBelowFloor({ price: row.price, currency: row.priceCurrency, dealType: row.dealType });
     })
     .map((u) => {
       const row = u as unknown as Record<string, unknown>;
