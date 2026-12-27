@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 22:36 Cairo · commit `605641696` · read 2026-12-27T20:36:49Z.
+> Generated 27 Dec 2026, 22:44 Cairo · commit `14aad790d` · read 2026-12-27T20:44:22Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -87,7 +87,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| inventory-snapshot | automation | 9h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
+| inventory-snapshot | automation | 10h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
 | production-smoke | automation | 13h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
 | research-sweep has failed twice in a row | analytics | 21h | The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z. |
 
@@ -109,21 +109,21 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 3m ago | success | — |
-| lead-timers | 3m ago | skipped | — |
-| queue-executor | 6m ago | skipped | — |
-| staleness-guard | 6m ago | success | — |
-| work-queue | 6m ago | skipped | — |
-| tasks-reminders | 6m ago | skipped | — |
-| ingest-tiers | 21m ago | failed | ingest-tiers has not succeeded for 42.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success. |
-| llm-catalog-refresh | 36m ago | failed | llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-27T15:25:41.334+00:00; it has run since (newest row 2026-12-27T19:26:04.623+00:00, status failed), and that run does not count as a success. |
-| protection-check | 36m ago | failed | protection-check has not succeeded for 54.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
-| job-liveness | 59m ago | failed | 4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| queue-executor | 13m ago | skipped | — |
+| staleness-guard | 13m ago | success | — |
+| work-queue | 13m ago | skipped | — |
+| tasks-reminders | 13m ago | skipped | — |
+| ingest-tiers | 28m ago | failed | ingest-tiers has not succeeded for 42.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success. |
+| llm-catalog-refresh | 43m ago | failed | llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-27T15:25:41.334+00:00; it has run since (newest row 2026-12-27T19:26:04.623+00:00, status failed), and that run does not count as a success. |
+| protection-check | 43m ago | failed | protection-check has not succeeded for 54.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
+| job-liveness | 1h ago | failed | 4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check |
 | check-availability-sla | 1h ago | skipped | — |
 | expire-photo-requests | 2h ago | skipped | — |
 | research-sweep | 2h ago | success | workflow concluded success |
-| maintenance | 2h ago | failed | maintenance has not succeeded for 111.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-27T02:10:04.447+00:00), and that run does not count as a success. |
 | expire-reservations | 2h ago | failed | expire-reservations has not succeeded for 111.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-27T02:10:07.491+00:00), and that run does not count as a success. |
+| maintenance | 2h ago | failed | maintenance has not succeeded for 111.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-27T02:10:04.447+00:00), and that run does not count as a success. |
 | client-followup | 3h ago | skipped | — |
 | whatsapp-dispatch | 3h ago | skipped | — |
 | stack-health | 6h ago | success | — |
@@ -150,6 +150,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 104 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T10:01:11.722+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T10:10:35.3+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |

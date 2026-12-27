@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T20:36:49Z",
-  "generated_at_cairo": "27 Dec 2026, 22:36",
-  "commit": "605641696",
+  "generated_at": "2026-12-27T20:44:22Z",
+  "generated_at_cairo": "27 Dec 2026, 22:44",
+  "commit": "14aad790d",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T10:01:11.722+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T10:10:35.3+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2691,13 +2691,13 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T20:33:35.489+00:00",
+      "started_at": "2026-12-27T20:39:52.165+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T20:33:21.466+00:00",
+      "started_at": "2026-12-27T20:39:34.081+00:00",
       "error": null
     },
     {
@@ -2767,16 +2767,16 @@
       "error": "workflow concluded success"
     },
     {
-      "job": "maintenance",
-      "status": "failed",
-      "started_at": "2026-12-27T17:46:10.758+00:00",
-      "error": "maintenance has not succeeded for 111.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-27T02:10:04.447+00:00), and that run does not count as a success."
-    },
-    {
       "job": "expire-reservations",
       "status": "failed",
       "started_at": "2026-12-27T17:46:10.758+00:00",
       "error": "expire-reservations has not succeeded for 111.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-27T02:10:07.491+00:00), and that run does not count as a success."
+    },
+    {
+      "job": "maintenance",
+      "status": "failed",
+      "started_at": "2026-12-27T17:46:10.758+00:00",
+      "error": "maintenance has not succeeded for 111.6 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-27T02:10:04.447+00:00), and that run does not count as a success."
     },
     {
       "job": "client-followup",
