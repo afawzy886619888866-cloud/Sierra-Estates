@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T13:18:08Z",
-  "generated_at_cairo": "27 Dec 2026, 15:18",
-  "commit": "20921e821",
+  "generated_at": "2026-12-27T13:28:20Z",
+  "generated_at_cairo": "27 Dec 2026, 15:28",
+  "commit": "15a4dc00d",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T03:16:02.184+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T03:23:46.765+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2857,6 +2857,30 @@
   },
   "ledger": [
     {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2026-12-27T13:25:34.317+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-27T13:25:31.893+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-27T13:25:26.537+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-27T13:20:31.697+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "skipped",
       "started_at": "2026-12-27T13:16:02.513+00:00",
@@ -2872,18 +2896,6 @@
       "job": "tasks-reminders",
       "status": "skipped",
       "started_at": "2026-12-27T13:15:55.828+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-27T13:13:40.923+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-27T13:13:21.715+00:00",
       "error": null
     },
     {
@@ -2939,18 +2951,6 @@
       "status": "success",
       "started_at": "2026-12-27T12:25:40.828+00:00",
       "error": "workflow concluded success"
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2026-12-27T12:25:36.852+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-27T12:25:34.661+00:00",
-      "error": null
     },
     {
       "job": "agent-fleet",
