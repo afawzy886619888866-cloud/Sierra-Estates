@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 16:14 Cairo · commit `5776bc77b` · read 2026-12-27T14:14:19Z.
+> Generated 27 Dec 2026, 16:23 Cairo · commit `df361639d` · read 2026-12-27T14:23:08Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**55 waiting on him · 0 blocked on a system · 1 queued with nobody on them · 5 finished in the last 24h**
+**54 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 5 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -68,7 +68,6 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 5d 13h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 5d 13h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 5d 13h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| ingest-tiers has failed twice in a row | A person must implement the suggested configuration changes, redeploy the ingest‑tiers job, and confirm that the next scheduled run completes successfully. | data-core | 3h | Open the last failed run of ingest-tiers (2026-12-27T10:40:37.817+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 
 ## 2. Blocked on a system
 
@@ -80,9 +79,7 @@ _Nothing here._
 
 Queued for more than an hour. Any bot may pull these.
 
-| What | Lane | Waiting | Next action |
-|---|---|---|---|
-| agent-fleet | automation | 4d 23h | Read the last error above and fix agent-fleet, then force one dispatch of agent-fleet and watch this row close |
+_Nothing here._
 
 ## 4. Finished in the last 24h
 
@@ -94,7 +91,7 @@ Closed with evidence another person can open.
 | production-smoke | automation | 6h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
 | llm-catalog-refresh has failed twice in a row | automation | 12h | The job's newest run succeeded at 2026-12-27T00:25:39.657+00:00 (run f4f2af0d-61eb-476c-91c6-fcf8045b1087), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T02:01:01.355Z. |
 | llm-catalog-refresh | automation | 13h | f4f2af0d-61eb-476c-91c6-fcf8045b1087 |
-| research-sweep has failed twice in a row | analytics | 14h | The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z. |
+| research-sweep has failed twice in a row | analytics | 15h | The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z. |
 
 ## Malformed rows
 
@@ -114,33 +111,33 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| client-followup | 4m ago | skipped | — |
-| whatsapp-dispatch | 4m ago | skipped | — |
-| production-smoke | 4m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
-| stack-health | 6m ago | success | — |
-| agent-fleet | 13m ago | failed | the job reported failure with no cause |
-| queue-executor | 13m ago | skipped | — |
-| staleness-guard | 13m ago | success | — |
-| work-queue | 13m ago | skipped | — |
-| tasks-reminders | 13m ago | skipped | — |
-| protection-check | 28m ago | failed | protection-check has not succeeded for 48.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
-| llm-catalog-refresh | 49m ago | success | — |
-| check-availability-sla | 49m ago | skipped | — |
+| production-smoke | 3m ago | success | — |
+| queue-executor | 7m ago | success | — |
+| lead-timers | 7m ago | skipped | — |
+| ingest-tiers | 7m ago | failed | ingest-tiers has not succeeded for 36.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success. |
+| work-queue | 7m ago | skipped | — |
+| tasks-reminders | 7m ago | skipped | — |
+| client-followup | 13m ago | skipped | — |
+| whatsapp-dispatch | 13m ago | skipped | — |
+| stack-health | 15m ago | success | — |
+| agent-fleet | 22m ago | failed | the job reported failure with no cause |
+| staleness-guard | 22m ago | success | — |
+| protection-check | 37m ago | failed | protection-check has not succeeded for 48.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
+| llm-catalog-refresh | 58m ago | success | — |
+| check-availability-sla | 58m ago | skipped | — |
 | mutation-log-guard | 1h ago | success | — |
 | sunday-list | 1h ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | success | workflow concluded success |
 | docs-rag-eval | 3h ago | success | — |
 | inventory-snapshot | 3h ago | success | — |
-| ingest-tiers | 3h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | sync-leads | 4h ago | skipped | — |
 | job-liveness | 7h ago | failed | 1 scheduled job did not run inside the window its own registry promises: protection-check |
 | client-matches | 8h ago | success | — |
 | sync-listings | 8h ago | success | — |
 | brain-brief | 8h ago | success | — |
 | memory-consolidation | 10h ago | success | — |
-| inventory-sync | 10h ago | success | — |
+| inventory-sync | 11h ago | success | — |
 | expire-reservations | 12h ago | skipped | — |
 | maintenance | 12h ago | skipped | — |
 
@@ -155,6 +152,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 104 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T04:02:37.117+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T04:15:28.358+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
