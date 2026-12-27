@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 05:48 Cairo · commit `481221670` · read 2026-12-27T03:48:28Z.
+> Generated 27 Dec 2026, 05:57 Cairo · commit `0e745569f` · read 2026-12-27T03:57:23Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -115,19 +115,19 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 2m ago | success | — |
-| work-queue | 2m ago | skipped | — |
-| tasks-reminders | 3m ago | skipped | — |
-| production-smoke | 8m ago | success | — |
+| production-smoke | 7m ago | success | — |
 | lead-timers | 8m ago | skipped | — |
-| inventory-snapshot | 8m ago | failed | the job reported failure with no cause |
-| memory-consolidation | 13m ago | success | — |
-| expire-photo-requests | 23m ago | skipped | — |
-| research-sweep | 23m ago | success | workflow concluded success |
-| llm-catalog-refresh | 23m ago | success | — |
-| check-availability-sla | 23m ago | skipped | — |
-| inventory-sync | 25m ago | success | — |
-| staleness-guard | 47m ago | success | — |
+| queue-executor | 11m ago | success | — |
+| work-queue | 11m ago | skipped | — |
+| tasks-reminders | 11m ago | skipped | — |
+| inventory-snapshot | 17m ago | failed | the job reported failure with no cause |
+| memory-consolidation | 22m ago | success | — |
+| expire-photo-requests | 32m ago | skipped | — |
+| research-sweep | 32m ago | success | workflow concluded success |
+| llm-catalog-refresh | 32m ago | success | — |
+| check-availability-sla | 32m ago | skipped | — |
+| inventory-sync | 34m ago | success | — |
+| staleness-guard | 56m ago | success | — |
 | expire-reservations | 1h ago | skipped | — |
 | maintenance | 1h ago | skipped | — |
 | ingest-tiers | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
@@ -135,10 +135,10 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | job-liveness | 3h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations |
 | client-followup | 10h ago | skipped | — |
 | whatsapp-dispatch | 10h ago | skipped | — |
-| stack-health | 13h ago | success | — |
+| stack-health | 14h ago | success | — |
 | agent-fleet | 14h ago | failed | the job reported failure with no cause |
-| mutation-log-guard | 14h ago | success | — |
-| docs-rag-eval | 16h ago | success | — |
+| mutation-log-guard | 15h ago | success | — |
+| docs-rag-eval | 17h ago | success | — |
 | sync-leads | 17h ago | skipped | — |
 | client-matches | 21h ago | skipped | — |
 | sync-listings | 21h ago | skipped | — |
@@ -155,6 +155,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 103 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T16:46:02.455+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T17:01:01.543+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
