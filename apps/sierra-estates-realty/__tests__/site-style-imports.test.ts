@@ -70,3 +70,42 @@ describe('site stylesheet imports', () => {
     expect(enOnly.sort()).toEqual([...KNOWN_EN_ONLY].sort());
   });
 });
+
+/**
+ * The second half of the same rule, and the one the /matches and /advice
+ * breakage needed: a class prefix belongs to the stylesheet that defines it,
+ * and a page that renders the markup without that stylesheet fails here.
+ *
+ * /matches and /advice shipped with an unstyled filter bar because the .af-*
+ * rules lived in compounds.css, which only /compounds imports. The layout test
+ * above could not see it: both locales loaded the same files, and the CSS was
+ * valid. This one looks at what each route actually renders and asks whether
+ * the stylesheet that owns that prefix reaches the browser.
+ *
+ * "Reaches the browser" means: the page module imports it, a layout above the
+ * page imports it, or a component the page imports (transitively) imports it.
+ * That is exactly what the App Router hands the browser for that route.
+ */
+describe('site stylesheet ownership', () => {
+  const { findViolations, routes } = require('../lib/site/style-ownership');
+
+  it('finds the public pages', () => {
+    const found = routes(process.cwd());
+    expect(found.length).toBeGreaterThan(40);
+    expect(found.map((r: { route: string }) => r.route)).toContain('/properties');
+    expect(found.map((r: { route: string }) => r.route)).toContain('/ar');
+  });
+
+  it('gives every route the stylesheet that owns the prefixes it renders', () => {
+    const violations = findViolations(process.cwd()) as Array<{
+      route: string;
+      prefix: string;
+      owners: string[];
+      examples: string[];
+    }>;
+    const message = violations
+      .map((v) => `${v.route} renders .${v.prefix}-* (${v.examples.join(', ')}) but never loads ${v.owners.join(' or ')}`)
+      .join('\n');
+    expect(message).toBe('');
+  });
+});

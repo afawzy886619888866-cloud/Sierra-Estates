@@ -682,3 +682,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   [data-theme="dark"] .se-site .mobile-footer-action{background:#172b3b;border-color:#304352;color:#e3edf3}
 }
 @media(prefers-reduced-motion:reduce){.se-site .mobile-footer-action{transition:none!important}}
+
+/* Mobile drawer light-theme polish: moved here from base44-theme.css so the
+   Arabic tree (which does not load base44-theme.css) gets it too. */
+[data-theme="light"] .drawer-close-btn{background:rgba(27,47,75,.05)!important;border:1px solid rgba(27,47,75,.12)!important;color:#1b2f4b!important}
+[data-theme="light"] .drawer-lang>span:last-child{color:#B8912B!important;border-color:rgba(198,139,88,.45)!important}
