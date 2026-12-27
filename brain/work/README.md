@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 16:29 Cairo · commit `cf0d60825` · read 2026-12-27T14:29:53Z.
+> Generated 27 Dec 2026, 16:39 Cairo · commit `efaadf8e0` · read 2026-12-27T14:39:03Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**54 waiting on him · 0 blocked on a system · 1 queued with nobody on them · 5 finished in the last 24h**
+**54 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 5 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -79,9 +79,7 @@ _Nothing here._
 
 Queued for more than an hour. Any bot may pull these.
 
-| What | Lane | Waiting | Next action |
-|---|---|---|---|
-| job-liveness | automation | 2d 23h | Read the last error above and fix job-liveness, then force one dispatch of job-liveness and watch this row close |
+_Nothing here._
 
 ## 4. Finished in the last 24h
 
@@ -89,8 +87,8 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| inventory-snapshot | automation | 3h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
-| production-smoke | automation | 6h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
+| inventory-snapshot | automation | 4h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
+| production-smoke | automation | 7h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
 | llm-catalog-refresh has failed twice in a row | automation | 12h | The job's newest run succeeded at 2026-12-27T00:25:39.657+00:00 (run f4f2af0d-61eb-476c-91c6-fcf8045b1087), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T02:01:01.355Z. |
 | llm-catalog-refresh | automation | 14h | f4f2af0d-61eb-476c-91c6-fcf8045b1087 |
 | research-sweep has failed twice in a row | analytics | 15h | The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z. |
@@ -113,23 +111,23 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| job-liveness | 4m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
-| production-smoke | 4m ago | success | — |
+| production-smoke | 5m ago | success | — |
 | lead-timers | 5m ago | skipped | — |
-| queue-executor | 14m ago | success | — |
-| ingest-tiers | 14m ago | failed | ingest-tiers has not succeeded for 36.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success. |
-| work-queue | 14m ago | skipped | — |
-| tasks-reminders | 14m ago | skipped | — |
-| client-followup | 19m ago | skipped | — |
-| whatsapp-dispatch | 19m ago | skipped | — |
-| stack-health | 22m ago | success | — |
-| agent-fleet | 29m ago | failed | the job reported failure with no cause |
-| staleness-guard | 29m ago | success | — |
-| protection-check | 44m ago | failed | protection-check has not succeeded for 48.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
+| queue-executor | 8m ago | skipped | — |
+| work-queue | 8m ago | skipped | — |
+| tasks-reminders | 8m ago | skipped | — |
+| job-liveness | 13m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
+| ingest-tiers | 23m ago | failed | ingest-tiers has not succeeded for 36.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success. |
+| client-followup | 28m ago | skipped | — |
+| whatsapp-dispatch | 28m ago | skipped | — |
+| stack-health | 31m ago | success | — |
+| agent-fleet | 38m ago | failed | the job reported failure with no cause |
+| staleness-guard | 38m ago | success | — |
+| protection-check | 53m ago | failed | protection-check has not succeeded for 48.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
 | mutation-log-guard | 1h ago | success | — |
-| sunday-list | 1h ago | success | — |
+| sunday-list | 2h ago | success | — |
 | expire-photo-requests | 2h ago | skipped | — |
 | research-sweep | 2h ago | success | workflow concluded success |
 | docs-rag-eval | 3h ago | success | — |
@@ -138,7 +136,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | client-matches | 8h ago | success | — |
 | sync-listings | 8h ago | success | — |
 | brain-brief | 8h ago | success | — |
-| memory-consolidation | 10h ago | success | — |
+| memory-consolidation | 11h ago | success | — |
 | inventory-sync | 11h ago | success | — |
 | expire-reservations | 12h ago | skipped | — |
 | maintenance | 12h ago | skipped | — |
@@ -154,6 +152,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 104 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T04:16:06.911+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T04:25:35.436+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
