@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 22:58 Cairo · commit `968995f54` · read 2026-12-27T20:58:39Z.
+> Generated 27 Dec 2026, 23:06 Cairo · commit `3424cea95` · read 2026-12-27T21:06:56Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -109,15 +109,15 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 2m ago | success | — |
+| production-smoke | 3m ago | success | — |
 | lead-timers | 3m ago | skipped | — |
-| queue-executor | 12m ago | skipped | — |
-| work-queue | 13m ago | skipped | — |
-| tasks-reminders | 13m ago | skipped | — |
-| staleness-guard | 28m ago | success | — |
-| ingest-tiers | 43m ago | failed | ingest-tiers has not succeeded for 42.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success. |
-| protection-check | 58m ago | failed | protection-check has not succeeded for 54.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
-| llm-catalog-refresh | 58m ago | failed | llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-27T15:25:41.334+00:00; it has run since (newest row 2026-12-27T19:26:04.623+00:00, status failed), and that run does not count as a success. |
+| queue-executor | 6m ago | skipped | — |
+| work-queue | 6m ago | skipped | — |
+| tasks-reminders | 6m ago | skipped | — |
+| staleness-guard | 36m ago | success | — |
+| ingest-tiers | 51m ago | failed | ingest-tiers has not succeeded for 42.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success. |
+| llm-catalog-refresh | 1h ago | failed | llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-27T15:25:41.334+00:00; it has run since (newest row 2026-12-27T19:26:04.623+00:00, status failed), and that run does not count as a success. |
+| protection-check | 1h ago | failed | protection-check has not succeeded for 54.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
 | job-liveness | 1h ago | failed | 4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check |
 | check-availability-sla | 1h ago | skipped | — |
 | expire-photo-requests | 2h ago | skipped | — |
@@ -127,15 +127,15 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | client-followup | 3h ago | skipped | — |
 | whatsapp-dispatch | 3h ago | skipped | — |
 | stack-health | 6h ago | success | — |
-| agent-fleet | 6h ago | failed | the job reported failure with no cause |
-| mutation-log-guard | 7h ago | success | — |
+| agent-fleet | 7h ago | failed | the job reported failure with no cause |
+| mutation-log-guard | 8h ago | success | — |
 | sunday-list | 8h ago | success | — |
 | docs-rag-eval | 10h ago | success | — |
 | inventory-snapshot | 10h ago | success | — |
 | sync-leads | 10h ago | skipped | — |
 | client-matches | 14h ago | success | — |
 | sync-listings | 14h ago | success | — |
-| brain-brief | 14h ago | success | — |
+| brain-brief | 15h ago | success | — |
 | memory-consolidation | 17h ago | success | — |
 | inventory-sync | 17h ago | success | — |
 
@@ -150,6 +150,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 104 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T10:25:51.366+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T10:40:03.718+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
