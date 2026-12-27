@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 09:35 Cairo · commit `c510058cc` · read 2026-12-27T07:35:29Z.
+> Generated 27 Dec 2026, 09:43 Cairo · commit `cfb868bfb` · read 2026-12-27T07:43:34Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -87,7 +87,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 2m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
+| production-smoke | automation | 10m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
 | llm-catalog-refresh has failed twice in a row | automation | 5h | The job's newest run succeeded at 2026-12-27T00:25:39.657+00:00 (run f4f2af0d-61eb-476c-91c6-fcf8045b1087), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T02:01:01.355Z. |
 | llm-catalog-refresh | automation | 7h | f4f2af0d-61eb-476c-91c6-fcf8045b1087 |
 | research-sweep has failed twice in a row | analytics | 8h | The job's newest run succeeded at 2026-12-26T21:25:38.454+00:00 (run 4e5482c1-2c8b-414f-8653-d696b6008f5c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-26T23:16:00.923Z. |
@@ -112,13 +112,14 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 2m ago | success | — |
-| lead-timers | 2m ago | skipped | — |
-| queue-executor | 4m ago | skipped | — |
-| staleness-guard | 4m ago | success | — |
-| work-queue | 4m ago | skipped | — |
-| tasks-reminders | 5m ago | skipped | — |
-| job-liveness | 33m ago | failed | 1 scheduled job did not run inside the window its own registry promises: protection-check |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| sunday-list | 8m ago | success | — |
+| queue-executor | 12m ago | skipped | — |
+| staleness-guard | 12m ago | success | — |
+| work-queue | 13m ago | skipped | — |
+| tasks-reminders | 13m ago | skipped | — |
+| job-liveness | 41m ago | failed | 1 scheduled job did not run inside the window its own registry promises: protection-check |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | skipped | — |
 | llm-catalog-refresh | 1h ago | success | — |
@@ -127,7 +128,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | sync-leads | 1h ago | success | — |
 | sync-listings | 1h ago | success | — |
 | brain-brief | 1h ago | success | — |
-| inventory-snapshot | 3h ago | failed | the job reported failure with no cause |
+| inventory-snapshot | 4h ago | failed | the job reported failure with no cause |
 | memory-consolidation | 4h ago | success | — |
 | inventory-sync | 4h ago | success | — |
 | expire-reservations | 5h ago | skipped | — |
@@ -152,6 +153,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 103 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T20:46:04.678+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-25T20:54:06.109+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
