@@ -1,0 +1,96 @@
+# A job that fails and tells nobody is worse than a job that never ran: the
+# board, the ledger and the run history all stay plausible while the work sits
+# undone. job-liveness already knows how to name a silent or failing job
+# (/api/cron/job-liveness answers 503 with the names), and its hourly run
+# already goes red — but a red run in a list nobody reads is not an alarm.
+# deploy-failure-alert has the same shape: a step summary, an annotation, exit 1.
+#
+# So this puts the names where he will see them: a GitHub issue, opened once,
+# updated while the fault lasts, closed by the same job when the fault clears.
+# It starts nothing and retries nothing. It only says the names out loud.
+name: Silent job alert
+
+on:
+  workflow_run:
+    workflows:
+      - "Job liveness"
+    types: [completed]
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+concurrency:
+  group: silent-job-alert
+  cancel-in-progress: false
+
+jobs:
+  alert:
+    name: Name the jobs that are silent or failing
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the same question job-liveness asked
+        id: ask
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: https://sierra-estates.net
+        run: |
+          set -uo pipefail
+          body=$(mktemp)
+          code=$(curl -sS -o "$body" -w '%{http_code}' --max-time 45 \
+            -H "Authorization: Bearer ${CRON_SECRET:-}" \
+            "${SITE_URL}/api/cron/job-liveness" || echo 000)
+          echo "HTTP ${code}"
+          cat "$body"; echo
+          {
+            echo "code=${code}"
+            echo "count=$(jq -r '(.silent // []) | length' "$body" 2>/dev/null || echo 0)"
+          } >> "$GITHUB_OUTPUT"
+          # One row per silent job, in the issue body: job, schedule, how long, why.
+          jq -r '(.silent // []) | if length == 0 then "| _none named_ | | | |" else (.[] | "| `\(.job)` | \(.schedule // "") | \(.silentMinutes // "?") min | \((.message // .status // "") | gsub("\\|"; "/")) |") end' "$body" > /tmp/rows.md 2>/dev/null || echo '| _the body could not be read_ | | | |' > /tmp/rows.md
+          if [ ! -s /tmp/rows.md ]; then echo '| _the body could not be read_ | | | |' > /tmp/rows.md; fi
+
+      - name: Open, update, or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CODE: ${{ steps.ask.outputs.code }}
+          COUNT: ${{ steps.ask.outputs.count }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          CONCL: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          set -euo pipefail
+          TITLE="Scheduled jobs are silent or failing"
+          existing=$(gh issue list --repo "$REPO" --state open --search "$TITLE in:title" --json number,title --jq '.[] | select(.title == "'"$TITLE"'") | .number' | head -1)
+          if [ "${CONCL}" = "success" ] && [ "${CODE}" = "200" ]; then
+            if [ -n "${existing}" ]; then
+              gh issue comment "$existing" --repo "$REPO" --body "Clear again: /api/cron/job-liveness answered 200 at $(date -u +%FT%TZ). Closing. Run: $RUN_URL"
+              gh issue close "$existing" --repo "$REPO" --reason completed
+              echo "closed #$existing"
+            else
+              echo "healthy and no issue open; nothing to do"
+            fi
+            exit 0
+          fi
+          {
+            echo "job-liveness answered HTTP ${CODE} and named ${COUNT} job(s) at $(date -u +%FT%TZ)."
+            echo ""
+            echo "| job | schedule | silent for | why |"
+            echo "|---|---|---|---|"
+            cat /tmp/rows.md
+            echo ""
+            echo "What this means: these jobs are scheduled and are not completing. Their work is not happening, and until this issue is closed it is not happening quietly."
+            echo ""
+            echo "What this issue is not: it starts nothing and retries nothing. It is the alarm, not the fix."
+            echo ""
+            echo "Source: [job-liveness run]($RUN_URL) · \`GET /api/cron/job-liveness\`"
+          } > /tmp/issue.md
+          if [ -n "${existing}" ]; then
+            gh issue comment "$existing" --repo "$REPO" --body-file /tmp/issue.md
+            echo "updated #$existing"
+          else
+            gh issue create --repo "$REPO" --title "$TITLE" --body-file /tmp/issue.md --label ops 2>/dev/null \
+              || gh issue create --repo "$REPO" --title "$TITLE" --body-file /tmp/issue.md
+          fi
