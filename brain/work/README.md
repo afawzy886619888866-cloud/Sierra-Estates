@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 06:37 Cairo · commit `7ae4f3b42` · read 2026-12-27T04:37:23Z.
+> Generated 27 Dec 2026, 06:48 Cairo · commit `2b921bad3` · read 2026-12-27T04:48:52Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -68,7 +68,7 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 5d 3h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 5d 3h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 5d 3h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| inventory-snapshot | A person must supply the last error message from the automation run, then apply the fix and manually trigger one dispatch of inventory‑snapshot. | automation | 1d 0h | Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close |
+| inventory-snapshot | A person must supply the last error message from the automation run, then apply the fix and manually trigger one dispatch of inventory‑snapshot. | automation | 1d 1h | Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close |
 | protection-check has failed twice in a row | A person must execute the plan: access the run logs, diagnose and fix the issue, and confirm the next run succeeds or close the item as waiting with the reason. | automation | 2h | Open the last failed run of protection-check (2026-12-27T01:45:59.005+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 
 ## 2. Blocked on a system
@@ -114,13 +114,13 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 5m ago | success | — |
-| lead-timers | 6m ago | skipped | — |
-| queue-executor | 6m ago | skipped | — |
-| work-queue | 6m ago | skipped | — |
-| tasks-reminders | 6m ago | skipped | — |
-| staleness-guard | 36m ago | success | — |
-| inventory-snapshot | 57m ago | failed | the job reported failure with no cause |
+| production-smoke | 0m ago | success | — |
+| lead-timers | 0m ago | skipped | — |
+| queue-executor | 3m ago | skipped | — |
+| staleness-guard | 3m ago | success | — |
+| work-queue | 3m ago | skipped | — |
+| tasks-reminders | 3m ago | skipped | — |
+| inventory-snapshot | 1h ago | failed | the job reported failure with no cause |
 | memory-consolidation | 1h ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | success | workflow concluded success |
@@ -130,12 +130,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | expire-reservations | 2h ago | skipped | — |
 | maintenance | 2h ago | skipped | — |
 | ingest-tiers | 2h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| protection-check | 2h ago | failed | protection-check has not succeeded for 36.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-26T12:55:08.048+00:00, status failed), and that run does not count as a success. |
+| protection-check | 3h ago | failed | protection-check has not succeeded for 36.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-26T12:55:08.048+00:00, status failed), and that run does not count as a success. |
 | job-liveness | 4h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations |
 | client-followup | 11h ago | skipped | — |
 | whatsapp-dispatch | 11h ago | skipped | — |
 | stack-health | 14h ago | success | — |
-| agent-fleet | 14h ago | failed | the job reported failure with no cause |
+| agent-fleet | 15h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 15h ago | success | — |
 | docs-rag-eval | 17h ago | success | — |
 | sync-leads | 18h ago | skipped | — |
@@ -154,6 +154,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 103 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-25T18:01:04.634+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-25T18:16:03.311+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
