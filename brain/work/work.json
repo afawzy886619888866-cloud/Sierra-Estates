@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T10:22:02Z",
-  "generated_at_cairo": "27 Dec 2026, 12:22",
-  "commit": "60639574a",
+  "generated_at": "2026-12-27T10:29:09Z",
+  "generated_at_cairo": "27 Dec 2026, 12:29",
+  "commit": "228401a3a",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-25T23:30:55.93+00:00"
+      "detail": "29 jobs, window back to 2026-12-25T23:31:00.232+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2775,13 +2775,13 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T10:18:52.824+00:00",
+      "started_at": "2026-12-27T10:24:36.697+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T10:18:35.064+00:00",
+      "started_at": "2026-12-27T10:24:10.624+00:00",
       "error": null
     },
     {
