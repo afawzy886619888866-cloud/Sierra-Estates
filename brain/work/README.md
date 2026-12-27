@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 27 Dec 2026, 15:51 Cairo · commit `73282645f` · read 2026-12-27T13:51:01Z.
+> Generated 27 Dec 2026, 15:58 Cairo · commit `4de7aa162` · read 2026-12-27T13:58:37Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -113,25 +113,25 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 4m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
-| queue-executor | 5m ago | skipped | — |
-| protection-check | 5m ago | failed | protection-check has not succeeded for 48.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
-| work-queue | 5m ago | skipped | — |
-| tasks-reminders | 5m ago | skipped | — |
-| llm-catalog-refresh | 25m ago | success | — |
-| check-availability-sla | 26m ago | skipped | — |
-| client-followup | 40m ago | skipped | — |
-| whatsapp-dispatch | 40m ago | skipped | — |
-| mutation-log-guard | 50m ago | success | — |
-| staleness-guard | 50m ago | success | — |
+| production-smoke | 7m ago | success | — |
+| lead-timers | 7m ago | skipped | — |
+| queue-executor | 13m ago | skipped | — |
+| protection-check | 13m ago | failed | protection-check has not succeeded for 48.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
+| work-queue | 13m ago | skipped | — |
+| tasks-reminders | 13m ago | skipped | — |
+| llm-catalog-refresh | 33m ago | success | — |
+| check-availability-sla | 33m ago | skipped | — |
+| client-followup | 48m ago | skipped | — |
+| whatsapp-dispatch | 48m ago | skipped | — |
+| mutation-log-guard | 57m ago | success | — |
+| staleness-guard | 58m ago | success | — |
 | stack-health | 1h ago | success | — |
 | sunday-list | 1h ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | success | workflow concluded success |
 | agent-fleet | 2h ago | success | — |
-| docs-rag-eval | 2h ago | success | — |
-| inventory-snapshot | 2h ago | success | — |
+| docs-rag-eval | 3h ago | success | — |
+| inventory-snapshot | 3h ago | success | — |
 | ingest-tiers | 3h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | sync-leads | 3h ago | skipped | — |
 | job-liveness | 6h ago | failed | 1 scheduled job did not run inside the window its own registry promises: protection-check |
@@ -154,6 +154,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 104 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T03:45:58.613+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T03:50:45.152+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
