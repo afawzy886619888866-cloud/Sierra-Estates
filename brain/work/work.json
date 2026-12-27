@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-27T13:10:44Z",
-  "generated_at_cairo": "27 Dec 2026, 15:10",
-  "commit": "3837900a5",
+  "generated_at": "2026-12-27T13:18:08Z",
+  "generated_at_cairo": "27 Dec 2026, 15:18",
+  "commit": "20921e821",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
-    "queued_unclaimed": 1,
+    "queued_unclaimed": 0,
     "finished_24h": 6,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T03:08:55.596+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T03:16:02.184+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2345,50 +2345,7 @@
       }
     ],
     "blocked": [],
-    "queued": [
-      {
-        "id": "9c7c2333-80e8-44f9-abbe-30e150bd3bee",
-        "source": "automation_runs",
-        "source_ref": "cron:protection-check",
-        "title": "protection-check",
-        "detail": "the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix protection-check, then force one dispatch of protection-check and watch this row close",
-        "priority": 50,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 5,
-        "evidence": null,
-        "created_at": "2026-12-26T12:55:10.443922+00:00",
-        "updated_at": "2026-12-27T13:06:51.941712+00:00",
-        "closed_at": null,
-        "failure_count": 4,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "فحص الحماية",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح protection-check، وبعدين شغّل protection-check مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "شخص يحتاج إلى (أ) جلب سجل الخطأ للـ run الفاشل الأخير (مثلاً `sierractl logs protection-check --last-failure`)، (ب) تطبيق الإصلاح المناسب بناءً على الخطأ، (ج) تنفيذ أمر الإرسال القسري (`sierractl run protection-check --force`)، (د) التأكد من ظهور صف نجاح جديد.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix protection-check, then force one dispatch of protection-check and watch this row close"
-      }
-    ],
+    "queued": [],
     "finished": [
       {
         "id": "ad99cf80-2875-492a-8751-322b2bc1bbde",
@@ -2900,6 +2857,36 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-27T13:16:02.513+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-27T13:15:57.937+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-27T13:15:55.828+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-27T13:13:40.923+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-27T13:13:21.715+00:00",
+      "error": null
+    },
+    {
       "job": "client-followup",
       "status": "skipped",
       "started_at": "2026-12-27T13:10:37.076+00:00",
@@ -2918,45 +2905,15 @@
       "error": "the job reported failure with no cause"
     },
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-27T13:04:51.532+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-27T13:04:29.683+00:00",
-      "error": null
-    },
-    {
       "job": "mutation-log-guard",
       "status": "success",
       "started_at": "2026-12-27T13:01:08.028+00:00",
       "error": null
     },
     {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-27T13:01:05.675+00:00",
-      "error": null
-    },
-    {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-27T13:01:03.912+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-27T13:00:59.96+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-27T13:00:56.52+00:00",
       "error": null
     },
     {
