@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T10:05:37Z",
-  "generated_at_cairo": "27 Dec 2026, 12:05",
-  "commit": "fd22ff5e9",
+  "generated_at": "2026-12-27T10:14:29Z",
+  "generated_at_cairo": "27 Dec 2026, 12:14",
+  "commit": "091270967",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-25T23:07:00.264+00:00"
+      "detail": "29 jobs, window back to 2026-12-25T23:15:58.547+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2775,13 +2775,31 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T10:04:58.499+00:00",
+      "started_at": "2026-12-27T10:14:07.549+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-27T10:04:41.225+00:00",
+      "started_at": "2026-12-27T10:13:55.1+00:00",
+      "error": null
+    },
+    {
+      "job": "sync-leads",
+      "status": "skipped",
+      "started_at": "2026-12-27T10:10:37.184+00:00",
+      "error": null
+    },
+    {
+      "job": "client-followup",
+      "status": "success",
+      "started_at": "2026-12-27T10:10:37.003+00:00",
+      "error": null
+    },
+    {
+      "job": "whatsapp-dispatch",
+      "status": "skipped",
+      "started_at": "2026-12-27T10:10:34.953+00:00",
       "error": null
     },
     {
@@ -2807,12 +2825,6 @@
       "status": "success",
       "started_at": "2026-12-27T09:30:58.779+00:00",
       "error": null
-    },
-    {
-      "job": "whatsapp-dispatch",
-      "status": "failed",
-      "started_at": "2026-12-27T09:30:58.779+00:00",
-      "error": "whatsapp-dispatch has not succeeded for 88.3 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Its last success was 2026-12-23T17:10:35.374+00:00; it has run since (newest row 2026-12-26T17:10:35.473+00:00), and that run does not count as a success."
     },
     {
       "job": "expire-photo-requests",
@@ -2863,12 +2875,6 @@
       "error": null
     },
     {
-      "job": "sync-leads",
-      "status": "success",
-      "started_at": "2026-12-27T06:10:16.085+00:00",
-      "error": null
-    },
-    {
       "job": "sync-listings",
       "status": "success",
       "started_at": "2026-12-27T06:10:04.075+00:00",
@@ -2915,12 +2921,6 @@
       "status": "failed",
       "started_at": "2026-12-27T02:05:05.972+00:00",
       "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
-    },
-    {
-      "job": "client-followup",
-      "status": "skipped",
-      "started_at": "2026-12-26T17:10:40.988+00:00",
-      "error": null
     },
     {
       "job": "stack-health",
