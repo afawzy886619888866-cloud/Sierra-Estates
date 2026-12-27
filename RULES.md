@@ -248,7 +248,14 @@ seen to fail, because those are different claims.
   not already have, an area resolved against `compounds` or the ladder, and one
   owner lane that can act on it. A unit is identified by its facts — the
   compound, the price and the size — not by the sentence a model wrote about
-  them and not by the district string it happened to choose: the same flat was
+  them and not by the district string it happened to choose. The owner-units
+  lane reads the feed's own listing data before it asks a model anything, and a
+  listing whose page names a street or a district instead of a compound is
+  dropped as `unit_without_compound`: a note about an area is not a unit, and
+  that distinction is the difference between a ledger of leads and a ledger of
+  sentences. On 2026-12-27 the fetcher kept the first 400 KB of a 1.35 MB feed
+  page and the listings began at character 850,685, so the lane was asked for
+  compounds and prices from a page that no longer had any: the same flat was
   reported as new at 09:25 on 2026-12-22 because the model wrote
   "التجمع الخامس" at 01:27 and "التجمع الخامس, مدينة القاهرة الجديدة, القاهرة"
   later. The area is display. And a finding found after the day's digest is not

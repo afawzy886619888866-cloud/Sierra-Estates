@@ -345,6 +345,91 @@ async function sectionJobs() {
   };
 }
 
+
+/**
+ * Research — what R16's idle budget actually brought back.
+ *
+ * WHY THIS SECTION EXISTS. R16 says an idle free budget goes looking for owner
+ * units, a competitor, an operating method, a marketing angle, and that a
+ * finding lands somewhere a person reads. Until 2026-12-27 that "somewhere" was
+ * a `unified_memory` row and a Telegram digest: the ledger was write-only for
+ * anyone reading the brain, and the rule's own Fix paragraph claimed a Research
+ * section here that the generator never rendered. A rule whose output nobody
+ * can read is a rule that cannot be checked.
+ *
+ * WHAT IT SHOWS. The last run: its status, the rungs it walked and what each
+ * one did, and every finding with the facts that make it a finding — compound,
+ * size, price — beside the page it came from. A unit with no compound cannot
+ * appear here because the gate drops it before it reaches the ledger.
+ */
+async function sectionResearch() {
+  const row = await db(
+    'unified_memory',
+    'select=value,updated_at&agent_id=eq.analytics&key=eq.research_latest&limit=1',
+  );
+  if (!row.ok) {
+    return {
+      id: 'research',
+      title: 'Research',
+      kind: 'measured',
+      status: 'unreadable',
+      source: 'unified_memory · analytics · research_latest (UNREADABLE)',
+      error: row.error,
+      items: [],
+      sourceRecords: 0,
+    };
+  }
+  const value = row.rows[0]?.value ?? null;
+  if (!value) {
+    return {
+      id: 'research',
+      title: 'Research',
+      kind: 'measured',
+      status: 'ok',
+      source: 'unified_memory · analytics · research_latest (read)',
+      note: 'the sweep has not written a run yet',
+      items: [],
+      sourceRecords: 0,
+    };
+  }
+  const findings = Array.isArray(value.findings) ? value.findings : [];
+  const targets = Array.isArray(value.targets) ? value.targets : [];
+  const dropped = value.dropped?.reasons ?? {};
+  return {
+    id: 'research',
+    title: 'Research',
+    kind: 'measured',
+    status: 'ok',
+    source: `unified_memory · analytics · research_latest (read ${READ_AT})`,
+    note: `last run ${value.run_at ?? 'unknown'} · status ${value.status ?? 'unknown'} · provider ${value.provider ?? 'none'} · cost ${value.cost_tier ?? 'unknown'}`,
+    tablesRead: true,
+    sourceRecords: findings.length,
+    matchedRecords: findings.length,
+    run: {
+      at: value.run_at ?? null,
+      status: value.status ?? null,
+      provider: value.provider ?? null,
+      lanes: targets.map((t) => ({ id: t.id, state: t.state, findings: t.findings, fetched: t.fetched, sources: t.sources, note: t.note ?? null })),
+      dropped: Object.entries(dropped).map(([reason, count]) => ({ reason, count })),
+      pending: typeof value.pending_count === 'number' ? value.pending_count : null,
+      bookScope: value.book_scope ?? null,
+      areaScope: value.area_scope ?? null,
+    },
+    items: findings.map((f) => ({
+      target: f.target ?? null,
+      title: f.title ?? null,
+      compound: f.compound ?? null,
+      area: f.area ?? null,
+      size: f.size_m2 ?? null,
+      price: f.price_egp ?? null,
+      lane: f.lane ?? f.owner_lane ?? null,
+      source: f.source ?? f.source_url ?? null,
+      listing: f.listing_url ?? null,
+      posted: f.posted_at ?? null,
+    })),
+  };
+}
+
 /** 3. GitHub workflows — schedules from the tree, deliveries from the API. */
 async function sectionWorkflows() {
   const files = list('.github/workflows', (f) => f.endsWith('.yml') || f.endsWith('.yaml'));
@@ -1111,6 +1196,43 @@ function renderItems(section) {
             } | ${section.tablesRead === false ? 'unreadable' : a.lastStatus ?? '—'} |`,
         ),
       ];
+    case 'research': {
+      const run = section.run ?? {};
+      const out = [];
+      if (run.at) {
+        out.push(
+          `Last run \`${run.at}\` — status **${run.status ?? 'unknown'}** · provider \`${run.provider ?? 'none'}\`${run.pending != null ? ` · ${run.pending} finding(s) still waiting for the digest` : ''}`,
+        );
+        out.push('');
+        out.push('| rung | pages read | findings | state | note |');
+        out.push('| --- | --- | --- | --- | --- |');
+        for (const lane of run.lanes ?? []) {
+          out.push(
+            `| ${lane.id} | ${lane.fetched}/${lane.sources} | ${lane.findings} | ${lane.state} | ${lane.note ?? '—'} |`,
+          );
+        }
+        if (run.dropped?.length) {
+          out.push('');
+          out.push(`_dropped by a gate: ${run.dropped.map((d) => `${d.reason} ${d.count}`).join(' · ')}_`);
+        }
+        if (run.bookScope) {
+          out.push('');
+          out.push(`_book check: ${run.bookScope} · areas: ${run.areaScope ?? 'unknown'}_`);
+        }
+        out.push('');
+        out.push('| compound | size | price | lane | source |');
+        out.push('| --- | --- | --- | --- | --- |');
+        for (const f of items) {
+          const price = typeof f.price === 'number' ? `${f.price.toLocaleString('en-US')} EGP` : '—';
+          const size = f.size != null ? `${f.size} m²` : '—';
+          out.push(
+            `| ${f.compound ?? '**no compound**'} | ${size} | ${price} | \`${f.lane ?? '—'}\` | ${f.source ? `<${f.source}>` : '—'} |`,
+          );
+        }
+        return out;
+      }
+      return items.map((i) => `- ${JSON.stringify(i)}`);
+    }
     case 'routes':
       return [
         '| route | writes |',
@@ -1155,6 +1277,7 @@ async function main() {
   const jobs = await sectionJobs();
   const workflows = await sectionWorkflows();
   const agents = await sectionAgents();
+  const research = await sectionResearch();
   const routes = sectionRoutes();
   const schema = await sectionSchema();
   const decisions = sectionDecisions();
@@ -1163,6 +1286,7 @@ async function main() {
     jobs,
     workflows,
     agents,
+    research,
     routes,
     schema,
     decisions,
