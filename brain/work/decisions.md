@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 27 Dec 2026, 13:15 Cairo · commit `7e2cce488`. The open questions come from the queue;
+> Generated 27 Dec 2026, 13:22 Cairo · commit `0489a6a1b`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -8,7 +8,7 @@
 ### ingest-tiers has failed twice in a row
 
 - **The question:** A person must implement the suggested configuration changes, redeploy the ingest‑tiers job, and confirm that the next scheduled run completes successfully.
-- **Lane:** data-core · **waiting:** 29m · **source:** automation_runs ingest-tiers
+- **Lane:** data-core · **waiting:** 36m · **source:** automation_runs ingest-tiers
 - **Next action after his answer:** Open the last failed run of ingest-tiers (2026-12-27T10:40:37.817+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### PR #462 والـmerge queue

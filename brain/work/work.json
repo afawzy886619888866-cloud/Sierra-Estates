@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-27T11:15:37Z",
-  "generated_at_cairo": "27 Dec 2026, 13:15",
-  "commit": "7e2cce488",
+  "generated_at": "2026-12-27T11:22:01Z",
+  "generated_at_cairo": "27 Dec 2026, 13:22",
+  "commit": "0489a6a1b",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T00:25:38.455+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T00:31:00.226+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2859,7 +2859,31 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-27T11:10:42.196+00:00",
+      "started_at": "2026-12-27T11:19:48.278+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-27T11:19:35.703+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-27T11:16:02.566+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-27T11:15:57.122+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-27T11:15:55.022+00:00",
       "error": null
     },
     {
@@ -2869,39 +2893,15 @@
       "error": null
     },
     {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-27T11:10:34.56+00:00",
-      "error": null
-    },
-    {
       "job": "whatsapp-dispatch",
       "status": "skipped",
       "started_at": "2026-12-27T11:10:34.415+00:00",
       "error": null
     },
     {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-27T11:01:11.343+00:00",
-      "error": null
-    },
-    {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-27T11:01:08.374+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-27T11:01:01.473+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-27T11:00:57.009+00:00",
       "error": null
     },
     {
