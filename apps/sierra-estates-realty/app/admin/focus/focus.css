@@ -1,0 +1,208 @@
+/* The focus screen: one column, big rows, readable from across the desk.
+   Deliberately not the console shell — this is the window he keeps open, not a
+   page inside the admin. Scoped to .focus-* so nothing here can leak. */
+
+.focus-root {
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 22px clamp(14px, 3vw, 34px) 30px;
+  max-width: 820px;
+  background: #0a0f1d;
+  color: #f3f5fb;
+  font-family: 'Cairo', 'Segoe UI', system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.focus-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.focus-head h1 {
+  margin: 0;
+  font-size: clamp(22px, 4vw, 30px);
+  letter-spacing: -0.01em;
+}
+
+.focus-sub {
+  margin: 4px 0 0;
+  color: #9aa6c2;
+  font-size: 13px;
+}
+
+.focus-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.focus-chip {
+  border: 1px solid #2b3550;
+  background: #131a2c;
+  color: #dbe3f7;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.focus-chip.on {
+  border-color: #2f6b4f;
+  background: #10281d;
+  color: #9ff0c0;
+}
+
+.focus-chip.muted {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.focus-message {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #182238;
+  color: #cfd9f2;
+  font-size: 13px;
+}
+
+.focus-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.focus-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: #121a2b;
+  border: 1px solid #202b45;
+}
+
+.focus-row.late {
+  border-color: #7a2f2f;
+  background: #1d1417;
+}
+
+.focus-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.focus-title {
+  font-size: clamp(16px, 2.4vw, 20px);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.focus-when {
+  font-size: 13px;
+  color: #94a1bf;
+}
+
+.focus-when.late {
+  color: #ff9b9b;
+  font-weight: 600;
+}
+
+.focus-row-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.focus-owner {
+  font-size: 12px;
+  color: #8b97b4;
+  white-space: nowrap;
+}
+
+.focus-row-side button {
+  border: 1px solid #2f4a3c;
+  background: #14251c;
+  color: #9ff0c0;
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.focus-empty {
+  padding: 26px 18px;
+  border-radius: 16px;
+  background: #101726;
+  color: #93a0bd;
+  text-align: center;
+}
+
+.focus-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.focus-add input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1px solid #26314c;
+  background: #0f1626;
+  color: #f3f5fb;
+  font-size: 15px;
+}
+
+.focus-add button {
+  padding: 13px 20px;
+  border-radius: 12px;
+  border: 1px solid #3a4a72;
+  background: #1b2540;
+  color: #e6ecff;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.focus-add button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.focus-foot {
+  margin-top: auto;
+  padding-top: 16px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #7b87a4;
+}
+
+.focus-foot a {
+  color: #8fb4ff;
+  text-decoration: none;
+}
+
+@media (max-width: 520px) {
+  .focus-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .focus-row-side {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
