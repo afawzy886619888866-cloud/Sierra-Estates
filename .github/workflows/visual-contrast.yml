@@ -1,0 +1,101 @@
+name: Visual contrast
+
+# Why this is not in ci.yml: it renders every public route in a real browser, so
+# it costs minutes. He pays for Actions minutes on this repo, so it runs once a
+# day and on pull requests that touch what a page renders - never on the main
+# build that stands between a merge and a deploy.
+#
+# What it catches that no static rule can: text painted in the same colour as
+# what sits behind it. /add-listing shipped white-on-white in the light theme
+# with every stylesheet imported and no orphan class, because 21 colours were
+# hardcoded inline for the dark theme only. A stylesheet-import guard cannot see
+# that. A rendered page can.
+
+on:
+  schedule:
+    # 04:23 UTC daily - outside the deploy window, off the hour to avoid the
+    # queue of jobs that fire at :00.
+    - cron: '23 4 * * *'
+  pull_request:
+    paths:
+      - 'apps/sierra-estates-realty/app/**'
+      - 'apps/sierra-estates-realty/components/**'
+      - 'scripts/visual/**'
+      - '.github/workflows/visual-contrast.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: visual-contrast-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PUPPETEER_SKIP_DOWNLOAD: "true"
+  PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: "true"
+
+jobs:
+  contrast:
+    name: Contrast · shard ${{ matrix.shard }}/4
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 9.15.4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install deps (workspace)
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace packages
+        run: pnpm --filter "./packages/*" run build
+
+      - name: Build realty app
+        # Dummy public values, as ci.yml uses for the test build: the contrast
+        # pass needs the pages to render, not a live backend.
+        run: pnpm --filter sierra-estates-client-page run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: test-anon-key
+          SUPABASE_SERVICE_ROLE_KEY: test-service-role-key
+
+      - name: Start the app
+        run: |
+          set -euo pipefail
+          pnpm --filter sierra-estates-client-page exec next start -p 3100 > /tmp/next.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf -o /dev/null http://127.0.0.1:3100/; then echo "up after ${i}s"; exit 0; fi
+            sleep 1
+          done
+          echo "server did not start"; tail -40 /tmp/next.log; exit 1
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: test-anon-key
+          SUPABASE_SERVICE_ROLE_KEY: test-service-role-key
+
+      - name: Contrast check
+        run: node scripts/visual/contrast.mjs --base http://127.0.0.1:3100 --shard ${{ matrix.shard }}/4 --out contrast-report-${{ matrix.shard }}.json
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: contrast-report-${{ matrix.shard }}
+          path: contrast-report-${{ matrix.shard }}.json
+          if-no-files-found: ignore
