@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 02:51 Cairo · commit `08f7a2686` · read 2026-12-28T00:51:18Z.
+> Generated 28 Dec 2026, 03:03 Cairo · commit `3f2cda38f` · read 2026-12-28T01:03:27Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -110,29 +110,29 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 1m ago | success | — |
+| production-smoke | 0m ago | success | — |
 | lead-timers | 1m ago | skipped | — |
-| queue-executor | 5m ago | skipped | — |
-| work-queue | 5m ago | skipped | — |
-| tasks-reminders | 5m ago | skipped | — |
-| expire-photo-requests | 26m ago | skipped | — |
-| research-sweep | 26m ago | skipped | — |
-| llm-catalog-refresh | 26m ago | success | — |
-| check-availability-sla | 26m ago | skipped | — |
-| expire-reservations | 40m ago | skipped | — |
-| maintenance | 40m ago | skipped | — |
-| staleness-guard | 50m ago | success | — |
+| queue-executor | 2m ago | skipped | — |
+| staleness-guard | 2m ago | success | — |
+| work-queue | 2m ago | skipped | — |
+| tasks-reminders | 2m ago | skipped | — |
+| expire-photo-requests | 38m ago | skipped | — |
+| research-sweep | 38m ago | skipped | — |
+| llm-catalog-refresh | 38m ago | success | — |
+| check-availability-sla | 38m ago | skipped | — |
+| expire-reservations | 52m ago | skipped | — |
+| maintenance | 52m ago | skipped | — |
 | job-liveness | 1h ago | failed | 4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check |
 | ingest-tiers | 4h ago | failed | ingest-tiers has not succeeded for 42.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success. |
-| protection-check | 4h ago | failed | protection-check has not succeeded for 54.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
+| protection-check | 5h ago | failed | protection-check has not succeeded for 54.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
 | client-followup | 7h ago | skipped | — |
 | whatsapp-dispatch | 7h ago | skipped | — |
 | stack-health | 10h ago | success | — |
-| agent-fleet | 10h ago | failed | the job reported failure with no cause |
-| mutation-log-guard | 11h ago | success | — |
+| agent-fleet | 11h ago | failed | the job reported failure with no cause |
+| mutation-log-guard | 12h ago | success | — |
 | sunday-list | 12h ago | success | — |
-| docs-rag-eval | 13h ago | success | — |
-| inventory-snapshot | 13h ago | success | — |
+| docs-rag-eval | 14h ago | success | — |
+| inventory-snapshot | 14h ago | success | — |
 | sync-leads | 14h ago | skipped | — |
 | client-matches | 18h ago | success | — |
 | sync-listings | 18h ago | success | — |
@@ -144,13 +144,33 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 
-_Nothing here._
+| Defect | Where | Impact | Proposed fix |
+|---|---|---|---|
+| Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0 | app/ar/layout.tsx (does not load quiet-system.css) | an Arabic reader gets a hero and then an empty page | load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed |
+| /employees and /ar/employees render unstyled | app/(site)/employees/page.tsx and app/ar/employees/page.tsx (career.css not imported) | both careers pages show raw unstyled HTML to applicants | import career.css - fix merged |
+| /add-listing is white on white in the light theme | components/client/PublicAddListingForm.tsx | 21 hardcoded dark-only inline colours make the public listing form unreadable in the light theme | replace the 21 inline colours with theme tokens - cause known, not fixed |
+| /ai-engine statistics render unstyled | app/(site)/ai-engine/page.tsx | .stats-inline is defined in no stylesheet, so the stats block is bare text | — |
+| Intermittent 503 on /api/listings | app/api/listings/route.ts | about 1 request in 30 fails on our own 3s deadline, so listing pages fail intermittently for visitors | partly fixed; still about 1 in 30 |
+| The unit page answers 200 with a body that says not found | the public unit page route | a unit that is gone reports success to a visitor and to any monitor; the failure is hidden behind a 200 | answer 503 instead of 200 when the unit cannot be served |
+| /explore and /cairo-plaza and their Arabic twins die on the error boundary when the device has no WebGL | app/explore/page.tsx, app/cairo-plaza/page.tsx and their Arabic routes | a visitor whose browser has no WebGL gets the error boundary instead of the page | gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR |
+| /client is publicly reachable with no auth and serves an internal client-acquisition dashboard | app/client/page.tsx | anyone with the URL reads internal client-acquisition data | put it behind auth - not fixed, needs an owner decision |
+| /price-index renders two empty unlabelled boxes under the trend chart | app/(site)/price-index/page.tsx | the chart reads as broken to a visitor | — |
+| /notebookllm hero is pale on pale in both languages | app/(site)/notebookllm/page.tsx and app/ar/notebookllm/page.tsx | the hero text is close to unreadable | — |
+| /properties filter dropdowns paint empty in the dark theme, and in both themes on /ar/properties | app/(site)/properties/page.tsx and app/ar/properties/page.tsx | the filters look broken and a visitor cannot tell what they are choosing | — |
+| /pricing clips its select values to fragments | app/(site)/pricing/page.tsx | the plan selector shows cut-off text instead of the value | — |
+| Supabase egress is over the plan: 6.67 GB of 5 GB | the Supabase project's egress (the cause is PostgREST reads, not images) | over the plan limit, so the project is a candidate for restriction | two patches, one deployed |
+| Supabase database is 421 MB of a 500 MB limit | the Supabase project's database size | 84 percent of the plan's database size, with writes failing at the limit | — |
+| 143 unit titles on the site are codes rather than titles | the unit titles shown on the site (listings data) | a visitor sees a code where the unit name belongs | — |
+| 203 drafts and 107 live listings contain duplicates | the listings table, drafts and live rows | the same unit appears more than once, including on the live site | — |
+| Expired Black Friday banner and navbar pill are still live | the site banner and the navbar pill | visitors see a promotion that has expired | removed in a PR, not yet deployed |
+| Vault has two placeholder entries and its only real-looking Supabase token points at the dead project | Supabase Vault (admin keys) | a run that trusts the vault token fails against a project that no longer exists, and two entries are placeholders | — |
+| The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head | .github/workflows/deploy-cloudflare.yml | production ran a commit older than the one the deploy said it served | fixed in PR #1544 |
 
 ## Sources
 
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 104 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T17:44:15.472+00:00 |
-| brain/known-defects.jsonl | ok | 0 lines |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T18:00:56.091+00:00 |
+| brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
