@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-28T12:20:17Z",
-  "generated_at_cairo": "28 Dec 2026, 14:20",
-  "commit": "6b0b76619",
+  "generated_at": "2026-12-28T12:28:22Z",
+  "generated_at_cairo": "28 Dec 2026, 14:28",
+  "commit": "65223b02c",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 2,
+    "finished_24h": 3,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-27T05:41:09.115+00:00"
+      "detail": "29 jobs, window back to 2026-12-27T06:01:01.885+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2642,6 +2642,48 @@
     "queued": [],
     "finished": [
       {
+        "id": "842aec4b-9858-4635-9817-6a4c9597cbfb",
+        "source": "automation_runs",
+        "source_ref": "cron:llm-catalog-refresh",
+        "title": "llm-catalog-refresh",
+        "detail": "llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-28T07:25:11.464+00:00; it has run since (newest row 2026-12-28T09:25:37.28+00:00, status failed), and that run does not count as a success. That run said: {\"killed\":true}",
+        "lane": "automation",
+        "next_action": "Read the last run of cron:llm-catalog-refresh in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-28T12:01:11.059+00:00 (run 95516d6f-994e-4399-a788-8b3d7bbeffc8) — llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-28T07:25:11.464+00:00; it has run since (newest row 2026-12-28T09:25:37.28. It has not reported a success since, so the failure is not shown to be gone.",
+        "priority": 50,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "resolved after 25 failures by a success run: e4265919-930c-4d1b-8083-55a5e47a1148",
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 20,
+        "evidence": "e4265919-930c-4d1b-8083-55a5e47a1148",
+        "created_at": "2026-12-24T00:30:55.082498+00:00",
+        "updated_at": "2026-12-28T12:25:36.446141+00:00",
+        "closed_at": "2026-12-28T12:25:36.446141+00:00",
+        "failure_count": 25,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "تحديث كاتالوج LLM",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح llm-catalog-refresh، وبعدين شغّل llm-catalog-refresh مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "استخرج سجل الخطأ الأخير لـ llm‑catalog‑refresh ثم نفّذ الأمر `dispatch llm-catalog-refresh --force` لتشغيله ومراقبة إغلاق السطر.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last run of cron:llm-catalog-refresh in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-28T12:01:11.059+00:00 (run 95516d6f-994e-4399-a788-8b3d7bbeffc8) — llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-28T07:25:11.464+00:00; it has run since (newest row 2026-12-28T09:25:37.28. It has not reported a success since, so the failure is not shown to be gone."
+      },
+      {
         "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
         "source": "automation_runs",
         "source_ref": "cron:production-smoke",
@@ -2983,15 +3025,39 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
+      "job": "expire-photo-requests",
+      "status": "skipped",
+      "started_at": "2026-12-28T12:25:40.144+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "skipped",
+      "started_at": "2026-12-28T12:25:38.031+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
       "status": "success",
-      "started_at": "2026-12-28T12:19:05.189+00:00",
+      "started_at": "2026-12-28T12:25:34.818+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-28T12:25:33.634+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-28T12:18:50.729+00:00",
+      "started_at": "2026-12-28T12:25:29.267+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-28T12:25:04.966+00:00",
       "error": null
     },
     {
@@ -3025,22 +3091,10 @@
       "error": null
     },
     {
-      "job": "llm-catalog-refresh",
-      "status": "failed",
-      "started_at": "2026-12-28T12:01:11.059+00:00",
-      "error": "llm-catalog-refresh has not succeeded for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Its last success was 2026-12-28T07:25:11.464+00:00; it has run since (newest row 2026-12-28T09:25:37.28+00:00, status failed), and that run does not count as a success. That run said: {\"killed\":true}"
-    },
-    {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-28T11:31:10.779+00:00",
       "error": null
-    },
-    {
-      "job": "expire-photo-requests",
-      "status": "failed",
-      "started_at": "2026-12-28T11:01:09.458+00:00",
-      "error": "expire-photo-requests has not run for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-28T06:25:36.773+00:00."
     },
     {
       "job": "ingest-tiers",
@@ -3052,18 +3106,6 @@
       "job": "sync-leads",
       "status": "skipped",
       "started_at": "2026-12-28T10:10:39.618+00:00",
-      "error": null
-    },
-    {
-      "job": "research-sweep",
-      "status": "success",
-      "started_at": "2026-12-28T09:25:41.361+00:00",
-      "error": "workflow concluded success"
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-28T09:25:35.542+00:00",
       "error": null
     },
     {
