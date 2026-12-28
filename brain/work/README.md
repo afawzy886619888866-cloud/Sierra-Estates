@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 13:38 Cairo · commit `894008867` · read 2026-12-28T11:38:01Z.
+> Generated 28 Dec 2026, 13:46 Cairo · commit `fc62708e7` · read 2026-12-28T11:46:16Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -117,22 +117,22 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 7m ago | skipped | — |
-| staleness-guard | 7m ago | success | — |
-| work-queue | 7m ago | skipped | — |
-| tasks-reminders | 7m ago | skipped | — |
-| production-smoke | 14m ago | success | — |
-| lead-timers | 14m ago | skipped | — |
-| client-followup | 27m ago | skipped | — |
-| whatsapp-dispatch | 27m ago | skipped | — |
-| expire-photo-requests | 37m ago | failed | expire-photo-requests has not run for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-28T06:25:36.773+00:00. |
-| ingest-tiers | 57m ago | failed | the job reported failure with no cause |
+| queue-executor | 0m ago | skipped | — |
+| work-queue | 0m ago | skipped | — |
+| tasks-reminders | 0m ago | skipped | — |
+| production-smoke | 6m ago | success | — |
+| lead-timers | 6m ago | skipped | — |
+| staleness-guard | 15m ago | success | — |
+| client-followup | 36m ago | skipped | — |
+| whatsapp-dispatch | 36m ago | skipped | — |
+| expire-photo-requests | 45m ago | failed | expire-photo-requests has not run for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-28T06:25:36.773+00:00. |
+| ingest-tiers | 1h ago | failed | the job reported failure with no cause |
 | sync-leads | 1h ago | skipped | — |
 | research-sweep | 2h ago | success | workflow concluded success |
 | llm-catalog-refresh | 2h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | check-availability-sla | 2h ago | skipped | — |
 | protection-check | 3h ago | failed | protection-check has not succeeded for 66.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success. |
-| inventory-snapshot | 3h ago | success | — |
+| inventory-snapshot | 4h ago | success | — |
 | client-matches | 5h ago | skipped | — |
 | sync-listings | 5h ago | skipped | — |
 | brain-brief | 5h ago | success | — |
@@ -178,6 +178,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-27T04:46:01.929+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-27T05:00:32.154+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
