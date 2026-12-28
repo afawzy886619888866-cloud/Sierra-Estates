@@ -11,7 +11,7 @@ $thisPC = $shell.Namespace(17)
 $phone = $null
 
 foreach ($item in $thisPC.Items()) {
-    if ($item.Name -like "*S24*" -or $item.Name -like "*Ahmed*" -or $item.Name -like "*أحمد*") {
+    if ($item.Name -match "S25|Galaxy|SM-S731|S24" -or $item.Name -like "*Ahmed*" -or $item.Name -like "*أحمد*") {
         $phone = $item
         break
     }

@@ -86,7 +86,7 @@ async function runImport() {
 
   // Step 1: Check USB Cable Connection
   if (plan.checkPhone) {
-    process.stdout.write('🔍 Checking S24 Ultra USB cable status... ');
+    process.stdout.write('🔍 Checking Galaxy S25 FE / USB phone cable status... ');
     const phoneStatus = await checkPhoneUsbCable();
     if (phoneStatus.connected) {
       console.log('📱 Connected! Initiating automatic chat and media pull...');

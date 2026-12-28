@@ -34,7 +34,7 @@ while ($true) {
         $phone = $null
 
         foreach ($item in $thisPC.Items()) {
-            if ($item.Type -match "Mobile Phone|Portable Device" -or $item.Name -match "S24|Ultra|Samsung|Android|Phone|أحمد|Ahmed") {
+            if ($item.Type -match "Mobile Phone|Portable Device" -or $item.Name -match "S25|Galaxy|SM-S731|S24|Ultra|Samsung|Android|Phone|أحمد|Ahmed") {
                 $phone = $item
                 break
             }
@@ -101,7 +101,7 @@ while ($true) {
                                         $destFolder.CopyHere($item, 16 + 512 + 1024)
                                         $newPullCount++
                                     } catch {
-                                        Write-Log "  -> Failed to pull $rawName: $($_.Exception.Message)"
+                                        Write-Log "  -> Failed to pull ${rawName}: $($_.Exception.Message)"
                                     }
                                 }
                             }

@@ -29,7 +29,6 @@ from datetime import datetime, timezone
 
 
 def resolve_gsheets_exe():
-<<<<<<< Updated upstream
     candidates = [
         os.environ.get("GSHEETS_EXE"),
         r"C:\Users\Sierr\.gemini\antigravity\plugin_bin\gsheets\gsheets.exe",
@@ -44,27 +43,6 @@ def resolve_gsheets_exe():
 
 GSHEETS_EXE = resolve_gsheets_exe()
 SPREADSHEET_ID = "1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY"
-=======
-    exe = shutil.which("gsheets.exe")
-    if exe and os.path.isfile(exe):
-        return exe
-    home = os.path.expanduser("~")
-    plugin_bin = os.path.join(home, ".gemini", "antigravity", "plugin_bin", "gsheets", "gsheets.exe")
-    if os.path.isfile(plugin_bin):
-        return plugin_bin
-    legacy_bins = sorted(
-        glob.glob(os.path.join(home, ".gemini", "antigravity", "plugin_data", "gsheets", "bin", "gsheets-*.exe")),
-        key=os.path.getmtime,
-        reverse=True,
-    )
-    if legacy_bins:
-        return legacy_bins[0]
-    return shutil.which("gsheets") or "gsheets"
-
-
-GSHEETS_EXE = resolve_gsheets_exe()
-SPREADSHEET_ID = "1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk"
->>>>>>> Stashed changes
 ENV_PATH = r"H:\Sierra Estates\workflows\.env"
 STATE_OUT = r"H:\Sierra Estates\workflows\.state\stable-sheet-supabase-sync.json"
 BATCH_TMP = r"C:\Users\Sierr\.gemini\antigravity\scratch\tmp_sync_batch.json"

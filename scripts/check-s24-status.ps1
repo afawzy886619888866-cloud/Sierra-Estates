@@ -2,7 +2,7 @@ $shell = New-Object -ComObject Shell.Application
 $pc = $shell.Namespace(17)
 $phone = $null
 foreach ($it in $pc.Items()) {
-    if ($it.Name -like '*S24*' -or $it.Name -like '*Ahmed*' -or $it.Name -like '*أحمد*') {
+    if ($it.Name -match 'S25|Galaxy|SM-S731|S24' -or $it.Name -like '*Ahmed*' -or $it.Name -like '*أحمد*') {
         $phone = $it
         break
     }

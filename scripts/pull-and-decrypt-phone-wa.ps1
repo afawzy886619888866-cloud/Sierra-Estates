@@ -18,7 +18,7 @@ param(
   [switch]$CheckOnly,
   [switch]$Pull,
   [switch]$Force,
-  [string]$DevicePattern = '*S24 Ultra*',
+  [string]$DevicePattern = 'S25|Galaxy|SM-S731|S24',
   [string]$StateDir = 'H:\Sierra Estates\workflows\.state'
 )
 
@@ -61,9 +61,26 @@ function Resolve-WhatsAppDbFolder {
   param($PhoneItem, [string]$RootName, [string[]]$SubPath)
   $cur = Get-PhoneRoot -PhoneItem $PhoneItem -RootName $RootName
   if (-not $cur) { return $null }
-  foreach ($seg in $SubPath) {
-    $cur = Get-ChildFolder -ParentFolderItem $cur -Name $seg
-    if (-not $cur) { return $null }
+  for ($i = 0; $i -lt $SubPath.Count; $i++) {
+    $seg = $SubPath[$i]
+    $next = Get-ChildFolder -ParentFolderItem $cur -Name $seg
+    if (-not $next -and $seg -eq 'Databases') {
+      # Multi-account WhatsApp stores Databases under accounts/<id>/Databases
+      $accountsDir = Get-ChildFolder -ParentFolderItem $cur -Name 'accounts'
+      if ($accountsDir) {
+        foreach ($accSub in $accountsDir.GetFolder.Items()) {
+          if ($accSub.IsFolder) {
+            $candDb = Get-ChildFolder -ParentFolderItem $accSub -Name 'Databases'
+            if ($candDb -and @($candDb.GetFolder.Items()).Count -gt 0) {
+              return $candDb
+            }
+            if ($candDb -and -not $next) { $next = $candDb }
+          }
+        }
+      }
+    }
+    if (-not $next) { return $null }
+    $cur = $next
   }
   return $cur
 }
@@ -113,7 +130,7 @@ Write-Output "Keys file: $keysFile (exists=$(Test-Path $keysFile), valid/non-emp
 
 $shell = New-Object -ComObject Shell.Application
 $pc = $shell.NameSpace(17)
-$phone = $pc.Items() | Where-Object { $_.Name -like $DevicePattern } | Select-Object -First 1
+$phone = $pc.Items() | Where-Object { ($_.Name -match $DevicePattern -or $_.Name -like $DevicePattern) } | Select-Object -First 1
 if (-not $phone) {
   Write-Error "Phone matching '$DevicePattern' not found over USB/MTP. Unlock the phone and enable File Transfer (MTP)."
   exit 1

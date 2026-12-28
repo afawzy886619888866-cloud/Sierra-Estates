@@ -2,7 +2,7 @@ $shell = New-Object -ComObject Shell.Application
 $thisPC = $shell.Namespace(17)
 $phone = $null
 foreach ($item in $thisPC.Items()) {
-    if ($item.Type -match 'Mobile Phone|Portable Device' -or $item.Name -match 'S24|Ultra|Samsung|Android|Phone') {
+    if ($item.Type -match 'Mobile Phone|Portable Device' -or $item.Name -match 'S25|Galaxy|SM-S731|S24|Ultra|Samsung|Android|Phone') {
         $phone = $item
         break
     }
