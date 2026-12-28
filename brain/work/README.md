@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 02:31 Cairo · commit `e66fe23bd` · read 2026-12-28T00:31:29Z.
+> Generated 28 Dec 2026, 02:39 Cairo · commit `37bbb6bc0` · read 2026-12-28T00:39:25Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -89,8 +89,8 @@ Closed with evidence another person can open.
 |---|---|---|---|
 | llm-catalog-refresh has failed twice in a row | automation | 3h | The job's newest run succeeded at 2026-12-27T21:25:47.39+00:00 (run 88e2aeb6-5f97-40de-bdcf-51522c00802f), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T21:31:01.427Z. |
 | llm-catalog-refresh | automation | 3h | 88e2aeb6-5f97-40de-bdcf-51522c00802f |
-| inventory-snapshot | automation | 13h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
-| production-smoke | automation | 16h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
+| inventory-snapshot | automation | 14h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
+| production-smoke | automation | 17h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
 
 ## Malformed rows
 
@@ -110,19 +110,19 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 0m ago | skipped | — |
-| work-queue | 1m ago | skipped | — |
-| tasks-reminders | 1m ago | skipped | — |
-| expire-photo-requests | 6m ago | skipped | — |
-| research-sweep | 6m ago | skipped | — |
-| llm-catalog-refresh | 6m ago | success | — |
-| check-availability-sla | 6m ago | skipped | — |
-| lead-timers | 6m ago | skipped | — |
-| production-smoke | 7m ago | success | — |
-| expire-reservations | 20m ago | skipped | — |
-| maintenance | 21m ago | skipped | — |
-| staleness-guard | 30m ago | success | — |
-| job-liveness | 48m ago | failed | 4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check |
+| queue-executor | 8m ago | skipped | — |
+| work-queue | 8m ago | skipped | — |
+| tasks-reminders | 8m ago | skipped | — |
+| expire-photo-requests | 14m ago | skipped | — |
+| research-sweep | 14m ago | skipped | — |
+| llm-catalog-refresh | 14m ago | success | — |
+| check-availability-sla | 14m ago | skipped | — |
+| lead-timers | 14m ago | skipped | — |
+| production-smoke | 15m ago | success | — |
+| expire-reservations | 28m ago | skipped | — |
+| maintenance | 28m ago | skipped | — |
+| staleness-guard | 38m ago | success | — |
+| job-liveness | 56m ago | failed | 4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check |
 | ingest-tiers | 4h ago | failed | ingest-tiers has not succeeded for 42.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success. |
 | protection-check | 4h ago | failed | protection-check has not succeeded for 54.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
 | client-followup | 7h ago | skipped | — |
@@ -130,14 +130,14 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | stack-health | 10h ago | success | — |
 | agent-fleet | 10h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 11h ago | success | — |
-| sunday-list | 11h ago | success | — |
+| sunday-list | 12h ago | success | — |
 | docs-rag-eval | 13h ago | success | — |
 | inventory-snapshot | 13h ago | success | — |
 | sync-leads | 14h ago | skipped | — |
 | client-matches | 18h ago | success | — |
 | sync-listings | 18h ago | success | — |
 | brain-brief | 18h ago | success | — |
-| memory-consolidation | 20h ago | success | — |
+| memory-consolidation | 21h ago | success | — |
 | inventory-sync | 21h ago | success | — |
 
 ## Known defects
