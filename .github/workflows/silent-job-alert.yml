@@ -15,6 +15,10 @@ on:
     workflows:
       - "Job liveness"
     types: [completed]
+  # The Worker calls this when its own hourly liveness fire gets a 503
+  # (lib/server/cron-dispatch.ts, dispatchJobLiveness). That trigger fires; the
+  # GitHub cron above does not, which is why this exists.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -58,13 +62,15 @@ jobs:
           REPO: ${{ github.repository }}
           CODE: ${{ steps.ask.outputs.code }}
           COUNT: ${{ steps.ask.outputs.count }}
-          RUN_URL: ${{ github.event.workflow_run.html_url }}
-          CONCL: ${{ github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ github.event.workflow_run.html_url || format('{0}/{1}/actions', github.server_url, github.repository) }}
+          CONCL: ${{ github.event.workflow_run.conclusion || 'dispatched' }}
         run: |
           set -euo pipefail
           TITLE="Scheduled jobs are silent or failing"
           existing=$(gh issue list --repo "$REPO" --state open --search "$TITLE in:title" --json number,title --jq '.[] | select(.title == "'"$TITLE"'") | .number' | head -1)
-          if [ "${CONCL}" = "success" ] && [ "${CODE}" = "200" ]; then
+          # The truth about the jobs is the status code, not the trigger: a
+          # dispatched run has no workflow_run conclusion to read.
+          if [ "${CODE}" = "200" ]; then
             if [ -n "${existing}" ]; then
               gh issue comment "$existing" --repo "$REPO" --body "Clear again: /api/cron/job-liveness answered 200 at $(date -u +%FT%TZ). Closing. Run: $RUN_URL"
               gh issue close "$existing" --repo "$REPO" --reason completed
