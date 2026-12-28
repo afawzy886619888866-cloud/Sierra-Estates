@@ -33,6 +33,9 @@ import { readBaths } from '@/lib/site/unit-fields';
 import { HZDATA } from '@/lib/site/data';
 import { COMPOUND_CATALOG } from '@/lib/site/compound-catalog';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
+// 2026-12-28: inside the Arabic tree a link stays in the Arabic tree wherever an
+// Arabic page exists, and says so when it does not (S38).
+import { localizedHref, crossLanguageNote } from '@/lib/site/arabic-routes';
 import type { MapCompound } from '@/components/site/CompoundsMap';
 import { PINNED_COMPOUNDS, UNPINNED_COMPOUNDS, SHEET_TOTALS } from '@/lib/site/compounds-source';
 
@@ -355,8 +358,8 @@ export default function HomePage({ initialListingCount = null }: { initialListin
     if (search.price) params.set('price', search.price);
     if (search.condition) params.set('condition', search.condition);
     const query = params.toString();
-    return query ? `/properties?${query}` : '/properties';
-  }, [search, searchMode]);
+    return localizedHref(query ? `/properties?${query}` : '/properties', isAr);
+  }, [search, searchMode, isAr]);
 
   const netRadarHref = useMemo(() => {
     const params = new URLSearchParams();
@@ -790,7 +793,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
                 </div>
               </div>
             </div>
-            <Link href="/properties" className="sec-link">
+            <Link href={localizedHref('/properties', isAr)} className="sec-link">
               <span>{t('viewAll')}</span> <ArrowRight className="i" />
             </Link>
           </div>
@@ -899,7 +902,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <Link
-                    href={`/properties?compound=${encodeURIComponent(selectedMapCompound)}`}
+                    href={localizedHref(`/properties?compound=${encodeURIComponent(selectedMapCompound)}`, isAr)}
                     className="btn btn-pri"
                     style={{ padding: '8px 18px', fontSize: 13, fontWeight: 700, borderRadius: 10, display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none' }}
                   >
@@ -1026,7 +1029,12 @@ export default function HomePage({ initialListingCount = null }: { initialListin
           <div className="ai-scan" />
           <div className="ai-grid" id="ai-grid">
             {AI_TOOLS.map((tool, i) => (
-              <Link key={tool.k} href={tool.href} className={`ai-card rv d${(i % 4) + 1}`}>
+              <Link
+                key={tool.k}
+                href={localizedHref(tool.href, isAr)}
+                title={crossLanguageNote(tool.href, isAr, 'هذه الصفحة بالإنجليزية فقط')}
+                className={`ai-card rv d${(i % 4) + 1}`}
+              >
                 <span className="ai-ic">{AI_ICONS[tool.k]}</span>
                 <h4>{t(tool.t)}</h4>
                 <p>{t(tool.s)}</p>
@@ -1064,11 +1072,11 @@ export default function HomePage({ initialListingCount = null }: { initialListin
               <h2 id="important-projects-title">{t('cairoProjectTitle')}</h2>
               <p>{t('cairoProjectBody')}</p>
             </div>
-            <Link href="/cairo-plaza" className="sec-link">
+            <Link href={localizedHref('/cairo-plaza', isAr)} className="sec-link">
               <span>{t('cairoProjectLink')}</span> <ArrowRight className="i" />
             </Link>
           </div>
-          <Link href="/cairo-plaza" className="cairo-project-feature__link rv" aria-label={t('cairoProjectLink')}>
+          <Link href={localizedHref('/cairo-plaza', isAr)} className="cairo-project-feature__link rv" aria-label={t('cairoProjectLink')}>
             <span className="cairo-project-feature__index">01</span>
             <span className="cairo-project-feature__name">{isAr ? 'كايرو بلازا' : 'Cairo Plaza'}</span>
             <span className="cairo-project-feature__place">{isAr ? 'أمام محطة مترو المطرية' : 'In front of Al-Mataria Metro Station'}</span>
@@ -1123,7 +1131,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
           </div>
           <div className="grid-comp" id="comp-grid">
             {compoundTiles.map(({ n, c, img }, i) => (
-              <Link key={n} className={`comp rv d${i + 1}`} href={`/properties?compound=${encodeURIComponent(c.n)}`}>
+              <Link key={n} className={`comp rv d${i + 1}`} href={localizedHref(`/properties?compound=${encodeURIComponent(c.n)}`, isAr)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={img} alt={c.n} loading="lazy" />
                 <div className="co-scrim" />
@@ -1147,7 +1155,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
               <h2>{isAr ? 'شاهد العقارات الأقرب لك' : 'See the homes worth your time'}</h2>
               <p>{isAr ? 'جولة سريعة في أفضل العقارات المنتقاة من شبكة Sierra.' : 'A fast, cinematic pass through the strongest homes in the Sierra network.'}</p>
             </div>
-            <Link href="/properties" className="sec-link">
+            <Link href={localizedHref('/properties', isAr)} className="sec-link">
               <span>{isAr ? 'كل العقارات' : 'Browse all homes'}</span> <ArrowRight className="i" />
             </Link>
           </div>
@@ -1164,7 +1172,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
               <h2>{isAr ? 'تجوّل في وحدتك ثلاثية الأبعاد الآن' : 'Walk Through Your Next Home in Full 3D'}</h2>
               <p>{isAr ? 'تجربة تفاعلية مباشرة بدقة سينمائية 4K للتنقل بين الغرف ومطالعة المخطط والتفاصيل فورا.' : 'Direct interactive 4K cinema experience to navigate room-by-room, inspect floor plans, and view finishes.'}</p>
             </div>
-            <Link href="/virtual-tour" className="sec-link">
+            <Link href={localizedHref('/virtual-tour', isAr)} className="sec-link">
               <span>{isAr ? 'افتح الصفحة كاملة' : 'Open full page'}</span> <ArrowRight className="i" />
             </Link>
           </div>
@@ -1344,10 +1352,10 @@ export default function HomePage({ initialListingCount = null }: { initialListin
               <p>{t('ctaSub')}</p>
             </div>
             <div className="ct-act">
-              <Link href="/request" className="btn btn-pri" style={{ transform: 'translateZ(0)', transition: 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <Link href={localizedHref('/request', isAr)} className="btn btn-pri" style={{ transform: 'translateZ(0)', transition: 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                 <Sparkles className="i" style={{ color: '#061122' }} /> <span>{isAr ? 'اطلب وحدتك' : 'Request Property'}</span>
               </Link>
-              <Link href="/easy-listing" className="btn btn-white" style={{ transform: 'translateZ(0)', transition: 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }}>
+              <Link href="/easy-listing" title={crossLanguageNote('/easy-listing', isAr, 'هذه الصفحة بالإنجليزية فقط')} className="btn btn-white" style={{ transform: 'translateZ(0)', transition: 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }}>
                 <Plus className="i" /> <span>{t('ctaBtn1')}</span>
               </Link>
               <a href={`https://wa.me/${SiteConfig.contact.whatsapp}`} target="_blank" rel="noopener noreferrer" className="btn btn-out" style={{ transform: 'translateZ(0)', transition: 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }} onMouseDown={(e) => e.currentTarget.style.transform = 'scale(0.95)'} onMouseUp={(e) => e.currentTarget.style.transform = 'scale(1)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}>
