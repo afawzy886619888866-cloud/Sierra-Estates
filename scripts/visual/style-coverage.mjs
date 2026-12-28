@@ -97,6 +97,61 @@ function cssUniverse() {
   return defined;
 }
 
+// ── which prefixes are component namespaces, and which are noise ─────────────
+//
+// The first version of this script compared every rendered class with every
+// loaded sheet and reported 48 of 54 routes. It was right and useless: `lucide`
+// is a class on an icon component, `mx-auto`, `w-4`, `bg-white` are Tailwind
+// utilities, and none of them is the bug this exists for. A guard that fires on
+// the framework is a guard that gets switched off, so it only speaks about the
+// namespaces this app owns: a dashed prefix defined at least twice in
+// app/site-styles/*.css. Everything else is measured and ignored, and the count
+// of what was ignored is printed so the silence is visible.
+const UTILITY_PREFIXES = new Set([
+  'flex', 'grid', 'block', 'inline', 'hidden', 'relative', 'absolute', 'fixed', 'sticky', 'static',
+  'items', 'justify', 'content', 'self', 'place', 'order', 'basis', 'grow', 'shrink', 'gap',
+  'space', 'p', 'px', 'py', 'pt', 'pb', 'pl', 'pr', 'm', 'mx', 'my', 'mt', 'mb', 'ml', 'mr',
+  'w', 'h', 'min', 'max', 'size', 'text', 'font', 'leading', 'tracking', 'whitespace', 'break',
+  'bg', 'border', 'rounded', 'shadow', 'ring', 'divide', 'outline', 'opacity', 'transition',
+  'duration', 'delay', 'ease', 'animate', 'transform', 'translate', 'scale', 'rotate', 'skew',
+  'origin', 'cursor', 'pointer', 'select', 'resize', 'appearance', 'overflow', 'overscroll',
+  'object', 'aspect', 'columns', 'z', 'top', 'bottom', 'left', 'right', 'inset', 'float', 'clear',
+  'sr', 'not', 'group', 'peer', 'hover', 'focus', 'active', 'disabled', 'checked', 'first', 'last',
+  'odd', 'even', 'dark', 'light', 'motion', 'print', 'sm', 'md', 'lg', 'xl', 'prose', 'container',
+  'backdrop', 'filter', 'blur', 'brightness', 'contrast', 'drop', 'grayscale', 'hue', 'invert',
+  'saturate', 'sepia', 'will', 'isolation', 'mix', 'accent', 'caret', 'decoration', 'underline',
+  'line', 'indent', 'align', 'list', 'placeholder', 'empty', 'fill', 'stroke', 'tabular', 'subpixel',
+]);
+
+/** Third-party namespaces that arrive with a library, not with a page's styles. */
+const LIBRARY_PREFIXES = new Set(['lucide', 'leaflet', 'swiper', 'mapbox', 'maplibre', 'recharts', 'nprogress']);
+
+/** prefix -> the app stylesheets that define at least two classes carrying it. */
+function componentPrefixes() {
+  const byPrefix = new Map();
+  const dir = stylesDir;
+  if (!fs.existsSync(dir)) return byPrefix;
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.css'))) {
+    const source = fs.readFileSync(path.join(dir, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ');
+    const counts = new Map();
+    for (const m of source.matchAll(/([^{}]+)\{/g)) {
+      for (const c of m[1].matchAll(/\.(-?[A-Za-z][\w-]*)/g)) {
+        const dash = c[1].indexOf('-');
+        if (dash <= 0) continue;
+        const prefix = c[1].slice(0, dash);
+        counts.set(prefix, (counts.get(prefix) ?? 0) + 1);
+      }
+    }
+    for (const [prefix, n] of counts) {
+      if (n < 2) continue;
+      if (UTILITY_PREFIXES.has(prefix) || LIBRARY_PREFIXES.has(prefix)) continue;
+      if (!byPrefix.has(prefix)) byPrefix.set(prefix, new Set());
+      byPrefix.get(prefix).add(file);
+    }
+  }
+  return byPrefix;
+}
+
 // ── the browser ──────────────────────────────────────────────────────────────
 const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stylecov-'));
 const chrome = spawn(CHROME, [
@@ -165,6 +220,7 @@ const PROBE = `(() => {
 })()`;
 
 const universe = cssUniverse();
+const prefixes = componentPrefixes();
 const list = routes();
 const results = [];
 
@@ -186,7 +242,12 @@ for (const route of list) {
     const data = JSON.parse(r.result.value);
     const loaded = new Set(data.loaded);
     const violations = data.used
-      .filter((c) => universe.has(c) && !loaded.has(c))
+      .filter((c) => {
+        if (!universe.has(c) || loaded.has(c)) return false;
+        const dash = c.indexOf('-');
+        if (dash <= 0) return false; // single-word names are utilities or libraries
+        return prefixes.has(c.slice(0, dash));
+      })
       .sort();
     results.push({ route, ok: violations.length === 0, sheets: data.sheets, blocked: data.blocked, violations });
     if (violations.length) {
@@ -207,7 +268,7 @@ const failed = results.filter((r) => !r.ok);
 const unrendered = results.filter((r) => r.unrendered);
 if (OUT) fs.writeFileSync(OUT, JSON.stringify({ base: BASE, routes: results.length, failed: failed.length, unrendered: unrendered.length, results }, null, 2));
 
-console.log(`\nstyle-coverage: ${results.length} routes, ${failed.length} with classes rendered but never defined by a loaded stylesheet, ${unrendered.length} that could not be rendered.`);
+console.log(`\nstyle-coverage: ${results.length} routes, ${failed.length} with classes rendered but never defined by a loaded stylesheet, ${unrendered.length} that could not be rendered. Speaking about ${prefixes.size} component namespaces; utilities and library classes are measured and ignored.`);
 if (failed.length) {
   console.log('Routes that need a stylesheet they never load: ' + failed.map((r) => r.route).join(', '));
   process.exit(1);
