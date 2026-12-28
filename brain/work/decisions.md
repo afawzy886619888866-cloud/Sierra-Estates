@@ -1,9 +1,15 @@
 # Decisions
 
-> Generated 28 Dec 2026, 05:30 Cairo · commit `a57c44a46`. The open questions come from the queue;
+> Generated 28 Dec 2026, 05:39 Cairo · commit `74365cbbb`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
+
+### Expired Black Friday banner and navbar pill are still live
+
+- **The question:** A person must create the PR in the code repository, add the code deletions, and merge/deploy it.
+- **Lane:** automation · **waiting:** 2h · **source:** brain/known-defects 692294e7fca3fd84
+- **Next action after his answer:** removed in a PR, not yet deployed
 
 ### /client is publicly reachable with no auth and serves an internal client-acquisition dashboard
 

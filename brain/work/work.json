@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-28T03:30:46Z",
-  "generated_at_cairo": "28 Dec 2026, 05:30",
-  "commit": "a57c44a46",
+  "generated_at": "2026-12-28T03:39:37Z",
+  "generated_at_cairo": "28 Dec 2026, 05:39",
+  "commit": "74365cbbb",
   "counts": {
-    "waiting_on_him": 60,
+    "waiting_on_him": 61,
     "blocked_on_system": 0,
-    "queued_unclaimed": 2,
+    "queued_unclaimed": 1,
     "finished_24h": 5,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T20:31:01.386+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T20:45:56.95+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2552,10 +2552,7 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "put it behind auth - not fixed, needs an owner decision"
-      }
-    ],
-    "blocked": [],
-    "queued": [
+      },
       {
         "id": "74f2b8e4-8951-40b3-9183-d243eb64a64b",
         "source": "brain/known-defects",
@@ -2565,18 +2562,18 @@
         "lane": "automation",
         "next_action": "removed in a PR, not yet deployed",
         "priority": 0,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "A person must create the PR in the code repository, add the code deletions, and merge/deploy it.",
+        "waiting_on": "Ahmed",
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
-        "attempts": 0,
+        "attempts": 1,
         "evidence": null,
         "created_at": "2026-12-28T01:03:32.594996+00:00",
-        "updated_at": "2026-12-28T03:24:10.778+00:00",
+        "updated_at": "2026-12-28T03:31:28.465903+00:00",
         "closed_at": null,
         "failure_count": 0,
         "last_failure": null,
@@ -2584,7 +2581,7 @@
         "last_output": null,
         "title_ar": "بانر بلاك فرايدي اللي انتهى والـ navbar pill لسه شغالين",
         "next_action_ar": "اتشال في PR، لسه متنشرش",
-        "stop_note_ar": null,
+        "stop_note_ar": "شخص يجب أن ينشئ الـ PR في المستودع، يضيف تغييرات الكود، ويقوم بدمجه ونشره.",
         "command": null,
         "command_args": {},
         "requested_by": null,
@@ -2597,7 +2594,10 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "removed in a PR, not yet deployed"
-      },
+      }
+    ],
+    "blocked": [],
+    "queued": [
       {
         "id": "28c805b8-24d1-4027-97ec-b05dae4a18cb",
         "source": "brain/known-defects",
@@ -2618,7 +2618,7 @@
         "attempts": 0,
         "evidence": null,
         "created_at": "2026-12-28T01:03:32.982102+00:00",
-        "updated_at": "2026-12-28T03:24:10.778+00:00",
+        "updated_at": "2026-12-28T03:30:49.651+00:00",
         "closed_at": null,
         "failure_count": 0,
         "last_failure": null,
@@ -3110,15 +3110,39 @@
   },
   "ledger": [
     {
+      "job": "memory-consolidation",
+      "status": "success",
+      "started_at": "2026-12-28T03:36:37.726+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-28T03:26:34.268+00:00",
+      "started_at": "2026-12-28T03:35:11.128+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-28T03:26:09.337+00:00",
+      "started_at": "2026-12-28T03:34:54.563+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "success",
+      "started_at": "2026-12-28T03:31:02.918+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-28T03:30:58.388+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-28T03:30:55.795+00:00",
       "error": null
     },
     {
@@ -3149,24 +3173,6 @@
       "job": "inventory-sync",
       "status": "success",
       "started_at": "2026-12-28T03:24:42.195+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "success",
-      "started_at": "2026-12-28T03:16:15.7+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-28T03:16:02.853+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-28T03:15:55.927+00:00",
       "error": null
     },
     {
@@ -3275,12 +3281,6 @@
       "job": "brain-brief",
       "status": "success",
       "started_at": "2026-12-27T06:06:12.194+00:00",
-      "error": null
-    },
-    {
-      "job": "memory-consolidation",
-      "status": "success",
-      "started_at": "2026-12-27T03:35:49.511+00:00",
       "error": null
     }
   ],
