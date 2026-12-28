@@ -1,9 +1,15 @@
 # Decisions
 
-> Generated 28 Dec 2026, 04:45 Cairo · commit `bd7bfd1a4`. The open questions come from the queue;
+> Generated 28 Dec 2026, 05:00 Cairo · commit `d22f87723`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
+
+### /explore and /cairo-plaza and their Arabic twins die on the error boundary when the device has no WebGL
+
+- **The question:** A person must review and merge PR #452 for /cairo-plaza and deploy the updated code.
+- **Lane:** automation · **waiting:** 1h · **source:** brain/known-defects c914ac5b3bf1f2dc
+- **Next action after his answer:** gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR
 
 ### The unit page answers 200 with a body that says not found
 
