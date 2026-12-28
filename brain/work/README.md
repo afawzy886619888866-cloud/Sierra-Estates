@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 12:42 Cairo · commit `514ca8edb` · read 2026-12-28T10:42:47Z.
+> Generated 28 Dec 2026, 12:51 Cairo · commit `628995be5` · read 2026-12-28T10:51:00Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**62 waiting on him · 0 blocked on a system · 1 queued with nobody on them · 3 finished in the last 24h**
+**62 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 3 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -87,9 +87,7 @@ _Nothing here._
 
 Queued for more than an hour. Any bot may pull these.
 
-| What | Lane | Waiting | Next action |
-|---|---|---|---|
-| ingest-tiers | automation | 5d 21h | Read the last error above and fix ingest-tiers, then force one dispatch of ingest-tiers and watch this row close |
+_Nothing here._
 
 ## 4. Finished in the last 24h
 
@@ -119,16 +117,16 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| ingest-tiers | 1m ago | failed | the job reported failure with no cause |
-| production-smoke | 5m ago | success | — |
-| lead-timers | 5m ago | success | — |
-| queue-executor | 12m ago | skipped | — |
-| staleness-guard | 12m ago | success | — |
-| work-queue | 12m ago | skipped | — |
-| tasks-reminders | 12m ago | skipped | — |
-| sync-leads | 32m ago | skipped | — |
-| client-followup | 32m ago | success | — |
-| whatsapp-dispatch | 32m ago | skipped | — |
+| queue-executor | 5m ago | skipped | — |
+| work-queue | 5m ago | skipped | — |
+| tasks-reminders | 5m ago | skipped | — |
+| production-smoke | 7m ago | success | — |
+| lead-timers | 7m ago | skipped | — |
+| ingest-tiers | 10m ago | failed | the job reported failure with no cause |
+| staleness-guard | 20m ago | success | — |
+| sync-leads | 40m ago | skipped | — |
+| client-followup | 40m ago | success | — |
+| whatsapp-dispatch | 40m ago | skipped | — |
 | research-sweep | 1h ago | success | workflow concluded success |
 | llm-catalog-refresh | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | check-availability-sla | 1h ago | skipped | — |
@@ -180,6 +178,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-27T03:46:01.543+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-27T03:58:23.37+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
