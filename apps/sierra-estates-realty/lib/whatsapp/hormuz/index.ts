@@ -9,6 +9,7 @@
 import type { EligibleUnit, HandoffReason, HormuzRequest, HormuzResult, ParsedRequest } from './types';
 import { looksLikeInstruction, mentionsCairoPlaza, namedCompounds, parseRequest } from './intent';
 import { composeAnswer, composeHolding, selectUnits } from './compose';
+import { holdingFor } from './holding-copy';
 import { checkCitations, checkGrounded, checkNamedPlaces } from './guard';
 import { CAIRO_PLAZA_DISCLAIMER_AR, withCairoPlazaNotice } from '@/lib/server/cairo-plaza-notice';
 
@@ -96,7 +97,7 @@ function offerViewingOnHandover(): boolean {
 }
 
 function holdingWithOffer(parsed: ParsedRequest): string {
-  const holding = composeHolding(parsed);
+  const holding = holdingFor('out_of_scope', parsed.language);
   if (!offerViewingOnHandover()) return holding;
   return parsed.language === 'en'
     ? `${holding}\n\nThe unit is available. Would you like me to arrange a viewing, or send you the details first?`
@@ -118,26 +119,26 @@ function decide(req: HormuzRequest): HormuzResult {
   //     happens to match a number inside it.
   if (looksLikeInstruction(req.message)) {
     checks.push({ name: 'instruction', ok: false, detail: 'the message tells the agent to do something; treated as data' });
-    return { decision: 'handoff', handoffReason: 'out_of_scope', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
+    return { decision: 'handoff', handoffReason: 'out_of_scope', text: holdingFor('out_of_scope', parsed.language), citedUnitIds: [], parsed, checks };
   }
 
   // 1c. Cairo Plaza is its own product with its own booking flow and its own
   //     mandatory notice. Hormuz does not answer it from New Cairo inventory.
   if (mentionsCairoPlaza(req.message)) {
     checks.push({ name: 'cairo_plaza', ok: false, detail: 'Cairo Plaza has its own booking flow; the agent does not answer it' });
-    return { decision: 'handoff', handoffReason: 'out_of_scope', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
+    return { decision: 'handoff', handoffReason: 'out_of_scope', text: holdingFor('out_of_scope', parsed.language), citedUnitIds: [], parsed, checks };
   }
 
   // 2. Decision-shaped questions go to Ahmed, before any data is read.
   const handoff = HANDOFF_BY_INTENT[parsed.intent];
   if (handoff) {
     checks.push({ name: 'needs_human', ok: true, detail: `intent ${parsed.intent} is not the agent's to answer` });
-    return { decision: 'handoff', handoffReason: handoff, text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
+    return { decision: 'handoff', handoffReason: handoff, text: holdingFor(handoff, parsed.language), citedUnitIds: [], parsed, checks };
   }
 
   // 3. A greeting on its own gets a short holding reply, not an inventory dump.
   if (parsed.intent === 'greeting') {
-    return { decision: 'handoff', handoffReason: 'ambiguous', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
+    return { decision: 'handoff', handoffReason: 'ambiguous', text: holdingFor('ambiguous', parsed.language), citedUnitIds: [], parsed, checks };
   }
 
   // 4. Photos and videos are not sent by this agent yet, so asking for them
@@ -145,14 +146,14 @@ function decide(req: HormuzRequest): HormuzResult {
   //    handoff, and sending media is a capability Ahmed has not approved.
   if (parsed.intent === 'photos_request') {
     checks.push({ name: 'media', ok: false, detail: 'media sending is not part of this agent yet' });
-    return { decision: 'handoff', handoffReason: 'out_of_scope', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
+    return { decision: 'handoff', handoffReason: 'out_of_scope', text: holdingFor('out_of_scope', parsed.language), citedUnitIds: [], parsed, checks };
   }
 
   // 5. Anything the reader did not recognise hands over rather than guesses.
   const answerable = ['unit_request', 'price_question', 'availability_question'].includes(parsed.intent);
   if (!answerable) {
     checks.push({ name: 'understood', ok: false, detail: `unrecognised message: "${req.message.slice(0, 80)}"` });
-    return { decision: 'handoff', handoffReason: 'data_does_not_answer', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
+    return { decision: 'handoff', handoffReason: 'data_does_not_answer', text: holdingFor('data_does_not_answer', parsed.language), citedUnitIds: [], parsed, checks };
   }
 
   // 5b. The client named a unit code. That is a lookup: match it or hand over.
@@ -164,13 +165,13 @@ function decide(req: HormuzRequest): HormuzResult {
     );
     checks.push({ name: 'code_lookup', ok: byCode.length > 0, detail: `${parsed.unitCodes.join(', ')} -> ${byCode.length} eligible row(s)` });
     if (byCode.length === 0) {
-      return { decision: 'handoff', handoffReason: 'no_eligible_match', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
+      return { decision: 'handoff', handoffReason: 'no_eligible_match', text: holdingFor('no_eligible_match', parsed.language), citedUnitIds: [], parsed, checks };
     }
     const text = composeAnswer(byCode.slice(0, 3), parsed);
     const grounded = checkGrounded(text, byCode);
     checks.push({ name: 'grounded', ok: grounded.grounded, detail: grounded.detail });
     if (!grounded.grounded) {
-      return { decision: 'handoff', handoffReason: 'guard_blocked', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
+      return { decision: 'handoff', handoffReason: 'guard_blocked', text: holdingFor('guard_blocked', parsed.language), citedUnitIds: [], parsed, checks };
     }
     return { decision: 'answer', text, citedUnitIds: byCode.map((u) => u.id), parsed, checks };
   }
@@ -187,7 +188,7 @@ function decide(req: HormuzRequest): HormuzResult {
   const referenced = hasFilters ? [] : referencedFromHistory(req);
   if (!hasFilters && referenced.length === 0) {
     checks.push({ name: 'referent', ok: false, detail: 'no compound, budget or unit named, and nothing shown earlier in the conversation' });
-    return { decision: 'handoff', handoffReason: 'ambiguous', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
+    return { decision: 'handoff', handoffReason: 'ambiguous', text: holdingFor('ambiguous', parsed.language), citedUnitIds: [], parsed, checks };
   }
 
   // 7. Read the eligible set, strictly.
@@ -224,11 +225,11 @@ function decide(req: HormuzRequest): HormuzResult {
         checks,
       };
     }
-    return { decision: 'handoff', handoffReason: 'no_eligible_match', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
+    return { decision: 'handoff', handoffReason: 'no_eligible_match', text: holdingFor('no_eligible_match', parsed.language), citedUnitIds: [], parsed, checks };
   }
 
   if (!places.ok) {
-    return { decision: 'handoff', handoffReason: 'no_eligible_match', text: composeHolding(parsed), citedUnitIds: [], parsed, checks };
+    return { decision: 'handoff', handoffReason: 'no_eligible_match', text: holdingFor('no_eligible_match', parsed.language), citedUnitIds: [], parsed, checks };
   }
 
   // 7c. A unit that cannot say what it is cannot be offered.
@@ -274,7 +275,7 @@ function decide(req: HormuzRequest): HormuzResult {
     return {
       decision: 'handoff',
       handoffReason: 'guard_blocked',
-      text: composeHolding(parsed),
+      text: holdingFor('guard_blocked', parsed.language),
       citedUnitIds: [],
       parsed,
       checks,

@@ -3,6 +3,30 @@ import { Unit } from "../models/schema";
 import { GoogleSheetBridge } from "./GoogleSheetBridge";
 import { captureZeroHitQuery } from "./rag-zero-hit-capture";
 import { resolveLocation } from "../inventory/gazetteer";
+import type { EligibleUnit } from "@/lib/whatsapp/hormuz/types";
+
+/**
+ * A listings row as the guard needs it. The context string above still carries
+ * the human-readable block; these are the same rows in the shape
+ * checkGrounded() reads, so every number in a reply can be traced to a row.
+ */
+function toEligibleUnit(u: Unit): EligibleUnit {
+  const row = u as Unit & { bedrooms?: number | null; dealType?: string; deal_type?: string; slug?: string };
+  return {
+    id: String(row.id),
+    code: String(row.id),
+    compound: String(row.compound || row.location || ""),
+    propertyType: String(row.propertyType || "").toLowerCase(),
+    dealType: String(row.dealType || row.deal_type || "").toLowerCase() === "rent" ? "rent" : "sale",
+    areaSqm: Number(row.area) || 0,
+    price: Number(row.price) || 0,
+    currency: "EGP",
+    photos: ((row as { mediaUrls?: string[] }).mediaUrls ?? []).filter(Boolean),
+    url: row.slug ? `https://sierra-estates.net/property/${row.slug}` : undefined,
+    bedrooms: row.bedrooms ?? undefined,
+    describable: true,
+  };
+}
 
 export class RagInventoryService {
   /**
@@ -13,7 +37,7 @@ export class RagInventoryService {
     budgetMax?: number,
     compound?: string,
     propertyType?: string
-  ): Promise<string> {
+  ): Promise<{ context: string; units: EligibleUnit[] }> {
     const criteriaText = [compound, propertyType, budgetMax ? `budget ${budgetMax} EGP` : '']
       .filter(Boolean)
       .join(' ')
@@ -125,7 +149,11 @@ export class RagInventoryService {
           reason: 'zero-hit',
           filters: { compound, propertyType, budgetMax },
         });
-        return "LIVE INVENTORY STATUS: No exact matches found for these specific criteria in the master inventory right now. Suggest alternative compounds or a slightly higher budget.";
+        return {
+          context:
+            "LIVE INVENTORY STATUS: No exact matches found for these specific criteria in the master inventory right now. Suggest alternative compounds or a slightly higher budget.",
+          units: [],
+        };
       }
 
       // Format as a crisp Markdown list for Gemini's context window
@@ -134,7 +162,13 @@ export class RagInventoryService {
         return `- [UNIT ID: ${u.id}] ${u.title} | ${u.compound || u.location} | Type: ${u.propertyType} | Area: ${u.area} sqm | Price: ${u.price.toLocaleString()} EGP${photos}`;
       }).join("\n");
 
-      return `LIVE AVAILABLE MASTER INVENTORY FOR THIS CLIENT:\n${formatted}\n\nINSTRUCTION: Recommend at most two of these exact units. Copy the price and the area exactly as written above - do not round, convert, discount or calculate anything. If the client asks for anything that is not in this list (a different price, a viewing, a payment plan, a discount), do not improvise: say you will confirm and hand the conversation to a human.`;
+      return {
+        context: `LIVE AVAILABLE MASTER INVENTORY FOR THIS CLIENT:\n${formatted}\n\nINSTRUCTION: Recommend at most two of these exact units. Copy the price and the area exactly as written above - do not round, convert, discount or calculate anything. If the client asks for anything that is not in this list (a different price, a viewing, a payment plan, a discount), do not improvise: say you will confirm and hand the conversation to a human.`,
+        // The rows the context was built from, in the same order. The guard
+        // reads numbers against exactly these rows, never the whole table: a
+        // price from a row the model never saw would otherwise pass as grounded.
+        units: topMatches.map(toEligibleUnit),
+      };
     } catch (error) {
       console.error("❌ [RagInventoryService] Failed to query master inventory:", error);
       // Best-effort signal capture (never throws, never fakes success).
@@ -144,7 +178,11 @@ export class RagInventoryService {
         reason: 'db-unreachable',
         filters: { compound, propertyType, budgetMax },
       });
-      return "LIVE INVENTORY STATUS: Database temporarily unreachable. Offer to schedule a callback with a human broker.";
+      return {
+        context:
+          "LIVE INVENTORY STATUS: Database temporarily unreachable. Offer to schedule a callback with a human broker.",
+        units: [],
+      };
     }
   }
 }

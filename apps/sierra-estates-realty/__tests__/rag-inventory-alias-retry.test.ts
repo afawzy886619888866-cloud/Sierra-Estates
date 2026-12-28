@@ -55,7 +55,7 @@ describe('RagInventoryService — gazetteer canonical retry (P1-B)', () => {
       unit({ id: 'MV-1', compound: 'Madinaty', title: 'Villa', price: 12_000_000 }),
     ] as never);
 
-    const context = await RagInventoryService.getMatchedInventoryContext(undefined, 'haid bark');
+    const { context } = await RagInventoryService.getMatchedInventoryContext(undefined, 'haid bark');
 
     expect(context).toContain('LIVE AVAILABLE MASTER INVENTORY');
     expect(context).toContain('Hyde Park New Cairo');
@@ -65,7 +65,7 @@ describe('RagInventoryService — gazetteer canonical retry (P1-B)', () => {
   it('still captures an honest zero-hit when even the canonical label finds nothing', async () => {
     listRecordsMock.mockResolvedValue([unit({ compound: 'Madinaty' })] as never);
 
-    const context = await RagInventoryService.getMatchedInventoryContext(undefined, 'haid bark');
+    const { context } = await RagInventoryService.getMatchedInventoryContext(undefined, 'haid bark');
 
     expect(context).toContain('No exact matches found');
     expect(captureZeroHitQuery).toHaveBeenCalledTimes(1);
