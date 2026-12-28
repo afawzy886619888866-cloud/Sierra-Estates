@@ -1,7 +1,9 @@
 # GEMINI.md
 
-This file is a pointer. The rules, the backend and host facts, and the standards
-it used to hold now live in [AGENTS.md](AGENTS.md); the rules themselves are in
-[RULES.md](RULES.md). Read AGENTS.md before your first edit.
+Read these four files in order before your first edit:
+1. [PROJECT.md](PROJECT.md) — canonical system identities ("The system, in facts").
+2. [BRAIN.md](BRAIN.md) — live generated system state (never edit by hand).
+3. [RULES.md](RULES.md) — non-negotiable rules and their CI guards (wins on conflict).
+4. [AGENTS.md](AGENTS.md) — PR lanes, ownership areas, and verification checks.
 
-Kept as a file because a Gemini-based agent looks for this name.
+Do not restate canonical IDs here; `PROJECT.md` is the single source of truth.

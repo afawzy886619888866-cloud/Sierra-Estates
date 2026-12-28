@@ -388,6 +388,31 @@ seven.
 
 ---
 
+## Alignment with `agents/fleet.json` (PR Write Lanes)
+
+Two registries exist for two distinct purposes and must never conflict:
+
+- **`.github/agents/roster.yml` (this roster):** the **7 domain study/read owners**
+  enforced by `ops/owners/run.mjs` (`GET`-only permissions, `owns_tables`, and
+  `owns_paths` per domain).
+- **`agents/fleet.json`:** the **7 fleet write-lane agents** enforced on pull
+  requests by `.github/workflows/lane-guard.yml` (`agents/check-lane.mjs`).
+
+How they map cleanly — specifically resolving **`memory`**, **`crm`**, and **`analytics`**:
+
+| Roster Domain (`roster.yml`) | Fleet Agent(s) (`agents/fleet.json`) | Non-Conflicting Ownership Rule |
+| --- | --- | --- |
+| `client-pages` | `site-frontend` | 1:1 mapping for `app/(site)`, `app/ar`, `components/site`, `components/client`, `public`. |
+| `inventory` | `data-core`, `listings-growth` | `data-core` owns `supabase/`, `packages/db/`, and `agents/`; `listings-growth` owns `packages/inventory-pipeline/`, `packages/property-finder-api/`, `packages/exchange/`, and `lib/property-finder/`. |
+| `admin-console` | `admin-console` | 1:1 mapping for `app/admin`, `components/admin`, `app/api/admin`, `lib/admin`. |
+| `engines` | `automation` | `automation` owns `automations/`, `infra/n8n-workflows/`, and scheduled `workflows/` folders; Python engines and harness tasks answer under `engines`. |
+| `outreach` | `whatsapp-channel` | 1:1 mapping for WhatsApp channel apps, packages, and outreach workflows (`01`, `10`, `22`). |
+| `memory` | *(no separate fleet agent)* | Domain custody of memory packages (`packages/memory-engine/`, `packages/gravity-memory/`, `packages/open-memory/`) and memory tables (`unified_memory`, `doc_chunks`, `broker_memory_*`) stays in `roster.yml`; PR write lanes follow `agents/fleet.json` (`data-core` for schema/migrations, `admin-console` for `/admin/intelligence` & `/admin/soul`, or unowned package paths under an explicit order). |
+| `crm` | *(no separate fleet agent)* | Domain custody of CRM tables (`leads`, `deals`, `followups`, `client_requests`, `client_matches`, `inquiries`, `viewing_feedback`) and CRM stage libraries stays in `roster.yml`; PR write lanes follow `agents/fleet.json` (`admin-console` for `/admin/leads` & `/admin/pipeline`, `data-core` for schema/migrations, `automation` for scheduled CRM runners). |
+| *(cross-domain, `owner: null`)* | `analytics` | `analytics` owns `ops/` and `docs/kpi-reports/` in `agents/fleet.json` and sits **above** all seven roster owners. It reads cross-domain metrics (`ops/brain/daily-brief.mjs`) without claiming any roster owner's tables or write paths. |
+
+---
+
 ## What is not built
 
 Named here so nobody looks for it and assumes it was missed.
