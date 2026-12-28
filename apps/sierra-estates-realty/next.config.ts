@@ -241,6 +241,166 @@ const nextConfig: NextConfig = {
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
         ],
       },
+      // ---------------------------------------------------------------------
+      // 2026-12-28: the rest of the storefront stops running the Worker (S41).
+      // The 2026-12-18 block above fixed `/` and `/properties` and left the other
+      // 33 prerendered public routes on the catch-all `no-cache, no-transform`, so
+      // every visitor to them still started a Worker render. That is what a cold
+      // isolate cannot survive on the Free plan: the kills are `exceededCpu` during
+      // cold start (cpuTime 10, wallTime 13) and the cache key includes the Worker
+      // version, so every deploy makes every route cold at once and a burst of
+      // 500/503 follows for a few minutes. Measured on 28 Dec: 43 of 52 public
+      // routes returned at least one non-200 across two deploys, and 0 of 52 once
+      // the isolates were warm. None of these routes reads a cookie, a session or
+      // an auth header on the server, so the edge may hold the shell; their data
+      // arrives from client-side calls, which are not cached.
+      // ---------------------------------------------------------------------
+      {
+        source: '/ai-engine',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/careers',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/employees',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/broker',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/masterplan',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/compounds',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/atlas',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/vision',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/pricing',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/banner-showcase',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/notebookllm',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/explore',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/ar/careers',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/ar/employees',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/ar/request',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/ar/add-request',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/request',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/add-request',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/list-property',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/viewing-feedback',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/upload-photos',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/add-listing',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/easy-listing',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/easy-listing/studio',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/client',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/todos',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/matches',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/price-index',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/net',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=300, stale-while-revalidate=600' }],
+      },
+      {
+        source: '/roi',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=300, stale-while-revalidate=600' }],
+      },
+      {
+        source: '/ai-check',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=300, stale-while-revalidate=600' }],
+      },
+      {
+        source: '/virtual-tour',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=300, stale-while-revalidate=600' }],
+      },
+      {
+        source: '/master-map',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=300, stale-while-revalidate=600' }],
+      },
+      // 2026-12-28: the `/cairo-plaza/:all*` asset rule below also matches PAGE
+      // routes, so every /cairo-plaza page was going out
+      // `max-age=31536000, immutable` - a year of edge cache on a page that shows
+      // unit availability, which can show a sold unit as available for a year.
+      // That was a live defect, not a tuning choice. These two rules come after it,
+      // so they win for the pages; the asset rule is untouched.
+      {
+        source: '/cairo-plaza',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=300, stale-while-revalidate=600' }],
+      },
+      {
+        source: '/cairo-plaza/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=300, stale-while-revalidate=600' }],
+      },
     ];
   },
   turbopack: {
