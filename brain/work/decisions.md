@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 28 Dec 2026, 13:55 Cairo · commit `91e522833`. The open questions come from the queue;
+> Generated 28 Dec 2026, 14:05 Cairo · commit `cdf2d0173`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -8,49 +8,49 @@
 ### The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head
 
 - **The question:** A person must merge PR #1544.
-- **Lane:** automation · **waiting:** 10h · **source:** brain/known-defects 17c36a1630a28a0b
+- **Lane:** automation · **waiting:** 11h · **source:** brain/known-defects 17c36a1630a28a0b
 - **Next action after his answer:** fixed in PR #1544
 
 ### Expired Black Friday banner and navbar pill are still live
 
 - **The question:** A person must create the PR in the code repository, add the code deletions, and merge/deploy it.
-- **Lane:** automation · **waiting:** 10h · **source:** brain/known-defects 692294e7fca3fd84
+- **Lane:** automation · **waiting:** 11h · **source:** brain/known-defects 692294e7fca3fd84
 - **Next action after his answer:** removed in a PR, not yet deployed
 
 ### /client is publicly reachable with no auth and serves an internal client-acquisition dashboard
 
 - **The question:** an owner must review, approve, and apply the authentication changes to the codebase.
-- **Lane:** automation · **waiting:** 10h · **source:** brain/known-defects 0c864586e2ad337e
+- **Lane:** automation · **waiting:** 11h · **source:** brain/known-defects 0c864586e2ad337e
 - **Next action after his answer:** put it behind auth - not fixed, needs an owner decision
 
 ### /explore and /cairo-plaza and their Arabic twins die on the error boundary when the device has no WebGL
 
 - **The question:** A person must review and merge PR #452 for /cairo-plaza and deploy the updated code.
-- **Lane:** automation · **waiting:** 10h · **source:** brain/known-defects c914ac5b3bf1f2dc
+- **Lane:** automation · **waiting:** 11h · **source:** brain/known-defects c914ac5b3bf1f2dc
 - **Next action after his answer:** gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR
 
 ### The unit page answers 200 with a body that says not found
 
 - **The question:** A developer must apply the code change to the repository, run tests, and deploy the updated service.
-- **Lane:** automation · **waiting:** 10h · **source:** brain/known-defects 8afac7c204501e28
+- **Lane:** automation · **waiting:** 11h · **source:** brain/known-defects 8afac7c204501e28
 - **Next action after his answer:** answer 503 instead of 200 when the unit cannot be served
 
 ### Intermittent 503 on /api/listings
 
 - **The question:** a developer must apply
-- **Lane:** automation · **waiting:** 10h · **source:** brain/known-defects a2681741292343be
+- **Lane:** automation · **waiting:** 11h · **source:** brain/known-defects a2681741292343be
 - **Next action after his answer:** partly fixed; still about 1 in 30
 
 ### /employees and /ar/employees render unstyled
 
 - **The question:** A developer must apply these changes to the two files, run tests, and commit the updates to the repository.
-- **Lane:** automation · **waiting:** 10h · **source:** brain/known-defects 342677930d019b35
+- **Lane:** automation · **waiting:** 11h · **source:** brain/known-defects 342677930d019b35
 - **Next action after his answer:** import career.css - fix merged
 
 ### Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0
 
 - **The question:** A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code.
-- **Lane:** automation · **waiting:** 10h · **source:** brain/known-defects 3ae292abdbd84d10
+- **Lane:** automation · **waiting:** 11h · **source:** brain/known-defects 3ae292abdbd84d10
 - **Next action after his answer:** load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed
 
 ### PR #462 والـmerge queue
