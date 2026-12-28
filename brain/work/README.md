@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 03:51 Cairo · commit `2eb5ef5fc` · read 2026-12-28T01:51:07Z.
+> Generated 28 Dec 2026, 04:00 Cairo · commit `2f5dda9df` · read 2026-12-28T02:00:11Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -68,8 +68,8 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 6d 0h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 6d 0h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 6d 0h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0 | A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code. | automation | 48m | load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed |
-| /employees and /ar/employees render unstyled | A developer must apply these changes to the two files, run tests, and commit the updates to the repository. | automation | 48m | import career.css - fix merged |
+| Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0 | A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code. | automation | 57m | load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed |
+| /employees and /ar/employees render unstyled | A developer must apply these changes to the two files, run tests, and commit the updates to the repository. | automation | 57m | import career.css - fix merged |
 
 ## 2. Blocked on a system
 
@@ -89,7 +89,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| ECC cannot persist on Cloudflare Workers | automation | 48m | the brain/known-defects list no longer carries 279cddd8264c75de (ingest 2026-12-28T01:03:33.061Z) |
+| ECC cannot persist on Cloudflare Workers | automation | 57m | the brain/known-defects list no longer carries 279cddd8264c75de (ingest 2026-12-28T01:03:33.061Z) |
 | llm-catalog-refresh has failed twice in a row | automation | 4h | The job's newest run succeeded at 2026-12-27T21:25:47.39+00:00 (run 88e2aeb6-5f97-40de-bdcf-51522c00802f), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T21:31:01.427Z. |
 | llm-catalog-refresh | automation | 4h | 88e2aeb6-5f97-40de-bdcf-51522c00802f |
 | inventory-snapshot | automation | 15h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
@@ -113,14 +113,14 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 5m ago | success | — |
-| work-queue | 5m ago | skipped | — |
-| tasks-reminders | 5m ago | skipped | — |
-| llm-catalog-refresh | 25m ago | success | — |
-| check-availability-sla | 25m ago | skipped | — |
-| lead-timers | 25m ago | skipped | — |
-| production-smoke | 29m ago | success | — |
-| staleness-guard | 50m ago | success | — |
+| production-smoke | 7m ago | success | — |
+| lead-timers | 7m ago | skipped | — |
+| queue-executor | 14m ago | success | — |
+| work-queue | 14m ago | skipped | — |
+| tasks-reminders | 14m ago | skipped | — |
+| llm-catalog-refresh | 34m ago | success | — |
+| check-availability-sla | 34m ago | skipped | — |
+| staleness-guard | 59m ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | skipped | — |
 | expire-reservations | 1h ago | skipped | — |
@@ -134,8 +134,8 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | agent-fleet | 11h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 12h ago | success | — |
 | sunday-list | 13h ago | success | — |
-| docs-rag-eval | 14h ago | success | — |
-| inventory-snapshot | 14h ago | success | — |
+| docs-rag-eval | 15h ago | success | — |
+| inventory-snapshot | 15h ago | success | — |
 | sync-leads | 15h ago | skipped | — |
 | client-matches | 19h ago | success | — |
 | sync-listings | 19h ago | success | — |
@@ -174,6 +174,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T18:25:38.95+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T18:27:57.837+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
