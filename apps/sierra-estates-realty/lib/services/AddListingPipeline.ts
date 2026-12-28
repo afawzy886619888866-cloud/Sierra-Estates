@@ -84,6 +84,8 @@ export interface AddListingResult {
   mergedInto?: string;
   photos: string[];
   sheetSync: { masterInventory: boolean; realAvailable: boolean; ownersMaster: boolean };
+  /** True when the sheet appends and the Telegram alert run after the reply. */
+  deferred?: boolean;
   telegram: { ok: boolean; error?: string };
   error?: string;
 }
@@ -199,30 +201,44 @@ export async function uploadListingPhotos(
 ): Promise<string[]> {
   if (!photos?.length) return [];
   const { StorageService } = await import('@/lib/services/StorageService');
-  const urls: string[] = [];
-  for (let i = 0; i < photos.length; i++) {
-    const photo = photos[i];
-    if (/^https?:\/\//i.test(photo)) {
-      urls.push(photo);
-      continue;
+  // PARALLEL UPLOADS (2026-12-28). One awaited upload per photo made the whole
+  // submission wait for every byte: measured on production, 1 photo 7.1s, 3
+  // photos 13.2s, and the form allows ten, which is how a complete unit turns
+  // into a 28-second request that answers 503 when anything in that window
+  // stumbles. Four at a time keeps the storage API and the Worker's subrequest
+  // budget intact while cutting the wall time to roughly a quarter. Order is
+  // preserved so listing-1 stays first.
+  const CONCURRENCY = 4;
+  const results: (string | null)[] = new Array(photos.length).fill(null);
+  let cursor = 0;
+  const uploadOne = async () => {
+    while (cursor < photos.length) {
+      const i = cursor++;
+      const photo = photos[i];
+      if (/^https?:\/\//i.test(photo)) {
+        results[i] = photo;
+        continue;
+      }
+      if (!photo.startsWith('data:')) continue;
+      try {
+        const mimeType = /data:([^;]+)/.exec(photo)?.[1] ?? 'image/jpeg';
+        const ext = mimeType.split('/')[1]?.split('+')[0] ?? 'jpg';
+        const url = await StorageService.uploadPropertyMedia(
+          `${docId}`,
+          photo,
+          mimeType,
+          `listing-${i + 1}.${ext}`,
+        );
+        if (url) results[i] = url;
+      } catch (err) {
+        logger.warn(
+          `[AddListingPipeline] photo ${i + 1} upload failed (skipped): ${err instanceof Error ? err.message : err}`,
+        );
+      }
     }
-    if (!photo.startsWith('data:')) continue;
-    try {
-      const mimeType = /data:([^;]+)/.exec(photo)?.[1] ?? 'image/jpeg';
-      const ext = mimeType.split('/')[1]?.split('+')[0] ?? 'jpg';
-      const url = await StorageService.uploadPropertyMedia(
-        `${docId}`,
-        photo,
-        mimeType,
-        `listing-${i + 1}.${ext}`,
-      );
-      if (url) urls.push(url);
-    } catch (err) {
-      logger.warn(
-        `[AddListingPipeline] photo ${i + 1} upload failed (skipped): ${err instanceof Error ? err.message : err}`,
-      );
-    }
-  }
+  };
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, photos.length) }, uploadOne));
+  const urls = results.filter((url): url is string => Boolean(url));
   return urls;
 }
 
@@ -299,6 +315,22 @@ export interface AddListingOptions {
   skipTelegram?: boolean;
   /** Base URL for the admin link in the Telegram alert (defaults to /admin). */
   adminBaseUrl?: string;
+  /**
+   * Run the post-save tail (KPI scoring, the Google Sheets appends, the Owners
+   * Master bridge and the Telegram alert) after the HTTP response instead of
+   * before it (2026-12-28).
+   *
+   * Why: the row and its photos are what the person waited for. Everything
+   * after that is bookkeeping, and it was costing 3 to 5 seconds on the happy
+   * path (measured 8.28s, 6.20s, 4.93s end to end), which is how a real
+   * submission turns into "we could not save this listing right now" when one
+   * of those calls has a bad minute. The route passes Next's `after()`.
+   *
+   * A deferred tail retries once and logs loudly if it still fails, because a
+   * unit that is on the site but missing from the sheet is a fact someone has
+   * to be able to find.
+   */
+  defer?: (task: () => Promise<void>) => void;
 }
 
 export async function processAddListing(
@@ -395,7 +427,15 @@ export async function processAddListing(
           comment: input.notes ?? '',
           description: input.notes ?? '',
           tag: input.submitterRole,
-          img: input.photos?.[0] ?? null,
+          // The first photo is NOT written here any more (2026-12-28): the
+          // client sends it as a base64 data URL, so this column carried up to
+          // two megabytes of text into the row and then had it overwritten by
+          // the uploaded URL seconds later. Measured cost of that: a 1.93 MB
+          // photo made the insert 9.1s against 6.4s for a small one, on every
+          // submission, for a value nothing reads. The upload stamps the real
+          // URL below; until it does, the row has no photo and the publish gate
+          // holds it, which is the honest state.
+          img: null,
         }),
         title: `${input.category} · ${input.compound}`,
         dupeCheckHash: `${phoneNormalized}|${input.compound.trim().toLowerCase()}|${input.category.toLowerCase()}|${Math.round(input.areaSqm / 5) * 5}`,
@@ -442,6 +482,14 @@ export async function processAddListing(
     }
   }
 
+  // 3b-ii to 4: everything from here on is bookkeeping the person adding the
+  // unit does not need to wait for (2026-12-28). See ProcessAddListingOptions.defer.
+  let masterSync: { ok: boolean } = { ok: false };
+  let realSync: { ok: boolean } = { ok: false };
+  let ownersMasterOk = false;
+  let telegram: { ok: boolean; error?: string } = { ok: false, error: 'skipped' };
+
+  const runTail = async () => {
   // 3b-ii. KPI Quality Evaluation & ECC Memory Journal
   try {
     const { UnitQualityKpiService } = await import('./UnitQualityKpiService');
@@ -492,13 +540,12 @@ export async function processAddListing(
   // 3c. Google Sheets — Master_Inventory append (tab auto-created) and
   //     Real_Available_Units append when the unit is Available.
   const masterRow = buildMasterInventoryRow({ unitCode, input, photoUrls });
-  const masterSync = await appendToManagedTab({
+  masterSync = await appendToManagedTab({
     tab: SHEET_TABS.masterInventory,
     headers: MASTER_INVENTORY_HEADERS,
     values: masterRow,
   });
 
-  let realSync: { ok: boolean } = { ok: false };
   if (input.availability === 'Available') {
     const realRow = [
       ...masterRow.slice(0, 3),
@@ -515,7 +562,6 @@ export async function processAddListing(
   // 3d. Owners Master family — the legacy Apps Script bridge handles the
   //     owner-routed tabs (owners rent / owners resale) AND uploads photos to
   //     Google Drive; keep it in the loop for owner submissions.
-  let ownersMasterOk = false;
   if (input.submitterRole === 'Direct Owner') {
     try {
       const { syncWebsiteSubmissionToSheet } = await import('@/lib/services/GoogleSheetSyncService');
@@ -549,7 +595,6 @@ export async function processAddListing(
   // 4. Telegram notification — unit code, specs, admin/map link.
   const adminBase = options.adminBaseUrl || process.env.NEXT_PUBLIC_SITE_URL || '';
   const mapUrl = geo.lat && geo.lng ? `https://www.google.com/maps?q=${geo.lat},${geo.lng}` : null;
-  let telegram: { ok: boolean; error?: string } = { ok: false, error: 'skipped' };
   if (!options.skipTelegram) {
     telegram = await sendTelegramNotification(
       formatNewListingMessage({
@@ -577,6 +622,33 @@ export async function processAddListing(
     );
   }
 
+  };
+
+  if (options.defer) {
+    // Respond first, finish the bookkeeping on the Worker's own time. One retry,
+    // then a loud log: a sheet append that failed must not disappear because
+    // nobody was waiting for it.
+    telegram = { ok: false, error: 'deferred' };
+    options.defer(async () => {
+      try {
+        await runTail();
+      } catch (first) {
+        logger.error(
+          `[AddListingPipeline] deferred tail failed for ${unitCode} (retrying once): ${first instanceof Error ? first.message : String(first)}`,
+        );
+        try {
+          await runTail();
+        } catch (second) {
+          logger.error(
+            `[AddListingPipeline] deferred tail FAILED for ${unitCode} after retry: ${second instanceof Error ? second.message : String(second)}`,
+          );
+        }
+      }
+    });
+  } else {
+    await runTail();
+  }
+
   return {
     ok: true,
     unitCode,
@@ -589,6 +661,8 @@ export async function processAddListing(
       realAvailable: realSync.ok,
       ownersMaster: ownersMasterOk,
     },
+    /** True when the sheet appends and the Telegram alert run after the reply. */
+    deferred: Boolean(options.defer),
     telegram,
   };
 }

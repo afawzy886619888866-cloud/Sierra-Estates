@@ -1,4 +1,4 @@
-# Sierra Estates ΓÇö Agent Guide
+# Sierra Estates — Agent Guide
 
 
 **The rules live in [RULES.md](RULES.md).** That file is the only home for a rule:
@@ -27,7 +27,7 @@ reads it again. A half read is refused.
 
 - Read `BRAIN.md` in full before your first edit.
 - Report what you read before you report what you changed.
-- One owner per path. The seven lanes below; `OWNERS.md` says what is claimed now.
+- One owner per path across the seven fleet agents (`agents/fleet.json`) and seven repository ownership areas below; `OWNERS.md` says what is claimed now (distinct from the four PR lanes in `agents/lanes.json`).
 - Never DELETE on production. Archive, label or retire a row. We have already lost
   one and could not bring it back.
 - Never invent a number. If a fact is unknown, write "غير متاح" and stop. A guessed
@@ -36,9 +36,9 @@ reads it again. A half read is refused.
 
 This file replaces the retired MCD protocol; the archive is in `docs/archive/mcd/`.
 
-## Four lanes, one repository
+## Four PR lanes, seven ownership areas, one repository
 
-More than one agent writes here, and a pull request declares which lane it came from: `fleet` (the seven agents in `agents/fleet.json`, each inside the paths it owns), `copilot`, `anti-gravity` (the local agent on Ahmed's PC, one order at a time) and `dependencies`. `agents/lanes.json` is the map and `.github/workflows/lane-guard.yml` enforces it. The two people's agents are the cloud agent (Instinct) and the local agent (Anti-Gravity); they do not share a chat window, and the repository is the coordination surface: a decision that is not written in a file here did not happen, and a plan that lives in one agent's head is not a plan.
+More than one agent writes here, and every pull request declares one of four PR **lanes** (`agents/lanes.json`, enforced by `.github/workflows/lane-guard.yml`): `fleet` (the seven fleet agents in `agents/fleet.json`, each inside the paths it owns), `copilot`, `anti-gravity` (the local agent on Ahmed's PC, one order at a time), and `dependencies`. Those four PR lanes are distinct from the seven **repository ownership areas** in the table below (`App`, `Migrations`, `Ops scripts`, `Local stack`, `Docs`, `Runner workflows`, `CI and deploy`). The two people's agents are the cloud agent (Instinct) and the local agent (Anti-Gravity); they do not share a chat window, and the repository is the coordination surface: a decision that is not written in a file here did not happen, and a plan that lives in one agent's head is not a plan.
 
 ### No direct pushes to `main`
 
@@ -117,10 +117,10 @@ Areas: app, migrations
 That is what the other side reads before starting work, so the collision shows up before it happens rather than at merge. A pull request with no area line is not ready for review.
 
 ## Ground truth
-- Supabase is the sole system of record. Google Sheets is an **input and** a mirror: the `Master_Inventory` tab of the "King Master" workbook is read into `public.listings` by `scripts/inventory/sync-master-sheet.mjs`, and every other tab is a mirror. The identities are in `PROJECT.md`, under "The system, in facts" - do not restate them here. A failed Supabase write fails the request ΓÇö never fake success, never `local-*` ids.
+- Supabase is the sole system of record. Google Sheets is an **input and** a mirror: the `Master_Inventory` tab of the "King Master" workbook is read into `public.listings` by `scripts/inventory/sync-master-sheet.mjs`, and every other tab is a mirror. The identities are in `PROJECT.md`, under "The system, in facts" - do not restate them here. A failed Supabase write fails the request — never fake success, never `local-*` ids.
 - No fabricated data. An unreachable source returns an empty set, not a guess.
 - Phone normalization: `apps/sierra-estates-realty/lib/utils/phone.ts` (`normalizeEgyptianPhone`).
-- Unit codes: `apps/sierra-estates-realty/lib/server/unit-codes.ts` ΓÇö deterministic, never random, never re-minted on re-ingest.
+- Unit codes: `apps/sierra-estates-realty/lib/server/unit-codes.ts` — deterministic, never random, never re-minted on re-ingest.
 - Honest side effects: sheet / Telegram / WhatsApp writes report `ok:false` with the error.
 - Secrets stay server-side. `.env.example` is canonical.
 
@@ -198,12 +198,12 @@ This block is written and re-added by `turbo` before repository-scoped commands 
 
 - Where these AWS rules conflict with the project's own instructions, the
   project's instructions take precedence.
-- Prefer the AWS MCP Server for AWS interactions ΓÇö it provides sandboxed
+- Prefer the AWS MCP Server for AWS interactions — it provides sandboxed
   execution, observability, and audit logging. If unavailable, use the
   AWS CLI directly.
-- For any AWS task or question ΓÇö building, configuring, migrating, debugging,
+- For any AWS task or question — building, configuring, migrating, debugging,
   or operating a service, writing SDK code, authoring CDK/CloudFormation, or
-  answering how a service works ΓÇö first call `aws___search_documentation` with
+  answering how a service works — first call `aws___search_documentation` with
   topic `agent_skills` and load the matching skill with `aws___retrieve_skill`.
   Do this even when you believe you know the answer: skills carry current
   service behavior that your training may not. Prefer the skill's guidance over
@@ -267,21 +267,3 @@ This block is written and re-added by `turbo` before repository-scoped commands 
   `asm-exec` so the secret resolves at runtime without entering context.
 
 <!-- END:aws-agent-rules -->
-
-## Savyre seven-stage Chat (Codex)
-
-When the developer wants to **continue** the Savyre workflow in Codex Chat (not headless `codex exec` alone):
-
-1. Prefer MCP tools `savyre_next` / `savyre_start` / `savyre_answer` (configured via `.codex/config.toml` from the Savyre extension).
-2. Or run `"C:\Users\Sierr\.savyre\runtime\bin\node.exe" ~/.savyre/chat-runtime/hooks/savyre-guard.mjs next` (or `start` / `answer …`) from the project root.
-3. Or ask them to use Command Palette **Savyre: Next**.
-4. Speak only the returned `userMessage`. Chat cannot unlock stages. See `.codex/savyre-chat.md`.
-
-## Savyre seven-stage Chat (Codex)
-
-When the developer wants to **continue** the Savyre workflow in Codex Chat (not headless `codex exec` alone):
-
-1. Prefer MCP tools `savyre_next` / `savyre_start` / `savyre_answer` (configured via `.codex/config.toml` from the Savyre extension).
-2. Or run `"C:\Users\Sierr\.savyre\runtime\bin\node.exe" ~/.savyre/chat-runtime/hooks/savyre-guard.mjs next` (or `start` / `answer …`) from the project root.
-3. Or ask them to use Command Palette **Savyre: Next**.
-4. Speak only the returned `userMessage`. Chat cannot unlock stages. See `.codex/savyre-chat.md`.

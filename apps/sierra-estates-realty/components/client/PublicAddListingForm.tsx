@@ -178,6 +178,8 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
   // The English gloss that sits under an Arabic refusal, so a reader of either
   // language can act on it. Cleared with the Arabic line, always together.
   const [errorEn, setErrorEn] = useState<string | null>(null);
+  // The refusal rendered beside the submit button, scrolled to when it fires.
+  const submitErrorRef = useRef<HTMLDivElement | null>(null);
   const [success, setSuccess] = useState<{
     unitCode: string;
     action: 'created' | 'merged';
@@ -242,6 +244,12 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
     if (gaps.length > 0) {
       setError(intakeRefusalAr(gaps));
       setErrorEn(intakeRefusalEn(gaps));
+      // Bring it into view. The message is rendered next to the button, but the
+      // person may have scrolled the button itself to the top edge, and a
+      // refusal nobody reads is the same as no refusal.
+      requestAnimationFrame(() => {
+        submitErrorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
       return;
     }
 
@@ -327,20 +335,6 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
           {isAr ? 'أضف وحدتك — ملاك وبروكر' : 'Add Your Listing — Owners & Brokers'}
         </h2>
       </div>
-
-      {error && (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '12px 16px', borderRadius: 10, background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.3)', color: '#ef4444', fontSize: 13, fontWeight: 600, marginBottom: 20 }}>
-          <AlertCircle style={{ width: 16, height: 16, flex: 'none', marginTop: 2 }} />
-          <span dir="auto">
-            {error}
-            {errorEn && (
-              <span style={{ display: 'block', marginTop: 4, fontWeight: 400, opacity: 0.85 }} dir="ltr">
-                {errorEn}
-              </span>
-            )}
-          </span>
-        </div>
-      )}
 
       {/* ── Submitter role ── */}
       <FieldGroup label={isAr ? 'صفة المُقدّم *' : 'Submitter Role *'}>
@@ -559,6 +553,33 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
           placeholder={isAr ? 'تفاصيل إضافية (إطلالة، نظرة عين، مزايا…)' : 'Extra details (view, overlooking, highlights…)'}
         />
       </FieldGroup>
+
+      {/* THE REFUSAL, WHERE THE PERSON IS LOOKING (2026-12-28, second pass).
+          The first version of this rule put the Arabic sentence at the top of
+          the form, and the person pressing Submit is 800 pixels below it with
+          the photos and the price in front of them. They clicked, nothing
+          appeared to happen, and the unit was never sent. A message that
+          exists off-screen is the silent failure the rule was written to end,
+          so it is rendered here, immediately above the button they pressed,
+          and the button scrolls it into view when it fires. */}
+      {error && (
+        <div
+          ref={submitErrorRef}
+          role="alert"
+          aria-live="assertive"
+          style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '14px 16px', borderRadius: 10, background: 'rgba(239,68,68,.1)', border: '1px solid rgba(239,68,68,.45)', color: '#ef4444', fontSize: 13.5, fontWeight: 600, marginTop: 8, marginBottom: 4, scrollMarginTop: 96 }}
+        >
+          <AlertCircle style={{ width: 18, height: 18, flex: 'none', marginTop: 1 }} />
+          <span dir="auto">
+            {error}
+            {errorEn && (
+              <span style={{ display: 'block', marginTop: 5, fontWeight: 400, opacity: 0.85 }} dir="ltr">
+                {errorEn}
+              </span>
+            )}
+          </span>
+        </div>
+      )}
 
       <button type="submit" className={styles.submitBtn} disabled={submitting} style={{ width: '100%', marginTop: 8 }}>
         {submitting ? (
