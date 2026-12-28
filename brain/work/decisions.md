@@ -1,9 +1,15 @@
 # Decisions
 
-> Generated 28 Dec 2026, 05:39 Cairo · commit `74365cbbb`. The open questions come from the queue;
+> Generated 28 Dec 2026, 05:48 Cairo · commit `98e37bb2c`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
+
+### The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head
+
+- **The question:** A person must merge PR #1544.
+- **Lane:** automation · **waiting:** 2h · **source:** brain/known-defects 17c36a1630a28a0b
+- **Next action after his answer:** fixed in PR #1544
 
 ### Expired Black Friday banner and navbar pill are still live
 
