@@ -51,6 +51,10 @@ id_rsa*
 id_ed25519*
 *aws_credentials*
 
+# Local AWS CLI profile (git-push-all.bat runs `git add -A`) - never push
+.aws-local/
+.aws-local
+
 # WhatsApp, OpenWA & Container runtime data
 /openwa/
 **/openwa-data/
