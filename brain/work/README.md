@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 18:43 Cairo · commit `b856d6f7d` · read 2026-12-28T16:43:56Z.
+> Generated 28 Dec 2026, 18:52 Cairo · commit `9ffd04350` · read 2026-12-28T16:52:05Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -95,7 +95,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52318560648 |
+| production-smoke | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52318560648 |
 | cline-automation has failed twice in a row | automation | 2h | The job's newest run succeeded at 2026-12-28T13:59:45.658+00:00 (run 24d32aba-d2d5-42e6-b53e-0a306aaf740a), after the failure this row was opened for. Checked by the queue ingest at 2026-12-28T14:01:00.311Z. |
 | agent-fleet | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52309912263 |
 | llm-catalog-refresh has failed twice in a row | automation | 4h | The job's newest run succeeded at 2026-12-28T12:25:34.818+00:00 (run e4265919-930c-4d1b-8083-55a5e47a1148), after the failure this row was opened for. Checked by the queue ingest at 2026-12-28T12:31:01.973Z. |
@@ -120,27 +120,27 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 4m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
-| queue-executor | 13m ago | skipped | — |
-| work-queue | 13m ago | skipped | — |
-| tasks-reminders | 13m ago | skipped | — |
-| protection-check | 15m ago | failed | the job reported failure with no cause |
-| llm-catalog-refresh | 18m ago | skipped | — |
-| check-availability-sla | 18m ago | skipped | — |
-| job-liveness | 23m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
-| mutation-log-guard | 24m ago | success | — |
-| client-followup | 33m ago | skipped | — |
-| whatsapp-dispatch | 33m ago | skipped | — |
-| staleness-guard | 58m ago | success | — |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| queue-executor | 6m ago | skipped | — |
+| staleness-guard | 6m ago | success | — |
+| work-queue | 6m ago | skipped | — |
+| tasks-reminders | 6m ago | skipped | — |
+| protection-check | 23m ago | failed | the job reported failure with no cause |
+| llm-catalog-refresh | 26m ago | skipped | — |
+| check-availability-sla | 26m ago | skipped | — |
+| job-liveness | 31m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
+| mutation-log-guard | 32m ago | success | — |
+| client-followup | 41m ago | skipped | — |
+| whatsapp-dispatch | 42m ago | skipped | — |
 | stack-health | 1h ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | success | workflow concluded success |
-| ingest-tiers | 1h ago | failed | ingest-tiers has not succeeded for 60.7 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T10:41:25.743+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52277878160","reportedBy":"workflow"} |
+| ingest-tiers | 2h ago | failed | ingest-tiers has not succeeded for 60.7 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T10:41:25.743+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52277878160","reportedBy":"workflow"} |
 | cline-automation | 2h ago | success | — |
 | agent-fleet | 2h ago | success | — |
-| inventory-snapshot | 2h ago | success | — |
-| docs-rag-eval | 3h ago | success | — |
+| inventory-snapshot | 3h ago | success | — |
+| docs-rag-eval | 4h ago | success | — |
 | sync-leads | 6h ago | skipped | — |
 | client-matches | 10h ago | skipped | — |
 | sync-listings | 10h ago | skipped | — |
@@ -182,6 +182,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-27T10:30:55.939+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-27T10:39:07.762+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |

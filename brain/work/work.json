@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T16:43:56Z",
-  "generated_at_cairo": "28 Dec 2026, 18:43",
-  "commit": "b856d6f7d",
+  "generated_at": "2026-12-28T16:52:05Z",
+  "generated_at_cairo": "28 Dec 2026, 18:52",
+  "commit": "9ffd04350",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-27T10:30:55.939+00:00"
+      "detail": "30 jobs, window back to 2026-12-27T10:39:07.762+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3153,31 +3153,37 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-28T16:40:10.859+00:00",
+      "started_at": "2026-12-28T16:46:56.248+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-28T16:39:32.336+00:00",
+      "started_at": "2026-12-28T16:46:41.917+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-28T16:31:05.279+00:00",
+      "started_at": "2026-12-28T16:46:09.019+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-28T16:46:05.656+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-28T16:30:59.783+00:00",
+      "started_at": "2026-12-28T16:46:01.102+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-28T16:30:56.445+00:00",
+      "started_at": "2026-12-28T16:45:56.408+00:00",
       "error": null
     },
     {
@@ -3220,12 +3226,6 @@
       "job": "whatsapp-dispatch",
       "status": "skipped",
       "started_at": "2026-12-28T16:10:34.698+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-28T15:46:09.588+00:00",
       "error": null
     },
     {
