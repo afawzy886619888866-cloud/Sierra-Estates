@@ -336,6 +336,8 @@ export async function getAssetRegistryAnalytics(registryAssetId: string) {
 // 6. VISUAL SYNC — Supabase Storage → Registry CDN
 // ════════════════════════════════════════════════════════════════
 
+import { propertyMediaPublicUrl } from '@/lib/media/property-media-url';
+
 /**
  * Resolve the public URLs of an asset's visuals so the Registry can fetch them.
  *
@@ -348,12 +350,7 @@ export async function syncVisualsToStorage(
   sbrCode: string,
   visualFiles: Array<{ name: string }>,
 ): Promise<string[]> {
-  const bucket = process.env.SUPABASE_PROPERTY_MEDIA_BUCKET || 'property-media';
-  const storage = getSupabaseAdmin().storage.from(bucket);
-
-  return visualFiles.map(
-    (file) => storage.getPublicUrl(`assets/${sbrCode}/${file.name}`).data.publicUrl,
-  );
+  return visualFiles.map((file) => propertyMediaPublicUrl(`assets/${sbrCode}/${file.name}`));
 }
 
 /** @deprecated Renamed to syncVisualsToStorage when Firebase Storage was dropped. */
