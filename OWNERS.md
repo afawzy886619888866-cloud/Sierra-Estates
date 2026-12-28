@@ -49,6 +49,8 @@ Keep this to one screen. A claim log nobody maintains is worse than none.
 | whatsapp-channel: apps/agents/whatsapp-multi-session | Anti-Gravity (local PC) | 2026-12-22 | honor the selected platform in session-storage paths and fix cross-platform tests |
 | CI and deploy: .github/workflows/deploy-cloudflare.yml, scripts/ops/sierra/smoke_production.sh + smoke-allowlist.json | Instinct (cloud) | 2026-12-23 | record the deployment against the sha that was built, and allowlist five known-bad prices so the smoke gate stops drowning real failures |
 
+| app: apps/sierra-estates-realty/app/admin/focus, apps/sierra-estates-realty/app/api/admin/push, apps/sierra-estates-realty/app/api/admin/focus, apps/sierra-estates-realty/app/admin/sw, apps/sierra-estates-realty/app/admin/manifest.webmanifest, apps/sierra-estates-realty/lib/server/web-push.ts, apps/sierra-estates-realty/lib/server/push-store.ts, apps/sierra-estates-realty/lib/server/focus-screen.ts, apps/sierra-estates-realty/lib/tasks/push-reminders.ts, apps/sierra-estates-realty/app/api/cron/tasks-reminders/route.ts, supabase/migrations/20261228_157_push_notifications.sql | Instinct (cloud) | 2026-12-28 | an installable focus screen with real push reminders |
+
 Empty is the normal state. One filled line looks like this:
 
 ```text

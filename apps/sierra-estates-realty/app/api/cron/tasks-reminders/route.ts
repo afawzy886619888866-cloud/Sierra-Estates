@@ -24,6 +24,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
 import { runTaskReminders } from '@/lib/tasks/reminders';
+import { runPushReminders } from '@/lib/tasks/push-reminders';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -47,10 +48,45 @@ export async function GET(req: NextRequest) {
       limit: Number(searchParams.get('limit') ?? '') || undefined,
     });
 
+    // ── The same quarter-hour also drives the app's own notifications ────────
+    // (owner, 2026-12-28). Telegram reminds a person once; the app has to keep
+    // telling him until the task moves, so its sweep is separate and paced in
+    // public.push_deliveries. It shares this cron because a second trigger for
+    // the same audience would be a second thing to keep in step.
+    // A push failure must not turn the telegram sweep red: both results are
+    // reported, each on its own line.
+    let push: Awaited<ReturnType<typeof runPushReminders>> | null = null;
+    try {
+      push = await runPushReminders({ dryRun, limit: 40 });
+    } catch (err) {
+      logger.error('[tasks-reminders] push sweep failed:', err);
+      push = {
+        ok: false,
+        dryRun,
+        considered: 0,
+        due: 0,
+        sent: 0,
+        failed: 0,
+        skipped: 0,
+        previews: [],
+        errors: [err instanceof Error ? err.message : 'push sweep failed'],
+      };
+    }
+
     return NextResponse.json({
       success: result.ok,
       dryRun,
       liveEnabled,
+      push: {
+        ok: push.ok,
+        considered: push.considered,
+        due: push.due,
+        sent: push.sent,
+        failed: push.failed,
+        skipped: push.skipped,
+        previews: push.previews.slice(0, 20),
+        errors: push.errors,
+      },
       note: dryRun
         ? 'Dry run: no message was sent and no task was stamped. Set TASKS_REMINDERS_LIVE=true (wrangler.jsonc vars) to send.'
         : 'Live run: reminders were sent.',
