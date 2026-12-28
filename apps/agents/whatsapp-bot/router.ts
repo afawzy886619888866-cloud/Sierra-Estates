@@ -70,7 +70,18 @@ export type MessageIntent =
 // Intent Classifier
 // ─────────────────────────────────────────────────────────────────────────────
 
-const PROPERTY_CODE_PATTERN = /\b(SE|SB|SBE|PROP)[- ]?(\d{3,6})\b/i
+// Our codes have three or more hyphen groups: SE-SL-MIV-101, MV-BD-3N-110K,
+// NC-HDP-APT-F3-175M, SE-SL-HYD-9768. The old pattern required the legacy
+// SE-123456 shape, so a question about a real code fell outside the code path.
+const PROPERTY_CODE_PATTERN = /\b[A-Z]{2,4}(?:[- ][A-Z0-9]{1,7}){2,}\b/i
+
+/**
+ * The reply language follows the client, not the code. Both prompts used to say
+ * "in Egyptian Arabic" outright, so an English message got an Arabic answer.
+ */
+function replyLanguageName(text: string): string {
+  return /[\u0600-\u06FF]/.test(text) ? 'Egyptian Arabic' : 'English'
+}
 
 const INTENT_PATTERNS: Array<{ intent: MessageIntent; patterns: RegExp[] }> = [
   {
@@ -445,7 +456,7 @@ export class WhatsAppBotRouter {
     if (route.primaryAgent === 'openclaw') {
       const openclawResult = await this.runTaskWithRetry(
         'openclaw',
-        `You are talking directly to a property owner. Extract property details (if any), encourage them to provide more info, and generate a warm, professional WhatsApp response in Egyptian Arabic: "${userMessage}"`,
+        `You are talking directly to a property owner. Extract property details (if any), encourage them to provide more info, and generate a warm, professional WhatsApp response in ${replyLanguageName(userMessage)}: "${userMessage}"`,
         context
       )
       return openclawResult.status === 'success' ? openclawResult.output : 'أهلاً بك يا فندم. قسم الملاك هيتواصل مع حضرتك فوراً بخصوص وحدتك.';
@@ -496,7 +507,7 @@ export class WhatsAppBotRouter {
     // Hermes always generates the final client-facing response
     const hermesResult = await this.runTaskWithRetry(
       'hermes',
-      `Generate a warm, professional WhatsApp response in Egyptian Arabic to this client message: "${userMessage}"`,
+      `Generate a warm, professional WhatsApp response in ${replyLanguageName(userMessage)} to this client message: "${userMessage}"`,
       enrichedContext
     )
 

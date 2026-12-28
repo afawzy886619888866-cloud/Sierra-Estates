@@ -16,6 +16,13 @@ export const OPT_OUT_PATTERNS: readonly string[] = [
   'stop',
   'unsubscribe',
   'opt out',
+  // Added 28 Dec 2026. These are the words a person actually uses to end a
+  // conversation; without them "بلاش تكلمني تاني" got a sales reply.
+  'بلاش',
+  'مش عايز',
+  'كفايه',
+  'ما تبعتليش',
+  'الغي',
 ];
 
 export function normalizeArabicText(text: string): string {
