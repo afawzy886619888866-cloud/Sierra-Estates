@@ -367,13 +367,21 @@ export async function raiseStalenessAlarms(now: Date = new Date()): Promise<Sile
             status: string | null;
             startedAt: string | null;
             summary: Record<string, unknown> | null;
+            triggerSource: string | null;
         }>('automation_runs', {
-            select: 'job,status,startedAt,summary',
+            select: 'job,status,startedAt,summary,triggerSource',
             where: [{ column: 'startedAt', op: 'gte', value: since }],
             orderBy: { column: 'startedAt', ascending: false },
             limit: 500,
         });
         for (const row of lifeRows ?? []) {
+            // The guard's own alarm is not the job speaking (2026-12-28). Asking
+            // "what did the job say when it failed" and getting back the guard's
+            // own "did_not_run" payload is a circle: the alarm quotes itself, and
+            // the reader learns nothing they were not already told. The alarm rows
+            // are already excluded from the clock; they are excluded from the
+            // evidence too.
+            if (row.triggerSource === STALENESS_TRIGGER) continue;
             // The rows come newest-first, so the first row seen for a job is its
             // newest one. Its status is what the alarm names when that newest row
             // is a run that did not succeed (2026-12-25).
