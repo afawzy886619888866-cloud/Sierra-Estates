@@ -331,6 +331,28 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
     (unit as { curated?: boolean }).curated = selection.curatedIds.has(String(unit.id));
   }
 
+  // S42 (2026-12-28): the catalogue payload carries a 200-character description
+  // snippet, not the full text. The live mapper in app/api/inventory/route.ts
+  // caps the same two fields, but this snapshot is built here from PostgREST
+  // rows and shipped to Workers KV without passing through that mapper, so
+  // without this loop the feed keeps every full description and the change saves
+  // nothing on the surface that actually carries the egress. Measured before the
+  // cap: 182 rows, 70,450 characters of English description and 45,528 of
+  // Arabic, 162 of the 182 rows over 200. The detail endpoint keeps the whole
+  // text, and the same 200 is used in both places so they cannot drift.
+  const LIST_DESCRIPTION_CHARS = 200;
+  const capDescription = (value: unknown): unknown => {
+    if (typeof value !== 'string') return value;
+    const trimmed = value.trim();
+    if (trimmed.length <= LIST_DESCRIPTION_CHARS) return trimmed;
+    return `${trimmed.slice(0, LIST_DESCRIPTION_CHARS).trimEnd()}\u2026`;
+  };
+  for (const unit of units) {
+    const row = unit as unknown as Record<string, unknown>;
+    if ('description' in row) row.description = capDescription(row.description);
+    if ('descriptionAr' in row) row.descriptionAr = capDescription(row.descriptionAr);
+  }
+
   // Curated first, then the pager's display order, so a limited consumer (the
   // home page deck) sees the interface's own showcase before the tail.
   units.sort((a, b) =>
