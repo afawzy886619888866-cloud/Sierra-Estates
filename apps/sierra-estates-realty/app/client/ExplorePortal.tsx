@@ -59,6 +59,24 @@ export default function ExplorePortal() {
   // never a static fabricated array (activation plan Phase E).
   const [listings, setListings] = useState<Listing[]>(EMPTY_LISTINGS);
 
+  // WEBGL IS NOT UNIVERSAL (2026-12-28). Older Android builds, browsers with
+  // hardware acceleration switched off and several in-app browsers refuse a
+  // context, and react-three-fiber's Canvas throws when it cannot create one.
+  // That throw reached the app error boundary, so /explore replaced itself with
+  // "Something went wrong" for those visitors. Probe once and render the same
+  // compounds as a readable list instead of the scene.
+  const [glAvailable, setGlAvailable] = useState(true);
+  useEffect(() => {
+    try {
+      const probe = document.createElement('canvas');
+      setGlAvailable(
+        Boolean(probe.getContext('webgl2') || probe.getContext('webgl') || probe.getContext('experimental-webgl'))
+      );
+    } catch {
+      setGlAvailable(false);
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     fetchListings(100).then((live) => { if (!cancelled && live.length) setListings(live); });
@@ -235,6 +253,43 @@ export default function ExplorePortal() {
                     ? 'لا توجد كمبوندات ضمن هذا السعر — ارفع الحد الأقصى.'
                     : 'No compounds in this budget — raise the max price.'}
                 </p>
+              </div>
+            ) : !glAvailable ? (
+              <div className="explore-empty">
+                <p>
+                  {isAr
+                    ? 'العرض ثلاثي الأبعاد غير متاح في هذا المتصفح — اختر كمبوند من القائمة.'
+                    : 'The 3D view is unavailable in this browser — pick a compound from the list.'}
+                </p>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 8,
+                    justifyContent: 'center',
+                    padding: '8px 12px 16px',
+                  }}
+                >
+                  {visible.map((c) => (
+                    <button
+                      key={c.n}
+                      type="button"
+                      onClick={() => setSelected(c)}
+                      style={{
+                        padding: '8px 12px',
+                        borderRadius: 8,
+                        border: '1px solid rgba(9,76,178,0.35)',
+                        background: selected?.n === c.n ? '#094cb2' : '#fff',
+                        color: selected?.n === c.n ? '#fff' : '#0a192f',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {c.n} · {priceText(c, mode)}
+                    </button>
+                  ))}
+                </div>
               </div>
             ) : (
               <CompoundCity3D
