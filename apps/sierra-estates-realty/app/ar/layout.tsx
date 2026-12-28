@@ -1,5 +1,12 @@
 import '../site-styles/shared.css';
 import '../site-styles/site-refinements.css';
+// The English tree loads this layer and the Arabic tree did not. It carries the
+// reveal safety net - .se-site .rv { opacity: 1 !important } - and without it the
+// Arabic home renders its hero and then nothing: site-refinements.css sets
+// .rv { opacity: 0 } and the scroll observer that adds .in never runs there.
+// Loaded before arabic-typography.css so the Arabic typography still wins, the
+// same precedence the English layout has.
+import '../site-styles/quiet-system.css';
 // 2026-12-20: the Arabic tree never loaded its own typography system. The file
 // is scoped to lang="ar", so loading it here changes nothing outside this tree.
 import '../site-styles/arabic-typography.css';

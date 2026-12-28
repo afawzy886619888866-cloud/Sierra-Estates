@@ -1,5 +1,7 @@
 'use client';
 
+import { WebGLGate } from '@/components/site/WebGLGate';
+import { SceneErrorBoundary } from '@/components/site/SceneErrorBoundary';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
@@ -1144,7 +1146,27 @@ export default function CairoPlazaExperience({ lang: initialLang = 'en', section
               </div>
               <p className="cp-section-note">{isAr ? 'مجسم تفاعلي يدمج ملامس الواجهات الحقيقية للمشروع، مع وضع بانوراما كروية 360° ونقاط تفاعلية للموقع.' : 'Interactive visualizer with real facade texture mapping, 360° on-site photosphere dome, and clickable real-photo hotspots.'}</p>
             </div>
-            <CairoPlazaScene lang={isAr ? 'ar' : 'en'} />
+            <WebGLGate
+              fallback={
+                <div className="cp-tour-fallback">
+                  {isAr
+                    ? 'الجولة ثلاثية الأبعاد غير متاحة في هذا المتصفح. الصور والمخططات والجدول الزمني بالأسفل تعرض المشروع كاملًا.'
+                    : 'The 3D tour is not available in this browser. The photos, plans and schedule below cover the whole project.'}
+                </div>
+              }
+            >
+              <SceneErrorBoundary
+                fallback={
+                  <div className="cp-tour-fallback">
+                    {isAr
+                      ? 'تعذر عرض الجولة ثلاثية الأبعاد. الصور والمخططات والجدول الزمني بالأسفل تعرض المشروع كاملًا.'
+                      : 'The 3D tour could not be displayed. The photos, plans and schedule below cover the whole project.'}
+                  </div>
+                }
+              >
+                <CairoPlazaScene lang={isAr ? 'ar' : 'en'} />
+              </SceneErrorBoundary>
+            </WebGLGate>
           </section>
 
           <CairoPlazaCalculator lang={isAr ? 'ar' : 'en'} />

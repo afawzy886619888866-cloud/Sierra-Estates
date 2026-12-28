@@ -6,8 +6,11 @@
  * because the CSS was correct and the build was green.
  *
  * This guard does not ask the two trees to import the same set - they do not,
- * on purpose (base44-theme repaints the Arabic hero; quiet-system, premium and
- * smart-filter-theme are English-only by decision). It asks that the difference
+ * on purpose (base44-theme repaints the Arabic hero; premium and
+ * smart-filter-theme are English-only by decision). quiet-system used to be on
+ * that list and is not any more: it carries the reveal safety net the Arabic
+ * tree needs, and its absence is what left the Arabic home blank below the
+ * hero (2026-12-28). It asks that the difference
  * stays the known one, so the next stylesheet that gets imported by a single
  * locale fails here, by name, instead of shipping half a site.
  */
@@ -27,7 +30,7 @@ const EN_LAYOUT = 'app/(site)/layout.tsx';
 const AR_LAYOUT = 'app/ar/layout.tsx';
 
 /** Stylesheets only the English tree loads, each for a written-down reason. */
-const KNOWN_EN_ONLY = ['base44-theme.css', 'premium.css', 'quiet-system.css', 'smart-filter-theme.css'];
+const KNOWN_EN_ONLY = ['base44-theme.css', 'premium.css', 'smart-filter-theme.css'];
 
 /** Fail with the file names in the message, not just a diff of two arrays. */
 function failOn(offenders: string[], message: string) {
