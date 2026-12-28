@@ -1,8 +1,8 @@
 # CLAUDE.md
 
-This file is a pointer. The MCD protocol it used to describe is retired: there
-is no `.amphion/` control plane, no board, and no phase gate. The rules are in
-[AGENTS.md](AGENTS.md) and [RULES.md](RULES.md). Read AGENTS.md before your
-first edit.
+This file is a concise pointer for Claude-based agents. Before your first edit, read:
 
-Kept as a file because a Claude-based agent looks for this name.
+1. [PROJECT.md](PROJECT.md) — Canonical System Definition ("The system, in facts").
+2. [BRAIN.md](BRAIN.md) — Generated live state of what is running, broken, and owned (never edit by hand).
+3. [RULES.md](RULES.md) — Non-negotiable engineering and operational rules (authoritative on any conflict).
+4. [AGENTS.md](AGENTS.md) — PR lanes, ownership areas, and working agreement.

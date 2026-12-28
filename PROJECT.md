@@ -27,16 +27,18 @@ updated: 2026-12-24
      file an agent reads points at this block instead of restating it. If a fact below
      changes, it changes here first, in the same commit as the code that moves. -->
 
-- **Site:** `https://sierra-estates.net` · **console:** `https://admin.sierra-estates.net` (Cloudflare Zero Trust Access)
-- **Host:** one Cloudflare Worker named `sierra-estates` (account `22804b3ba513993444a33357d7bca953`, zone `sierra-estates.net` / `e2263fa4159f29a08a8d589d08e9ce8e`), built with `@opennextjs/cloudflare`, deployed only by `.github/workflows/deploy-cloudflare.yml`
-- **Database:** Supabase project `tyubilswpgmyjiaiyogh` — the only live one
-- **Dead database:** `gaxfqcietzoonlmatiot` — never write to it; its storage answers 402
-- **Master sheet:** `1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY` ("King Master"), tab `Master_Inventory`, gid `1734301610`, 27 columns `A:AA`
+- **Repo:** `github.com/afawzy886619888866-cloud/Sierra-Estates` (branch `main`)
+- **Brand:** Sierra Estates ONLY (`"THE BEST DECISIONS, AI-DRIVEN."`)
+- **Site & Console:** `https://sierra-estates.net` (`www` redirects to apex) · **Console:** `https://admin.sierra-estates.net` (protected by Cloudflare Zero Trust Access)
+- **Host:** Single Cloudflare Worker named `sierra-estates` (account `22804b3ba513993444a33357d7bca953`, zone `sierra-estates.net` / `e2263fa4159f29a08a8d589d08e9ce8e`), built with `@opennextjs/cloudflare`, deployed only by `.github/workflows/deploy-cloudflare.yml`. Vercel was removed on 2026-11-20 — zero Vercel references or deployments.
+- **Database:** Supabase live project ref is ONLY `tyubilswpgmyjiaiyogh`
+- **Closed database:** `gaxfqcietzoonlmatiot` is closed — strictly forbidden to write or point to it (its storage answers 402)
+- **Migrations:** `supabase/migrations/`, applied ONLY via the `Deploy Supabase` GitHub Actions workflow (`.github/workflows/deploy-supabase.yml`). Manual SQL execution is strictly forbidden.
+- **Master sheet:** `King Master` (`1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY`), tab `Master_Inventory`, gid `1734301610`, 27 columns `A:AA` — sole sheet data source
 - **The one sheet writer:** `scripts/inventory/sync-master-sheet.mjs`, dispatched by `.github/workflows/inventory-sync.yml`
-- **Schema:** `supabase/migrations/`, applied only by `.github/workflows/deploy-supabase.yml`
-- **WhatsApp transport:** the OpenWA station on the owner's PC, port 2785, reached through a Cloudflare tunnel
-- **Scheduler:** the Worker's `/api/cron/*` routes; a GitHub workflow is the manual door to the same job
-- **Retired, not to be reintroduced:** Vercel, Firebase, AWS EC2, GCP schedulers
+- **WhatsApp transport:** OpenWA station on the owner's PC, port `2785`, reached via Cloudflare Tunnel — no other sending path
+- **Scheduler:** the Worker's `/api/cron/*` routes; a GitHub workflow is the manual/dispatched door to the same job
+- **Retired, not to be reintroduced:** Vercel (removed 2026-11-20), Firebase, AWS EC2, GCP schedulers
 
 <!-- CANONICAL:END -->
 
@@ -173,7 +175,7 @@ answer for most units.
    or a visitor fills the easy-listing form, or Property Finder syncs.
 2. **The sheet path.** `.github/workflows/inventory-sync.yml` runs
    `scripts/inventory/sync-master-sheet.mjs` (the Cloudflare cron router dispatches
-   that workflow at 03:40 UTC; the GitHub `schedule:` line is commented out on
+   that workflow at 03:20 UTC; the GitHub `schedule:` line is commented out on
    purpose, so a missing fire is visible rather than late). It reads `Master_Inventory!A:AA`,
    resolves columns by **exact header name only** and fails closed if a required
    header is missing or duplicated. There is no positional fallback, on purpose: the

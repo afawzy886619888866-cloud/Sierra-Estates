@@ -1146,3 +1146,43 @@ not_built:
       The client-pages owner is labelled api only until someone fixes the
       labeler. Fixing it means editing .github/labeler.yml, which this roster
       does not do.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Reconciliation with agents/fleet.json (7 domain fleet agents vs 7 roster owners)
+# ─────────────────────────────────────────────────────────────────────────────
+# Keeps ops/owners/run.mjs (EXPECTED_OWNER_IDS) and lane-guard.yml aligned with
+# zero overlapping paths or tables across memory, crm, and analytics.
+
+fleet_reconciliation:
+  source: agents/fleet.json
+  reconciled_at: "2026-12-28"
+  mappings:
+    - roster_owner: engines
+      fleet_agents: [automation]
+      status: aligned
+    - roster_owner: inventory
+      fleet_agents: [data-core, listings-growth]
+      status: aligned
+      note: "data-core owns schema/supabase/packages/db/agents; listings-growth owns Property Finder & inventory pipeline."
+    - roster_owner: admin-console
+      fleet_agents: [admin-console]
+      status: aligned
+    - roster_owner: client-pages
+      fleet_agents: [site-frontend]
+      status: aligned
+    - roster_owner: outreach
+      fleet_agents: [whatsapp-channel]
+      status: aligned
+    - roster_owner: memory
+      fleet_agents: []
+      status: roster_only_explicit
+      note: "Custodian of unified_memory, doc_chunks, memory packages, and RAG freshness. No dedicated fleet agent in agents/fleet.json; does not overlap analytics (ops/, docs/kpi-reports/) or data-core."
+    - roster_owner: crm
+      fleet_agents: []
+      status: roster_only_explicit
+      note: "Custodian of leads, deals, followups, client_requests, client_matches, and CRM crons. No dedicated fleet agent in agents/fleet.json; does not overlap admin-console or outreach."
+    - roster_owner: null
+      fleet_agents: [analytics]
+      status: cross_domain_read_only
+      owned_paths: [ops, docs/kpi-reports]
+      note: "Analytics sits above the seven roster owners (owner: null in agents/fleet.json) for read-only briefs and KPI reports. Zero table writes and zero path overlap with memory or crm."

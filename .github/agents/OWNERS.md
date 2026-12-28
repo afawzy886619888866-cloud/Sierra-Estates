@@ -423,3 +423,20 @@ Named here so nobody looks for it and assumes it was missed.
   `SUPABASE_SERVICE_ROLE_KEY` in the environment (a GitHub Actions secret, or
   the vault), not in the repo. Until it is there, that grouping prints
   `NOT COMPUTED` rather than a guess.
+
+---
+
+## Reconciliation with `agents/fleet.json`
+
+This roster defines the **7 domain owners** read by `ops/owners/run.mjs`. Separately, `agents/fleet.json` defines the **7 executable fleet agents** enforced by `lane-guard.yml`. The table below reconciles both registries with zero path or table conflict, specifically clarifying **`memory`**, **`crm`**, and **`analytics`**:
+
+| Roster Owner (`.github/agents/roster.yml`) | Fleet Agent(s) (`agents/fleet.json`) | Ownership & Boundary |
+| :--- | :--- | :--- |
+| `engines` | `automation` | Scheduled engines, `workflows/`, `automations/`, `n8n` templates. |
+| `inventory` | `data-core`, `listings-growth` | `data-core` owns `supabase/`, `packages/db`, `agents/`; `listings-growth` owns `packages/inventory-pipeline`, Property Finder, and ad push. |
+| `admin-console` | `admin-console` | `app/admin/`, `components/admin/`, `app/api/admin/`, `lib/admin/`. |
+| `client-pages` | `site-frontend` | `app/(site)/`, `app/ar/`, `components/site/`, `components/client/`, `public/`. |
+| `outreach` | `whatsapp-channel` | WhatsApp apps/packages, outreach workflows, `whatsapp_queue`, `opt_out`. |
+| `memory` | *(roster-only — no dedicated fleet agent)* | Exclusive custodian of `unified_memory`, `doc_chunks`, `packages/memory-engine`, and RAG freshness. Never overlaps `analytics` or `data-core`. |
+| `crm` | *(roster-only — no dedicated fleet agent)* | Exclusive custodian of `leads`, `deals`, `followups`, `client_requests`, `client_matches`, and CRM crons (`lead-timers`, `sync-leads`, `client-matches`, `expire-reservations`). Never overlaps `admin-console` or `outreach`. |
+| *(none — cross-domain)* | `analytics` (`owner: null`) | Read-only fleet agent sitting above the 7 roster owners; exclusively owns `ops/` and `docs/kpi-reports/` with zero database writes and zero overlap with `memory` or `crm`. |
