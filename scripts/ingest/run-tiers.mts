@@ -21,7 +21,16 @@
  * Exits non-zero when the pipeline reports a failed tier or throws, so the
  * workflow is red for a real reason and the ledger row says which.
  */
-import { runIngestion } from '@sierra-estates/inventory-pipeline';
+// The pipeline is imported by path, not by package name (2026-12-28). The
+// first version of this script used '@sierra-estates/inventory-pipeline' and the
+// 10:40Z run died before the first line of work:
+//   SyntaxError: The requested module '@sierra-estates/inventory-pipeline' does
+//   not provide an export named 'runIngestion'
+// The package's `main` is a .ts file, and from an ESM script tsx loads it as
+// CommonJS, whose named-export detection cannot read TypeScript. A direct path to
+// the source is the same module without that hop. The app's own imports are
+// unaffected: they are CommonJS and their named imports compile to require.
+import { runIngestion } from '../../packages/inventory-pipeline/src/index';
 import {
   createBrokerSource,
   createOwnerSource,
