@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-28T01:11:28Z",
-  "generated_at_cairo": "28 Dec 2026, 03:11",
-  "commit": "fb5cf20a3",
+  "generated_at": "2026-12-28T01:21:29Z",
+  "generated_at_cairo": "28 Dec 2026, 03:21",
+  "commit": "3874f2a05",
   "counts": {
-    "waiting_on_him": 54,
+    "waiting_on_him": 55,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
     "finished_24h": 5,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T18:00:56.091+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T18:09:23.83+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2300,6 +2300,48 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
+      },
+      {
+        "id": "6460c1ac-de62-4cd0-bae5-64f2602371b5",
+        "source": "brain/known-defects",
+        "source_ref": "3ae292abdbd84d10",
+        "title": "Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0",
+        "detail": "Where: app/ar/layout.tsx (does not load quiet-system.css)\nImpact: an Arabic reader gets a hero and then an empty page",
+        "lane": "automation",
+        "next_action": "load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed",
+        "priority": 0,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 1,
+        "evidence": null,
+        "created_at": "2026-12-28T01:03:29.355739+00:00",
+        "updated_at": "2026-12-28T01:16:33.591952+00:00",
+        "closed_at": null,
+        "failure_count": 0,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": null,
+        "next_action_ar": null,
+        "stop_note_ar": "مطور يحتاج لتطبيق التغيير، رفعه إلى PR #1543، ونشره.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed"
       }
     ],
     "blocked": [],
@@ -2773,39 +2815,39 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "success",
+      "started_at": "2026-12-28T01:16:03.92+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-28T01:15:57.505+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-28T01:15:54.213+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-28T01:03:10.972+00:00",
+      "started_at": "2026-12-28T01:13:05.263+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-28T01:02:50.346+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-28T01:01:08.535+00:00",
+      "started_at": "2026-12-28T01:12:47.633+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-28T01:01:04.202+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-28T01:00:59.105+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-28T01:00:57.586+00:00",
       "error": null
     },
     {
