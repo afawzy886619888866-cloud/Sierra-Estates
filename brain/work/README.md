@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 10:49 Cairo · commit `c069c277f` · read 2026-12-28T08:49:19Z.
+> Generated 28 Dec 2026, 10:58 Cairo · commit `10c7ddad9` · read 2026-12-28T08:58:08Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -120,16 +120,16 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 3m ago | skipped | — |
-| whatsapp-dispatch | 3m ago | failed | whatsapp-dispatch has not succeeded for 111.6 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Its last success was 2026-12-23T17:10:35.374+00:00; it has run since (newest row 2026-12-27T17:10:36.453+00:00), and that run does not count as a success. |
-| ingest-tiers | 3m ago | failed | ingest-tiers has not succeeded for 54.7 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
-| staleness-guard | 3m ago | success | — |
-| work-queue | 3m ago | skipped | — |
-| tasks-reminders | 3m ago | skipped | — |
-| production-smoke | 7m ago | success | — |
-| lead-timers | 7m ago | skipped | — |
-| protection-check | 33m ago | failed | protection-check has not succeeded for 66.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success. |
-| sync-leads | 39m ago | skipped | — |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| queue-executor | 12m ago | skipped | — |
+| staleness-guard | 12m ago | success | — |
+| whatsapp-dispatch | 12m ago | failed | whatsapp-dispatch has not succeeded for 111.6 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Its last success was 2026-12-23T17:10:35.374+00:00; it has run since (newest row 2026-12-27T17:10:36.453+00:00), and that run does not count as a success. |
+| ingest-tiers | 12m ago | failed | ingest-tiers has not succeeded for 54.7 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
+| work-queue | 12m ago | skipped | — |
+| tasks-reminders | 12m ago | skipped | — |
+| protection-check | 42m ago | failed | protection-check has not succeeded for 66.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success. |
+| sync-leads | 48m ago | skipped | — |
 | inventory-snapshot | 1h ago | success | — |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
@@ -148,7 +148,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | agent-fleet | 18h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 19h ago | success | — |
 | sunday-list | 20h ago | success | — |
-| docs-rag-eval | 21h ago | success | — |
+| docs-rag-eval | 22h ago | success | — |
 
 ## Known defects
 
@@ -181,6 +181,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-27T02:07:36.374+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-27T02:10:07.491+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
