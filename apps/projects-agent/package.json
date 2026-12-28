@@ -20,7 +20,7 @@
   "dependencies": {
     "@shadcn/react": "0.3.1",
     "@shikijs/core": "4.6.1",
-    "@shikijs/engine-javascript": "4.6.1",
+    "@shikijs/engine-javascript": "4.8.2",
     "@shikijs/engine-oniguruma": "4.8.2",
     "@streamdown/cjk": "1.0.8",
     "@streamdown/code": "2.0.2",
