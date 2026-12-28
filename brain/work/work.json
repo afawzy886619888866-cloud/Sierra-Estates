@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T01:21:29Z",
-  "generated_at_cairo": "28 Dec 2026, 03:21",
-  "commit": "3874f2a05",
+  "generated_at": "2026-12-28T01:29:11Z",
+  "generated_at_cairo": "28 Dec 2026, 03:29",
+  "commit": "4ad068ca8",
   "counts": {
     "waiting_on_him": 55,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T18:09:23.83+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T18:16:03.812+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2815,6 +2815,30 @@
   },
   "ledger": [
     {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2026-12-28T01:26:07.129+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-28T01:26:05.209+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-28T01:26:00.784+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-28T01:22:18.011+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "success",
       "started_at": "2026-12-28T01:16:03.92+00:00",
@@ -2833,18 +2857,6 @@
       "error": null
     },
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-28T01:13:05.263+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-28T01:12:47.633+00:00",
-      "error": null
-    },
-    {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-28T01:01:04.202+00:00",
@@ -2860,18 +2872,6 @@
       "job": "research-sweep",
       "status": "skipped",
       "started_at": "2026-12-28T00:25:41.084+00:00",
-      "error": null
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2026-12-28T00:25:38.734+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-28T00:25:35.792+00:00",
       "error": null
     },
     {
