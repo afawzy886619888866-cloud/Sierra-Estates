@@ -6,6 +6,13 @@
         ".amphion/command-deck/scripts/mcp-bridge.py"
       ],
       "env": {}
+    },
+    "openclaw": {
+      "command": "node",
+      "args": [
+        "scripts/openclaw-mcp-server.mjs"
+      ],
+      "env": {}
     }
   }
 }
