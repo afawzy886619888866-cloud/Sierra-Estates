@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 04:45 Cairo · commit `bd7bfd1a4` · read 2026-12-28T02:45:43Z.
+> Generated 28 Dec 2026, 05:00 Cairo · commit `d22f87723` · read 2026-12-28T03:00:00Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**58 waiting on him · 0 blocked on a system · 5 queued with nobody on them · 5 finished in the last 24h**
+**59 waiting on him · 0 blocked on a system · 4 queued with nobody on them · 5 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -72,6 +72,7 @@ Each row carries the question. Nothing here moves without his word.
 | /employees and /ar/employees render unstyled | A developer must apply these changes to the two files, run tests, and commit the updates to the repository. | automation | 1h | import career.css - fix merged |
 | Intermittent 503 on /api/listings | a developer must apply | automation | 1h | partly fixed; still about 1 in 30 |
 | The unit page answers 200 with a body that says not found | A developer must apply the code change to the repository, run tests, and deploy the updated service. | automation | 1h | answer 503 instead of 200 when the unit cannot be served |
+| /explore and /cairo-plaza and their Arabic twins die on the error boundary when the device has no WebGL | A person must review and merge PR #452 for /cairo-plaza and deploy the updated code. | automation | 1h | gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR |
 
 ## 2. Blocked on a system
 
@@ -85,7 +86,6 @@ Queued for more than an hour. Any bot may pull these.
 
 | What | Lane | Waiting | Next action |
 |---|---|---|---|
-| /explore and /cairo-plaza and their Arabic twins die on the error boundary when the device has no WebGL | automation | 1h | gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR |
 | /client is publicly reachable with no auth and serves an internal client-acquisition dashboard | automation | 1h | put it behind auth - not fixed, needs an owner decision |
 | Supabase egress is over the plan: 6.67 GB of 5 GB | automation | 1h | two patches, one deployed |
 | Expired Black Friday banner and navbar pill are still live | automation | 1h | removed in a PR, not yet deployed |
@@ -121,18 +121,18 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 6m ago | success | — |
-| lead-timers | 6m ago | skipped | — |
-| queue-executor | 14m ago | skipped | — |
-| ingest-tiers | 15m ago | failed | ingest-tiers has not succeeded for 48.4 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
-| work-queue | 15m ago | skipped | — |
-| tasks-reminders | 15m ago | skipped | — |
-| check-availability-sla | 35m ago | skipped | — |
-| expire-photo-requests | 35m ago | skipped | — |
-| expire-reservations | 35m ago | skipped | — |
-| maintenance | 35m ago | skipped | — |
-| protection-check | 44m ago | failed | protection-check has not succeeded for 60.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
-| staleness-guard | 45m ago | success | — |
+| production-smoke | 3m ago | success | — |
+| lead-timers | 4m ago | skipped | — |
+| queue-executor | 14m ago | success | — |
+| staleness-guard | 14m ago | success | — |
+| work-queue | 14m ago | skipped | — |
+| tasks-reminders | 14m ago | skipped | — |
+| ingest-tiers | 29m ago | failed | ingest-tiers has not succeeded for 48.4 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
+| check-availability-sla | 49m ago | skipped | — |
+| expire-photo-requests | 49m ago | skipped | — |
+| expire-reservations | 49m ago | skipped | — |
+| maintenance | 49m ago | skipped | — |
+| protection-check | 58m ago | failed | protection-check has not succeeded for 60.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
 | llm-catalog-refresh | 1h ago | success | — |
 | research-sweep | 2h ago | skipped | — |
 | job-liveness | 3h ago | failed | 4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check |
@@ -142,8 +142,8 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | agent-fleet | 12h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 13h ago | success | — |
 | sunday-list | 14h ago | success | — |
-| docs-rag-eval | 15h ago | success | — |
-| inventory-snapshot | 15h ago | success | — |
+| docs-rag-eval | 16h ago | success | — |
+| inventory-snapshot | 16h ago | success | — |
 | sync-leads | 16h ago | skipped | — |
 | client-matches | 20h ago | success | — |
 | sync-listings | 20h ago | success | — |
@@ -182,6 +182,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T19:30:58.583+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T19:45:59.691+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |

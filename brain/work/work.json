@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-28T02:45:43Z",
-  "generated_at_cairo": "28 Dec 2026, 04:45",
-  "commit": "bd7bfd1a4",
+  "generated_at": "2026-12-28T03:00:00Z",
+  "generated_at_cairo": "28 Dec 2026, 05:00",
+  "commit": "d22f87723",
   "counts": {
-    "waiting_on_him": 58,
+    "waiting_on_him": 59,
     "blocked_on_system": 0,
-    "queued_unclaimed": 5,
+    "queued_unclaimed": 4,
     "finished_24h": 5,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T19:30:58.583+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T19:45:59.691+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2468,10 +2468,7 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "answer 503 instead of 200 when the unit cannot be served"
-      }
-    ],
-    "blocked": [],
-    "queued": [
+      },
       {
         "id": "6825a449-6551-4a40-91d6-67f7da1bf12a",
         "source": "brain/known-defects",
@@ -2481,18 +2478,18 @@
         "lane": "automation",
         "next_action": "gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR",
         "priority": 0,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "A person must review and merge PR #452 for /cairo-plaza and deploy the updated code.",
+        "waiting_on": "Ahmed",
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
-        "attempts": 0,
+        "attempts": 1,
         "evidence": null,
         "created_at": "2026-12-28T01:03:30.660948+00:00",
-        "updated_at": "2026-12-28T02:38:12.908+00:00",
+        "updated_at": "2026-12-28T02:46:21.278238+00:00",
         "closed_at": null,
         "failure_count": 0,
         "last_failure": null,
@@ -2500,7 +2497,7 @@
         "last_output": null,
         "title_ar": "/explore و /cairo-plaza والنسخ العربية بتاعتهم بيموتوا على الـ error boundary لما الجهاز ما فيهش WebGL",
         "next_action_ar": "قفل المشهد الـ 3D على حسب وجود WebGL - gate بتاع /explore متدمج، و gate بتاع /cairo-plaza في PR",
-        "stop_note_ar": null,
+        "stop_note_ar": "شخص يجب أن يراجع ويدمج PR #452 الخاص بـ /cairo-plaza، ثم ينشر التغييرات.",
         "command": null,
         "command_args": {},
         "requested_by": null,
@@ -2513,7 +2510,10 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR"
-      },
+      }
+    ],
+    "blocked": [],
+    "queued": [
       {
         "id": "b60c8232-7713-4f3f-81bd-b481b9e01483",
         "source": "brain/known-defects",
@@ -2534,7 +2534,7 @@
         "attempts": 0,
         "evidence": null,
         "created_at": "2026-12-28T01:03:30.857546+00:00",
-        "updated_at": "2026-12-28T02:38:12.908+00:00",
+        "updated_at": "2026-12-28T02:53:33.231+00:00",
         "closed_at": null,
         "failure_count": 0,
         "last_failure": null,
@@ -2576,7 +2576,7 @@
         "attempts": 0,
         "evidence": null,
         "created_at": "2026-12-28T01:03:31.822737+00:00",
-        "updated_at": "2026-12-28T02:38:12.908+00:00",
+        "updated_at": "2026-12-28T02:53:33.231+00:00",
         "closed_at": null,
         "failure_count": 0,
         "last_failure": null,
@@ -2618,7 +2618,7 @@
         "attempts": 0,
         "evidence": null,
         "created_at": "2026-12-28T01:03:32.594996+00:00",
-        "updated_at": "2026-12-28T02:38:12.908+00:00",
+        "updated_at": "2026-12-28T02:53:33.231+00:00",
         "closed_at": null,
         "failure_count": 0,
         "last_failure": null,
@@ -2660,7 +2660,7 @@
         "attempts": 0,
         "evidence": null,
         "created_at": "2026-12-28T01:03:32.982102+00:00",
-        "updated_at": "2026-12-28T02:38:12.908+00:00",
+        "updated_at": "2026-12-28T02:53:33.231+00:00",
         "closed_at": null,
         "failure_count": 0,
         "last_failure": null,
@@ -3154,19 +3154,37 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-28T02:39:44.684+00:00",
+      "started_at": "2026-12-28T02:56:40.944+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-28T02:39:31.037+00:00",
+      "started_at": "2026-12-28T02:56:29.093+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
+      "status": "success",
+      "started_at": "2026-12-28T02:46:10.325+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-28T02:46:06.335+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-28T02:31:16.947+00:00",
+      "started_at": "2026-12-28T02:45:59.043+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-28T02:45:55.689+00:00",
       "error": null
     },
     {
@@ -3174,18 +3192,6 @@
       "status": "failed",
       "started_at": "2026-12-28T02:31:10.778+00:00",
       "error": "ingest-tiers has not succeeded for 48.4 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {\"killed\":true}"
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-28T02:31:02.515+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-28T02:30:56.577+00:00",
-      "error": null
     },
     {
       "job": "check-availability-sla",
@@ -3216,12 +3222,6 @@
       "status": "failed",
       "started_at": "2026-12-28T02:01:40.594+00:00",
       "error": "protection-check has not succeeded for 60.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success."
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-28T02:01:03.423+00:00",
-      "error": null
     },
     {
       "job": "llm-catalog-refresh",
