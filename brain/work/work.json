@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-28T10:34:10Z",
-  "generated_at_cairo": "28 Dec 2026, 12:34",
-  "commit": "3c0bdd069",
+  "generated_at": "2026-12-28T10:42:47Z",
+  "generated_at_cairo": "28 Dec 2026, 12:42",
+  "commit": "514ca8edb",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 0,
-    "queued_unclaimed": 0,
-    "finished_24h": 4,
+    "queued_unclaimed": 1,
+    "finished_24h": 3,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-27T03:40:20.886+00:00"
+      "detail": "29 jobs, window back to 2026-12-27T03:46:01.543+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2639,7 +2639,50 @@
       }
     ],
     "blocked": [],
-    "queued": [],
+    "queued": [
+      {
+        "id": "88281cb9-c44a-4c45-b0c6-108d0de78058",
+        "source": "automation_runs",
+        "source_ref": "cron:ingest-tiers",
+        "title": "ingest-tiers",
+        "detail": "the job reported failure with no cause",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix ingest-tiers, then force one dispatch of ingest-tiers and watch this row close",
+        "priority": 50,
+        "status": "queued",
+        "stop_reason": null,
+        "stop_note": null,
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 9,
+        "evidence": null,
+        "created_at": "2026-12-22T13:33:15.505151+00:00",
+        "updated_at": "2026-12-28T10:41:27.599362+00:00",
+        "closed_at": null,
+        "failure_count": 15,
+        "last_failure": "no model answered: HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy one with USDC (x402) at https://enter.pollinations.ai/api/x402/keys. Fr",
+        "last_failure_at": "2026-12-22T15:46:13.137706+00:00",
+        "last_output": null,
+        "title_ar": "مستويات الإدخال",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح ingest-tiers، وبعدين شغّل ingest-tiers مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "لازم حد يضيف مفتاح API صالح من Pollinations.ai في البيئة أو الإعدادات لـ `ingest-tiers` قبل ما تشغيل الأتمتة ينجح.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix ingest-tiers, then force one dispatch of ingest-tiers and watch this row close"
+      }
+    ],
     "finished": [
       {
         "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
@@ -2766,48 +2809,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last run of llm-catalog-refresh in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is in_flight at 2026-12-27T19:26:04.623+00:00 (run 6931cd43-920b-4ac8-a1a7-574a114018de). It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
-        "id": "b9b12ea0-88f5-49a8-93e6-5956c6e625cd",
-        "source": "automation_runs",
-        "source_ref": "cron:inventory-snapshot",
-        "title": "inventory-snapshot",
-        "detail": "the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Read the last run of cron:inventory-snapshot in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-27T03:40:20.886+00:00 (run d47a164c-10a3-4a39-bd8e-4c5a5611d038) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone.",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 3 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 4,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034",
-        "created_at": "2026-12-26T03:40:22.790926+00:00",
-        "updated_at": "2026-12-27T10:38:54.233206+00:00",
-        "closed_at": "2026-12-27T10:38:54.233206+00:00",
-        "failure_count": 3,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "صورة المخزون",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-snapshot، وبعدين شغّل inventory-snapshot مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "شخص يجب أن يزودنا برسالة الخطأ الأخيرة من تشغيل الأتمتة، ثم يطبق الإصلاح ويُشغّل يدويًا مرة واحدة مهمة inventory‑snapshot.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last run of cron:inventory-snapshot in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-27T03:40:20.886+00:00 (run d47a164c-10a3-4a39-bd8e-4c5a5611d038) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone."
       }
     ],
     "malformed": [
@@ -3067,15 +3068,21 @@
   },
   "ledger": [
     {
+      "job": "ingest-tiers",
+      "status": "failed",
+      "started_at": "2026-12-28T10:41:25.743+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-28T10:33:04.398+00:00",
+      "started_at": "2026-12-28T10:37:59.277+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-28T10:32:43.608+00:00",
+      "status": "success",
+      "started_at": "2026-12-28T10:37:37.761+00:00",
       "error": null
     },
     {
@@ -3137,12 +3144,6 @@
       "status": "skipped",
       "started_at": "2026-12-28T09:25:35.542+00:00",
       "error": null
-    },
-    {
-      "job": "ingest-tiers",
-      "status": "failed",
-      "started_at": "2026-12-28T08:46:02.372+00:00",
-      "error": "ingest-tiers has not succeeded for 54.7 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {\"killed\":true}"
     },
     {
       "job": "protection-check",
