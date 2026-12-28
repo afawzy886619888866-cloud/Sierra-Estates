@@ -466,7 +466,28 @@ export function dispatchJobLiveness(
             });
             if (!res.ok) {
                 const detail = await res.text().catch(() => '');
-                return { cron, ok: false, job: LIVENESS_JOB, status: res.status, error: detail.slice(0, 300) };
+                // Detection is not delivery (2026-12-28). A 503 here is the
+                // watcher answering, and what it used to do with the answer was
+                // write a failed row and a DLQ entry - a record nobody is shown.
+                // The GitHub workflow that carried the message had already
+                // stopped being reliable: job-liveness.yml is scheduled hourly
+                // and ran four to six times a day, every run red, and none at
+                // all for the five hours before this was written. So the process
+                // that detected the silence asks for the alarm itself, on the
+                // trigger that does fire. silent-job-alert.yml re-asks this same
+                // route and opens or updates one issue naming the jobs; it starts
+                // nothing and fixes nothing.
+                const alert = await dispatchWorkflow('silent-job-alert.yml', cron, env, fetchImpl);
+                const alertNote = alert.ok
+                    ? ' | alert dispatched (silent-job-alert.yml)'
+                    : ` | alert NOT dispatched: ${alert.skipped ?? alert.error ?? alert.status ?? 'unknown'}`;
+                return {
+                    cron,
+                    ok: false,
+                    job: LIVENESS_JOB,
+                    status: res.status,
+                    error: `${detail.slice(0, 300)}${alertNote}`,
+                };
             }
             return { cron, ok: true, job: LIVENESS_JOB, status: res.status };
         } catch (err) {
