@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { logger } from '@/lib/logger';
-import { scheduleViewing } from './viewing-engine';
 import { loadSnapshotUnits } from '@/lib/inventory/snapshot-lazy';
 import { mentionsCairoPlaza, withCairoPlazaNotice } from '@/lib/server/cairo-plaza-notice';
 import { buildOwnerInquiryMessage } from './ClientMatchVerification';
@@ -458,38 +457,17 @@ Determine:
       return { scheduled: false, message: 'No active inquiry session found for client.' };
     }
 
-    // Identify first available unit in the session
-    const availableUnit = matchedSession.units.find((u) => u.status === 'available');
-    const unitId = availableUnit ? availableUnit.unitId : 'general-tour';
-
-    // Parse date or set to tomorrow at 4 PM
-    const scheduledDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    scheduledDate.setHours(16, 0, 0, 0);
-
-    const viewingId = await scheduleViewing(
-      matchedSession.clientPhone,
-      unitId,
-      'advisor-hermes',
-      scheduledDate
+    // AUTO-BOOKING IS OFF (28 Dec 2026).
+    //
+    // This used to take the first "available" unit in the session, book it for
+    // tomorrow at 4pm and send the client a confirmation. A client asking for
+    // Thursday 6pm was told Tuesday 4pm was booked, on a unit they had not
+    // chosen, and nobody was told it happened. A viewing is a promise the owner
+    // makes; this function does not make it. It returns unscheduled and the
+    // reply path answers with the handoff line, so Ahmed books the real slot.
+    logger.info(
+      `[AvailabilityService] viewing request from ${cleanClient} left for the advisor (no auto-booking)`,
     );
-
-    matchedSession.viewingScheduled = true;
-    matchedSession.scheduledViewingId = viewingId;
-    await this.saveSessions(sessions);
-
-    const confirmationMsg =
-      `تم تسجيل موعد المعاينة المبدئي بنجاح! 🗓️✨\n\n` +
-      `الموعد: ${scheduledDate.toLocaleDateString('ar-EG', { weekday: 'long', month: 'long', day: 'numeric' })} في تمام الساعة 4:00 عصراً.\n` +
-      `سيتواصل معكم مستشار المعاينات الميدانية الخاص بكم لتأكيد نقطة الالتقاء وتنسيق تصريح الدخول. يسعدنا دائماً خدمتكم في سييرا العقارية!`;
-
-    await this.sendWhatsApp(
-      matchedSession.clientPhone,
-      this.maybeApplyNotice(
-        confirmationMsg,
-        matchedSession.units.map((u) => `${u.compound} ${u.unitCode}`).join(' ')
-      )
-    );
-
-    return { scheduled: true, viewingId, message: confirmationMsg };
+    return { scheduled: false, message: '' };
   }
 }

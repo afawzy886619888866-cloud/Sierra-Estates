@@ -223,7 +223,7 @@ async function cmdRecommend(leadId: string, chatId: string) {
     // Imported dynamically to keep this module's load light.
     // Warning: Since telegram-controller uses client SDK mostly, mixing them on the backend is OK if environment is Next.js server route
     const { RagInventoryService } = await import('./rag-inventory-service');
-    const ragContext = await RagInventoryService.getMatchedInventoryContext(budget, compound, unitType);
+    const { context: ragContext } = await RagInventoryService.getMatchedInventoryContext(budget, compound, unitType);
 
     const text = `🎯 <b>RAG Recommendations for ${leadData.name}:</b>\n\n` +
                  `Budget: ${budget || 'Any'}\n` +

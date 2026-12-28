@@ -7,6 +7,9 @@ import { SIERRA_BLUE_SYSTEM_PROMPT, SIERRA_BLUE_FALLBACK_MESSAGE } from '@/lib/p
 import { routeChatCompletion, type ChatMessage as RouterChatMessage } from '@/lib/llm/agent-router';
 import { soulContext, soulRemember } from '@/lib/memory/broker-soul';
 import { getNlpPlaybookContext } from '@/lib/services/NlpMemoryService';
+import { parseRequest } from '@/lib/whatsapp/hormuz/intent';
+import { checkGrounded } from '@/lib/whatsapp/hormuz/guard';
+import { holdingFor } from '@/lib/whatsapp/hormuz/holding-copy';
 
 const API_KEY = process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY || "";
 const genAI = API_KEY ? new GoogleGenerativeAI(API_KEY) : null;
@@ -82,20 +85,28 @@ export class WhatsAppConversationalService {
         dynamicSystemPrompt += `\n\n${nlpBlock}`;
       }
 
-      if (stakeholder) {
-        const data = stakeholder;
-        const prefs = data.aiProfiling?.preferences ?? {};
-        const budget = prefs.budget;
-        const compound = prefs.compound;
-        const unitType = prefs.unitType;
+      // The client's own words come first, the stored profile second.
+      //
+      // Until 28 Dec the inventory block was injected only when a stakeholder
+      // row already existed, so a person messaging for the first time - most of
+      // them - reached the model with no unit data at all, while the prompt told
+      // it to fill in the code and the price. That is where invented numbers
+      // came from. The block now goes in for every message that asks something
+      // about a unit, and the criteria come from the message itself.
+      const parsed = parseRequest(message, []);
+      const prefs = stakeholder?.aiProfiling?.preferences ?? {};
+      const compound = parsed.compound || prefs.compound;
+      const unitType = parsed.propertyType || prefs.unitType;
+      const budget = parsed.budgetMax || prefs.budget;
 
-        dynamicSystemPrompt += `\n\nCLIENT CONTEXT (MEMORY):\n- Name: ${data.fullName || 'Unknown'}\n- Budget: ${budget || 'Unknown'} EGP\n- Preferences: ${compound || 'Any compound'}, ${unitType || 'any unit'}\n- AI Notes: ${data.summaryNotes || 'New lead'}`;
-        
-        const { RagInventoryService } = await import('./rag-inventory-service');
-        const ragContext = await RagInventoryService.getMatchedInventoryContext(budget, compound, unitType);
-        
-        dynamicSystemPrompt += `\n\n${ragContext}`;
+      if (stakeholder) {
+        dynamicSystemPrompt += `\n\nCLIENT CONTEXT (MEMORY):\n- Name: ${stakeholder.fullName || 'Unknown'}\n- Budget: ${budget || 'Unknown'} EGP\n- Preferences: ${compound || 'Any compound'}, ${unitType || 'any unit'}\n- AI Notes: ${stakeholder.summaryNotes || 'New lead'}`;
       }
+
+      const { RagInventoryService } = await import('./rag-inventory-service');
+      const inventory = await RagInventoryService.getMatchedInventoryContext(budget, compound, unitType);
+      const inventoryUnits = inventory.units;
+      dynamicSystemPrompt += `\n\n${inventory.context}`;
 
       logger.info(`💬 [OpenClaw+WhatsApp] Generating AI response for ${sender} via API Factory...`);
 
@@ -163,6 +174,39 @@ export class WhatsAppConversationalService {
       if (!replyText) {
         logger.error("❌ [ConversationalService] Both API Factory and Gemini are unavailable.");
         replyText = SIERRA_BLUE_FALLBACK_MESSAGE;
+      }
+
+      // THE LAST THING BEFORE WORDS LEAVE THE BUILDING.
+      //
+      // Every number in the reply has to be traceable to a row that was read
+      // for this message. If one is not, the reply becomes the handoff line and
+      // Ahmed hears about it. A blocked reply is a handoff, never a
+      // slightly-wrong message to a client.
+      const language: 'ar' | 'en' = parsed.language;
+      const holdingLine = holdingFor('out_of_scope', language);
+      let handoffReason: string | null = null;
+
+      const grounding = checkGrounded(replyText, inventoryUnits);
+      if (!grounding.grounded) {
+        logger.warn(`[WhatsApp] guard blocked a reply to ${sender}: ${grounding.detail}`);
+        replyText = holdingLine;
+        handoffReason = 'guard_blocked';
+      } else if (replyText.trim() === holdingLine.trim()) {
+        // The model chose to hand over. Same promise, and Ahmed still has to
+        // know it happened: an unannounced handoff is a promise nobody keeps.
+        handoffReason = 'data_does_not_answer';
+      }
+
+      if (handoffReason) {
+        try {
+          const { TelegramAlertService } = await import('./telegram-alert-service');
+          await TelegramAlertService.sendSystemAlert(
+            'whatsapp_handoff',
+            `Handoff (${handoffReason})\nPhone: ${cleanPhone}\nClient: ${message.slice(0, 400)}\nReply sent: ${replyText}`,
+          );
+        } catch (alertErr: any) {
+          logger.warn(`[WhatsApp] handoff alert failed: ${alertErr?.message}`);
+        }
       }
 
       // Update ECC Memory
