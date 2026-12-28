@@ -31,6 +31,21 @@
 
 const textEncoder = new TextEncoder();
 
+/**
+ * A plain-ArrayBuffer-backed copy.
+ *
+ * TypeScript 5.7 types `Uint8Array` as `Uint8Array<ArrayBufferLike>`, and every
+ * WebCrypto parameter wants `BufferSource` = an `ArrayBufferView<ArrayBuffer>`.
+ * A view over a possibly-shared buffer does not satisfy it, so each value that
+ * crosses into `crypto.subtle` is copied into a fresh, ordinary buffer here
+ * rather than cast — a cast would hide the same mismatch at the next call site.
+ */
+type Bytes = Uint8Array<ArrayBuffer>;
+
+function toBytes(value: Uint8Array): Bytes {
+  return new Uint8Array(value);
+}
+
 /** The subscription as the browser gave it to us. */
 export interface PushSubscriptionRecord {
   endpoint: string;
@@ -60,11 +75,11 @@ function toBase64Url(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString('base64url');
 }
 
-function fromBase64Url(value: string): Uint8Array {
-  return new Uint8Array(Buffer.from(value, 'base64url'));
+function fromBase64Url(value: string): Bytes {
+  return toBytes(new Uint8Array(Buffer.from(value, 'base64url')));
 }
 
-function concat(...parts: Uint8Array[]): Uint8Array {
+function concat(...parts: Uint8Array[]): Bytes {
   const total = parts.reduce((sum, part) => sum + part.length, 0);
   const out = new Uint8Array(total);
   let offset = 0;
@@ -81,14 +96,18 @@ async function hkdf(
   ikm: Uint8Array,
   info: Uint8Array,
   lengthBits: number,
-): Promise<Uint8Array> {
-  const key = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, key, lengthBits);
-  return new Uint8Array(bits);
+): Promise<Bytes> {
+  const key = await crypto.subtle.importKey('raw', toBytes(ikm), 'HKDF', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'HKDF', hash: 'SHA-256', salt: toBytes(salt), info: toBytes(info) },
+    key,
+    lengthBits,
+  );
+  return toBytes(new Uint8Array(bits));
 }
 
-async function rawPublicKey(key: CryptoKey): Promise<Uint8Array> {
-  return new Uint8Array(await crypto.subtle.exportKey('raw', key));
+async function rawPublicKey(key: CryptoKey): Promise<Bytes> {
+  return toBytes(new Uint8Array(await crypto.subtle.exportKey('raw', key)));
 }
 
 /**
@@ -131,7 +150,7 @@ export async function vapidAuthorization(keys: VapidKeys, endpoint: string, now 
   // WebCrypto returns IEEE P1363 (r||s, 64 bytes), which is exactly what a JWS
   // ES256 signature is — no DER unwrapping needed.
   const signature = new Uint8Array(
-    await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, privateKey, textEncoder.encode(signingInput)),
+    await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, privateKey, toBytes(textEncoder.encode(signingInput))),
   );
   return `vapid t=${signingInput}.${toBase64Url(signature)}, k=${keys.publicKey}`;
 }
@@ -140,7 +159,7 @@ export async function vapidAuthorization(keys: VapidKeys, endpoint: string, now 
  * Encrypt one payload for one subscription: RFC 8291 key agreement, RFC 8188
  * aes128gcm framing, single record, 0x02 padding delimiter.
  */
-export async function encryptPayload(subscription: PushSubscriptionRecord, payload: string): Promise<Uint8Array> {
+export async function encryptPayload(subscription: PushSubscriptionRecord, payload: string): Promise<Bytes> {
   const clientPublicRaw = fromBase64Url(subscription.p256dh);
   const authSecret = fromBase64Url(subscription.auth);
 
@@ -148,13 +167,13 @@ export async function encryptPayload(subscription: PushSubscriptionRecord, paylo
   const localPublicRaw = await rawPublicKey(localPair.publicKey);
   const clientPublicKey = await crypto.subtle.importKey(
     'raw',
-    clientPublicRaw,
+    toBytes(clientPublicRaw),
     { name: 'ECDH', namedCurve: 'P-256' },
     false,
     [],
   );
-  const sharedSecret = new Uint8Array(
-    await crypto.subtle.deriveBits({ name: 'ECDH', public: clientPublicKey }, localPair.privateKey, 256),
+  const sharedSecret = toBytes(
+    new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: clientPublicKey }, localPair.privateKey, 256)),
   );
 
   // IKM = HKDF(auth_secret, ecdh_secret, "WebPush: info" || 0x00 || ua_public || as_public)
@@ -166,14 +185,14 @@ export async function encryptPayload(subscription: PushSubscriptionRecord, paylo
   );
   const ikm = await hkdf(authSecret, sharedSecret, keyInfo, 256);
 
-  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const salt = toBytes(crypto.getRandomValues(new Uint8Array(16)));
   const cek = await hkdf(salt, ikm, concat(textEncoder.encode('Content-Encoding: aes128gcm'), new Uint8Array([0])), 128);
   const nonce = await hkdf(salt, ikm, concat(textEncoder.encode('Content-Encoding: nonce'), new Uint8Array([0])), 96);
 
-  const aesKey = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const aesKey = await crypto.subtle.importKey('raw', toBytes(cek), 'AES-GCM', false, ['encrypt']);
   const plaintext = concat(textEncoder.encode(payload), new Uint8Array([2]));
   const ciphertext = new Uint8Array(
-    await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce, tagLength: 128 }, aesKey, plaintext),
+    await crypto.subtle.encrypt({ name: 'AES-GCM', iv: toBytes(nonce), tagLength: 128 }, aesKey, toBytes(plaintext)),
   );
 
   // Header: salt(16) | record size(4, big-endian) | key id length(1) | key id(65)
