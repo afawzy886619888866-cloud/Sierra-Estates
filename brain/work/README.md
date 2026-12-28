@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 17:21 Cairo · commit `6c497f437` · read 2026-12-28T15:21:40Z.
+> Generated 28 Dec 2026, 17:52 Cairo · commit `3c1a965cb` · read 2026-12-28T15:52:18Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -95,11 +95,11 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 35m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52318560648 |
+| production-smoke | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52318560648 |
 | cline-automation has failed twice in a row | automation | 1h | The job's newest run succeeded at 2026-12-28T13:59:45.658+00:00 (run 24d32aba-d2d5-42e6-b53e-0a306aaf740a), after the failure this row was opened for. Checked by the queue ingest at 2026-12-28T14:01:00.311Z. |
 | agent-fleet | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52309912263 |
-| llm-catalog-refresh has failed twice in a row | automation | 2h | The job's newest run succeeded at 2026-12-28T12:25:34.818+00:00 (run e4265919-930c-4d1b-8083-55a5e47a1148), after the failure this row was opened for. Checked by the queue ingest at 2026-12-28T12:31:01.973Z. |
-| llm-catalog-refresh | automation | 2h | e4265919-930c-4d1b-8083-55a5e47a1148 |
+| llm-catalog-refresh has failed twice in a row | automation | 3h | The job's newest run succeeded at 2026-12-28T12:25:34.818+00:00 (run e4265919-930c-4d1b-8083-55a5e47a1148), after the failure this row was opened for. Checked by the queue ingest at 2026-12-28T12:31:01.973Z. |
+| llm-catalog-refresh | automation | 3h | e4265919-930c-4d1b-8083-55a5e47a1148 |
 | ECC cannot persist on Cloudflare Workers | automation | 14h | the brain/known-defects list no longer carries 279cddd8264c75de (ingest 2026-12-28T01:03:33.061Z) |
 
 ## Malformed rows
@@ -120,36 +120,36 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 5m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
 | queue-executor | 6m ago | skipped | — |
+| staleness-guard | 6m ago | success | — |
 | work-queue | 6m ago | skipped | — |
 | tasks-reminders | 6m ago | skipped | — |
-| client-followup | 11m ago | skipped | — |
-| whatsapp-dispatch | 11m ago | skipped | — |
-| staleness-guard | 21m ago | success | — |
-| ingest-tiers | 36m ago | failed | ingest-tiers has not succeeded for 60.7 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T10:41:25.743+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52277878160","reportedBy":"workflow"} |
+| production-smoke | 10m ago | success | — |
+| lead-timers | 10m ago | skipped | — |
+| stack-health | 20m ago | success | — |
+| expire-photo-requests | 27m ago | skipped | — |
+| research-sweep | 27m ago | success | workflow concluded success |
+| llm-catalog-refresh | 27m ago | success | — |
+| check-availability-sla | 27m ago | skipped | — |
+| client-followup | 42m ago | skipped | — |
+| whatsapp-dispatch | 42m ago | skipped | — |
+| ingest-tiers | 1h ago | failed | ingest-tiers has not succeeded for 60.7 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T10:41:25.743+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52277878160","reportedBy":"workflow"} |
 | protection-check | 1h ago | failed | protection-check has not succeeded for 72.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success. |
 | cline-automation | 1h ago | success | — |
 | agent-fleet | 1h ago | success | — |
-| inventory-snapshot | 1h ago | success | — |
-| llm-catalog-refresh | 1h ago | skipped | — |
-| check-availability-sla | 1h ago | skipped | — |
-| docs-rag-eval | 2h ago | success | — |
-| expire-photo-requests | 2h ago | skipped | — |
-| research-sweep | 2h ago | skipped | — |
+| inventory-snapshot | 2h ago | success | — |
+| docs-rag-eval | 3h ago | success | — |
 | sync-leads | 5h ago | skipped | — |
 | client-matches | 9h ago | skipped | — |
 | sync-listings | 9h ago | skipped | — |
 | brain-brief | 9h ago | success | — |
 | job-liveness | 9h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
-| memory-consolidation | 11h ago | success | — |
-| inventory-sync | 11h ago | success | — |
+| memory-consolidation | 12h ago | success | — |
+| inventory-sync | 12h ago | success | — |
 | expire-reservations | 13h ago | skipped | — |
 | maintenance | 13h ago | skipped | — |
-| stack-health | 1d 1h ago | success | — |
 | mutation-log-guard | 1d 2h ago | success | — |
-| sunday-list | 1d 2h ago | success | — |
+| sunday-list | 1d 3h ago | success | — |
 
 ## Known defects
 
@@ -182,6 +182,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-27T09:01:38.161+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-27T09:30:59.967+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
