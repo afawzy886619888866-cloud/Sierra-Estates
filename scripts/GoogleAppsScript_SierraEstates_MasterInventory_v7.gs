@@ -182,7 +182,10 @@ function enforcePriceLogic(sheet, row) {
 
 function applyDropdowns() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName(MASTER_TAB) || ss.insertSheet(MASTER_TAB);
+  // A missing master tab is a fact to report, not a tab to create: inserting it
+  // here is how a deleted tab comes back on the next trigger (2026-12-26).
+  var sheet = ss.getSheetByName(MASTER_TAB);
+  if (!sheet) throw new Error('Tab "' + MASTER_TAB + '" is not in this workbook. Nothing was created.');
   ensureHeaders_(sheet);
   var lastRow = Math.max(sheet.getLastRow(), 1000);
   var rules = [
@@ -262,7 +265,11 @@ function maintainRealAvailable() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var master = ss.getSheetByName(MASTER_TAB);
   if (!master) return;
-  var real = ss.getSheetByName(REAL_TAB) || ss.insertSheet(REAL_TAB);
+  // Same rule for the availability tab: it is a view of the master now, so a
+  // missing one means the workbook changed under this script. Refuse, do not
+  // rebuild it from here.
+  var real = ss.getSheetByName(REAL_TAB);
+  if (!real) throw new Error('Tab "' + REAL_TAB + '" is not in this workbook. Nothing was created; the availability tab is a view of ' + MASTER_TAB + ' now.');
   if (real.getLastRow() === 0 || String(real.getRange(1, 1).getValue()) !== 'Unit_Code') {
     real.getRange(1, 1, 1, HEADERS.length + 1).setValues([
       HEADERS.slice(0, 3).concat(['Verified_Available_Date'], HEADERS.slice(3))

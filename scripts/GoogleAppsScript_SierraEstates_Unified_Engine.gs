@@ -483,7 +483,11 @@ function reorganizeTo6MasterTabs() {
   // 4. Populate the 5 Data Tabs
   function writeDataTab(tabName, rows) {
     let sheet = ss.getSheetByName(tabName);
-    if (!sheet) sheet = ss.insertSheet(tabName);
+    // Refuse rather than insert. This function clears the whole tab before it
+    // writes, so a missing tab that got created here would be an empty one that
+    // looks authoritative, and a lane tab that still exists would be wiped
+    // (2026-12-26).
+    if (!sheet) throw new Error('Tab "' + tabName + '" is not in this workbook. Nothing was created and nothing was cleared.');
     sheet.clear();
 
     sheet.getRange(1, 1, 1, 22).setValues([CANONICAL_HEADERS]);
@@ -507,7 +511,7 @@ function reorganizeTo6MasterTabs() {
 
   // 5. Populate Dashboard Tab
   let dash = ss.getSheetByName("dashboard");
-  if (!dash) dash = ss.insertSheet("dashboard", 0);
+  if (!dash) throw new Error('Tab "dashboard" is not in this workbook. Nothing was created.');
   dash.clear();
 
   dash.getRange("B2").setValue("SIERRA ESTATES · MASTER REAL ESTATE COMMAND DASHBOARD").setFontSize(16).setFontWeight("bold").setFontColor("#0F172A");
@@ -926,7 +930,11 @@ function handleRequestSubmission_(payload, ss) {
   const tabName = "Client_Requests";
   let sheet = ss.getSheetByName(tabName);
   if (!sheet) {
-    sheet = ss.insertSheet(tabName);
+    // Refuse instead of inserting: this workbook is two tabs, and a fork that
+    // rebuilds an intake tab on demand is how the old layout returns (2026-12-26).
+    throw new Error('Tab "' + tabName + '" is not in this workbook. Nothing was created.');
+  }
+  {
     const headers = [
       "Request_ID",
       "Date_Added",
@@ -991,7 +999,11 @@ function handleCareerSubmission_(payload, ss) {
   const tabName = "Career_Applications";
   let sheet = ss.getSheetByName(tabName);
   if (!sheet) {
-    sheet = ss.insertSheet(tabName);
+    // Refuse instead of inserting: this workbook is two tabs, and a fork that
+    // rebuilds an intake tab on demand is how the old layout returns (2026-12-26).
+    throw new Error('Tab "' + tabName + '" is not in this workbook. Nothing was created.');
+  }
+  {
     const headers = [
       "Application_ID",
       "Date_Applied",
@@ -1481,7 +1493,7 @@ function updateDashboardCounts_(ss) {
 
 function ensureTargetListingSheet_(ss, sheetName) {
   let sheet = ss.getSheetByName(sheetName);
-  if (!sheet) sheet = ss.insertSheet(sheetName);
+  if (!sheet) throw new Error('Tab "' + sheetName + '" is not in this workbook. Nothing was created.');
   if (sheet.getLastRow() === 0) {
     const CANONICAL_HEADERS = [
       "Timestamp", "Unit Code", "Deal Type", "Compound (Canonical)", "Property Type",

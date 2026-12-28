@@ -1,0 +1,34 @@
+---
+description: Sierra Estates — read this before any edit
+globs:
+alwaysApply: true
+---
+
+# Sierra Estates: read two files, then work
+
+1. `PROJECT.md` — "The system, in facts" holds every identity this repository has:
+   the site, the one Cloudflare Worker and its account and zone, the live Supabase
+   project, the dead one, the master sheet and its tab, the one sheet writer, the one
+   migration path, the WhatsApp transport, and what is retired. It is the only place
+   those facts are written down; do not copy them into another file.
+2. `RULES.md` — the rules, each with the failure that earned it and the check that
+   holds it. Where anything disagrees with RULES.md, RULES.md wins.
+
+Then `AGENTS.md` for the lanes and how we work, and `BRAIN.md` for what is live and
+what is broken right now (it is generated; do not edit it).
+
+## What must never be done
+
+- Never write to the Supabase project `gaxfqcietzoonlmatiot`. It is dead.
+- Never add a second host, a second Worker, a second database, a second master sheet
+  or a second tab. A sheet with the same name is still the wrong sheet.
+- Never write DDL anywhere but `supabase/migrations/`, applied only by
+  `.github/workflows/deploy-supabase.yml`.
+- Never put a project ref, sheet id, token or key in code, a document or a message.
+- Never force-push and never rewrite `main`. A clean pull request with green checks
+  merges itself; a manual merge to `main` outside a pull request is forbidden.
+- Never delete on production. Archive, label or retire.
+- Never invent a number. Write "غير متاح" and stop.
+
+The MCD command files that used to live in `.cursor/` are archived under
+`docs/archive/mcd/2026-12-28/`. That protocol is retired and nothing reads it.

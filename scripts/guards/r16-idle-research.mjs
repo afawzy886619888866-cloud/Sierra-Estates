@@ -108,6 +108,38 @@ answers.allLanesFailStatus = allFail.status;
 const clean = await core.runSweep(sweepDeps(async () => ({ ok: true, provider: 'gemini:x', findings: [] })));
 answers.cleanRunStatus = clean.status;
 answers.cleanMarketingState = clean.targets.find((t) => t.id === 'marketing')?.state ?? null;
+// 2026-12-27: owner units come from the feed's own listing data, and a unit
+// with no compound is not a unit. The page below carries its cards in the same
+// place Property Finder does — a JSON block inside a <script>, which htmlToText
+// strips — so a run that only reads the rendered text finds nothing on it.
+const feedHtml = (listings) => '<html><body><div>filters</div><script id="__NEXT_DATA__" type="application/json">'
+  + JSON.stringify({ props: { pageProps: { searchResult: { listings } } } }) + '</script></body></html>';
+const flat = (loc) => ({
+  listing_type: 'property',
+  property: {
+    id: '1', title: 'a flat', price: { value: 8296000, currency: 'EGP', period: 'sell' },
+    size: { value: 152, unit: 'sqm' }, bedrooms: '3', share_url: 'https://example.com/unit/1',
+    listed_date: '2026-12-27T00:00:00Z',
+    location: loc || { type: 'COMPOUND', name: 'Palm Hills', full_name: 'Palm Hills, التجمع الخامس, القاهرة' },
+  },
+});
+const feed = feedHtml([flat(), flat({ type: 'STREET', name: 'شارع 28', full_name: 'شارع 28, التجمع الخامس, القاهرة' })]);
+let modelCalls = 0;
+const feedDeps = (seen) => ({
+  fetchPage: async (source) => ({ ok: true, status: 200, bytes: feed.length, text: feed, finalUrl: source.url }),
+  extract: async () => { modelCalls += 1; return { ok: true, provider: 'gemini:x', findings: [] }; },
+  seen, book: new Set(), targets: ['owner-units'], resolveArea: () => 'التجمع الخامس',
+  now: new Date('2026-12-27T00:00:00Z'),
+});
+const firstRun = await core.runSweep(feedDeps(new Set()));
+answers.structuredFound = firstRun.findings.length;
+answers.structuredFacts = firstRun.findings[0] ? firstRun.findings[0].compound + '|' + firstRun.findings[0].price_egp + '|' + firstRun.findings[0].size_m2 : null;
+answers.structuredNoModelCall = modelCalls === 0;
+answers.streetDropped = firstRun.dropped.reasons.unit_without_compound || 0;
+const secondRun = await core.runSweep(feedDeps(new Set(firstRun.findings.map((f) => f.fingerprint))));
+answers.secondRunFindings = secondRun.findings.length;
+answers.secondRunAlreadyReported = secondRun.dropped.reasons.already_reported || 0;
+answers.unitPromptRequiresCompound = /must name the compound/.test(core.extractionSystemPrompt('unit'));
 // The same flat, spelled differently. Area is display, not identity: on
 // 2026-12-22 the same unit hashed as new because the model wrote the district
 // one way at 01:27 and another way at 09:25.
@@ -231,6 +263,12 @@ export function check() {
     if (!/\[failed\]:/.test(runnerText)) {
       violations.push({ file: RUNNER, line: 1, why: 'a failed lane is printed as a findings count, so a truncated extraction reads like an empty result.' });
     }
+    // 2026-12-27: the fetcher kept the first 400 KB of a 1.35 MB feed page and
+    // the listings began at character 850,685, so the lane was asked for units
+    // from a page that no longer had any.
+    if (!/MAX_PAGE_BYTES/.test(runnerText)) {
+      violations.push({ file: RUNNER, line: 1, why: 'the fetcher truncates the page at a fixed size again, so the listing data can sit past the cut and the lane reads a page with no units on it.' });
+    }
     if (!/truncat/i.test(runnerText)) {
       violations.push({ file: RUNNER, line: 1, why: 'truncation is not named as its own failure, so it cannot be told apart from a page with nothing on it.' });
     }
@@ -317,6 +355,24 @@ export function check() {
     }
     if (a.unitNotFetched.ok || a.unitNotFetched.reason !== 'source_not_fetched_this_run') {
       violations.push({ file: CORE, line: 1, why: 'a finding whose URL this run never fetched is not dropped for that reason.' });
+    }
+    if (a.structuredFound !== 1) {
+      violations.push({ file: CORE, line: 1, why: `a page whose listing data carries one compound unit yields ${a.structuredFound} finding(s), so the owner-units lane is not reading the page's own listings.` });
+    }
+    if (a.structuredFacts !== 'Palm Hills|8296000|152') {
+      violations.push({ file: CORE, line: 1, why: `a structured unit came back as "${a.structuredFacts}" instead of compound|price|size, so the facts are not the page's.` });
+    }
+    if (!a.structuredNoModelCall) {
+      violations.push({ file: CORE, line: 1, why: 'the owner-units lane spends a model call on a page that publishes its listings, so it can paraphrase a number the page already states.' });
+    }
+    if (!(a.streetDropped >= 1)) {
+      violations.push({ file: CORE, line: 1, why: 'a listing whose page names a street instead of a compound is not dropped as unit_without_compound, so a note about an area reads as a unit.' });
+    }
+    if (a.secondRunFindings !== 0 || !a.secondRunAlreadyReported) {
+      violations.push({ file: CORE, line: 1, why: 'the same feed read twice reports the same unit again, so a second run sends him what the first one already sent.' });
+    }
+    if (!a.unitPromptRequiresCompound) {
+      violations.push({ file: CORE, line: 1, why: 'the unit prompt does not require a compound, so the model is free to answer with a sentence about a page.' });
     }
     if (!a.rewordedSameFingerprint) {
       violations.push({ file: CORE, line: 1, why: 'the same unit re-worded fingerprints differently, so a bullet he already received can come back as new.' });

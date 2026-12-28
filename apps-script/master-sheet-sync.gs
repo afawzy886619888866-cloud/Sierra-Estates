@@ -648,11 +648,17 @@ function writeLog_(cfg, report) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(cfg.logTab);
   if (!sheet) {
-    sheet = ss.insertSheet(cfg.logTab);
-    sheet.appendRow([
-      'Finished', 'Mode', 'Sheet rows', 'Parsed', 'New', 'Updated', 'Written',
-      'With coords', 'Without coords', 'Publishable', 'Seconds'
-    ]);
+    // A run report is not a reason to bring a tab back. Once the workbook is the
+    // two-tab design, a script that inserts its own log tab is how a deleted tab
+    // reappears and the "one live view" property dies with no error anywhere.
+    // The report is already in LAST_SYNC_REPORT and in the execution log; say the
+    // tab is missing and create nothing (2026-12-26).
+    console.error(
+      'writeLog_: tab "' + cfg.logTab + '" is not in this workbook. Nothing was created. ' +
+      'The run report is in Script Properties LAST_SYNC_REPORT. ' +
+      'Either clear SYNC_LOG_TAB or point it at a tab that exists.'
+    );
+    return;
   }
   sheet.appendRow([
     report.finished_at,

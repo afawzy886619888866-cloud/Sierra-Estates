@@ -441,6 +441,17 @@ export interface RawFinding {
   evidence_line?: string | null;
   owner_lane?: string | null;
   action?: string | null;
+  /**
+   * The unit's own page, when the finding came from a feed that publishes one.
+   * `source_url` stays the page this run fetched (the feed); this is the advert.
+   */
+  listing_url?: string | null;
+  /**
+   * True when the facts were read from the page's own embedded listing data
+   * rather than written by a model. A structured finding is checked against the
+   * page's bytes, not against a quoted sentence.
+   */
+  structured?: boolean;
 }
 
 export interface GateContext {
@@ -463,6 +474,13 @@ export interface GateContext {
   resolveArea?: (raw: string) => string | null;
   /** The text of every page this run fetched, keyed by normalized URL. */
   pageText?: Map<string, string>;
+  /**
+   * The same pages as raw bytes (whitespace-normalized), keyed the same way.
+   * A structured finding's numbers are checked here: the listing data lives in
+   * a <script> block that `htmlToText` strips, so the visible text cannot carry
+   * the evidence for it.
+   */
+  rawPages?: Map<string, string>;
 }
 
 export interface GateResult {
@@ -573,12 +591,44 @@ export function applyGates(finding: RawFinding, ctx: GateContext): GateResult {
   if (!source) return fail('no_source_url');
   if (!ctx.fetched.has(source)) return fail('source_not_fetched_this_run');
 
+  /**
+   * A unit read from a feed's own listing data (2026-12-27).
+   *
+   * WHAT WENT WRONG. The owner-units lane handed the model `htmlToText` of the
+   * feed page. On Property Finder that is 1,914 characters of filter chrome:
+   * the 25 listings sit in the page's `__NEXT_DATA__` JSON, which `htmlToText`
+   * strips as a script. The model was asked for units from a page with no units
+   * on it, so the lane could only answer in sentences — which is why a sweep
+   * could run for days and not produce one compound with a price.
+   *
+   * THE BAR IS THE SAME, AND STRICTER. A structured finding must carry a
+   * compound, a price and a size, and both numbers must appear in the page's
+   * own bytes. A unit whose compound the page does not name is not a finding:
+   * it is a district note, and those are what filled the ledger.
+   */
+  if (finding.structured) {
+    const rawPage = ctx.rawPages?.get(source);
+    if (!rawPage) return fail('structured_page_not_readable');
+    const price = toNumber(finding.price_egp);
+    const size = toNumber(finding.size_m2);
+    if (price == null) return fail('unit_without_price');
+    if (size == null) return fail('unit_without_size');
+    if (!String(finding.compound ?? '').trim()) return fail('unit_without_compound');
+    const rawDigits = rawPage.replace(/[^\d]/g, '');
+    for (const digits of [digitsOf(price), digitsOf(size)]) {
+      if (digits && !rawDigits.includes(digits)) return fail('number_not_on_page');
+    }
+  }
+
   const line = normalizeText(String(finding.evidence_line ?? ''));
   // The quoted line must be on a page this run fetched. A model that
   // paraphrases is a model that may have invented it, and this is the one
   // check that separates the two.
   const page = ctx.pageText?.get(source);
-  if (needsEvidence(finding)) {
+  if (finding.structured) {
+    // Checked above against the page's bytes. The quoted line is for the
+    // reader, not the proof.
+  } else if (needsEvidence(finding)) {
     if (!line) return fail('number_without_evidence_line');
     const numbers = [digitsOf(finding.price_egp), digitsOf(finding.size_m2)].filter(Boolean);
     const lineDigits = line.replace(/[^\d]/g, '');
@@ -628,6 +678,129 @@ export function applyGates(finding: RawFinding, ctx: GateContext): GateResult {
 }
 
 /** One line per finding for the digest: title, the fact, the lane, the link. */
+
+/* ───────────────── the owner-units feed, read as data ───────────────── */
+
+/**
+ * The listings a page publishes in its own JSON.
+ *
+ * Property Finder (and the other portals built this way) render the search
+ * results from a JSON payload in a `<script type="application/json">` block.
+ * The rendered HTML a plain fetch gets is a shell: the cards are in that
+ * payload, and `htmlToText` removes it. Reading the payload is therefore not a
+ * shortcut around the model — it is the only way the page's own numbers reach
+ * the run at all.
+ *
+ * It finds a `listings` array anywhere in the payload rather than hard-coding
+ * `props.pageProps.searchResult`, because that path is a vendor's internal
+ * shape and it moves. Nothing here invents a value: a listing without a price
+ * or a size is skipped, not completed.
+ */
+export function listingsFromPage(html: string): unknown[] {
+  const source = String(html ?? '');
+  const out: unknown[] = [];
+  const blocks = /<script[^>]*type=["']application\/json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = blocks.exec(source))) {
+    const body = match[1];
+    if (!body || body.length < 200) continue;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(body);
+    } catch {
+      continue;
+    }
+    out.push(...findListingArrays(parsed));
+    if (out.length >= 200) break;
+  }
+  return out;
+}
+
+/** Walk a parsed payload for arrays of listing objects. Bounded on purpose. */
+function findListingArrays(root: unknown, maxDepth = 9): unknown[] {
+  const found: unknown[] = [];
+  const queue: Array<{ node: unknown; depth: number }> = [{ node: root, depth: 0 }];
+  let visited = 0;
+  while (queue.length && visited < 20_000) {
+    const { node, depth } = queue.shift()!;
+    visited += 1;
+    if (!node || typeof node !== 'object' || depth > maxDepth) continue;
+    if (Array.isArray(node)) {
+      const looksLikeListings =
+        node.length > 0 &&
+        node.every((item) => item && typeof item === 'object' && ('property' in (item as object) || 'price' in (item as object)));
+      if (looksLikeListings) {
+        found.push(...node);
+        continue;
+      }
+      for (const item of node.slice(0, 60)) queue.push({ node: item, depth: depth + 1 });
+      continue;
+    }
+    for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+      if (key === 'images' || key === 'project_carousel') continue;
+      if (Array.isArray(value) && key === 'listings') {
+        found.push(...value);
+        continue;
+      }
+      queue.push({ node: value, depth: depth + 1 });
+    }
+  }
+  return found;
+}
+
+/**
+ * The unit findings on one page, from the page's own listing data.
+ *
+ * A listing is kept only when the page states a sale price in EGP, a size in
+ * square metres and a compound. The compound is what makes it a unit rather
+ * than a district note: `location.type` says whether the page is naming a
+ * compound or a street, and a street is not somewhere we can file a unit.
+ */
+export function unitFindingsFromPage(html: string, pageUrl: string, area?: string): RawFinding[] {
+  const findings: RawFinding[] = [];
+  for (const raw of listingsFromPage(html)) {
+    const item = raw as Record<string, any>;
+    const property = (item?.property ?? item) as Record<string, any>;
+    if (!property || typeof property !== 'object') continue;
+    const priceBlock = property.price ?? {};
+    const currency = String(priceBlock.currency ?? 'EGP').toUpperCase();
+    const period = String(priceBlock.period ?? '').toLowerCase();
+    const price = toNumber(priceBlock.value);
+    const size = toNumber(property.size?.value ?? property.size);
+    if (price == null || size == null) continue;
+    if (currency && currency !== 'EGP') continue;
+    if (period && period !== 'sell') continue;
+    if (priceBlock.is_hidden === true) continue;
+
+    const location = (property.location ?? {}) as Record<string, any>;
+    const kind = String(location.type ?? '').toUpperCase();
+    const named = String(location.name ?? '').trim();
+    const compound = kind === 'COMPOUND' || kind === 'SUBCOMMUNITY' || kind === 'TOWER' ? named : '';
+    const address = String(location.full_name ?? '').trim() || named || area || '';
+    const title = String(property.title ?? '').trim();
+    const listingUrl = String(property.share_url ?? '').trim();
+    const listingId = String(property.id ?? '').trim();
+
+    findings.push({
+      title: title || null,
+      area: address || null,
+      compound: compound || null,
+      price_egp: price,
+      size_m2: size,
+      beds: toNumber(property.bedrooms),
+      payment: null,
+      source_url: pageUrl,
+      listing_url: listingUrl || null,
+      posted_at: String(property.listed_date ?? '').trim() || null,
+      evidence_line: `${compound || address} · ${size} m² · ${price} EGP${listingId ? ` · listing ${listingId}` : ''}`,
+      owner_lane: 'listings-growth',
+      action: `Review this advert in a from-owner feed${compound ? ` in ${compound}` : ''} and verify it before it goes near the book.`,
+      structured: true,
+    });
+  }
+  return findings;
+}
+
 export function bulletOf(finding: RawFinding): string {
   if (normalizeText(String(finding.claim ?? ''))) {
     const lane = finding.owner_lane ? ` → ${finding.owner_lane}` : '';
@@ -675,6 +848,17 @@ export function bulletOf(finding: RawFinding): string {
  * so every rung gets its turn across the day. Four fetches, two model calls.
  */
 export const MAX_FETCHES = 6;
+/**
+ * How much of a fetched page the run keeps, in characters.
+ *
+ * WHY 2 MB AND NOT 400 KB (2026-12-27). The fetcher used to keep 400 KB. On the
+ * Property Finder owner feeds the listing payload starts at character 850,685 of
+ * a 1.35 MB page: everything a run could have read — every compound, every
+ * price — sat past the cut, and what survived was the navigation and the filter
+ * panel. The page answered 200 and the lane reported an empty page, which reads
+ * exactly like a feed with nothing on it.
+ */
+export const MAX_PAGE_BYTES = 2_000_000;
 export const MAX_MODEL_CALLS = 4;
 export const MAX_FINDINGS = 10;
 
@@ -767,6 +951,7 @@ export function extractionSystemPrompt(kind: 'unit' | 'claim'): string {
       'Each finding: {"title","area","compound","price_egp","size_m2","beds","payment","source_url","posted_at","evidence_line","owner_lane","action"}.',
       'A field the page does not state is null. A guessed number fails the run - copy numbers only from the page text.',
       'evidence_line is the exact line on the page that carries the price and the size, copied verbatim and including those numbers.',
+      'Every finding must name the compound the unit is in and state a price in EGP and a size in square metres. A listing that does not state all three is not a finding: leave it out rather than describe the page around it.',
       'At most five findings. If the pages contain nothing new, answer {"findings": []}.',
       ...common,
     ].join(' ');
@@ -985,7 +1170,7 @@ export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
     if (!target) continue;
 
     const sources = sourcesFor(id);
-    const pages: Array<{ url: string; text: string }> = [];
+    const pages: Array<{ url: string; text: string; raw: string }> = [];
     const run: TargetRun = { id, question: target.question, sources: sources.length, fetched: 0, findings: 0, state: 'empty' };
 
     for (const source of sources) {
@@ -1004,7 +1189,7 @@ export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
       const text = htmlToText(page.text);
       if (!text) continue;
       run.fetched += 1;
-      pages.push({ url: page.finalUrl || source.url, text });
+      pages.push({ url: page.finalUrl || source.url, text, raw: page.text });
     }
 
     if (pages.length === 0) {
@@ -1028,11 +1213,16 @@ export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
     }
 
     const pageText = new Map<string, string>();
-    for (const page of pages) pageText.set(normalizeUrl(page.url), normalizeText(page.text));
+    const rawPages = new Map<string, string>();
+    for (const page of pages) {
+      pageText.set(normalizeUrl(page.url), normalizeText(page.text));
+      rawPages.set(normalizeUrl(page.url), normalizeText(page.raw));
+    }
 
     const context: GateContext = {
       fetched: new Set(pages.map((p) => normalizeUrl(p.url))),
       pageText,
+      rawPages,
       seen: deps.seen,
       book: deps.book,
       ...(deps.lanes ? { lanes: deps.lanes } : {}),
@@ -1040,29 +1230,55 @@ export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
       ...(deps.resolveArea ? { resolveArea: deps.resolveArea } : {}),
     };
 
-    extractCalls += 1;
-    const extracted = await deps.extract({
-      target: id,
-      kind: id === 'owner-units' ? 'unit' : 'claim',
-      question: target.question,
-      pages,
-    });
-    if (!extracted.ok) {
-      run.state = 'failed';
-      run.error = String(extracted.error ?? 'unknown').slice(0, 400);
-      run.note = `extraction failed: ${run.error}`;
-      targets.push(run);
-      continue;
+    /**
+     * Owner units are read from the feed's own listing data first (2026-12-27).
+     *
+     * The lane used to send `htmlToText` to the model and nothing else. On the
+     * two Property Finder feeds that is 1,914 characters of navigation and
+     * filters — the 25 cards are in the page's JSON and `htmlToText` strips
+     * them — so the model was asked for a compound and a price from a page that
+     * had neither on it, and the ledger filled with sentences instead of units.
+     * When the page publishes listings, they are the finding: no model call, no
+     * paraphrase, and the numbers are the page's own.
+     */
+    const structured: RawFinding[] = [];
+    if (id === 'owner-units') {
+      for (const page of pages) {
+        const sourceArea = sources.find((source) => normalizeUrl(source.url) === normalizeUrl(page.url))?.area;
+        structured.push(...unitFindingsFromPage(page.raw, page.url, sourceArea));
+      }
     }
-    provider = extracted.provider || provider;
 
-    for (const incoming of extracted.findings) {
+    let incoming: RawFinding[] = [];
+    if (structured.length) {
+      incoming = structured;
+      run.note = `read from the feed's own listing data: ${structured.length} unit(s), no model call`;
+    } else {
+      extractCalls += 1;
+      const extracted = await deps.extract({
+        target: id,
+        kind: id === 'owner-units' ? 'unit' : 'claim',
+        question: target.question,
+        pages,
+      });
+      if (!extracted.ok) {
+        run.state = 'failed';
+        run.error = String(extracted.error ?? 'unknown').slice(0, 400);
+        run.note = `extraction failed: ${run.error}`;
+        targets.push(run);
+        continue;
+      }
+      provider = extracted.provider || provider;
+      incoming = extracted.findings;
+    }
+
+    for (const incomingFinding of incoming) {
       if (findings.length >= maxFindings) break;
       const raw: RawFinding = {
-        ...incoming,
-        price_egp: toNumber(incoming.price_egp),
-        size_m2: toNumber(incoming.size_m2),
-        beds: toNumber(incoming.beds),
+        ...incomingFinding,
+        price_egp: toNumber(incomingFinding.price_egp),
+        size_m2: toNumber(incomingFinding.size_m2),
+        beds: toNumber(incomingFinding.beds),
       };
       const gate = applyGates(raw, context);
       if (!gate.ok) {
@@ -1085,7 +1301,7 @@ export async function runSweep(deps: SweepDeps): Promise<SweepResult> {
 
     run.state = run.findings > 0 ? 'ok' : 'empty';
     if (run.findings === 0 && !run.note) {
-      run.note = extracted.findings.length === 0
+      run.note = incoming.length === 0
         ? 'the model found no finding on the pages it was given'
         : 'every finding failed a quality gate';
     }

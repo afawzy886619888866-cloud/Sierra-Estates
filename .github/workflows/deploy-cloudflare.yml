@@ -131,152 +131,140 @@ jobs:
 
           # WHAT WE SHIP
           # -------------
-          # Automatic run: the commit that ci.yml just finished on. That is the
-          # only commit whose green result this run actually holds, and shipping
-          # it means a deploy never waits on a moving target. If main has moved
-          # past it, this run ships it anyway (it is a real, tested commit) and
-          # the next green run ships the newer one.
-          # Manual dispatch: main's head, waiting for its CI, because a human
-          # asked for "deploy whatever is current" and there is no run to inherit.
-          # A workflow_run event with no sha is a broken trigger, not a red
-          # build: eight deploys in a row failed with the sentence
-          # "CI for main's head  is not green" and an empty sha in it, which
-          # nobody could act on. It now takes the manual path instead - main's
-          # head, wait for its CI, fall back to the newest green commit - so the
-          # gate still refuses to ship anything unverified, and the message names
-          # a commit either way.
+          # Main's head as it stands WHEN THIS RUN HOLDS THE DEPLOY QUEUE, not
+          # the commit that happened to trigger it.
+          #
+          # 2026-12-28: an automatic run shipped the sha its ci.yml had just
+          # finished on. In a burst of merges that commit is minutes old by the
+          # time the run executes: ci.yml takes ~6 minutes, a deploy ~9, and
+          # GitHub keeps only ONE pending run per concurrency group, so every
+          # newer trigger cancels the waiting one. Between 23:57 and 00:09 the
+          # queue cancelled runs 52191439704, 52191581087, 52191588203 and the
+          # manual dispatch 52192372865 that way, and the run that finally
+          # executed (52191618222) shipped 26ddd57c - five commits behind the
+          # leads hotfix 9394852b - so /api/admin/leads stayed 500.
+          #
+          # Shipping the inherited sha also made a run that was admitted after a
+          # newer commit had already shipped hit the newer-deployed guard below
+          # and skip: the queue spent its slots on runs that could only skip
+          # while the newest commit's run kept being replaced.
+          #
+          # Resolving the target here, once the queue is ours, makes a superseded
+          # run harmless - whichever run survives ships the newest commit on main
+          # - and the CI wait below still refuses to ship a commit whose ci.yml
+          # has not concluded success. A pinned dispatch still ships its pin:
+          # that is a rollback, and a person asked for it. A workflow_run event
+          # that arrives with no sha falls into the same path as a dispatch with
+          # no pin: main's head, waited on, then the newest green commit.
+          PINNED=""
           if [ "${EVENT_NAME}" = "workflow_run" ] && [ -n "${EVENT_SHA}" ]; then
-            DEPLOY_TARGET="${EVENT_SHA}"
-            RESULT="${EVENT_CONCLUSION}"
-            echo "ci.yml finished for ${DEPLOY_TARGET:-<none>}: ${RESULT:-<none>}"
-
-            # 2026-12-22, twice over. Two different failures were reported as
-            # one sentence, and one of them had an empty sha in it:
-            #
-            #   "No production deploy: CI for main's head  is not green"
-            #
-            # That message cannot be acted on by anyone — it does not say which
-            # commit, and it does not distinguish a CI that failed from a CI
-            # event that arrived with no sha at all (a cancelled run, a run on a
-            # pull request, a workflow_run event whose head is null). Eight
-            # deploys in a row failed that way and nothing shipped for two hours.
-            #
-            # A CI that genuinely failed keeps `ci-not-green`, with the sha in
-            # the sentence. An event with no sha is `ci-unresolved`: it is a
-            # broken trigger, not a red build, and the fix is different.
-            if [ "${RESULT}" != "success" ]; then
-              echo "::error::CI for ${DEPLOY_TARGET} concluded '${RESULT:-<none>}'. Production deploy BLOCKED - nothing was deployed. This is a red build (skip_reason=ci-not-green), not a missing sha."
+            echo "ci.yml finished for ${EVENT_SHA}: ${EVENT_CONCLUSION:-<none>}"
+            if [ "${EVENT_CONCLUSION}" != "success" ]; then
+              echo "::error::CI for ${EVENT_SHA} concluded '${EVENT_CONCLUSION:-<none>}'. Production deploy BLOCKED - nothing was deployed. This is a red build (skip_reason=ci-not-green), not a missing sha."
               echo "proceed=false" >> "$GITHUB_OUTPUT"
               echo "skip_reason=ci-not-green" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            MAIN_SHA=$(gh api "repos/${REPO}/commits/main" --jq .sha) || {
-              echo "::error::Could not read main's head from the API."
-              exit 1
-            }
-            COMPARE=$(gh api "repos/${REPO}/compare/${DEPLOY_TARGET}...${MAIN_SHA}" --jq .status 2>/dev/null || echo unknown)
-            echo "compare ${DEPLOY_TARGET}...${MAIN_SHA}: ${COMPARE}"
-            case "${COMPARE}" in
-              ahead|identical) ;;
-              *)
-                echo "::notice::${DEPLOY_TARGET} is no longer on main (${COMPARE}); the next green run ships the newer commit."
-                echo "proceed=false" >> "$GITHUB_OUTPUT"
-                echo "skip_reason=stale-sha" >> "$GITHUB_OUTPUT"
-                exit 0
-                ;;
-            esac
           else
             PINNED="${{ inputs.sha }}"
-            if [ -n "${PINNED}" ]; then
-              DEPLOY_TARGET="${PINNED}"
-              echo "Pinned commit requested: ${DEPLOY_TARGET}"
-            else
-              DEPLOY_TARGET=$(gh api "repos/${REPO}/commits/main" --jq .sha) || {
-                echo "::error::Could not read main's head from the API."
-                exit 1
-              }
-            fi
-            MAIN_NOW=$(gh api "repos/${REPO}/commits/main" --jq .sha) || {
+          fi
+
+          if [ -n "${PINNED}" ]; then
+            DEPLOY_TARGET="${PINNED}"
+            echo "Pinned commit requested: ${DEPLOY_TARGET}"
+          else
+            DEPLOY_TARGET=$(gh api "repos/${REPO}/commits/main" --jq .sha) || {
               echo "::error::Could not read main's head from the API."
               exit 1
             }
-            ANCESTRY=$(gh api "repos/${REPO}/compare/${DEPLOY_TARGET}...${MAIN_NOW}" --jq .status 2>/dev/null || echo unknown)
-            echo "ancestry ${DEPLOY_TARGET}...${MAIN_NOW}: ${ANCESTRY}"
-            case "${ANCESTRY}" in
-              ahead|identical) ;;
-              *)
-                echo "::error::Refusing to deploy ${DEPLOY_TARGET}: it is not an ancestor of main (${MAIN_NOW}) at the moment the deploy started (compare=${ANCESTRY}). Nothing was shipped."
-                echo "proceed=false" >> "$GITHUB_OUTPUT"
-                echo "skip_reason=not-on-main" >> "$GITHUB_OUTPUT"
-                exit 0
-                ;;
-            esac
-            WAITED=0
-            MISSING=0
-            RESULT="timeout"
-            while :; do
-              LINE=$(gh run list --workflow=ci.yml --repo "$REPO" --branch main --commit "$DEPLOY_TARGET" --limit 1 \
-                --json status,conclusion,headSha --jq '.[0] | "\(.status) \(.conclusion) \(.headSha)"' \
-                2>/dev/null || echo "unknown unknown unknown")
-              STATUS=$(echo "$LINE" | cut -d' ' -f1)
-              CONCLUSION=$(echo "$LINE" | cut -d' ' -f2)
-              RUN_SHA=$(echo "$LINE" | cut -d' ' -f3)
-              echo "ci.yml for ${DEPLOY_TARGET}: ${STATUS}/${CONCLUSION}/${RUN_SHA}"
+            echo "Shipping main's head at the moment this run holds the queue: ${DEPLOY_TARGET}"
+          fi
 
-              # 2026-12-22: "no run exists" and "the run is still going" are not
-              # the same wait. A brain-rebuild commit touches only markdown,
-              # ci.yml ignores markdown, so no run is ever created for it — and
-              # this loop sat on that commit for the full 25 minutes before
-              # falling back, on every deploy, while nothing shipped. Two minutes
-              # of no run at all is not a slow run; it is a commit ci.yml will
-              # never see.
-              if [ "$STATUS" = "unknown" ] || [ -z "$RUN_SHA" ]; then
-                MISSING=$((MISSING + 1))
-                if [ "$MISSING" -ge 6 ]; then
-                  RESULT="no-ci-run"
-                  echo "::notice::ci.yml has no run at all for ${DEPLOY_TARGET} after $((MISSING * 20))s — the commit is outside ci.yml's paths (markdown only), so there is nothing to wait for. Falling back to the newest commit on main whose CI passed."
-                  break
-                fi
-              else
-                MISSING=0
-              fi
+          MAIN_NOW=$(gh api "repos/${REPO}/commits/main" --jq .sha) || {
+            echo "::error::Could not read main's head from the API."
+            exit 1
+          }
+          ANCESTRY=$(gh api "repos/${REPO}/compare/${DEPLOY_TARGET}...${MAIN_NOW}" --jq .status 2>/dev/null || echo unknown)
+          echo "ancestry ${DEPLOY_TARGET}...${MAIN_NOW}: ${ANCESTRY}"
+          case "${ANCESTRY}" in
+            ahead|identical) ;;
+            *)
+              # stale-sha is the outcome job's name for this no-op: it reports
+              # "no longer on main, nothing was deployed and nothing needed to
+              # be" and exits green. Any other label falls through to a red
+              # deploy, which would make a correct skip look like a failure.
+              echo "::notice::Refusing to deploy ${DEPLOY_TARGET}: it is not an ancestor of main (${MAIN_NOW}) at the moment the deploy started (compare=${ANCESTRY}). Nothing was shipped."
+              echo "proceed=false" >> "$GITHUB_OUTPUT"
+              echo "skip_reason=stale-sha" >> "$GITHUB_OUTPUT"
+              exit 0
+              ;;
+          esac
 
-              if [ "$STATUS" = "completed" ] && [ "$RUN_SHA" = "$DEPLOY_TARGET" ]; then
-                RESULT="$CONCLUSION"
+          WAITED=0
+          MISSING=0
+          RESULT="timeout"
+          while :; do
+            LINE=$(gh run list --workflow=ci.yml --repo "$REPO" --branch main --commit "$DEPLOY_TARGET" --limit 1 \
+              --json status,conclusion,headSha --jq '.[0] | "\(.status) \(.conclusion) \(.headSha)"' \
+              2>/dev/null || echo "unknown unknown unknown")
+            STATUS=$(echo "$LINE" | cut -d' ' -f1)
+            CONCLUSION=$(echo "$LINE" | cut -d' ' -f2)
+            RUN_SHA=$(echo "$LINE" | cut -d' ' -f3)
+            echo "ci.yml for ${DEPLOY_TARGET}: ${STATUS}/${CONCLUSION}/${RUN_SHA}"
+
+            # 2026-12-22: "no run exists" and "the run is still going" are not
+            # the same wait. A brain-rebuild commit touches only markdown,
+            # ci.yml ignores markdown, so no run is ever created for it — and
+            # this loop sat on that commit for the full 25 minutes before
+            # falling back, on every deploy, while nothing shipped. Two minutes
+            # of no run at all is not a slow run; it is a commit ci.yml will
+            # never see.
+            if [ "$STATUS" = "unknown" ] || [ -z "$RUN_SHA" ]; then
+              MISSING=$((MISSING + 1))
+              if [ "$MISSING" -ge 6 ]; then
+                RESULT="no-ci-run"
+                echo "::notice::ci.yml has no run at all for ${DEPLOY_TARGET} after $((MISSING * 20))s — the commit is outside ci.yml's paths (markdown only), so there is nothing to wait for. Falling back to the newest commit on main whose CI passed."
                 break
               fi
-              if [ "$WAITED" -ge 1500 ]; then
-                RESULT="timeout"
-                break
-              fi
-              sleep 20
-              WAITED=$((WAITED + 20))
+            else
+              MISSING=0
+            fi
+
+            if [ "$STATUS" = "completed" ] && [ "$RUN_SHA" = "$DEPLOY_TARGET" ]; then
+              RESULT="$CONCLUSION"
+              break
+            fi
+            if [ "$WAITED" -ge 1500 ]; then
+              RESULT="timeout"
+              break
+            fi
+            sleep 20
+            WAITED=$((WAITED + 20))
+          done
+          if [ "${RESULT}" != "success" ]; then
+            # 2026-12-22: a manual deploy used to wait 25 minutes on main's head
+            # and then fail, because head is very often a brain rebuild that
+            # touches only BRAIN.md and therefore has no ci.yml run at all.
+            # Wait on head first (a merge may still be finishing), then fall
+            # back to the newest commit on main that ci.yml actually passed.
+            echo "::notice::No green ci.yml for main's head ${DEPLOY_TARGET} (${RESULT}); looking for the newest green commit on main."
+            FOUND=""
+            for CANDIDATE in $(gh api "repos/${REPO}/commits?sha=main&per_page=20" --jq '.[].sha'); do
+              LINE=$(gh run list --workflow=ci.yml --repo "$REPO" --branch main --commit "$CANDIDATE" --limit 1 \
+                --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"' 2>/dev/null || echo "none none")
+              ST=$(echo "$LINE" | cut -d' ' -f1)
+              CO=$(echo "$LINE" | cut -d' ' -f2)
+              if [ "$ST" = "completed" ] && [ "$CO" = "success" ]; then FOUND="$CANDIDATE"; break; fi
             done
-            if [ "$RESULT" != "success" ]; then
-              # 2026-12-22: a manual deploy used to wait 25 minutes on main's head
-              # and then fail, because head is very often a brain rebuild that
-              # touches only BRAIN.md and therefore has no ci.yml run at all.
-              # Wait on head first (a merge may still be finishing), then fall
-              # back to the newest commit on main that ci.yml actually passed.
-              echo "::notice::No green ci.yml for main's head ${DEPLOY_TARGET} (${RESULT}); looking for the newest green commit on main."
-              FOUND=""
-              for CANDIDATE in $(gh api "repos/${REPO}/commits?sha=main&per_page=20" --jq '.[].sha'); do
-                LINE=$(gh run list --workflow=ci.yml --repo "$REPO" --branch main --commit "$CANDIDATE" --limit 1 \
-                  --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"' 2>/dev/null || echo "none none")
-                ST=$(echo "$LINE" | cut -d' ' -f1)
-                CO=$(echo "$LINE" | cut -d' ' -f2)
-                if [ "$ST" = "completed" ] && [ "$CO" = "success" ]; then FOUND="$CANDIDATE"; break; fi
-              done
-              if [ -n "$FOUND" ]; then
-                echo "::notice::Shipping the newest green commit on main: ${FOUND} (head ${DEPLOY_TARGET} has no green CI)."
-                DEPLOY_TARGET="$FOUND"
-                RESULT="success"
-              else
-                echo "::error::No commit in main's last 20 has a green ci.yml. Production deploy BLOCKED - nothing was deployed."
-                echo "proceed=false" >> "$GITHUB_OUTPUT"
-                echo "skip_reason=ci-not-green" >> "$GITHUB_OUTPUT"
-                exit 0
-              fi
+            if [ -n "$FOUND" ]; then
+              echo "::notice::Shipping the newest green commit on main: ${FOUND} (head ${DEPLOY_TARGET} has no green CI)."
+              DEPLOY_TARGET="$FOUND"
+              RESULT="success"
+            else
+              echo "::error::No commit in main's last 20 has a green ci.yml. Production deploy BLOCKED - nothing was deployed."
+              echo "proceed=false" >> "$GITHUB_OUTPUT"
+              echo "skip_reason=ci-not-green" >> "$GITHUB_OUTPUT"
+              exit 0
             fi
           fi
 

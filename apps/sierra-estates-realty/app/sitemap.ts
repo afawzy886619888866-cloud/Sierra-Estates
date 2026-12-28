@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { getSupabase } from '@sierra-estates/db';
-import { isPriceImpossible } from '@/lib/server/price-sanity';
+import { isPriceRefused } from '@/lib/server/price-sanity';
 import { readSnapshotJson } from '@/lib/server/inventory-snapshot';
 import { hasPublicPhoto, isClientPublished, isPublishableCode } from '@/lib/inventory/public-surface';
 import { isListingExpired } from '@/lib/inventory/freshness';
@@ -21,6 +21,8 @@ type ListingRow = {
   price: number | null;
   area_sqm: number | null;
   price_currency: string | null;
+  /** Rent or sale. The rent floor reads it; without it the row cannot be judged. */
+  deal_type?: string | null;
   img?: unknown;
   images?: unknown;
   publish_to_client?: unknown;
@@ -68,10 +70,14 @@ async function listableUnitsFromSnapshot(): Promise<MetadataRoute.Sitemap | null
     if (!hasPublicPhoto({ img: unit?.img, images: unit?.images })) continue;
     if (!isPublishableCode(code)) continue;
     if (!isClientPublished(unit as { publishToClient?: unknown })) continue;
-    if (isPriceImpossible({
+    if (isPriceRefused({
       price: unit?.price as number | null,
       areaSqm: unit?.area as number | null,
       currency: (unit?.priceCurrency as string | null) ?? null,
+      // The snapshot carries the row's own deal type; a unit written before it
+      // travelled keeps no mode here and is left alone, which is why the
+      // builder applies the same floor rather than relying on this check.
+      dealType: (unit?.dealType as string | null) ?? (unit?.mode as string | null) ?? null,
     })) continue;
     seen.add(key);
     urls.push({
@@ -84,7 +90,14 @@ async function listableUnitsFromSnapshot(): Promise<MetadataRoute.Sitemap | null
   return urls;
 }
 
-async function listableUnitsFromDatabase(): Promise<MetadataRoute.Sitemap> {
+/**
+ * THE DATABASE FALLBACK, KEPT BUT NO LONGER WIRED IN (2026-12-28).
+ *
+ * The sitemap serves the snapshot or the static routes. This stays as the
+ * reference for the predicate and for a one-off rebuild that a human runs, not
+ * as something a crawler can trigger: one traversal is 13.1 MB of egress.
+ */
+export async function listableUnitsFromDatabase(): Promise<MetadataRoute.Sitemap> {
   let supabase: ReturnType<typeof getSupabase>;
   try {
     supabase = getSupabase();
@@ -98,7 +111,7 @@ async function listableUnitsFromDatabase(): Promise<MetadataRoute.Sitemap> {
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     const { data, error } = await supabase
       .from('listings')
-      .select('code,sbr_code,ref_id,updated_at,published_at,reconfirmed_at,price,area_sqm,price_currency,img,images,publish_to_client')
+      .select('code,sbr_code,ref_id,updated_at,published_at,reconfirmed_at,price,area_sqm,price_currency,deal_type,img,images,publish_to_client')
       .eq('publish_status', 'PUBLISHABLE')
       .in('status', ['active', 'available'])
       .order('code', { ascending: true })
@@ -125,7 +138,7 @@ async function listableUnitsFromDatabase(): Promise<MetadataRoute.Sitemap> {
       // sitemap used to list 364 pages of which 22 answered 404, and that is the
       // defect this line prevents recurring.
       if (isListingExpired(row)) continue;
-      if (isPriceImpossible({ price: row.price, areaSqm: row.area_sqm, currency: row.price_currency })) continue;
+      if (isPriceRefused({ price: row.price, areaSqm: row.area_sqm, currency: row.price_currency, dealType: row.deal_type })) continue;
       seen.add(code);
       urls.push({
         url: `${SITE_URL}/property/${encodeURIComponent(String(code))}`,
@@ -172,5 +185,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const fromSnapshot = await listableUnitsFromSnapshot();
-  return [...staticRoutes, ...(fromSnapshot ?? (await listableUnitsFromDatabase()))];
+  if (!fromSnapshot) {
+    // THE SNAPSHOT IS THE ONLY LISTING SOURCE HERE ANY MORE (2026-12-28).
+    //
+    // This used to fall back to the database, and one traversal of that fallback
+    // is PAGE=1000 rows at a time over the whole publishable table, ~13 pages,
+    // each row carrying its `images` array — 13.1 MB, the figure measured in the
+    // inventory-snapshot header. The logs on 2026-12-28 showed 94 such pages in a
+    // day from this file's column list, i.e. crawlers pulling the sitemap several
+    // times a day and paying the full catalogue each time.
+    //
+    // A sitemap without listings is a smaller problem than a sitemap that spends
+    // the month's egress: the static routes still go out, and the next snapshot
+    // run restores the listings. Same rule the file already states above.
+    console.error(
+      '[sitemap] ALERT catalogue snapshot missing (KV inventory/snapshot.json). Serving static routes only instead of a full-table database read; the inventory-snapshot job has not written the key.',
+    );
+  }
+  return [...staticRoutes, ...(fromSnapshot ?? [])];
 }

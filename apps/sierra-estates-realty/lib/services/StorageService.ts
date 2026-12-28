@@ -15,6 +15,18 @@ const PROPERTY_MEDIA_BUCKET =
   process.env.SUPABASE_PROPERTY_MEDIA_BUCKET || 'property-media';
 
 /**
+ * Browser cache lifetime for a published photo: one year, immutable in effect.
+ *
+ * A photo is written once to a path that carries a fresh UUID, so nothing can
+ * change behind the URL. Leaving this unset let Supabase answer with
+ * `cache-control: private, no-cache`, which means the browser revalidates every
+ * photo on every navigation and a visitor who browses ten listings pays for the
+ * same bytes repeatedly. On the Free plan there is no Smart CDN in front of the
+ * bucket, so that repeat traffic is unbilled nowhere — it is egress.
+ */
+const PUBLIC_PHOTO_CACHE_CONTROL = '31536000';
+
+/**
  * SIERRA ESTATES STORAGE SERVICE
  * Manages institutional asset storage with high-integrity paths.
  */
@@ -39,8 +51,15 @@ export class StorageService {
 
     // supabase-js resolves with { error } rather than throwing, so an ignored
     // error would hand back a URL for an object that was never written.
+    //
+    // cacheControl (2026-12-28): a property photo never changes once written,
+    // and its path is a fresh UUID, so the browser may keep it for a year. The
+    // old default made every navigation revalidate every photo, and on the
+    // Free plan there is no Smart CDN in front of the bucket to absorb that.
+    // Egress was the item that took the project over its quota.
     let { error } = await storage.upload(filePath, buffer, {
       contentType: mimeType,
+      cacheControl: PUBLIC_PHOTO_CACHE_CONTROL,
       upsert: true,
     });
 
@@ -49,6 +68,7 @@ export class StorageService {
       await getSupabaseAdmin().storage.createBucket(PROPERTY_MEDIA_BUCKET, { public: true }).catch(() => {});
       const retry = await storage.upload(filePath, buffer, {
         contentType: mimeType,
+        cacheControl: PUBLIC_PHOTO_CACHE_CONTROL,
         upsert: true,
       });
       error = retry.error;
@@ -56,6 +76,7 @@ export class StorageService {
       // Retry once on transient Cloudflare serverless network failure
       const retry = await storage.upload(filePath, buffer, {
         contentType: mimeType,
+        cacheControl: PUBLIC_PHOTO_CACHE_CONTROL,
         upsert: true,
       });
       error = retry.error;

@@ -31,6 +31,7 @@ import { randomUUID } from 'node:crypto';
 import {
   MAX_FETCHES,
   MAX_FINDINGS,
+  MAX_PAGE_BYTES,
   MAX_MODEL_CALLS,
   OWNER_LANES,
   TARGET_ORDER,
@@ -221,7 +222,7 @@ async function fetchPage(source) {
       signal: AbortSignal.timeout(20_000),
     });
     const raw = await res.text();
-    const text = raw.slice(0, 400_000);
+    const text = raw.slice(0, MAX_PAGE_BYTES);
     return { url: source.url, finalUrl: res.url || source.url, ok: res.ok && text.length > 0, status: res.status, text, bytes: raw.length };
   } catch (err) {
     return { url: source.url, finalUrl: source.url, ok: false, status: 0, text: '', bytes: 0, error: String(err.message || err) };

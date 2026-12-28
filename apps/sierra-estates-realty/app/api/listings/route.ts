@@ -40,7 +40,7 @@ import { requireRole } from '@/lib/auth';
 import type { Listing } from '@/lib/types';
 import { calculateHaversineDistanceKm } from '@/lib/server/spatial-utils';
 import { publicDescription, scrubOwnerContactText } from '@/lib/server/owner-privacy';
-import { isPriceImpossible } from '@/lib/server/price-sanity';
+import { isPriceRefused } from '@/lib/server/price-sanity';
 import {
   PUBLIC_SURFACE_PUBLISH_STATUS,
   PUBLIC_SURFACE_STATUSES,
@@ -178,6 +178,20 @@ const FILTER_PAGE = 500;
 const FILTER_MAX_ROWS = 20_000;
 
 /**
+ * ONE DEADLINE PER ATTEMPT, AND THE SECOND IS LONGER (2026-12-27).
+ *
+ * Both attempts used to get 3s. Measured on the live feed the same day: a 503
+ * arrived at 6.878s, which is two 3s deadlines back to back, while /api/health
+ * - the same database, no deadline - answered 200 after 5.56s. So the slow read
+ * does complete; a 3s retry was throwing those away and showing a visitor a 503
+ * instead. The first attempt keeps the tight 3s that fails fast when the leg is
+ * broken, the second gets 7s so a slow read can land. The worst case is a slower
+ * failure (~10s), never a slower success.
+ */
+const READ_ATTEMPT_TIMEOUTS_MS = [3_000, 7_000];
+const READ_ATTEMPTS = READ_ATTEMPT_TIMEOUTS_MS.length;
+
+/**
  * THE SET A CLIENT MAY SEE, AS A QUERY (2026-12-23).
  *
  * The rule is unchanged and still lives in lib/inventory/public-surface.ts.
@@ -233,24 +247,34 @@ function surfaceQuery(supabase: any) {
 /** What a filter-mode read can answer: rows, or the fact that it could not read. */
 type ListingsRead = { ok: true; listings: Listing[] } | { ok: false };
 
-async function readListings(): Promise<ListingsRead> {
+async function attemptReadListings(signal: AbortSignal): Promise<ListingsRead> {
   try {
     const { supabase } = await import('@/lib/supabase');
     const rows: any[] = [];
     let walkedToTheEnd = false;
 
     for (let from = 0; from < FILTER_MAX_ROWS; from += FILTER_PAGE) {
-      const { data, error } = await surfaceQuery(supabase).range(from, from + FILTER_PAGE - 1);
+      if (signal.aborted) return { ok: false };
+      const { data, error } = await surfaceQuery(supabase)
+        .range(from, from + FILTER_PAGE - 1)
+        .abortSignal(signal);
+      // LOG FIRST, THEN DECIDE (2026-12-27). The abort check used to return
+      // before this line, so a read cut off by our own deadline left no message
+      // and no code behind: the failure showed up as a 503 and was invisible as
+      // a cause. The message and the PostgREST code go in the line now whether
+      // the attempt ended by error or by deadline.
       if (error) {
         // The reason this route could not be diagnosed on 2026-12-23 is that it
         // logged a warning and answered []. The message and the PostgREST code
         // go in the line now, so the next empty window leaves a trace that says
         // which failure it was.
         logger.error(
-          `[listings] Supabase read failed at rows ${from}-${from + FILTER_PAGE - 1}: ${(error as any)?.message ?? error} (code=${(error as any)?.code ?? 'none'})`,
+          `[listings] Supabase read failed at rows ${from}-${from + FILTER_PAGE - 1}: ${(error as any)?.message ?? error} (code=${(error as any)?.code ?? 'none'})` +
+            (signal.aborted ? ' (the attempt had passed its deadline)' : ''),
         );
         return { ok: false };
       }
+      if (signal.aborted) return { ok: false };
       if (!Array.isArray(data)) return { ok: false };
       rows.push(...data);
       if (data.length < FILTER_PAGE) {
@@ -287,10 +311,11 @@ async function readListings(): Promise<ListingsRead> {
             // lib/inventory/freshness.ts. Nothing is deleted; the row keeps its
             // owner, its history and its status.
             !isListingExpired(item) &&
-            !isPriceImpossible({
+            !isPriceRefused({
               price: item.price,
               areaSqm: item.area_sqm ?? item.areaSqm,
               currency: item.price_currency ?? item.priceCurrency,
+              dealType: item.deal_type ?? item.dealType,
             }),
         )
         .map((item: any) => {
@@ -334,6 +359,28 @@ async function readListings(): Promise<ListingsRead> {
   // path has NO sheet/snapshot/seed fallback. When no PUBLISHABLE rows exist
   // the honest answer is an empty set. A read that failed is not that answer:
   // it is `ok: false`, and the route says so with a 503.
+  return { ok: false };
+}
+
+/** One retry against live data, after the previous read has settled. */
+async function readListings(): Promise<ListingsRead> {
+  for (let attempt = 1; attempt <= READ_ATTEMPTS; attempt += 1) {
+    const deadlineMs =
+      READ_ATTEMPT_TIMEOUTS_MS[attempt - 1] ??
+      READ_ATTEMPT_TIMEOUTS_MS[READ_ATTEMPT_TIMEOUTS_MS.length - 1];
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), deadlineMs);
+    try {
+      const outcome = await attemptReadListings(controller.signal);
+      if (outcome.ok && !controller.signal.aborted) return outcome;
+      logger.warn(
+        `[listings] read attempt ${attempt}/${READ_ATTEMPTS} failed` +
+          (controller.signal.aborted ? ` after its ${deadlineMs}ms deadline` : ''),
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   return { ok: false };
 }
 
@@ -388,10 +435,11 @@ export async function GET(request: Request) {
         // Same rule as the detail route and the publish gate: an impossible
         // price per square metre answers like a missing listing, so the public
         // surface never shows the number even when the row is PUBLISHABLE.
-        const impossible = isPriceImpossible({
+        const impossible = isPriceRefused({
           price: (row as Record<string, unknown>).price,
           areaSqm: (row as Record<string, unknown>).areaSqm ?? (row as Record<string, unknown>).area_sqm,
           currency: (row as Record<string, unknown>).priceCurrency ?? (row as Record<string, unknown>).price_currency,
+          dealType: (row as Record<string, unknown>).dealType ?? (row as Record<string, unknown>).deal_type,
         });
         // The surface rule this branch was missing: a code the site cannot put
         // in a link has no page, and a row a person switched off is not public.
@@ -471,7 +519,7 @@ export async function GET(request: Request) {
             // The grid feed and the detail route judge a row the same way, so
             // a price the detail page refuses cannot be listed here either.
             if (
-              isPriceImpossible({
+              isPriceRefused({
                 price: (row as Record<string, unknown>).price,
                 areaSqm:
                   (row as Record<string, unknown>).areaSqm ??
@@ -479,6 +527,9 @@ export async function GET(request: Request) {
                 currency:
                   (row as Record<string, unknown>).priceCurrency ??
                   (row as Record<string, unknown>).price_currency,
+                dealType:
+                  (row as Record<string, unknown>).dealType ??
+                  (row as Record<string, unknown>).deal_type,
               })
             ) {
               continue;
@@ -552,7 +603,14 @@ export async function GET(request: Request) {
           // PUBLISH GATE: the RPC returns full listing rows; only verified
           // PUBLISHABLE units may surface in public proximity search.
           const publishable = rpcData.filter(
-            (item: any) => String(item.publish_status ?? '') === 'PUBLISHABLE'
+            (item: any) =>
+              String(item.publish_status ?? '') === 'PUBLISHABLE' &&
+              !isPriceRefused({
+                price: item.price,
+                areaSqm: item.area_sqm,
+                currency: item.price_currency,
+                dealType: item.deal_type,
+              })
           );
           spatialItems = publishable.map((item: any) => {
             const price = Number(item.price) || 0;
@@ -623,6 +681,16 @@ export async function GET(request: Request) {
     // cannot tell a caller which of the two it is holding, so the failure gets
     // its own status and an error body. The question a client asks here is
     // whether this company has units; "we could not read" is not "it has none".
+    // A read that failed is still not an empty catalogue (2026-12-23), and a
+    // slow connection is not an empty one either (2026-12-26): the read above
+    // is bounded at 3s per attempt and tried twice before this point is
+    // reached. What is NOT done here: serving a remembered payload. A cached
+    // Listing[] carries the row as it looked when it was read, so a unit that
+    // was removed, switched off by staff, marked sold or pulled back for review
+    // after that moment would be served again for as long as the cache lives.
+    // Re-running the gates over the cached rows cannot fix that, because the
+    // gates read fields the payload froze. So a read that fails twice is still
+    // an honest 503.
     if (!read.ok) {
       return NextResponse.json(
         { success: false, error: 'listings_read_failed', retryable: true },

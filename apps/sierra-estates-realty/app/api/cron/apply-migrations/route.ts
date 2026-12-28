@@ -69,9 +69,41 @@ function cleanUrl(url: string): string {
     .replace(/\?$/, '');
 }
 
+/**
+ * 2026-12-28: DDL has one home (`.github/workflows/deploy-supabase.yml`). This
+ * route is retired; the applier below is kept, not deleted (PROJECT.md rule 1).
+ * A function rather than a constant so the compiler does not treat the rest of
+ * this file as unreachable code - the code is reachable, it is simply no longer
+ * the door.
+ */
+function ddlRouteIsRetired(): boolean {
+  return true;
+}
+
 export async function GET(req: NextRequest) {
   const denied = verifyCronRequest(req);
   if (denied) return denied;
+
+  // 2026-12-28: DDL has one home. `.github/workflows/deploy-supabase.yml` applies
+  // `supabase/migrations/` through the Management API and then proves the write
+  // reached the database. This route was the second door: it could apply the chain
+  // from the Worker whenever POSTGRES_URL happened to be set, so "only the workflow
+  // changes schema" was a fact about an unset environment variable rather than a
+  // rule. It is closed by code now. The applier below is kept, not deleted (PROJECT.md
+  // rule 1), and `scripts/guards/r51-write-home.mjs` keeps it closed.
+  if (ddlRouteIsRetired()) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'ddl_has_one_home',
+        message:
+          'Schema is applied by .github/workflows/deploy-supabase.yml and nowhere else. ' +
+          'Dispatch that workflow (Actions -> Deploy Supabase) instead of calling this route.',
+        workflow: '.github/workflows/deploy-supabase.yml',
+      },
+      { status: 410 },
+    );
+  }
 
   const rawCandidates = [process.env.POSTGRES_URL_NON_POOLING, process.env.POSTGRES_URL].filter(
     Boolean

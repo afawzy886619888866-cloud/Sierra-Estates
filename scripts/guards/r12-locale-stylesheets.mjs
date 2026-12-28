@@ -20,7 +20,6 @@ const AR = 'apps/sierra-estates-realty/app/ar/layout.tsx';
 
 /** Gaps that exist today, with the reason each is safe to leave open. */
 const DECLARED_GAPS = new Map([
-  ['quiet-system.css', 'console chrome only; the Arabic tree has no console screens'],
   ['base44-theme.css', 'also repaints the hero from navy to a light gradient — a look change, not a repair (commit 4575b2a8d)'],
   ['smart-filter-theme.css', 'filter bar styling that has not been checked in RTL'],
   ['premium.css', 'premium blocks that the Arabic tree does not render yet'],

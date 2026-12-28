@@ -56,7 +56,7 @@ jest.mock('@sierra-estates/db', () => ({
   }),
 }));
 
-import { POST } from '../app/api/inventory/request-photos/route';
+import { GET, POST } from '../app/api/inventory/request-photos/route';
 import { NextRequest } from 'next/server';
 import { enqueueWhatsAppJob } from '@/lib/server/whatsapp-queue';
 
@@ -177,6 +177,57 @@ describe('POST /api/inventory/request-photos', () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.alreadyRequested).toBe(true);
+    expect(enqueueMock).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * The batch sweep messages owners, so it is not anonymous (2026-12-26).
+ *
+ * The GET beside the public POST takes minPhotos/limit from the query string
+ * and queues a WhatsApp ask per owner. Before this it had no auth at all: an
+ * anonymous caller could message the user's owners and brokers. These tests
+ * pin the refusal, and that nothing is queued on the way to it.
+ */
+describe('GET /api/inventory/request-photos — the batch sweep is not anonymous', () => {
+  const savedSecret = process.env.CRON_SECRET;
+
+  afterEach(() => {
+    if (savedSecret === undefined) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = savedSecret;
+  });
+
+  const getReq = (headers: Record<string, string> = {}) =>
+    new NextRequest('http://localhost:3000/api/inventory/request-photos', {
+      method: 'GET',
+      headers,
+    });
+
+  it('refuses an anonymous caller before anything is queued', async () => {
+    process.env.CRON_SECRET = 'cron-test-secret';
+    const res = await GET(getReq());
+    expect(res.status).toBe(401);
+    expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses the wrong secret', async () => {
+    process.env.CRON_SECRET = 'cron-test-secret';
+    const res = await GET(getReq({ authorization: 'Bearer not-the-secret' }));
+    expect(res.status).toBe(401);
+    expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
+  it('fails closed in production when no secret is configured', async () => {
+    delete process.env.CRON_SECRET;
+    const env = process.env as Record<string, string | undefined>;
+    const savedNodeEnv = env.NODE_ENV;
+    env.NODE_ENV = 'production';
+    try {
+      const res = await GET(getReq());
+      expect(res.status).toBe(503);
+    } finally {
+      env.NODE_ENV = savedNodeEnv;
+    }
     expect(enqueueMock).not.toHaveBeenCalled();
   });
 });

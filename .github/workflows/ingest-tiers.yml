@@ -1,0 +1,87 @@
+name: Ingest tiers
+
+# The 3-tier ingest, moved off the Worker (2026-12-28).
+#
+# It used to be a dispatched target: the Cloudflare router called the Worker's
+# /api/cron/ingest-tiers, which ran the pipeline inside one invocation. On the
+# free plan an invocation gets about 50 subrequests and this run spends them -
+# the dedupe paging, the source fetches and the per-row writes all draw from one
+# budget - so the isolate was killed before it could close its own ledger row.
+# The last runs before this existed left rows the dispatcher's sweep had to close
+# as `{"killed":true}`, and the job had not succeeded since 2026-12-26T02:05Z.
+#
+# So it runs here instead, the way memory-consolidation and research-sweep do:
+# the router hands the job over (fireAndForget + handoffWorkflow in
+# lib/server/automation-jobs.ts), and this workflow runs the same pipeline on a
+# runner with a real time budget. The route stays for a deliberate manual call.
+#
+# A handoff GitHub refuses is closed as failed by the dispatcher with the reason,
+# so `handed_off` never means "nothing will ever close this".
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'automation_runs row the dispatcher opened for this handoff (informational)'
+        required: false
+        type: string
+  # No schedule: the clock is the Cloudflare router's 02:05 and 10:40 UTC slots.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ingest-tiers
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    name: Run the 3-tier ingest
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/sierra-estates-realty
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 9.15.4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        working-directory: .
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Ingest
+        env:
+          # server-only refuses to load outside a React Server Component context.
+          # The react-server condition is what makes it resolve to its empty
+          # module: this runs the app's own server code in Node, not a browser.
+          NODE_OPTIONS: --conditions=react-server
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # The store holds back writes so a run can always close its own ledger
+          # row, and it reads its ceiling from here. On a runner there is no
+          # per-invocation subrequest ceiling to respect, so the number is set
+          # high on purpose: the reserve exists for the Worker, not for this.
+          INGEST_SUBREQUEST_CEILING: '100000'
+        run: npx --yes tsx@4 --tsconfig tsconfig.json ../../scripts/ingest/run-tiers.mts
+
+      # A scheduled workflow that leaves no row is invisible to the product. This
+      # writes the outcome into automation_runs so the admin board and the DLQ see
+      # this job the same way they see a dispatched one.
+      - name: Report the outcome to the ledger
+        if: always()
+        uses: ./.github/actions/report-outcome
+        with:
+          job: ingest-tiers
+          result: ${{ job.status }}
+          cron_secret: ${{ secrets.CRON_SECRET }}

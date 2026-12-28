@@ -1,5 +1,9 @@
 # ECC for Codex CLI
 
+The identity of this system - the site, the one Worker, the live and the dead Supabase refs, the master sheet and
+its tab, and the one migration path - is stated once, in `PROJECT.md` under "The system, in facts". Read it there;
+this file adds Codex-specific conventions only.
+
 This supplements the root `AGENTS.md` with a repo-local ECC baseline.
 
 ## Repo Skill

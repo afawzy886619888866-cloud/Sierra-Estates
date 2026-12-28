@@ -117,7 +117,7 @@ Areas: app, migrations
 That is what the other side reads before starting work, so the collision shows up before it happens rather than at merge. A pull request with no area line is not ready for review.
 
 ## Ground truth
-- Supabase is the sole system of record. Google Sheets tabs are mirrors. A failed Supabase write fails the request ΓÇö never fake success, never `local-*` ids.
+- Supabase is the sole system of record. Google Sheets is an **input and** a mirror: the `Master_Inventory` tab of the "King Master" workbook is read into `public.listings` by `scripts/inventory/sync-master-sheet.mjs`, and every other tab is a mirror. The identities are in `PROJECT.md`, under "The system, in facts" - do not restate them here. A failed Supabase write fails the request ΓÇö never fake success, never `local-*` ids.
 - No fabricated data. An unreachable source returns an empty set, not a guess.
 - Phone normalization: `apps/sierra-estates-realty/lib/utils/phone.ts` (`normalizeEgyptianPhone`).
 - Unit codes: `apps/sierra-estates-realty/lib/server/unit-codes.ts` ΓÇö deterministic, never random, never re-minted on re-ingest.
@@ -153,17 +153,12 @@ pnpm build
 
 Folded in from `GEMINI.md` on 2026-12-21; that file is now a pointer here.
 
-- **Supabase is the only backend.** Tables, auth, pgvector, queues and media all
-  live in Supabase Postgres. The live project ref is the one RULES.md R9 names;
-  a second ref is a declared exception or it does not exist.
-- **Cloudflare Workers is the only production host.** One Worker,
-  `sierra-estates`, account `22804b3ba513993444a33357d7bca953`, zone
-  `sierra-estates.net` / `e2263fa4159f29a08a8d589d08e9ce8e`, built with
-  `@opennextjs/cloudflare` and deployed only by
-  `.github/workflows/deploy-cloudflare.yml`. It serves `sierra-estates.net`,
-  `www.sierra-estates.net` and `admin.sierra-estates.net` (host-rewritten to
-  `/admin`, behind Cloudflare Zero Trust Access). Never create a second Worker
-  project, and never add a second hosting provider. Firebase hosting is retired.
+**The identity of this system is stated once, in `PROJECT.md`** under "The system, in facts": the site and console,
+the one Cloudflare Worker and its account and zone, the live and the dead Supabase refs, the master sheet and
+its tab, the one sheet writer, and the one migration path. Read it there. This file does not restate those
+facts, because a second copy is a second thing to be wrong; if you need to change one, change it in
+`PROJECT.md` and in the code that moves in the same commit.
+
 - **Secrets** are read server-side from `process.env`; only `NEXT_PUBLIC_*`
   reaches the browser. The names are in `.github/env-contract.json`; the rule is
   R10.

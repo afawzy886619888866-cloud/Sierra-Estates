@@ -95,7 +95,12 @@ function configured() {
   return Boolean(client());
 }
 
-/** Idempotently ensure both tabs exist and carry their header rows. */
+/** Ensure both tabs exist and carry their header rows.
+ *
+ * It used to create what it could not find (addSheet). A writer that rebuilds a
+ * tab it cannot see is how a two-tab workbook grows back to twenty-nine, so a
+ * missing tab is now a hard error that names what is present (2026-12-26).
+ */
 async function ensureTabs() {
   const ctx = client();
   if (!ctx) return false;
@@ -104,11 +109,11 @@ async function ensureTabs() {
     const titles = new Set((meta.data.sheets || []).map((s) => s.properties.title));
     const missing = [intakeTab(), newUnitsTab()].filter((t) => !titles.has(t));
     if (missing.length) {
-      await ctx.sheets.spreadsheets.batchUpdate({
-        spreadsheetId: ctx.spreadsheetId,
-        resource: { requests: missing.map((title) => ({ addSheet: { properties: { title } } })) },
-      });
-      log(`created tab(s): ${missing.join(', ')}`);
+      throw new Error(
+        `tab(s) missing and NOT created: ${missing.join(', ')}. ` +
+          `Tabs present: ${[...titles].join(', ') || 'none'}. ` +
+          `Set TELEGRAM_INTAKE_TAB / TELEGRAM_INTAKE_NEW_UNITS_TAB to tabs that exist.`,
+      );
     }
   }, 'ensureTabs');
 
@@ -120,12 +125,12 @@ async function ensureTabs() {
       });
       const has = (res.data.values || []).length;
       if (!has) {
-        await ctx.sheets.spreadsheets.values.update({
-          spreadsheetId: ctx.spreadsheetId,
-          range: `'${tab}'!A1`,
-          valueInputOption: 'RAW',
-          resource: { values: [headers] },
-        });
+        // Writing a header row into an empty tab is creating the tab in slow
+        // motion: it makes an accidental tab look deliberate. Report it.
+        throw new Error(
+          `tab "${tab}" has no header row (A1 is empty). Nothing was written. ` +
+            `A tab this job did not find is not a tab this job builds.`,
+        );
       }
     }, `header:${tab}`);
   }

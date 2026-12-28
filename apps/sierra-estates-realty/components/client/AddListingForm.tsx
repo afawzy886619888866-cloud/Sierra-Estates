@@ -785,24 +785,6 @@ export default function AddListingForm({ defaultLang, isAdmin = false }: AddList
   return (
     <div className={styles.page} data-theme={theme} dir={isAr ? 'rtl' : 'ltr'}>
       <div className={styles.wrap}>
-        {/* Black Friday 25% OFF Service Cross-Link Banner */}
-        <div className={styles.bfPromoStrip}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span className={styles.bfPromoTag}>
-              <Sparkles style={{ width: 12, height: 12 }} />
-              <span>BLACK FRIDAY 25% OFF</span>
-            </span>
-            <span style={{ fontSize: 13, fontWeight: 600 }}>
-              {isAr
-                ? 'تبحث عن شراء أو إيجار وحدة؟ احصل على خصم 25% على رسوم الخدمة حتى 25 نوفمبر 2026!'
-                : 'Looking to Buy or Rent? Claim 25% OFF Service Fees valid till 25th November 2026!'}
-            </span>
-          </div>
-          <Link href="/request" className={styles.bfPromoLink}>
-            <span>{isAr ? 'اطلب وحدتك بخصم 25% ←' : 'Add Property Request (25% OFF) →'}</span>
-          </Link>
-        </div>
-
         {/* Header */}
         <header className={styles.header}>
           <div className={styles.headerTop}>

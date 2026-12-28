@@ -23,6 +23,54 @@ const MAX_FILES = 12;
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
 
+/**
+ * Photo shrink before upload (2026-12-28).
+ *
+ * Every photo the owner sends is stored and then served to visitors from the
+ * Supabase Storage bucket, and on the Free plan there is no CDN in front of that
+ * bucket — every byte served is egress against a 5 GB monthly allowance. A phone
+ * photo arrives at 3-8 MB and 4000px wide; a listing card draws it at about
+ * 400px. Shrinking here, in the browser, is the only place the original bytes
+ * can be dropped for free: by the time the file reaches the server the upload
+ * has already cost him mobile data, and by the time it reaches a visitor it
+ * costs egress.
+ *
+ * 1600px on the long edge at WebP q0.8 measured 42% of the original bytes on
+ * the live listing photos (529 KB -> 221 KB for the five the properties page
+ * draws). Images already inside the limit and under 400 KB are passed through
+ * untouched, and any failure falls back to the original file: a photo that will
+ * not shrink is still a photo the owner needs to send.
+ */
+const MAX_EDGE = 1600;
+const PASSTHROUGH_BYTES = 400 * 1024;
+
+async function shrinkForWeb(file: File): Promise<File> {
+  if (typeof document === 'undefined' || !file.type.startsWith('image/')) return file;
+  if (file.type === 'image/heic' || file.type === 'image/heif') return file; // canvas cannot decode HEIC
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.size <= PASSTHROUGH_BYTES) return file;
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/webp', 0.8),
+    );
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, '') || 'photo'}.webp`, {
+      type: 'image/webp',
+    });
+  } catch {
+    return file;
+  }
+}
+
 /** Server messages are English; the owner reads Arabic. Map the ones he can act on. */
 function arabicReason(status: number, serverError: string): string {
   if (status === 404) return 'كود الوحدة مش موجود. افتح اللينك اللي وصلك على الواتساب زي ما هو.';
@@ -74,15 +122,19 @@ export default function UploadForm() {
     );
   }, [files]);
 
-  const upload = useCallback(() => {
+  const upload = useCallback(async () => {
     if (!code || files.length === 0) return;
     setPhase('uploading');
     setProgress(0);
     setMessage('');
 
+    // Shrink first, then send: the bytes that never leave the phone are the
+    // cheapest bytes we will ever not pay for.
+    const prepared = await Promise.all(files.map(shrinkForWeb));
+
     const body = new FormData();
     body.set('code', code);
-    files.forEach((file) => body.append('file', file));
+    prepared.forEach((file) => body.append('file', file));
 
     // XHR, not fetch: the owner is on a phone on mobile data and needs to see
     // the upload moving, not a spinner that could be a dead page.

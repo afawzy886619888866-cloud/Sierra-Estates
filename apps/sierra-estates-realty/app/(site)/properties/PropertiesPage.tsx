@@ -37,7 +37,8 @@ import { useReveal } from '@/lib/site/useReveal';
 // real units arrive from /api/inventory below (loading state is honest).
 import type { CompoundLocation } from '@/components/Maps/compounds-data';
 import type { MapUnitPin } from '@/components/Maps/LiveMap';
-import { useListingsRealtime } from '@/hooks/useListingsRealtime';
+// useListingsRealtime is deliberately NOT used on this page any more: see the
+// note where the subscription used to be (line ~300).
 import { getCuratedListingImage } from '@/lib/site/luxury-images';
 import { unitMatchesCondition, CONDITION_OPTIONS } from '@/lib/site/smart-search';
 
@@ -265,13 +266,14 @@ export default function PropertiesPage() {
   // loading state — never fabricated units. Owner direct listings excluded.
   const [allUnits, setAllUnits] = useState<RealListing[]>([]);
   const [inventoryLoading, setInventoryLoading] = useState(true);
-  const [realtimeLive, setRealtimeLive] = useState(false);
+  // Always false: the public realtime subscription is gone (2026-12-28). The
+  // badge below therefore never claims a live channel this page no longer opens.
+  const realtimeLive = false;
 
-  // Supabase Realtime: patches allUnits with live INSERT / UPDATE / DELETE
-  // (visibility gate + row mapping live in lib/realtime/listings-realtime-logic).
-  // Degrades gracefully when Supabase env vars are absent (dev/CI builds).
-  // loadInventory doubles as the reconcile callback: after a channel drop the
-  // hook re-subscribes and refetches the authoritative snapshot.
+  // loadInventory is the only inventory source on this page: it drains the
+  // cached /api/inventory feed, and the effect further down re-runs it every
+  // five minutes while the tab is visible. It also serves as the reconcile
+  // callback if a caller ever re-introduces a live channel.
   const [inventoryIncomplete, setInventoryIncomplete] = useState(true);
   const [inventoryFailed, setInventoryFailed] = useState(false);
   const [inventoryRetry, setInventoryRetry] = useState<(() => Promise<unknown>) | null>(null);
@@ -297,7 +299,20 @@ export default function PropertiesPage() {
     } catch (error) { failure(error); }
   }, []);
 
-  useListingsRealtime(setAllUnits, setRealtimeLive, () => loadInventory(true));
+  // REALTIME IS OFF ON THE PUBLIC PAGE (2026-12-28).
+  //
+  // This page used to open a Supabase Realtime channel on the whole `listings`
+  // table with no filter, for every visitor: INSERT, UPDATE and DELETE, each
+  // delivered as a full row (images array, description, description_ar) to
+  // every open tab, for every write anywhere in the fleet. An ingest that
+  // touches thousands of rows pushes thousands of full rows per visitor, and
+  // Realtime egress counts against the same monthly allowance as database reads.
+  //
+  // Nothing here needs it. The server renders the catalogue from the KV snapshot,
+  // the periodic reconciliation below refetches the cached /api/inventory feed
+  // every 5 minutes while the tab is visible, and a returning tab refetches on
+  // visibilitychange. A visitor sees the same listings a few minutes later
+  // instead of paying for the whole fleet's writes.
 
   // Single authoritative inventory fetch on mount. The previous duplicate
   // ?limit=500 fetch raced this one and was removed.

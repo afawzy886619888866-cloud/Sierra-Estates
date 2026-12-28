@@ -1,5 +1,7 @@
 'use client';
 
+import { WebGLGate } from '@/components/site/WebGLGate';
+import { SceneErrorBoundary } from '@/components/site/SceneErrorBoundary';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
@@ -118,7 +120,7 @@ const realEvidence: EvidenceImage[] = [
     captionAr: 'صورة حية موثقة للموقع · مصاعد حديثة سريعة، تجاليد رخامية على الحوائط، ولافتات إرشادية',
   },
   {
-    src: '/cairo-plaza/site-photos/cp-exterior-banque-misr-frontage.png',
+    src: '/cairo-plaza/real-facade-ai-enhanced.jpg',
     altEn: 'Street view of Cairo Plaza tower base anchored by operational Banque Misr branch',
     altAr: 'لقطة شاملة لواجهة البرج التجارية المباشرة مع فرع بنك مصر المتكامل وماكينات الصراف الآلي',
     titleEn: 'Banque Misr Anchor Frontage',
@@ -163,25 +165,25 @@ const realEvidence: EvidenceImage[] = [
     captionAr: 'دليل حقيقي محسّن بالذكاء الاصطناعي · الحفاظ على اللافتات وسياق الشارع',
   },
   {
-    src: '/cairo-plaza/real-interior-context-ai-enhanced.jpg',
-    altEn: 'AI-enhanced current-site photograph of the Cairo Plaza construction context',
-    altAr: 'صورة حقيقية محسّنة بالذكاء الاصطناعي لسياق أعمال الإنشاء في كايرو بلازا',
-    titleEn: 'Construction context',
-    titleAr: 'سياق الإنشاء',
-    captionEn: 'AI-enhanced current-site evidence · current construction state preserved',
-    captionAr: 'دليل حقيقي محسّن بالذكاء الاصطناعي · الحفاظ على حالة الإنشاء الحالية',
+    src: '/cairo-plaza/site-photos/cp-furnished-executive-office-bright.jpg',
+    altEn: 'Current-site photograph of a Cairo Plaza office floor as fitted out today',
+    altAr: 'صورة حقيقية من الموقع لطابق مكاتب في كايرو بلازا كما هو مجهّز اليوم',
+    titleEn: 'Interior fit-out',
+    titleAr: 'التجهيز الداخلي',
+    captionEn: 'Current-site photograph · interior fit-out as it stands',
+    captionAr: 'صورة حقيقية من الموقع · التجهيز الداخلي كما هو اليوم',
   },
   {
-    src: '/cairo-plaza/real-site-context-ai-enhanced.jpg',
-    altEn: 'AI-enhanced current-site photograph of Cairo Plaza site context',
-    altAr: 'صورة حقيقية محسّنة بالذكاء الاصطناعي لسياق موقع كايرو بلازا',
+    src: '/cairo-plaza/real-site-panorama.jpg',
+    altEn: 'Current-site photograph of the Cairo Plaza construction site and its surroundings',
+    altAr: 'صورة حقيقية لموقع كايرو بلازا والأعمال الجارية حوله',
     titleEn: 'Site context',
     titleAr: 'سياق الموقع',
-    captionEn: 'AI-enhanced current-site evidence · current conditions preserved',
-    captionAr: 'دليل حقيقي محسّن بالذكاء الاصطناعي · الحفاظ على الظروف الحالية',
+    captionEn: 'Current-site photograph · current conditions as they stand',
+    captionAr: 'صورة حقيقية من الموقع · الظروف الحالية كما هي اليوم',
   },
   {
-    src: '/cairo-plaza/real-frontage-context-ai-enhanced.jpg',
+    src: '/cairo-plaza/real-tower-frontage-ai-enhanced.jpg',
     altEn: 'AI-enhanced current-site photograph of the Cairo Plaza frontage context',
     altAr: 'صورة حقيقية محسّنة بالذكاء الاصطناعي لسياق واجهة كايرو بلازا',
     titleEn: 'Frontage context',
@@ -658,7 +660,7 @@ const fullInventorySchedule: InventoryUnit[] = [
     roi: '15.1%',
     priceEgp: 9800000,
     priceUsd: 202000,
-    featuredImg: '/cairo-plaza/real-interior-context-ai-enhanced.jpg',
+    featuredImg: '/cairo-plaza/site-photos/cp-furnished-executive-office-bright.jpg',
   },
   {
     code: 'CP-T4-02A',
@@ -675,7 +677,7 @@ const fullInventorySchedule: InventoryUnit[] = [
     roi: '13.1%',
     priceEgp: 11200000,
     priceUsd: 230000,
-    featuredImg: '/cairo-plaza/real-site-context-ai-enhanced.jpg',
+    featuredImg: '/cairo-plaza/real-site-panorama.jpg',
   },
   {
     code: 'CP-T5-G02',
@@ -692,7 +694,7 @@ const fullInventorySchedule: InventoryUnit[] = [
     roi: '14.8%',
     priceEgp: 48500000,
     priceUsd: 995000,
-    featuredImg: '/cairo-plaza/real-frontage-context-ai-enhanced.jpg',
+    featuredImg: '/cairo-plaza/real-tower-frontage-ai-enhanced.jpg',
   },
 ];
 
@@ -1144,7 +1146,27 @@ export default function CairoPlazaExperience({ lang: initialLang = 'en', section
               </div>
               <p className="cp-section-note">{isAr ? 'مجسم تفاعلي يدمج ملامس الواجهات الحقيقية للمشروع، مع وضع بانوراما كروية 360° ونقاط تفاعلية للموقع.' : 'Interactive visualizer with real facade texture mapping, 360° on-site photosphere dome, and clickable real-photo hotspots.'}</p>
             </div>
-            <CairoPlazaScene lang={isAr ? 'ar' : 'en'} />
+            <WebGLGate
+              fallback={
+                <div className="cp-tour-fallback">
+                  {isAr
+                    ? 'الجولة ثلاثية الأبعاد غير متاحة في هذا المتصفح. الصور والمخططات والجدول الزمني بالأسفل تعرض المشروع كاملًا.'
+                    : 'The 3D tour is not available in this browser. The photos, plans and schedule below cover the whole project.'}
+                </div>
+              }
+            >
+              <SceneErrorBoundary
+                fallback={
+                  <div className="cp-tour-fallback">
+                    {isAr
+                      ? 'تعذر عرض الجولة ثلاثية الأبعاد. الصور والمخططات والجدول الزمني بالأسفل تعرض المشروع كاملًا.'
+                      : 'The 3D tour could not be displayed. The photos, plans and schedule below cover the whole project.'}
+                  </div>
+                }
+              >
+                <CairoPlazaScene lang={isAr ? 'ar' : 'en'} />
+              </SceneErrorBoundary>
+            </WebGLGate>
           </section>
 
           <CairoPlazaCalculator lang={isAr ? 'ar' : 'en'} />

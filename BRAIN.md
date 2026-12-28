@@ -1,17 +1,17 @@
 <!-- BRAIN-STAMP:START -->
-> **آخر تحديث: السبت، 26 ديسمبر 2026، الساعة 11:06 ص (توقيت القاهرة)**
-> **brain-20261226-1106-33bda6a9** · UTC 2026-12-26T09:06:18Z · content `33bda6a9`
+> **آخر تحديث: الاثنين، 28 ديسمبر 2026، الساعة 7:21 ص (توقيت القاهرة)**
+> **brain-20261228-0721-411e0414** · UTC 2026-12-28T05:21:28Z · content `411e0414`
 >
-> **اللي اتغيّر في التحديث ده:** أقسام اتغيّرت: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · 3 كوميت في الريبو من ساعتها
-> **What changed in this update:** sections changed: Dispatcher jobs · GitHub workflows · Agents · Routes that touch production data · Schema and migrations · 3 commits in the repo since then
-> **النسخة اللي قبله:** 2026-12-26T08:04:08Z · `c33e7b8`
+> **اللي اتغيّر في التحديث ده:** أقسام اتغيّرت: Dispatcher jobs · GitHub workflows · Agents · Research · Routes that touch production data · Schema and migrations · 1 كوميت في الريبو من ساعتها
+> **What changed in this update:** sections changed: Dispatcher jobs · GitHub workflows · Agents · Research · Routes that touch production data · Schema and migrations · 1 commit in the repo since then
+> **النسخة اللي قبله:** 2026-12-28T05:12:20Z · `36a974a`
 
-- **Rebuilt:** 2026-12-26T09:06:18Z
-- **Commit:** `27ba156567775479fcbcf03be00297bbc8f154a8` — feat(dedupe): the index learns what a row looks like, at number 110 (#1289)
-- **Sources:** 9 of 9 read
-- **Last update (Cairo):** 2026-12-26 11:06
-- **Version:** `brain-20261226-1106-33bda6a9`
-- **Content:** `33bda6a9`
+- **Rebuilt:** 2026-12-28T05:21:28Z
+- **Commit:** `631d2c131c32f401940037d3610ba3a2e04f8f87` — brain: rebuild from 36a974aa (#1594)
+- **Sources:** 10 of 10 read
+- **Last update (Cairo):** 2026-12-28 07:21
+- **Version:** `brain-20261228-0721-411e0414`
+- **Content:** `411e0414`
 - **Unconfirmed suggestions:** 1
 <!-- BRAIN-STAMP:END -->
 
@@ -34,6 +34,21 @@
 
 **Is it current?** Compare the stamp to the clock. `node scripts/brain/build.mjs --check` exits 0 when the content matches what this commit would generate and 3 when it would change. To rebuild: `node scripts/brain/build.mjs` - it writes this file and nothing else.
 <!-- BRAIN-MANIFEST:END -->
+
+## The system, in facts
+
+> Copied at build time from `PROJECT.md`, "The system, in facts". Change it there, never here.
+
+- **Site:** `https://sierra-estates.net` · **console:** `https://admin.sierra-estates.net` (Cloudflare Zero Trust Access)
+- **Host:** one Cloudflare Worker named `sierra-estates` (account `22804b3ba513993444a33357d7bca953`, zone `sierra-estates.net` / `e2263fa4159f29a08a8d589d08e9ce8e`), built with `@opennextjs/cloudflare`, deployed only by `.github/workflows/deploy-cloudflare.yml`
+- **Database:** Supabase project `tyubilswpgmyjiaiyogh` — the only live one
+- **Dead database:** `gaxfqcietzoonlmatiot` — never write to it; its storage answers 402
+- **Master sheet:** `1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY` ("King Master"), tab `Master_Inventory`, gid `1734301610`, 27 columns `A:AA`
+- **The one sheet writer:** `scripts/inventory/sync-master-sheet.mjs`, dispatched by `.github/workflows/inventory-sync.yml`
+- **Schema:** `supabase/migrations/`, applied only by `.github/workflows/deploy-supabase.yml`
+- **WhatsApp transport:** the OpenWA station on the owner's PC, port 2785, reached through a Cloudflare tunnel
+- **Scheduler:** the Worker's `/api/cron/*` routes; a GitHub workflow is the manual door to the same job
+- **Retired, not to be reintroduced:** Vercel, Firebase, AWS EC2, GCP schedulers
 
 <!-- BRAIN-GUIDE:START -->
 ### How to work from this file
@@ -125,7 +140,7 @@ That is what the other side reads before starting work, so the collision shows u
 
 _copied verbatim from `AGENTS.md` at build time_
 
-- Supabase is the sole system of record. Google Sheets tabs are mirrors. A failed Supabase write fails the request — never fake success, never `local-*` ids.
+- Supabase is the sole system of record. Google Sheets is an **input and** a mirror: the `Master_Inventory` tab of the "King Master" workbook is read into `public.listings` by `scripts/inventory/sync-master-sheet.mjs`, and every other tab is a mirror. The identities are in `PROJECT.md`, under "The system, in facts" - do not restate them here. A failed Supabase write fails the request — never fake success, never `local-*` ids.
 - No fabricated data. An unreachable source returns an empty set, not a guess.
 - Phone normalization: `apps/sierra-estates-realty/lib/utils/phone.ts` (`normalizeEgyptianPhone`).
 - Unit codes: `apps/sierra-estates-realty/lib/server/unit-codes.ts` — deterministic, never random, never re-minted on re-ingest.
@@ -216,9 +231,12 @@ _copied verbatim from `OWNERS.md` at build time_
 
 | Area | Claimed by | Since | Doing |
 | --- | --- | --- | --- |
+| app: apps/sierra-estates-realty/app/api/agents/openclaw/v1/chat/completions/route.ts, apps/sierra-estates-realty/lib/server/openclaw-privacy.ts, apps/sierra-estates-realty/lib/llm/agent-router.ts, apps/sierra-estates-realty/__tests__/openclaw-gateway-v1.test.ts | Anti-Gravity (local PC) | 2026-12-27 | fix Hermes compatibility on sierra-soul gateway (raise message cap, eliminate date/JID/agency-line privacy-lock false positives, support OpenAI tool calls) |
+| automation: apps/sierra-estates-realty/lib/server/cron-dispatch.ts, apps/sierra-estates-realty/__tests__/cron-dispatch.test.ts, apps/sierra-estates-realty/wrangler.jsonc | Instinct (cloud) | 2026-12-27 | move the Sunday list onto the Cloudflare router, so 09:00 Africa/Cairo is a real clock instead of a GitHub cron that never delivered |
 | whatsapp-channel: apps/sierra-estates-realty/lib/server/whatsapp-queue.ts, apps/sierra-estates-realty/__tests__/whatsapp-queue.test.ts, supabase/migrations/20261224_139_atomic_whatsapp_sender_claim.sql | Instinct (cloud) | 2026-12-24 | replace sender quota read-modify-write with an atomic Postgres claim and add concurrency coverage |
 | whatsapp-channel: apps/agents/whatsapp-multi-session | Anti-Gravity (local PC) | 2026-12-22 | honor the selected platform in session-storage paths and fix cross-platform tests |
 | CI and deploy: .github/workflows/deploy-cloudflare.yml, scripts/ops/sierra/smoke_production.sh + smoke-allowlist.json | Instinct (cloud) | 2026-12-23 | record the deployment against the sha that was built, and allowlist five known-bad prices so the smoke gate stops drowning real failures |
+
 
 Empty is the normal state. One filled line looks like this:
 
@@ -242,37 +260,37 @@ Areas are the ones in [`AGENTS.md`](AGENTS.md): app, migrations, ops scripts, lo
 
 ## Dispatcher jobs
 
-`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-26T09:06:18Z)`
+`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-28T05:21:28Z)`
 
 <!-- measured -->
 _20 of 20 job records parsed from the registry_
 
 | job | window | dedupe | cadence | runs | ok | skipped | failed | last run |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `maintenance` | night | 6 h | every 1 d | 3 | 0% | 2 | 1 | 2026-12-26T02:10:04.116+00:00 (7 h ago) |
-| `expire-reservations` | night | 6 h | every 1 d | 3 | 0% | 2 | 1 | 2026-12-26T02:10:10.219+00:00 (7 h ago) |
-| `expire-photo-requests` | night | 0.75 h | every 3 h | 2 | 0% | 1 | 1 | 2026-12-26T06:25:36.37+00:00 (3 h ago) |
-| `lead-timers` | night | 0.75 h | every 3 h | 121 | 2% | 119 | 0 | 2026-12-26T08:22:40.053+00:00 (44 min ago) |
-| `check-availability-sla` | night | 0.75 h | every 3 h | 12 | 0% | 12 | 0 | 2026-12-26T07:25:40.445+00:00 (2 h ago) |
-| `queue-executor` | — | 0 h | every 15 min | 65 | 11% | 58 | 0 | 2026-12-26T09:00:58.334+00:00 (5 min ago) |
-| `sync-listings` | morning | 6 h | every 1 d | 2 | 50% | 1 | 0 | 2026-12-26T06:10:03.862+00:00 (3 h ago) |
+| `maintenance` | night | 6 h | every 1 d | 4 | 0% | 2 | 2 | 2026-12-28T02:10:37.948+00:00 (3 h ago) |
+| `expire-reservations` | night | 6 h | every 1 d | 4 | 0% | 2 | 2 | 2026-12-28T02:10:41.579+00:00 (3 h ago) |
+| `expire-photo-requests` | night | 0.75 h | every 3 h | 7 | 0% | 7 | 0 | 2026-12-28T03:25:38.187+00:00 (2 h ago) |
+| `lead-timers` | night | 0.75 h | every 3 h | 119 | 2% | 117 | 0 | 2026-12-28T05:14:37.995+00:00 (7 min ago) |
+| `check-availability-sla` | night | 0.75 h | every 3 h | 12 | 0% | 12 | 0 | 2026-12-28T04:26:04.291+00:00 (55 min ago) |
+| `queue-executor` | — | 0 h | every 15 min | 62 | 18% | 51 | 0 | 2026-12-28T05:16:05.515+00:00 (5 min ago) |
+| `sync-listings` | morning | 6 h | every 1 d | 1 | 100% | 0 | 0 | 2026-12-28T04:11:11.017+00:00 (1 h ago) |
 | `sync-master-sheet` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
-| `sync-leads` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-26T08:10:52.288+00:00 (55 min ago) |
-| `whatsapp-dispatch` | — | 0.5 h | every 1 d | 1 | 0% | 1 | 0 | 2026-12-25T17:10:36.111+00:00 (16 h ago) |
-| `tasks-reminders` | — | 0 h | every 15 min | 64 | 0% | 64 | 0 | 2026-12-26T09:00:54.618+00:00 (5 min ago) |
+| `sync-leads` | morning | 6 h | every 1 d | 1 | 100% | 0 | 0 | 2026-12-28T04:11:25.066+00:00 (1 h ago) |
+| `whatsapp-dispatch` | — | 0.5 h | every 1 d | 4 | 0% | 4 | 0 | 2026-12-27T17:10:36.453+00:00 (12 h ago) |
+| `tasks-reminders` | — | 0 h | every 15 min | 62 | 0% | 62 | 0 | 2026-12-28T05:15:55.87+00:00 (6 min ago) |
 | `apply-migrations` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
-| `llm-catalog-refresh` | — | 0.75 h | every 3 h | 12 | 58% | 2 | 3 | 2026-12-26T07:25:42.603+00:00 (2 h ago) |
+| `llm-catalog-refresh` | — | 0.75 h | every 3 h | 11 | 55% | 0 | 5 | 2026-12-28T04:26:05.779+00:00 (55 min ago) |
 | `price-index` | — | 6 h | every 30 d | 0 | — | 0 | 0 | never |
-| `client-matches` | morning | 6 h | every 1 d | 2 | 50% | 1 | 0 | 2026-12-26T06:10:04.388+00:00 (3 h ago) |
-| `ingest-tiers` | — | 2 h | every 1 d | 1 | 100% | 0 | 0 | 2026-12-26T02:05:04.736+00:00 (7 h ago) |
-| `memory-consolidation` | — | 6 h | every 1 d | 1 | 100% | 0 | 0 | 2026-12-26T03:35:50.995+00:00 (6 h ago) |
-| `research-sweep` | — | 6 h | every 6 h | 5 | 40% | 3 | 0 | 2026-12-26T06:25:34.832+00:00 (3 h ago) |
-| `work-queue` | — | 0 h | every 15 min | 64 | 0% | 64 | 0 | 2026-12-26T09:00:55.643+00:00 (5 min ago) |
-| `client-followup` | — | 6 h | every 1 d | 1 | 0% | 1 | 0 | 2026-12-25T17:10:38.898+00:00 (16 h ago) |
+| `client-matches` | morning | 6 h | every 1 d | 1 | 100% | 0 | 0 | 2026-12-28T04:11:26.654+00:00 (1 h ago) |
+| `ingest-tiers` | — | 2 h | every 1 d | 4 | 0% | 0 | 4 | 2026-12-28T02:31:10.778+00:00 (3 h ago) |
+| `memory-consolidation` | — | 6 h | every 1 d | 1 | 100% | 0 | 0 | 2026-12-28T03:36:37.726+00:00 (2 h ago) |
+| `research-sweep` | — | 6 h | every 6 h | 5 | 40% | 3 | 0 | 2026-12-28T03:25:36.293+00:00 (2 h ago) |
+| `work-queue` | — | 0 h | every 15 min | 62 | 0% | 62 | 0 | 2026-12-28T05:15:58.343+00:00 (6 min ago) |
+| `client-followup` | — | 6 h | every 1 d | 4 | 0% | 4 | 0 | 2026-12-27T17:10:38.909+00:00 (12 h ago) |
 
 ## GitHub workflows
 
-`source: .github/workflows (read) · GitHub Actions API (read 2026-12-26T09:06:18Z)`
+`source: .github/workflows (read) · GitHub Actions API (read 2026-12-28T05:21:28Z)`
 
 <!-- measured -->
 | workflow | cron | last delivery | status |
@@ -280,28 +298,29 @@ _20 of 20 job records parsed from the registry_
 | Production agent fleet | `45 6 * * *`, `0 5 * * *` | never seen | never seen |
 | Run one fleet agent | — | never seen | never seen |
 | Arabic normalizer gate | — | never seen | never seen |
-| Auto-merge on green | — | 2026-12-26T09:04:39Z (2 min ago) | in_progress/- |
-| Automations | — | 2026-12-26T08:22:24Z (44 min ago) | completed/success |
+| Auto-merge on green | — | 2026-12-28T05:20:46Z (1 min ago) | completed/success |
+| Automations | — | 2026-12-28T05:14:26Z (7 min ago) | completed/success |
 | Daily Brief (the brain) | — | never seen | never seen |
-| Brain golden eval | — | 2026-12-26T09:05:58Z (just now) | completed/success |
-| Brain | `17 */6 * * *` | 2026-12-26T09:05:58Z (just now) | in_progress/- |
-| CI | — | 2026-12-26T09:05:58Z (just now) | in_progress/- |
+| Brain golden eval | — | never seen | never seen |
+| Brain | `17 */6 * * *` | 2026-12-28T05:21:00Z (just now) | in_progress/- |
+| CI | — | 2026-12-28T05:21:00Z (just now) | in_progress/- |
 | Cline CLI automation | `0 5 * * 1` | never seen | never seen |
 | Cloudflare tunnel (temporary test) | — | never seen | never seen |
 | CodeQL Security Scan | `30 3 * * 0` | never seen | never seen |
 | Data gap report | — | never seen | never seen |
 | Dependency Review | — | never seen | never seen |
-| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-26T08:18:17Z (48 min ago) | completed/success |
-| Deploy failure alert | — | 2026-12-26T08:22:24Z (44 min ago) | completed/skipped |
-| Deploy Supabase (schema + migrations) | — | 2026-12-26T09:05:58Z (just now) | in_progress/- |
+| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-28T05:18:33Z (3 min ago) | in_progress/- |
+| Deploy failure alert | — | 2026-12-28T05:14:25Z (7 min ago) | completed/skipped |
+| Deploy Supabase (schema + migrations) | — | never seen | never seen |
 | docs-rag-eval | `0 4 * * *` | never seen | never seen |
 | Impossible-price sweep | — | never seen | never seen |
+| Ingest tiers | — | never seen | never seen |
 | Inventory bucket writer | — | never seen | never seen |
 | Inventory Snapshot (database → Workers KV) | — | never seen | never seen |
 | Inventory Sync (master sheet → Supabase) | — | never seen | never seen |
-| Jira Sync | — | 2026-12-26T09:05:58Z (just now) | in_progress/- |
+| Jira Sync | — | 2026-12-28T05:21:00Z (just now) | completed/success |
 | Job liveness | `7 * * * *` | never seen | never seen |
-| Lane guard | — | 2026-12-26T09:01:37Z (5 min ago) | completed/success |
+| Lane guard | — | 2026-12-28T05:12:38Z (9 min ago) | completed/success |
 | Ledger check (read-only) | — | never seen | never seen |
 | Local Windows Control | — | never seen | never seen |
 | Media mirror | — | never seen | never seen |
@@ -312,24 +331,28 @@ _20 of 20 job records parsed from the registry_
 | Photo audit | — | never seen | never seen |
 | Photo-count repair | — | never seen | never seen |
 | Preview Cloudflare (branch) | — | never seen | never seen |
-| production-smoke | — | 2026-12-26T08:22:24Z (44 min ago) | completed/success |
+| production-smoke | — | 2026-12-28T05:14:25Z (7 min ago) | completed/success |
 | Branch protection (R13) | `17 6 * * *` | never seen | never seen |
 | R2 migrate | — | never seen | never seen |
 | R2 probe | — | never seen | never seen |
 | Research Sweep (R16) | — | never seen | never seen |
 | Data probe | — | never seen | never seen |
+| Secrets guard | — | 2026-12-28T05:21:00Z (just now) | completed/success |
 | Set Worker dispatch secret | — | never seen | never seen |
 | Sierra Evolution Engine | — | never seen | never seen |
+| Silent job alert | — | 2026-12-28T05:01:16Z (20 min ago) | completed/success |
 | stack-health | — | never seen | never seen |
+| Style coverage | — | never seen | never seen |
 | Sunday list | `0 6,7 * * 0` | never seen | never seen |
 | Supabase secrets check | — | never seen | never seen |
 | Tasks Reminders | — | never seen | never seen |
 | Units export (manual read) | — | never seen | never seen |
+| Visual contrast | `23 4 * * *` | never seen | never seen |
 | WhatsApp Owner Outreach | — | never seen | never seen |
 
 ## Agents
 
-`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-26T09:06:18Z)`
+`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-28T05:21:28Z)`
 
 <!-- measured -->
 _5 agent directories on disk, 13 agents that are registry rows only; 13 registered, 9 with at least one execution_
@@ -347,20 +370,51 @@ _5 agent directories on disk, 13 agents that are registry rows only; 13 register
 | `Omar Magdy` | Madinaty & Rehab Resale Expert | never | online |
 | `Remote MCP Gateway` | Streamable-HTTP / OAuth 2.1 MCP tool server for Claude & external LLMs | never | active |
 | `WhatsApp Concierge Bot` | Autonomous AI Broker & Lead Intake Engine | never | active |
-| `admin-console` | Owns the admin application: roles, leads, listings, staff screens, and the access that guards them. | 2026-12-22T02:52:26.353952+00:00 (4 d ago) | success |
-| `analytics` | Owns every number in the Plan: the daily brief, market benchmarks, and the read-only jobs that source them. | 2026-12-22T02:50:08.385171+00:00 (4 d ago) | success |
-| `automation` | Owns the dispatcher: workflows, n8n, the sheet bridge, and every scheduled job. | 2026-12-22T02:53:10.139244+00:00 (4 d ago) | success |
-| `data-core` | Owns the database: schema, migrations, row level security, the canonical listings table, and the fleet's own registry. | 2026-12-22T02:51:40.846482+00:00 (4 d ago) | success |
-| `listings-growth` | Owns the listing book outward: Property Finder, ad copy, photos, and the inventory pipeline that feeds them. | 2026-12-22T02:54:31.375144+00:00 (4 d ago) | success |
-| `site-frontend` | Ships every user-visible page on the public site: pages, components, styles, the map and the forms. | 2026-12-22T02:49:28.8382+00:00 (4 d ago) | success |
-| `whatsapp-channel` | Owns the WhatsApp line: dispatch, sessions, inbound ingest, and opt-out. Not the bot on his PC. | 2026-12-22T02:53:59.743871+00:00 (4 d ago) | success |
+| `admin-console` | Owns the admin application: roles, leads, listings, staff screens, and the access that guards them. | 2026-12-22T02:52:26.353952+00:00 (6 d ago) | success |
+| `analytics` | Owns every number in the Plan: the daily brief, market benchmarks, and the read-only jobs that source them. | 2026-12-22T02:50:08.385171+00:00 (6 d ago) | success |
+| `automation` | Owns the dispatcher: workflows, n8n, the sheet bridge, and every scheduled job. | 2026-12-22T02:53:10.139244+00:00 (6 d ago) | success |
+| `data-core` | Owns the database: schema, migrations, row level security, the canonical listings table, and the fleet's own registry. | 2026-12-22T02:51:40.846482+00:00 (6 d ago) | success |
+| `listings-growth` | Owns the listing book outward: Property Finder, ad copy, photos, and the inventory pipeline that feeds them. | 2026-12-22T02:54:31.375144+00:00 (6 d ago) | success |
+| `site-frontend` | Ships every user-visible page on the public site: pages, components, styles, the map and the forms. | 2026-12-22T02:49:28.8382+00:00 (6 d ago) | success |
+| `whatsapp-channel` | Owns the WhatsApp line: dispatch, sessions, inbound ingest, and opt-out. Not the bot on his PC. | 2026-12-22T02:53:59.743871+00:00 (6 d ago) | success |
+
+## Research
+
+`source: unified_memory · analytics · research_latest (read 2026-12-28T05:21:28Z)`
+
+<!-- measured -->
+_last run 2026-12-28T03:26:02.172Z · status ok · provider none · cost free-$0_
+
+Last run `2026-12-28T03:26:02.172Z` — status **ok** · provider `none` · 33 finding(s) still waiting for the digest
+
+| rung | pages read | findings | state | note |
+| --- | --- | --- | --- | --- |
+| marketing | 0/0 | 0 | no_source | no verified source on the ladder yet — nothing was searched |
+| owner-units | 2/3 | 10 | ok | read from the feed's own listing data: 50 unit(s), no model call |
+
+_dropped by a gate: already_reported 33 · unit_without_compound 5_
+
+_book check: listings.location_area+compound+price+area_sqm, newest 1000 rows · areas: compounds(38 names) + ladder areas_
+
+| compound | size | price | lane | source |
+| --- | --- | --- | --- | --- |
+| واحة الأندلس | 146 m² | 5,887,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
+| واحة الأندلس | 146 m² | 4,802,700 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
+| واحة الأندلس | 146 m² | 5,896,800 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
+| أمورادا | 220 m² | 6,000,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
+| جاليريا  مون فالى | 130 m² | 11,980,127 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
+| مدينة الرحاب المرحلة التاسعة | 182 m² | 9,950,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-new-cairo-city-from-owner> |
+| البنفسج 12 | 480 m² | 9,000,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-new-cairo-city-from-owner> |
+| كمبوند الديار | 350 m² | 14,500,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-new-cairo-city-from-owner> |
+| اللوتس الجنوبية | 245 m² | 7,000,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-new-cairo-city-from-owner> |
+| الرحاب المرحلة الثالثة | 90 m² | 5,500,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-new-cairo-city-from-owner> |
 
 ## Routes that touch production data
 
-`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at 27ba15656`
+`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at 631d2c131`
 
 <!-- measured -->
-_309 API routes; 110 write_
+_315 API routes; 112 write_
 
 | route | writes |
 | --- | --- |
@@ -391,6 +445,7 @@ _309 API routes; 110 write_
 | `/api/admin/leads/[id]` | yes |
 | `/api/admin/leads/bulk` | yes |
 | `/api/admin/leads` | yes |
+| `/api/admin/listings/[id]/reconfirm` | yes |
 | `/api/admin/listings/[id]` | yes |
 | `/api/admin/listings/photos` | yes |
 | `/api/admin/listings` | yes |
@@ -407,6 +462,7 @@ _309 API routes; 110 write_
 | `/api/admin/pf-leads/bulk` | yes |
 | `/api/admin/properties/[id]` | yes |
 | `/api/admin/properties/refresh-freshness` | yes |
+| `/api/admin/push/subscribe` | yes |
 | `/api/admin/tasks/[id]` | yes |
 | `/api/admin/tasks` | yes |
 | `/api/admin/tasks/staff/[id]/telegram` | yes |
@@ -477,19 +533,19 @@ _309 API routes; 110 write_
 
 ## Schema and migrations
 
-`source: supabase/migrations (read) · schema_migrations (read 2026-12-26T09:06:18Z)`
+`source: supabase/migrations (read) · schema_migrations (read 2026-12-28T05:21:28Z)`
 
 <!-- measured -->
-_155 migrations on disk, 0 without an app mirror, 154 recorded as applied_
+_161 migrations on disk, 0 without an app mirror, 161 recorded as applied_
 
 | migration | mirrored in app | recorded applied |
 | --- | --- | --- |
-| `20261224_141_automation_runs_no_evidence.sql` | yes | yes |
-| `20261224_142_repair_malformed_listing_media_urls.sql` | yes | yes |
-| `20261224_143_queue_verifies_before_closing.sql` | yes | yes |
-| `20261224_144_queue_merge_cron_prefix_rows.sql` | yes | yes |
-| `20261224_145_agent_executions_parked.sql` | yes | yes |
 | `20261226_146_photo_requests.sql` | yes | yes |
+| `20261226_153_listing_freshness_anon_grant.sql` | yes | yes |
+| `20261226_154_publish_gate_title_and_rent_floor.sql` | yes | yes |
+| `20261226_155_promote_listings_calls_the_current_gate.sql` | yes | yes |
+| `20261227_156_postgres_query_and_index_optimizations.sql` | yes | yes |
+| `20261228_157_push_notifications.sql` | yes | yes |
 
 ## Decisions and orders
 
@@ -547,10 +603,28 @@ _155 migrations on disk, 0 without an app mirror, 154 recorded as applied_
 
 ## Known defects
 
-`source: brain/known-defects.jsonl · 0 lines`
+`source: brain/known-defects.jsonl · 19 lines`
 
 <!-- measured -->
-_Nothing recorded._
+- **Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0** - in `app/ar/layout.tsx (does not load quiet-system.css)`. an Arabic reader gets a hero and then an empty page _Proposed fix: load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed_
+- **/employees and /ar/employees render unstyled** - in `app/(site)/employees/page.tsx and app/ar/employees/page.tsx (career.css not imported)`. both careers pages show raw unstyled HTML to applicants _Proposed fix: import career.css - fix merged_
+- **/add-listing is white on white in the light theme** - in `components/client/PublicAddListingForm.tsx`. 21 hardcoded dark-only inline colours make the public listing form unreadable in the light theme _Proposed fix: replace the 21 inline colours with theme tokens - cause known, not fixed_
+- **/ai-engine statistics render unstyled** - in `app/(site)/ai-engine/page.tsx`. .stats-inline is defined in no stylesheet, so the stats block is bare text
+- **Intermittent 503 on /api/listings** - in `app/api/listings/route.ts`. about 1 request in 30 fails on our own 3s deadline, so listing pages fail intermittently for visitors _Proposed fix: partly fixed; still about 1 in 30_
+- **The unit page answers 200 with a body that says not found** - in `the public unit page route`. a unit that is gone reports success to a visitor and to any monitor; the failure is hidden behind a 200 _Proposed fix: answer 503 instead of 200 when the unit cannot be served_
+- **/explore and /cairo-plaza and their Arabic twins die on the error boundary when the device has no WebGL** - in `app/explore/page.tsx, app/cairo-plaza/page.tsx and their Arabic routes`. a visitor whose browser has no WebGL gets the error boundary instead of the page _Proposed fix: gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR_
+- **/client is publicly reachable with no auth and serves an internal client-acquisition dashboard** - in `app/client/page.tsx`. anyone with the URL reads internal client-acquisition data _Proposed fix: put it behind auth - not fixed, needs an owner decision_
+- **/price-index renders two empty unlabelled boxes under the trend chart** - in `app/(site)/price-index/page.tsx`. the chart reads as broken to a visitor
+- **/notebookllm hero is pale on pale in both languages** - in `app/(site)/notebookllm/page.tsx and app/ar/notebookllm/page.tsx`. the hero text is close to unreadable
+- **/properties filter dropdowns paint empty in the dark theme, and in both themes on /ar/properties** - in `app/(site)/properties/page.tsx and app/ar/properties/page.tsx`. the filters look broken and a visitor cannot tell what they are choosing
+- **/pricing clips its select values to fragments** - in `app/(site)/pricing/page.tsx`. the plan selector shows cut-off text instead of the value
+- **Supabase egress is over the plan: 6.67 GB of 5 GB** - in `the Supabase project's egress (the cause is PostgREST reads, not images)`. over the plan limit, so the project is a candidate for restriction _Proposed fix: two patches, one deployed_
+- **Supabase database is 421 MB of a 500 MB limit** - in `the Supabase project's database size`. 84 percent of the plan's database size, with writes failing at the limit
+- **143 unit titles on the site are codes rather than titles** - in `the unit titles shown on the site (listings data)`. a visitor sees a code where the unit name belongs
+- **203 drafts and 107 live listings contain duplicates** - in `the listings table, drafts and live rows`. the same unit appears more than once, including on the live site
+- **Expired Black Friday banner and navbar pill are still live** - in `the site banner and the navbar pill`. visitors see a promotion that has expired _Proposed fix: removed in a PR, not yet deployed_
+- **Vault has two placeholder entries and its only real-looking Supabase token points at the dead project** - in `Supabase Vault (admin keys)`. a run that trusts the vault token fails against a project that no longer exists, and two entries are placeholders
+- **The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head** - in `.github/workflows/deploy-cloudflare.yml`. production ran a commit older than the one the deploy said it served _Proposed fix: fixed in PR #1544_
 
 ## Blocked
 

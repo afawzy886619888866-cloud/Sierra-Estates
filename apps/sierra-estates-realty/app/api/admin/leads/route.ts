@@ -85,7 +85,28 @@ export async function GET(req: NextRequest) {
     // (once as 'stakeholders', once as 'leads') and merge the results: every
     // intake path (website, Property Finder, WhatsApp, ...) already writes
     // into the one table, distinguished by `source`.
+    //
+    // COLUMNS, NOT * (2026-12-28). This read is the board's 500-row window and
+    // it ran 148 times in the day the logs covered, which made it one of the two
+    // biggest lines in the month's egress. `select('*')` also shipped every
+    // column nobody reads: `metadata` and `automation` (jsonb), the concierge
+    // portfolio fields, `last_curated_at` and `external_message_id`. The list
+    // below is exactly what rowToLeadDoc + mapLeadToSpa + leadInScope + the test
+    // flag read, so the JSON this endpoint returns is byte-identical; only the
+    // columns left on the server are gone.
+    //
+    // NOT `compound` (2026-12-28, hotfix): the first version of this list named
+    // it because mapLeadToSpa falls back to data.compound, but public.leads has
+    // no such column. PostgREST rejects the whole select with
+    // "column leads.compound does not exist", so the board answered 500 for
+    // every admin until this was removed. select('*') never returned it either,
+    // so dropping it changes nothing the mapper can see.
     let rows = await listRecords('leads', {
+      select:
+        'id,source,pfLeadId,fullName,phone,email,summaryNotes,preferredPropertyType,' +
+        'interestedProjectIds,pipelineStage,stage,leadScore,aiProfiling,budgetMax,' +
+        'targetCompound,channel,color,hot,archived,assignedAgentId,' +
+        'createdAt,updatedAt',
       limit,
       ...(orderRecent ? { orderBy: { column: 'createdAt', ascending: false } } : {}),
     });

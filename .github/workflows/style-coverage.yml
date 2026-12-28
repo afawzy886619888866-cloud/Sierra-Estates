@@ -1,0 +1,93 @@
+name: Style coverage
+
+# Why this is not in ci.yml: it serves the built app and opens every public route
+# in Chrome, so it costs minutes. It runs on pull requests that touch what a page
+# renders, and by hand.
+#
+# What it catches that the static guard could not: the static guard
+# (lib/site/style-ownership.ts) asks whether a route's import graph reaches the
+# stylesheet that owns a class prefix. Proved against the state it was written
+# for - 9ea0cdb^, where /employees rendered CareerPage with no career.css - it
+# stayed green. This one does not model the browser, it asks the browser: which
+# classes are on the page, and which of them does no loaded stylesheet define.
+
+on:
+  pull_request:
+    paths:
+      - 'apps/sierra-estates-realty/app/**'
+      - 'apps/sierra-estates-realty/components/**'
+      - 'scripts/visual/**'
+      - '.github/workflows/style-coverage.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: style-coverage-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PUPPETEER_SKIP_DOWNLOAD: "true"
+  PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: "true"
+
+jobs:
+  coverage:
+    name: Style coverage · every public route
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 9.15.4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install deps (workspace)
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace packages
+        run: pnpm --filter "./packages/*" run build
+
+      - name: Build realty app
+        # Dummy public values, as ci.yml and visual-contrast.yml use: the pages
+        # have to render, not talk to a live backend.
+        run: pnpm --filter sierra-estates-client-page run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: test-anon-key
+          SUPABASE_SERVICE_ROLE_KEY: test-service-role-key
+
+      - name: Start the app
+        run: |
+          set -euo pipefail
+          pnpm --filter sierra-estates-client-page exec next start -p 3100 > /tmp/next.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf -o /dev/null http://127.0.0.1:3100/; then echo "up after ${i}s"; exit 0; fi
+            sleep 1
+          done
+          echo "server did not start"; tail -40 /tmp/next.log; exit 1
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: test-anon-key
+          SUPABASE_SERVICE_ROLE_KEY: test-service-role-key
+
+      - name: Style coverage check
+        run: node scripts/visual/style-coverage.mjs --base http://127.0.0.1:3100 --out style-coverage.json
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: style-coverage
+          path: style-coverage.json
+          if-no-files-found: ignore

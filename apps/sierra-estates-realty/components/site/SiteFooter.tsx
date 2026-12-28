@@ -7,6 +7,7 @@ import { ArrowRight, Briefcase, ClipboardList, LogIn, MapPin, Mail, Phone, PlusC
 import { Facebook, Instagram, Linkedin, Twitter } from './SocialIcons';
 import { useSite } from '@/lib/site/SiteContext';
 import { SiteConfig } from '@/lib/config';
+import { localizedHref, hasArabicRoute } from '@/lib/site/arabic-routes';
 
 export default function SiteFooter() {
   const { t, lang } = useSite();
@@ -18,26 +19,26 @@ export default function SiteFooter() {
     <footer id="site-footer">
       <div className="wrap">
         <nav className="mobile-footer-actions" aria-label={isAr ? 'روابط سريعة' : 'Quick actions'}>
-          <Link href="/easy-listing" className="mobile-footer-action mobile-footer-action-primary">
+          <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/easy-listing', isAr)} className="mobile-footer-action mobile-footer-action-primary">
             <PlusCircle aria-hidden="true" />
             <span>{isAr ? 'أضف عقارك' : 'Add a listing'}</span>
           </Link>
-          <Link href="/request" className="mobile-footer-action mobile-footer-action-primary">
+          <Link href={localizedHref('/request', isAr)} className="mobile-footer-action mobile-footer-action-primary">
             <ClipboardList aria-hidden="true" />
             <span>{isAr ? 'اطلب عقارًا' : 'Request a property'}</span>
           </Link>
-          <Link href="/careers" className="mobile-footer-action">
+          <Link href={localizedHref('/careers', isAr)} className="mobile-footer-action">
             <Briefcase aria-hidden="true" />
             <span>{isAr ? 'الوظائف' : 'Careers'}</span>
           </Link>
-          <Link href="/admin/login" className="mobile-footer-action">
+          <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/admin/login', isAr)} className="mobile-footer-action">
             <LogIn aria-hidden="true" />
             <span>{isAr ? 'دخول الموظفين' : 'Staff sign in'}</span>
           </Link>
         </nav>
         <div className="foot-grid">
           <div>
-            <Link href="/" className="brand">
+            <Link href={localizedHref('/', isAr)} className="brand">
               <span className="mark logo">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/assets/sierra-shield-v2.png" alt="Sierra Estates" />
@@ -58,15 +59,15 @@ export default function SiteFooter() {
 
           <div className="fcol">
             <h5>{t('fExplore')}</h5>
-            <Link href="/properties">{isAr ? 'عقارات للبيع والإيجار' : 'Properties (Buy & Rent)'}</Link>
-            <Link href="/compounds">{t('fCpds')}</Link>
-            <Link href="/net" style={{ color: '#e9c176', fontWeight: 600 }}>
+            <Link href={localizedHref('/properties', isAr)}>{isAr ? 'عقارات للبيع والإيجار' : 'Properties (Buy & Rent)'}</Link>
+            <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/compounds', isAr)}>{t('fCpds')}</Link>
+            <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/net', isAr)} style={{ color: '#e9c176', fontWeight: 600 }}>
               {isAr ? 'الخريطة والرادار العقاري' : 'Map & Radar Scanner'}
             </Link>
-            <Link href="/easy-listing" style={{ color: '#10b981', fontWeight: 600 }}>
+            <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/easy-listing', isAr)} style={{ color: '#10b981', fontWeight: 600 }}>
               {isAr ? 'إضافة عقار (مالك أو وسيط)' : 'Add Property Listing'}
             </Link>
-            <Link href="/request">
+            <Link href={localizedHref('/request', isAr)}>
               {isAr ? 'طلب وحدة مخصصة' : 'Request Bespoke Unit'}
             </Link>
           </div>
@@ -79,21 +80,21 @@ export default function SiteFooter() {
             <Link href={infoBankHref} style={{ color: '#d4af37', fontWeight: 600 }}>
               {isAr ? 'بنك معلومات القاهرة الجديدة' : 'New Cairo Info Bank'}
             </Link>
-            <Link href="/careers">
+            <Link href={localizedHref('/careers', isAr)}>
               {isAr ? 'انضم لفريقنا (وظائف)' : 'Careers & Opportunities'}
             </Link>
-            <Link href="/admin/login">
+            <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/admin/login', isAr)}>
               {isAr ? 'دخول الموظفين' : 'Staff sign in'}
             </Link>
-            <Link href="/request">{t('fAgent')}</Link>
+            <Link href={localizedHref('/request', isAr)}>{t('fAgent')}</Link>
           </div>
 
           <div className="fcol">
             <h5>{t('fDiscover')}</h5>
-            <Link href="/compounds">{t('z1')}</Link>
-            <Link href="/compounds">{t('z2')}</Link>
-            <Link href="/compounds">{t('z3')}</Link>
-            <Link href="/compounds">{t('z4')}</Link>
+            <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/compounds', isAr)}>{t('z1')}</Link>
+            <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/compounds', isAr)}>{t('z2')}</Link>
+            <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/compounds', isAr)}>{t('z3')}</Link>
+            <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/compounds', isAr)}>{t('z4')}</Link>
           </div>
 
           <div className="fcol">

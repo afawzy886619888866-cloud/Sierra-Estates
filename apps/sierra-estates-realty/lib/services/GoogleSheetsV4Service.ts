@@ -158,6 +158,14 @@ export type SheetTabName = (typeof SHEET_TABS)[keyof typeof SHEET_TABS];
 export interface EnsureTabOptions {
   tab: SheetTabName | string;
   headers: readonly string[];
+  /**
+   * Insert the tab when it is missing. Default false, and it should stay false:
+   * a writer that recreates a tab it cannot find is how a workbook that was
+   * deliberately cut down to two tabs grows back to twenty-nine on the next run,
+   * with no error anywhere (2026-12-26). The only callers that may pass true are
+   * ones that first prove they are pointed at the workbook they mean to build.
+   */
+  allowCreate?: boolean;
 }
 
 export interface EnsureTabResult {
@@ -170,10 +178,14 @@ export interface EnsureTabResult {
 
 /**
  * Ensure a tab exists and carries the canonical header row.
- * Idempotent: an existing tab with a header row is left untouched; a missing
- * tab is created (addSheet) and its header row written (values.update A1).
+ * Idempotent: an existing tab with a header row is left untouched.
+ *
+ * A missing tab is an ERROR, not a tab to create. It used to be created with
+ * addSheet here, which meant every intake route quietly rebuilt a deleted tab on
+ * its next call. Creation is now opt-in through `allowCreate`, and nothing in
+ * this file passes it.
  */
-export async function ensureSheetTab({ tab, headers }: EnsureTabOptions): Promise<EnsureTabResult> {
+export async function ensureSheetTab({ tab, headers, allowCreate = false }: EnsureTabOptions): Promise<EnsureTabResult> {
   const client = getSheetsV4Client();
   if (!client) return { ok: false, tab, error: 'sheets_not_configured' };
 
@@ -183,6 +195,18 @@ export async function ensureSheetTab({ tab, headers }: EnsureTabOptions): Promis
     const existing = (meta.data.sheets ?? []).find(
       (s: any) => (s.properties?.title ?? '') === tab,
     );
+    if (!existing && !allowCreate) {
+      const present = (meta.data.sheets ?? [])
+        .map((s: any) => String(s.properties?.title ?? ''))
+        .filter(Boolean)
+        .join(', ');
+      return {
+        ok: false,
+        tab,
+        created: false,
+        error: `tab_missing: "${tab}" is not in this workbook and nothing was created. Tabs present: ${present || 'none'}.`,
+      };
+    }
     if (!existing) {
       await sheets.spreadsheets.batchUpdate({
         spreadsheetId,
@@ -287,8 +311,25 @@ export async function updateSheetRowByKey({
       range: `${tab}!A:Z`,
     });
     const rows = read.data.values ?? [];
-    const keyIndex = headers.indexOf(keyColumn);
-    if (keyIndex < 0) return { ok: false, tab, error: `unknown key column ${keyColumn}` };
+    const sheetHeaders = ((rows[0] ?? []) as unknown[]).map((h) => String(h ?? '').trim());
+    const norm = (h: unknown) => String(h ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const sheetIndex = new Map<string, number>();
+    sheetHeaders.forEach((h, i) => {
+      if (h) sheetIndex.set(norm(h), i);
+    });
+
+    // The key column is resolved against the sheet's own header row first. The
+    // master tab says "Unit Code" and its callers say "Unit_Code"; comparing raw
+    // names made every status update answer 'unknown key column' (2026-12-26).
+    const resolvedKey = sheetIndex.get(norm(keyColumn));
+    const keyIndex = resolvedKey !== undefined ? resolvedKey : headers.indexOf(keyColumn);
+    if (keyIndex < 0) {
+      return {
+        ok: false,
+        tab,
+        error: `unknown key column ${keyColumn} (sheet headers: ${sheetHeaders.slice(0, 6).join(', ') || 'none'})`,
+      };
+    }
 
     // Row 0 is the header; find the first data row whose key matches.
     let rowNumber = 0;
@@ -300,12 +341,25 @@ export async function updateSheetRowByKey({
     }
     if (!rowNumber) return { ok: false, tab, error: 'key_not_found' };
 
-    // Merge updates into the existing row (never blank out untouched cells).
+    // Merge updates into the existing row by header name, in the SHEET's order.
+    // It used to index into the caller's header list and then write that array at
+    // A{row}, so a 23-name caller rewrote 23 of the owner's 27 columns in the
+    // wrong places and still returned ok (2026-12-26).
     const row = (rows[rowNumber - 1] ?? []).map((c: any) => String(c ?? ''));
-    while (row.length < headers.length) row.push('');
+    while (row.length < sheetHeaders.length) row.push('');
+    const unmapped: string[] = [];
     for (const [header, value] of Object.entries(updates)) {
-      const idx = headers.indexOf(header);
-      if (idx >= 0) row[idx] = value == null ? '' : String(value);
+      const resolved = sheetIndex.get(norm(header));
+      const idx = resolved !== undefined ? resolved : headers.indexOf(header);
+      if (idx >= 0 && idx < row.length) row[idx] = value == null ? '' : String(value);
+      else unmapped.push(header);
+    }
+    if (unmapped.length === Object.keys(updates).length) {
+      return {
+        ok: false,
+        tab,
+        error: `header_mismatch: none of ${Object.keys(updates).join(', ')} exist in ${tab}!1; nothing was written`,
+      };
     }
 
     await sheets.spreadsheets.values.update({
@@ -322,6 +376,52 @@ export async function updateSheetRowByKey({
   }
 }
 
+/**
+ * Reorder one row from the caller's header order into the sheet's own order.
+ *
+ * Every writer in this file appended the array it was handed, which assumes the
+ * tab's row 1 is exactly that array's order. The master tab is 27 columns of the
+ * owner's own names; several callers carry a 23-column snake_case list. A
+ * positional append put every value under the wrong header and still reported
+ * success (2026-12-26). Names are the contract; positions are not.
+ */
+async function alignRowToSheetHeaders(
+  client: { sheets: SheetsClient; spreadsheetId: string },
+  tab: string,
+  headers: readonly string[],
+  values: (string | number | boolean | null | undefined)[],
+): Promise<{ ok: true; row: string[] } | { ok: false; error: string }> {
+  const { sheets, spreadsheetId } = client;
+  const head = await sheets.spreadsheets.values.get({ spreadsheetId, range: `${tab}!A1:AZ1` });
+  const sheetHeaders = ((head.data.values?.[0] ?? []) as unknown[]).map((h) => String(h ?? '').trim());
+  if (!sheetHeaders.length) return { ok: false, error: `header_row_missing: ${tab}!1 is empty` };
+
+  const byName = new Map<string, number>();
+  sheetHeaders.forEach((h, i) => {
+    if (h) byName.set(h.toLowerCase(), i);
+  });
+
+  const row = new Array(sheetHeaders.length).fill('');
+  const unmapped: string[] = [];
+  headers.forEach((h, i) => {
+    const idx = byName.get(String(h).trim().toLowerCase());
+    if (idx === undefined) {
+      unmapped.push(h);
+      return;
+    }
+    const v = values[i];
+    row[idx] = v === null || v === undefined ? '' : String(v);
+  });
+
+  if (unmapped.length === headers.length) {
+    return {
+      ok: false,
+      error: `header_mismatch: none of the caller's headers exist in ${tab}!1 (found: ${sheetHeaders.slice(0, 6).join(', ')}${sheetHeaders.length > 6 ? ', …' : ''})`,
+    };
+  }
+  return { ok: true, row };
+}
+
 /** Ensure + append in one call — the standard intake write path. */
 export async function appendToManagedTab(options: {
   tab: SheetTabName | string;
@@ -332,7 +432,11 @@ export async function appendToManagedTab(options: {
   if (!tabReady.ok) {
     return { ok: false, tab: options.tab, error: tabReady.error, tabReady };
   }
-  const appended = await appendSheetRow(options.tab, options.values);
+  const client = getSheetsV4Client();
+  if (!client) return { ok: false, tab: options.tab, error: 'sheets_not_configured', tabReady };
+  const aligned = await alignRowToSheetHeaders(client, options.tab, options.headers, options.values);
+  if (!aligned.ok) return { ok: false, tab: options.tab, error: aligned.error, tabReady };
+  const appended = await appendSheetRow(options.tab, aligned.row);
   return { ...appended, tabReady };
 }
 

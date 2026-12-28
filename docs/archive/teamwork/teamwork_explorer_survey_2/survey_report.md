@@ -1,3 +1,5 @@
+> **Historical record (2026-11-04).** Archived as written. The sheet ids below are the ones in use on that date, kept unchanged so the record stays true. Current identity, sheet ids and policy live in `PROJECT.md`; nothing in this file overrides it.
+
 # Explorer 2 Survey Report: Supply Engine, Easy Listing, DQE & Supabase Sync
 
 **Date**: 2026-11-04  

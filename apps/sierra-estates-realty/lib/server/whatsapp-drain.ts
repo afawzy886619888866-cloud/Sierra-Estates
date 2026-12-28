@@ -22,6 +22,7 @@ import {
   buildWhatsAppApprovalSnapshot,
   hasCurrentWhatsAppApproval,
 } from '@/lib/server/whatsapp-approval';
+import { isHeldWhatsAppKind } from '@/lib/server/whatsapp-holds';
 
 /**
  * Purposes that are business-to-business (owner-side) threads. Per the
@@ -125,6 +126,8 @@ export interface WhatsAppDrainSummary {
   failed: number;
   skippedOptOut: number;
   skippedApproval: number;
+  /** Rows the photo-sweep hold kept in the queue (2026-12-26). */
+  skippedHeld?: number;
   skippedQuota: number;
   deferredScheduled: number;
   /**
@@ -367,6 +370,7 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
   let failed = 0;
   let skippedOptOut = 0;
   let skippedApproval = 0;
+  let skippedHeld = 0;
   let skippedQuota = 0;
   let deferredScheduled = 0;
   let aborted: 'subrequest-limit' | 'gateway-simulated' | undefined;
@@ -402,6 +406,20 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
         continue;
       }
       throw new Error(gate.reason ?? 'opt_out_check_unavailable');
+    }
+
+    // THE HOLD COMES BEFORE APPROVAL (2026-12-26). A row of a held kind is
+    // left exactly as it is: same status, same body, same place. Nothing is
+    // deleted and no text is rewritten, so releasing the hold later sends the
+    // rows that are already there rather than losing them.
+    if (isHeldWhatsAppKind((job.metadata as Record<string, unknown> | null | undefined)?.kind)) {
+      await updateRecord('whatsapp_queue', job.id, {
+        status: 'pending',
+        errorMessage: 'held: photo sweep paused until the owner decides; row and text untouched',
+        updatedAt: new Date().toISOString(),
+      });
+      skippedHeld++;
+      continue;
     }
 
     const approvalSnapshot = buildWhatsAppApprovalSnapshot(job, outboundBody);
@@ -579,6 +597,7 @@ export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
     failed,
     skippedOptOut,
     skippedApproval,
+    skippedHeld,
     skippedQuota,
     deferredScheduled,
     ...(aborted ? { aborted } : {}),

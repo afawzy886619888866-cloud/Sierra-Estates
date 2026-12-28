@@ -248,7 +248,14 @@ seen to fail, because those are different claims.
   not already have, an area resolved against `compounds` or the ladder, and one
   owner lane that can act on it. A unit is identified by its facts — the
   compound, the price and the size — not by the sentence a model wrote about
-  them and not by the district string it happened to choose: the same flat was
+  them and not by the district string it happened to choose. The owner-units
+  lane reads the feed's own listing data before it asks a model anything, and a
+  listing whose page names a street or a district instead of a compound is
+  dropped as `unit_without_compound`: a note about an area is not a unit, and
+  that distinction is the difference between a ledger of leads and a ledger of
+  sentences. On 2026-12-27 the fetcher kept the first 400 KB of a 1.35 MB feed
+  page and the listings began at character 850,685, so the lane was asked for
+  compounds and prices from a page that no longer had any: the same flat was
   reported as new at 09:25 on 2026-12-22 because the model wrote
   "التجمع الخامس" at 01:27 and "التجمع الخامس, مدينة القاهرة الجديدة, القاهرة"
   later. The area is display. And a finding found after the day's digest is not
@@ -593,11 +600,11 @@ seen to fail, because those are different claims.
   copy with no root source, which would be a migration nobody can trace.
 
 ### R32 — A price must be possible for the row it sits on
-- **Rule.** A listing's price is refused at the write when it cannot be true for its own mode: a sale below the sale floor is a monthly rent written into a sale row, and a rent above the rent ceiling is a sale price written into a rent row.
+- **Rule.** A listing's price is refused at the write when it cannot be true for its own mode: a sale below the sale floor is a monthly rent written into a sale row, a rent above the rent ceiling is a sale price written into a rent row, and a rent below the rent floor is a number that was read wrong. (The rent floor closed a hole found on 2026-12-26: three rents were live on the site at 8, 8 and 6 EGP a month for 175, 160 and 155 sqm, and the rule only looked upward on a rent row.)
 - **Failure.** 2026-12-22 · `public.listings` · 2,434 rows carried a monthly rent band on a listing whose mode is sale, and the scoring engine could not score price on 228 of 380 units because of it. Every door wrote whatever number the message held; nothing refused the row, and the contradiction surfaced on a page a customer reads.
-- **Fix.** `packages/db/lib/price-sanity.ts`, called from every listings write in `packages/db/lib/records.ts` (insert, insert many, upsert, upsert many). The bands are 500,000 EGP sale floor and 400,000 EGP rent ceiling, the same numbers the Arabic parser already uses, so the read stage and the write stage cannot disagree. No production data was changed: this refuses new contradictions and leaves the 2,434 existing rows for a data decision.
-- **Check.** `scripts/guards/r32-price-sanity.mjs` in `pnpm check:rules`. Red: removing `assertPriceSane` from `insertRecord` fails with `insertRecord writes to listings without calling assertPriceSane`. The refusal itself is proven in `__tests__/price-sanity.test.ts`: a sale row at 40,000 is refused, a sale at 4,500,000 passes, a rent at 5,000,000 is refused, and a row whose mode cannot be read is left alone.
-- **Not done, and named.** The 5,000,000 placeholder is not refused: it is also a plausible villa price, so a rule against it would reject real listings. That is a data decision, not a shape.
+- **Fix.** `packages/db/lib/price-sanity.ts`, called from every listings write in `packages/db/lib/records.ts` (insert, insert many, upsert, upsert many). The bands are 500,000 EGP sale floor, 400,000 EGP rent ceiling and 1,000 EGP rent floor, the first two the same numbers the Arabic parser already uses and the third the number the publish gate has carried since migration 126, so the read stage, the write stage and the gate cannot disagree. No production data was changed: this refuses new contradictions and leaves the 2,434 existing rows for a data decision.
+- **Check.** `scripts/guards/r32-price-sanity.mjs` in `pnpm check:rules`. Red: removing `assertPriceSane` from `insertRecord` fails with `insertRecord writes to listings without calling assertPriceSane`. The refusal itself is proven in `__tests__/price-sanity.test.ts`: a sale row at 40,000 is refused, a sale at 4,500,000 passes, a rent at 5,000,000 is refused, a rent at 8 and a rent one pound under the floor are refused, a rent at the floor passes, and a row whose mode cannot be read is left alone.
+- **Not done, and named.** The 5,000,000 placeholder is not refused: it is also a plausible villa price, so a rule against it would reject real listings. That is a data decision, not a shape. The rent floor is not in `packages/arabic-nlp/index.js` yet: the parser can still hand a low rent to a writer that now refuses it, which is a refusal and not a wrong row, but the two stages should converge on one module.
 - **Five bands, five values.** While adding this, the guard found the repo already carrying `RENT_PRICE_CEILING_EGP` 400,000, `RENT_RESALE_THRESHOLD_EGP` 1,000,000, `PRICE_PER_SQM_CEILING_EGP` 500,000, `PRICE_GATE_CEILING_EGP` 500,000 and `SALE_PRICE_FLOOR_EGP` 2,000,000 in four files, plus the parser's own pair. They are declared in r01's exception list so they cannot hide, and converging them is open.
 
 ### R37 — An applied migration is history; never edit it, not even a comment

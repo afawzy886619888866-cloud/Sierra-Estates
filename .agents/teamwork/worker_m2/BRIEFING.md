@@ -1,3 +1,5 @@
+> **Historical briefing (2026-11-04).** Kept as a record of a past milestone, not as live instructions. Current identity, sheet ids and policy live in `PROJECT.md`; nothing in this file overrides it.
+
 # BRIEFING — 2026-11-04T22:00:00Z
 
 ## Mission
@@ -27,7 +29,7 @@ Implement Milestone M2 (Supply Engine, Easy Listing, DQE & Sync) across exclusiv
 
 ## Task Summary
 - **What to build**:
-  1. `workflows/13-paced-outreach/paced-outreach.js`: Extend `loadCandidates()` to pull from verified Google Owners Sheet (GID 1127958606) + Supabase; enforce 240 msgs/day schedule (30 msgs/2h between 12:00-20:00 Cairo time), 45-55s human typing jitter, and line-2 exclusion.
+  1. `workflows/13-paced-outreach/paced-outreach.js`: Extend `loadCandidates()` to pull from verified Google Owners Sheet (GID 1734301610) + Supabase; enforce 240 msgs/day schedule (30 msgs/2h between 12:00-20:00 Cairo time), 45-55s human typing jitter, and line-2 exclusion.
   2. `apps/sierra-estates-realty/components/admin/WhatsAppCommandCenter.tsx`: Add Cold Outreach Queue tab/section and 1-click Human-in-the-Loop approval gate.
   3. `apps/sierra-estates-realty/lib/server/easy-listing.ts`: Dual code parser outputting both BMM source code (`[O/B][CompoundInitial][AgentInitials]-[ID]`) and Sierra attribute code (`[CompoundCode]-[Rooms][Furnishing]-[Price][K/$]+[Features]`), plus sourcing-to-CRM latency calculation (>24h => isLateAcquisition: true, 5% commission penalty indicator).
   4. `workflows/lib/dedup-index.js` & `sync.js`: DQE deduplication via `sync_hash` across separate Listings, Owners, and Duplicates collections; price drift > 5% routing to Duplicates collection; Verified Available units sync to Real_Available_Units sheet tab and public catalog.

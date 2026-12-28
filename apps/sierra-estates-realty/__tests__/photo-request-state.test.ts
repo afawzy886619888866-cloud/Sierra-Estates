@@ -25,6 +25,9 @@ describe('photo request states', () => {
     expect(transition('sent', 'waiting')).toBe('waiting');
     expect(transition('waiting', 'answered_available')).toBe('answered_available');
     expect(transition('waiting', 'no_answer')).toBe('no_answer');
+    // Every open state can end, not only `waiting` (2026-12-26).
+    expect(transition('sent', 'no_answer')).toBe('no_answer');
+    expect(transition('needs_person', 'no_answer')).toBe('no_answer');
     expect(transition('needs_person', 'answered_unavailable')).toBe('answered_unavailable');
     expect(() => transition('answered_available', 'waiting')).toThrow();
     expect(() => transition('no_answer', 'answered_available')).toThrow();

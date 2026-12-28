@@ -162,7 +162,11 @@ describe('price-sanity gate — the ceiling lives in one place', () => {
         else if (/\.(ts|tsx|js|mjs)$/.test(entry.name)) {
           const rel = path.relative(root, full).split(path.sep).join('/');
           if (rel === adapter) continue;
-          if (/isPriceImpossible\s*\(/.test(fs.readFileSync(full, 'utf8'))) callers.push(rel);
+          // 2026-12-27: the public read paths ask one entry point,
+          // isPriceRefused(), which applies the ceiling AND the rent floor.
+          // Both names count as asking the shared rule; a surface that carries
+          // its own copy of either number is still the drift this catches.
+          if (/(?:isPriceImpossible|isPriceRefused)\s*\(/.test(fs.readFileSync(full, 'utf8'))) callers.push(rel);
         }
       }
     };
@@ -187,6 +191,9 @@ describe('price-sanity gate — the ceiling lives in one place', () => {
     ]);
     const adapterSource = fs.readFileSync(path.join(root, adapter), 'utf8');
     expect(adapterSource).toContain("from '../../../../workflows/lib/price-sanity.js'");
+    // The rent floor (R32) is read from the module that declares it, never
+    // re-typed here or at a call site.
+    expect(adapterSource).toContain('isRentBelowFloor');
     expect(/\b500[_,]?000\b/.test(adapterSource)).toBe(false);
   });
 

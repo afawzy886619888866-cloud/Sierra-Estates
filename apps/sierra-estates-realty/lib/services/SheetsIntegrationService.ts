@@ -481,6 +481,49 @@ export class SheetsIntegrationService {
   }
 
   /**
+   * Append one row to a tab, aligned to that tab's own header row.
+   *
+   * Names are matched after stripping everything but letters and digits, so the
+   * sheet's "Unit Code" and this service's "Unit_Code" are the same column. A
+   * column the sheet has and this row does not fill is left empty; a row that
+   * matches nothing is refused rather than appended as blanks. Writing by
+   * position is what put every value under the wrong header (2026-12-26).
+   */
+  private static async appendAlignedRow(
+    ctx: { sheets: SheetsClient; spreadsheetId: string },
+    tab: string,
+    byName: Record<string, unknown>,
+  ): Promise<number> {
+    const norm = (h: unknown) => String(h ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const head = await ctx.sheets.spreadsheets.values.get({
+      spreadsheetId: ctx.spreadsheetId,
+      range: `'${tab}'!A1:AZ1`,
+    });
+    const sheetHeaders = ((head.data.values?.[0] ?? []) as unknown[]).map((h) => String(h ?? '').trim());
+    if (!sheetHeaders.length) throw new Error(`${tab}!1 is empty; refusing to append a row`);
+
+    const lookup = new Map<string, unknown>();
+    for (const [k, v] of Object.entries(byName)) lookup.set(norm(k), v);
+
+    const row = sheetHeaders.map((h) => {
+      const v = lookup.get(norm(h));
+      return v === undefined || v === null ? '' : v;
+    });
+    const filled = row.filter((c) => c !== '').length;
+    if (!filled) {
+      throw new Error(`no value in this row maps onto ${tab}!1 (${sheetHeaders.slice(0, 6).join(', ')}…); refusing to append blanks`);
+    }
+
+    await ctx.sheets.spreadsheets.values.append({
+      spreadsheetId: ctx.spreadsheetId,
+      range: `'${tab}'!A1`,
+      valueInputOption: 'USER_ENTERED',
+      requestBody: { values: [row] },
+    });
+    return filled;
+  }
+
+  /**
    * Upserts unit into Master_Inventory sheet tab and Supabase public.listings
    */
   static async syncUnitToMaster(raw: RawUnitIntake): Promise<{
@@ -569,38 +612,17 @@ export class SheetsIntegrationService {
     const ctx = this.getSheetsClient();
     if (ctx) {
       try {
-        const rowValues = [
-          rec.Unit_Code,
-          rec.Date_Added,
-          rec.Last_Action_Timestamp,
-          rec.Deal_Type,
-          rec.Canonical_Compound,
-          rec.Unit_Type,
-          rec.Area_SQM,
-          rec.Bedrooms,
-          rec.Bathrooms,
-          rec.Floor,
-          rec.Furnishing,
-          rec.Finishing,
-          rec.Price_EGP,
-          rec.AI_Fair_Price_Benchmark,
-          rec.Is_Featured_Gem,
-          rec.Owner_Name_Internal,
-          rec.Owner_Mobile_Internal,
-          rec.Contact_Status,
-          rec.Listing_Status,
-          rec.Sourced_By_Agent,
-          rec.Verified_By_Employee,
-          rec.Media_Links,
-          rec.Notes,
-        ];
-
-        await ctx.sheets.spreadsheets.values.append({
-          spreadsheetId: ctx.spreadsheetId,
-          range: `'${MASTER_TAB}'!A1`,
-          valueInputOption: 'USER_ENTERED',
-          requestBody: { values: [rowValues] },
-        });
+        // Aligned to the tab's own header row, never to a list this file keeps.
+        // The append below used to write a 23-value array in MASTER_HEADERS order
+        // under a 27-column header whose names are the owner's, so every value
+        // landed one-or-more columns off and the write still looked successful
+        // (2026-12-26).
+        const byName: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(rec as unknown as Record<string, unknown>)) {
+          if (v === null || v === undefined || typeof v === 'object') continue;
+          byName[k] = v;
+        }
+        await SheetsIntegrationService.appendAlignedRow(ctx, MASTER_TAB, byName);
       } catch (sheetErr: any) {
         logger.warn(`[SheetsIntegrationService] Google Sheets write skipped: ${sheetErr.message}`);
       }
@@ -675,43 +697,17 @@ export class SheetsIntegrationService {
         }).catch(() => {});
       }
 
-      // 3. Update Real_Available_Units sheet tab
+      // 3. The availability tab is a VIEW now, so there is nothing to mirror into
+      //    it. This used to overwrite `'<REAL_TAB>'!A2` with a whole grid, which
+      //    on a QUERY view would replace the formula and take the view down with
+      //    no error. The view is computed by the sheet from Master_Inventory; the
+      //    Supabase side above is the source the site reads (2026-12-26).
       const ctx = this.getSheetsClient();
-      if (ctx && verified && verified.length > 0) {
-        const rows = verified.map((u: any) => [
-          u.code || u.id,
-          nowIso,
-          nowIso,
-          nowIso, // Verified_Available_Date
-          u.deal_type === 'rent' ? 'Rent' : 'Resale',
-          this.resolveCanonicalCompound(u.compound),
-          u.property_type || NULL_CELL,
-          u.area_sqm || NULL_CELL,
-          u.bedrooms || NULL_CELL,
-          u.bathrooms || NULL_CELL,
-          NULL_CELL,
-          NULL_CELL,
-          NULL_CELL,
-          u.price || NULL_CELL,
-          NULL_CELL,
-          'FALSE',
-          'Sierra Direct Verified',
-          '+201133892192',
-          'Verified Available',
-          'Available',
-          'Sierra Admin',
-          'Lead Auditor',
-          NULL_CELL,
-          'Verified Available for Client Portal & GIS Map',
-        ]);
-
-        // Overwrite Real_Available_Units tab starting from row 2
-        await ctx.sheets.spreadsheets.values.update({
-          spreadsheetId: ctx.spreadsheetId,
-          range: `'${REAL_TAB}'!A2`,
-          valueInputOption: 'USER_ENTERED',
-          requestBody: { values: rows },
-        });
+      if (ctx) {
+        logger.info(
+          `[SheetsIntegrationService] mirrorRealAvailableUnits: ${mirroredCount} unit(s) updated in Supabase. ` +
+            `No sheet write: ${REAL_TAB} is a read-only view of ${MASTER_TAB}.`,
+        );
       }
     } catch (err: any) {
       logger.warn(`[SheetsIntegrationService] mirrorRealAvailableUnits note: ${err.message}`);
