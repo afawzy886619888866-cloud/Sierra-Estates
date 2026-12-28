@@ -27,7 +27,11 @@ reads it again. A half read is refused.
 
 - Read `BRAIN.md` in full before your first edit.
 - Report what you read before you report what you changed.
+<<<<<<< HEAD
 - One owner per path. The four PR lanes (`fleet`, `copilot`, `anti-gravity`, `dependencies`) are distinct from the seven ownership areas below; `OWNERS.md` says what is claimed now.
+=======
+- One owner per path across the seven fleet agents (`agents/fleet.json`) and seven repository ownership areas below; `OWNERS.md` says what is claimed now (distinct from the four PR lanes in `agents/lanes.json`).
+>>>>>>> 6b0b76619699634f0da8862d4adba16b28779307
 - Never DELETE on production. Archive, label or retire a row. We have already lost
   one and could not bring it back.
 - Never invent a number. If a fact is unknown, write "غير متاح" and stop. A guessed
@@ -38,7 +42,11 @@ This file replaces the retired MCD protocol; the archive is in `docs/archive/mcd
 
 ## Four PR lanes, seven ownership areas, one repository
 
+<<<<<<< HEAD
 More than one agent writes here. Every pull request declares which of the **four PR lanes** it came from (`agents/lanes.json`, enforced by `.github/workflows/lane-guard.yml`): `fleet` (the seven domain agents in `agents/fleet.json`, each inside the paths it owns), `copilot`, `anti-gravity` (the local agent on Ahmed's PC, one order at a time), and `dependencies`. Separately, the table below lists the **seven ownership areas** of the repository (`App`, `Migrations`, `Ops scripts`, `Local stack`, `Docs`, `Runner workflows`, `CI and deploy`) used for `Areas:` declarations and coordination. The two people's agents are the cloud agent (Instinct) and the local agent (Anti-Gravity); they do not share a chat window, and the repository is the coordination surface: a decision that is not written in a file here did not happen, and a plan that lives in one agent's head is not a plan.
+=======
+More than one agent writes here, and every pull request declares one of four PR **lanes** (`agents/lanes.json`, enforced by `.github/workflows/lane-guard.yml`): `fleet` (the seven fleet agents in `agents/fleet.json`, each inside the paths it owns), `copilot`, `anti-gravity` (the local agent on Ahmed's PC, one order at a time), and `dependencies`. Those four PR lanes are distinct from the seven **repository ownership areas** in the table below (`App`, `Migrations`, `Ops scripts`, `Local stack`, `Docs`, `Runner workflows`, `CI and deploy`). The two people's agents are the cloud agent (Instinct) and the local agent (Anti-Gravity); they do not share a chat window, and the repository is the coordination surface: a decision that is not written in a file here did not happen, and a plan that lives in one agent's head is not a plan.
+>>>>>>> 6b0b76619699634f0da8862d4adba16b28779307
 
 ### No direct pushes to `main`
 

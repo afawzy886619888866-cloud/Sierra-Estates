@@ -17,8 +17,9 @@ unit_owner_field: listings.owner_type
 owner_test: apps/sierra-estates-realty/lib/inventory/party.ts
 master_sheet: 1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY (tab Master_Inventory)
 sheet_to_db_writer: scripts/inventory/sync-master-sheet.mjs, dispatched by .github/workflows/inventory-sync.yml
-docs_precedence: [RULES.md, PROJECT.md, README.md, AGENTS.md, BRAIN.md, docs/MASTER-BOOK.md]
-updated: 2026-12-24
+docs_precedence: [RULES.md, PROJECT.md, README.md, AGENTS.md, BRAIN.md, docs/OPERATIONS.md, docs/MASTER-BOOK.md]
+brand: Sierra Estates ("THE BEST DECISIONS, AI-DRIVEN.")
+updated: 2026-12-28
 ---
 
 ## The system, in facts
@@ -27,6 +28,7 @@ updated: 2026-12-24
      file an agent reads points at this block instead of restating it. If a fact below
      changes, it changes here first, in the same commit as the code that moves. -->
 
+<<<<<<< HEAD
 - **Repo:** `github.com/afawzy886619888866-cloud/Sierra-Estates` (branch `main`)
 - **Brand:** Sierra Estates ONLY (`"THE BEST DECISIONS, AI-DRIVEN."`)
 - **Site & Console:** `https://sierra-estates.net` (`www` redirects to apex) · **Console:** `https://admin.sierra-estates.net` (protected by Cloudflare Zero Trust Access)
@@ -38,6 +40,18 @@ updated: 2026-12-24
 - **The one sheet writer:** `scripts/inventory/sync-master-sheet.mjs`, dispatched by `.github/workflows/inventory-sync.yml`
 - **WhatsApp transport:** OpenWA station on the owner's PC, port `2785`, reached via Cloudflare Tunnel — no other sending path
 - **Scheduler:** the Worker's `/api/cron/*` routes; a GitHub workflow is the manual/dispatched door to the same job
+=======
+- **Repo:** `github.com/afawzy886619888866-cloud/Sierra-Estates` (`main`)
+- **Site & hosting:** `https://sierra-estates.net` (`www` redirects to apex) and `https://admin.sierra-estates.net` (protected by Cloudflare Zero Trust Access) on Cloudflare via a single Worker named `sierra-estates` (account `22804b3ba513993444a33357d7bca953`, zone `sierra-estates.net` / `e2263fa4159f29a08a8d589d08e9ce8e`), built with `@opennextjs/cloudflare`, deployed only by `.github/workflows/deploy-cloudflare.yml`. Vercel was removed on 2026-11-20 — zero Vercel references or deployments.
+- **Database:** Supabase live project ref is ONLY `tyubilswpgmyjiaiyogh`
+- **Closed database:** `gaxfqcietzoonlmatiot` is closed — strictly forbidden to write or point to it (its storage answers 402)
+- **Migrations:** `supabase/migrations/`, applied ONLY via the `Deploy Supabase` GitHub Actions workflow (`.github/workflows/deploy-supabase.yml`). Manual SQL execution is strictly forbidden.
+- **Master sheet:** `King Master` (`1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY`), tab `Master_Inventory` (gid `1734301610`), 27 columns `A:AA` — sole sheet data source
+- **The one sheet writer:** `scripts/inventory/sync-master-sheet.mjs`, dispatched by `.github/workflows/inventory-sync.yml`
+- **WhatsApp transport:** OpenWA station on the owner's PC, port `2785`, via Cloudflare Tunnel — no other sending path
+- **Scheduler:** the Worker's `/api/cron/*` routes; GitHub Actions workflows are the manual door to the same jobs
+- **Brand:** Sierra Estates ONLY (`"THE BEST DECISIONS, AI-DRIVEN."`)
+>>>>>>> 6b0b76619699634f0da8862d4adba16b28779307
 - **Retired, not to be reintroduced:** Vercel (removed 2026-11-20), Firebase, AWS EC2, GCP schedulers
 
 <!-- CANONICAL:END -->

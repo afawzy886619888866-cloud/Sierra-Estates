@@ -21,6 +21,7 @@ import { processAddListing } from '@/lib/services/AddListingPipeline';
 import { normalizeEgyptianPhone } from '@/lib/utils/phone';
 import { verifyInventoryAgentOrAdmin } from '@/lib/server/auth-guard';
 import { revalidateTag } from 'next/cache';
+import { after } from 'next/server';
 import {
   intakeGaps,
   intakeRefusalAr,
@@ -107,7 +108,14 @@ export async function POST(req: NextRequest) {
   const auth = await verifyInventoryAgentOrAdmin(req).catch(() => ({ authenticated: false as const }));
   const isInternal = auth.authenticated || parsed.data.submitterRole === 'Internal Agent';
 
-  const result = await processAddListing(parsed.data, { isInternal });
+  // The person who filled the form waits only for the row and its photos. The
+  // sheet appends, the KPI scoring and the Telegram alert run after the reply
+  // (2026-12-28): they cost 3 to 5 seconds, and a slow minute there used to turn
+  // a saved unit into "we could not save this listing right now".
+  const result = await processAddListing(parsed.data, {
+    isInternal,
+    defer: (task) => after(task),
+  });
 
   if (!result.ok) {
     return NextResponse.json(

@@ -1094,6 +1094,41 @@ owners:
         - An opt-out is recorded the moment it is heard, in opt_out, and in unified_memory, before any other work that day.
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Alignment with agents/fleet.json (PR write lanes enforced by lane-guard.yml).
+# Keeps the seven read/study roster owners reconciled with the seven fleet
+# agents without modifying EXPECTED_OWNER_IDS or breaking ops/owners/run.mjs.
+# ─────────────────────────────────────────────────────────────────────────────
+
+fleet_alignment:
+  fleet_registry: agents/fleet.json
+  lane_guard: agents/check-lane.mjs
+  mapping:
+    - roster_owner: client-pages
+      fleet_agents: [site-frontend]
+      rule: 1:1 domain-to-lane ownership for public site routes and assets.
+    - roster_owner: inventory
+      fleet_agents: [data-core, listings-growth]
+      rule: data-core owns schema/migrations/packages/db/agents; listings-growth owns inventory-pipeline, Property Finder, and exchange.
+    - roster_owner: admin-console
+      fleet_agents: [admin-console]
+      rule: 1:1 domain-to-lane ownership for app/admin, components/admin, app/api/admin, and lib/admin.
+    - roster_owner: engines
+      fleet_agents: [automation]
+      rule: automation owns dispatcher/workflows/automations; Python engines and harness tasks answer under engines.
+    - roster_owner: outreach
+      fleet_agents: [whatsapp-channel]
+      rule: 1:1 domain-to-lane ownership for WhatsApp channel apps, packages, and outreach workflows.
+    - roster_owner: memory
+      fleet_agents: []
+      rule: Domain custody of memory packages and tables stays in roster.yml; PR write lanes follow agents/fleet.json (data-core for schema/migrations, admin-console for memory screens).
+    - roster_owner: crm
+      fleet_agents: []
+      rule: Domain custody of CRM tables and stage definitions stays in roster.yml; PR write lanes follow agents/fleet.json (admin-console for CRM screens/routes, data-core for schema, automation for cron runners).
+    - roster_owner: null
+      fleet_agents: [analytics]
+      rule: analytics owns ops/ and docs/kpi-reports/ above all seven roster owners and reads cross-domain metrics without claiming any owner's tables.
+
+# ─────────────────────────────────────────────────────────────────────────────
 # What is not built. Named, not filled with an invented owner.
 # ─────────────────────────────────────────────────────────────────────────────
 
