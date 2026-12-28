@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T12:39:30Z",
-  "generated_at_cairo": "28 Dec 2026, 14:39",
-  "commit": "c1ee5706d",
+  "generated_at": "2026-12-28T12:48:50Z",
+  "generated_at_cairo": "28 Dec 2026, 14:48",
+  "commit": "af4f89686",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-27T06:15:57.943+00:00"
+      "detail": "29 jobs, window back to 2026-12-27T06:25:35.036+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3067,39 +3067,45 @@
   },
   "ledger": [
     {
+      "job": "docs-rag-eval",
+      "status": "success",
+      "started_at": "2026-12-28T12:48:47.184+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-28T12:48:43.461+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-28T12:46:12.969+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-28T12:46:03.202+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-28T12:45:57.541+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
       "started_at": "2026-12-28T12:38:27.297+00:00",
       "error": null
     },
     {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-28T12:38:09.819+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-28T12:31:12.402+00:00",
-      "error": null
-    },
-    {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-28T12:31:08.734+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-28T12:30:59.217+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-28T12:30:55.087+00:00",
       "error": null
     },
     {
@@ -3232,12 +3238,6 @@
       "job": "sunday-list",
       "status": "success",
       "started_at": "2026-12-27T12:34:24.105+00:00",
-      "error": null
-    },
-    {
-      "job": "docs-rag-eval",
-      "status": "success",
-      "started_at": "2026-12-27T10:57:22.958+00:00",
       "error": null
     }
   ],
