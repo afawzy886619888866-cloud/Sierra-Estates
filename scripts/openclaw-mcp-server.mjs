@@ -321,17 +321,41 @@ async function runTool(name, args = {}) {
         };
       }
       try {
-        const cmd = [
-          'mkdir -p ~/.openclaw/skills ~/.openclaw/memory',
-          'cp -rf /mnt/c/Users/Sierr/.openclaw/SOUL.md ~/.openclaw/',
-          'cp -rf /mnt/c/Users/Sierr/.openclaw/USER.md ~/.openclaw/',
-          'cp -rf /mnt/c/Users/Sierr/.openclaw/skills/* ~/.openclaw/skills/',
-          'echo SYNC_COMPLETE',
-        ].join(' && ');
-        const { stdout } = await execFileAsync('wsl.exe', ['-d', 'PCMClawUbuntu', '--', 'bash', '-lc', cmd], {
-          timeout: 30000,
-        });
-        return { ok: true, pcManagerWslState: wsl.state, output: stdout.trim() };
+        const wslTarget = '\\\\wsl.localhost\\PCMClawUbuntu\\root\\.openclaw';
+        const wslSkills = path.join(wslTarget, 'skills');
+        const wslMemory = path.join(wslTarget, 'memory');
+        fs.mkdirSync(wslSkills, { recursive: true });
+        fs.mkdirSync(wslMemory, { recursive: true });
+
+        const syncedFiles = [];
+        for (const f of ['SOUL.md', 'USER.md']) {
+          const src = path.join(OPENCLAW_HUB, f);
+          if (fs.existsSync(src)) {
+            fs.copyFileSync(src, path.join(wslTarget, f));
+            syncedFiles.push(f);
+          }
+        }
+
+        let skillsSynced = 0;
+        if (fs.existsSync(OPENCLAW_SKILLS_DIR)) {
+          const realSkillsRoot = fs.realpathSync(OPENCLAW_SKILLS_DIR);
+          for (const d of fs.readdirSync(realSkillsRoot, { withFileTypes: true })) {
+            if (!d.isDirectory() && !d.isSymbolicLink()) continue;
+            const srcDir = path.join(realSkillsRoot, d.name);
+            const destDir = path.join(wslSkills, d.name);
+            fs.cpSync(srcDir, destDir, { recursive: true, force: true, dereference: true });
+            skillsSynced++;
+          }
+        }
+
+        return {
+          ok: true,
+          pcManagerWslState: wsl.state,
+          syncedFiles,
+          skillsSynced,
+          target: wslTarget,
+          output: `SYNC_COMPLETE (${syncedFiles.join(', ')}, ${skillsSynced} skills)`,
+        };
       } catch (err) {
         return { ok: false, error: String(err.message || err) };
       }
