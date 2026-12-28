@@ -189,9 +189,13 @@ jobs:
           case "${ANCESTRY}" in
             ahead|identical) ;;
             *)
-              echo "::error::Refusing to deploy ${DEPLOY_TARGET}: it is not an ancestor of main (${MAIN_NOW}) at the moment the deploy started (compare=${ANCESTRY}). Nothing was shipped."
+              # stale-sha is the outcome job's name for this no-op: it reports
+              # "no longer on main, nothing was deployed and nothing needed to
+              # be" and exits green. Any other label falls through to a red
+              # deploy, which would make a correct skip look like a failure.
+              echo "::notice::Refusing to deploy ${DEPLOY_TARGET}: it is not an ancestor of main (${MAIN_NOW}) at the moment the deploy started (compare=${ANCESTRY}). Nothing was shipped."
               echo "proceed=false" >> "$GITHUB_OUTPUT"
-              echo "skip_reason=not-on-main" >> "$GITHUB_OUTPUT"
+              echo "skip_reason=stale-sha" >> "$GITHUB_OUTPUT"
               exit 0
               ;;
           esac
@@ -237,7 +241,7 @@ jobs:
             sleep 20
             WAITED=$((WAITED + 20))
           done
-          if [ "$RESULT" != "success" ]; then
+          if [ "${RESULT}" != "success" ]; then
             # 2026-12-22: a manual deploy used to wait 25 minutes on main's head
             # and then fail, because head is very often a brain rebuild that
             # touches only BRAIN.md and therefore has no ci.yml run at all.
