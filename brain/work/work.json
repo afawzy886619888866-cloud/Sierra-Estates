@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T16:19:29Z",
-  "generated_at_cairo": "28 Dec 2026, 18:19",
-  "commit": "5fcc306d0",
+  "generated_at": "2026-12-28T16:27:26Z",
+  "generated_at_cairo": "28 Dec 2026, 18:27",
+  "commit": "1c1c7928b",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-27T10:00:56.426+00:00"
+      "detail": "30 jobs, window back to 2026-12-27T10:15:55.354+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3151,6 +3151,42 @@
   },
   "ledger": [
     {
+      "job": "llm-catalog-refresh",
+      "status": "skipped",
+      "started_at": "2026-12-28T16:25:56.94+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-28T16:25:55.977+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-28T16:25:53.191+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-28T16:23:11.779+00:00",
+      "error": null
+    },
+    {
+      "job": "job-liveness",
+      "status": "failed",
+      "started_at": "2026-12-28T16:20:36.472+00:00",
+      "error": "2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check"
+    },
+    {
+      "job": "mutation-log-guard",
+      "status": "success",
+      "started_at": "2026-12-28T16:20:18.145+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "skipped",
       "started_at": "2026-12-28T16:16:03.841+00:00",
@@ -3166,18 +3202,6 @@
       "job": "tasks-reminders",
       "status": "skipped",
       "started_at": "2026-12-28T16:15:55.306+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-28T16:13:24.043+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-28T16:13:10.559+00:00",
       "error": null
     },
     {
@@ -3215,18 +3239,6 @@
       "status": "success",
       "started_at": "2026-12-28T15:25:43.129+00:00",
       "error": "workflow concluded success"
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2026-12-28T15:25:37.546+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-28T15:25:34.247+00:00",
-      "error": null
     },
     {
       "job": "ingest-tiers",
@@ -3289,12 +3301,6 @@
       "error": null
     },
     {
-      "job": "job-liveness",
-      "status": "failed",
-      "started_at": "2026-12-28T06:00:23.987+00:00",
-      "error": "2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check"
-    },
-    {
       "job": "memory-consolidation",
       "status": "success",
       "started_at": "2026-12-28T03:36:37.726+00:00",
@@ -3316,12 +3322,6 @@
       "job": "maintenance",
       "status": "skipped",
       "started_at": "2026-12-28T02:10:37.948+00:00",
-      "error": null
-    },
-    {
-      "job": "mutation-log-guard",
-      "status": "success",
-      "started_at": "2026-12-27T13:01:08.028+00:00",
       "error": null
     },
     {
