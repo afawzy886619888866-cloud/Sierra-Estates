@@ -402,25 +402,27 @@ seen to fail, because those are different claims.
 
 ### R19 — The number he publishes is 01133892192
 
-- **Rule.** `01133892192` is the line on every surface a client or a staff
-  member can read: listings, the site, the admin, the brochures, the feeds.
-  `01133892192` is dead and must not appear anywhere, in any spelling.
+- **Rule.** `01133892192` is the published contact number on every surface a
+  client or a staff member can read: listings, the site, the admin, the
+  brochures, the feeds. The retired number `01092048333` is dead and must not
+  appear anywhere, in any spelling.
 - **Why the check searches spellings.** A bare-digit grep missed a whole admin
   widget for a night, because the number was stored spaced and dashed. The check
   strips separators before it compares, and it looks for the local form, the
   `+20` form and the `0020` form.
-- **Failure.** 2026-12-21/22 · `01133892192` was published on every listing
-  through `publish-all-owners-to-propertyfinder.mjs`, in the feed, in the public
-  downloads and on the admin screens; 10,651 occurrences repo-wide and 1,000
-  instances in `propertyfinder-feed.xml` alone. A client could read a number
-  that had not existed for months.
+- **Failure.** 2026-12-21/22 · the retired line `01092048333` was published on
+  every listing through `publish-all-owners-to-propertyfinder.mjs`, in the feed,
+  in the public downloads and on the admin screens; 10,651 occurrences repo-wide
+  and 1,000 instances in `propertyfinder-feed.xml` alone. A client could read a
+  number that had not existed for months.
 - **Fix.** `#683` (`ad861e0ef`) — the constant is `01133892192`, the old number
-  is out of `DECLARED` in `scripts/guards/r02-contact-literals.mjs` so every
-  screen still printing it fails, and the export writes the current line.
+  `01092048333` is out of `DECLARED` in `scripts/guards/r02-contact-literals.mjs`
+  so every screen still printing it fails, and the export writes the current
+  line.
 - **Check.** `scripts/guards/r19-dead-number.mjs` — it strips every separator
   before comparing, so a spaced or dashed spelling cannot hide. Red: `+20 109
   204 8333` in a source file answers `FAIL r19 — src/b.ts:1 the dead line
-  01133892192, in a spelled-out form`.
+  01092048333, in a spelled-out form`.
 - **It is not wired into `pnpm check:rules` yet, and that is deliberate.** Run on
   main on 2026-12-22 it found **4,465** occurrences: **124 in code and config**
   (scripts, workflows, admin screens, the deploy workflow's `WA_ADMIN_NUMBER`)
@@ -607,125 +609,6 @@ seen to fail, because those are different claims.
 - **Not done, and named.** The 5,000,000 placeholder is not refused: it is also a plausible villa price, so a rule against it would reject real listings. That is a data decision, not a shape. The rent floor is not in `packages/arabic-nlp/index.js` yet: the parser can still hand a low rent to a writer that now refuses it, which is a refusal and not a wrong row, but the two stages should converge on one module.
 - **Five bands, five values.** While adding this, the guard found the repo already carrying `RENT_PRICE_CEILING_EGP` 400,000, `RENT_RESALE_THRESHOLD_EGP` 1,000,000, `PRICE_PER_SQM_CEILING_EGP` 500,000, `PRICE_GATE_CEILING_EGP` 500,000 and `SALE_PRICE_FLOOR_EGP` 2,000,000 in four files, plus the parser's own pair. They are declared in r01's exception list so they cannot hide, and converging them is open.
 
-### R37 — An applied migration is history; never edit it, not even a comment
-
-- **Rule.** A migration file recorded in the live ledger is a record of what ran.
-  It is never edited afterwards: not a comment, not a number, not whitespace. A
-  correction is a new migration. The only exception is a reviewed entry in
-  `supabase/migrations/.ledger-drift-accepted`, which states what was edited and
-  what the live database shows for the objects that file creates.
-- **Failure.** 2026-12-22 — `20261120_052_listing_waiting_list.sql` was applied
-  2026-12-21 (checksum `5ee5292ec0d7693d`). #705 replaced the dead phone number
-  inside one of its comments (commit `bcbb676c`, one line, no DDL).
-  `Deploy Supabase (schema + migrations)` then refused every push that touched
-  `supabase/**` — "re-running an edited, already-applied file is not safe" — so
-  103 and 104 were never applied. 103 was reported as done while the Property
-  Finder admin kept counting 91 sellers as buyer leads. Fixed in #733: 052 joined
-  `.ledger-drift-accepted` with the live-shape evidence, and the chain applied
-  103 and 104 at 12:02 on 2026-12-22.
-- **Check.** `scripts/apply-supabase-migrations.mjs` recomputes every recorded
-  file's checksum and fails the deploy on a mismatch unless the file is named in
-  `.ledger-drift-accepted`; `__tests__/supabase-migration-chain.test.ts` pins
-  that allowlist, so adding an entry is a deliberate change and not a way to make
-  a red run green.
-
-
-### Rules that are held by an existing check, not by a guard
-- **No owner phone on a public surface** — `__tests__/data-paths.test.ts` and `lib/server/owner-privacy.ts`.
-- **The canonical backend policy** — `pnpm check:backend` (`scripts/check-backend-policy.mjs`).
-- **Public env safety** — `pnpm check:public-env` (`scripts/check-public-env-safety.mjs`).
-- **No compiled twins, no legacy runtime** — `pnpm check:twins`, `pnpm check:legacy-runtime`.
-- **Unit codes deterministic** — `apps/sierra-estates-realty/lib/server/unit-codes.ts` and `__tests__/stable-listing-codes.test.ts`.
-
-### The guards were re-proved red on 2026-12-21
-
-Every guard below was broken on purpose after the rebase onto main, run, and
-restored. A guard that stays green on a real break is a comment with a CI job
-attached, so the break and the red output are recorded here.
-
-| Guard | What was broken | Red |
-|---|---|---|
-| r01 | `const DEMO_ROWS = [...]` added to a server lib | yes |
-| r02 | `row.ownerPhone ?? '01099988877'` in a product lib | yes |
-| r03 | a `catch` around `insertRecord` answering `{ ok: true }` | yes |
-| r04 | `id: String(row.id ?? Math.random())` while reading a row | yes |
-| r05 | `listRecords({ limit: 500 })` then `.filter(... Date.now() ...)` | yes |
-| r33 | `data = await fetchPage(from)` (a filtered page) then `if (data.length < PAGE) break` | yes |
-| r06 | the `stale-sha` skip's `proceed=false` removed | yes |
-| r07 | `fs.readFileSync` on the request path with no `existsSync` probe | yes |
-| r08 | `<p>1,234 verified units</p>` in a site component | yes |
-| r09 | an undeclared `https://<ref>.supabase.co` in a doc | yes |
-| r10 | `process.env.BRAND_NEW_API_TOKEN` read by code | yes |
-| r11 | a second writer writing `status: 'skipped'` to `automation_runs` | yes |
-| r12 | a stylesheet the site tree loads and the Arabic tree does not | yes |
-| r13 | a `paths-ignore` filter under `pull_request` in ci.yml, and separately the token removed from the protection workflow | yes |
-| r14 | the stdout redirect removed from `brain-brief.yml`'s production step, and separately `BRAIN_FIXTURE_PHONES` removed from its fixture step | yes |
-| r16 | the `no_source_url` gate removed; separately the paid-key exclusion removed from `freeBudgetGate`; separately the phone check removed | yes |
-
-Two of them did not fail on the first break, and both were the guard's fault,
-not the break's: r04 only looked backwards from the `Math.random()` for a row
-read, so an id minted above the row in the same object literal stayed green; r11
-only matched `status: 'skipped'` with single quotes, so the same write spelled
-with double quotes stayed green. Both guards were widened, and both then failed
-on the break above.
-
-## 4. Secrets and variables
-
-The complete list is `.github/env-contract.json` (146 secrets, 17 variables,
-generated from the workflow files and the code on 2026-12-20). This section says
-what each group is and which names it contains; the JSON says where each is set.
-
-- **Backend** — secrets: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_KEY`, `SUPABASE_ANON_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`. Public: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Variable: `SUPABASE_PROJECT_REF`.
-- **Auth and session** — `SESSION_SECRET`, `SBR_SECRET_KEY`, `ADMIN_API_KEY`, `ADMIN_PASSWORD`, `ADMIN_BOOTSTRAP_PASSWORD`, `ADMIN_PASSCODE`, `ADMIN_SECRET`, `ADMIN_SESSION_SECRET`, `NEXTAUTH_SECRET`, `INTERNAL_API_SECRET`, `RAG_SECRET`, `SIERRA_SECRET_KEY`, `APP_CHECK_SECRET`.
-- **Scheduled work** — `CRON_SECRET`, `LOCAL_HEARTBEAT_KEY`, `POLL_TOKEN`, `TASKS_API_TOKEN`, `RUNNER_API_KEY`, `ORCHESTRATOR_TOKEN`, `FLEET_GITHUB_TOKEN`.
-- **Hosting** — `CLOUDFLARE_API_TOKEN`, `GITHUB_TOKEN`; variables `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ENV`, `INVENTORY_KV_NAMESPACE_ID`, `ALLOW_CREATE_NEW_WORKER`.
-- **AI providers** — `GOOGLE_AI_API_KEY`, `GOOGLE_GENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, `GEMINI_API_KEY`, `GEMINI_API_KEYS`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `DIFY_API_KEY`, `TAVILY_API_KEY`, `HF_TOKEN`, `HUGGINGFACE_API_KEY`, `ARIZE_API_KEY`, `ARIZE_SPACE_ID`, `OM_API_KEY`, `OPENMEMORY_API_KEY`, `CLINE_API_KEY`.
-- **Messaging** — `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_CHAT_ID`, `TELEGRAM_ADMIN_CHAT_ID`, `TELEGRAM_GENERAL_CHAT_ID`, `TELEGRAM_HR_CHAT_ID`, `WHATSAPP_API_TOKEN`, `WHATSAPP_TOKEN`, `WHATSAPP_META_TOKEN`, `WHATSAPP_AGENT_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_GATEWAY_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_API_KEY`, `WHATSAPP_ADMIN_NUMBER`, `WHATSAPP_TEAM_NUMBERS`, `OPENWA_API_KEY`, `OPENWA_ADMIN_API_KEY`, `OPENWA_OPERATOR_KEY`, `EVOLUTION_API_KEY`, `TWILIO_AUTH_TOKEN`, `ULTRAMSG_TOKEN`, `RESEND_API_KEY`, `SENDGRID_API_KEY`, `GMAIL_USER`, `GMAIL_PASS`.
-- **Property Finder** — `PROPERTY_FINDER_API_KEY`, `PROPERTY_FINDER_API_SECRET`, `PROPERTY_FINDER_CLIENT_SECRET`, `PROPERTY_FINDER_JWT_TOKEN`, `PROPERTY_FINDER_SANDBOX_API_KEY`, `PROPERTY_FINDER_SANDBOX_API_SECRET`, `PROPERTY_FINDER_SANDBOX_JWT_TOKEN`, `PF_API_TOKEN`, `PF_JWT_TOKEN`, `PF_WEBHOOK_SECRET`.
-- **Sheets and docs** — `GOOGLE_SERVICE_ACCOUNT_KEY`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_SERVICE_ACCOUNT_CREDENTIALS`, `GOOGLE_APPLICATION_CREDENTIALS`, `SHEETS_WEBAPP_SECRET`, `SHEET_PUBLIC_TOKEN`, `WF_SHEET_WRITE_SECRET`, `SIERRA_SHEET_WRITE_SECRET`, `MASTER_SHEET_ID`, `INVENTORY_SHEET_ID`, `GOOGLE_SHEET_ID`, `DOCUSIGN_ACCESS_TOKEN`, `DOCUSIGN_ACCOUNT_ID`, `AIRTABLE_API_KEY`.
-- **Work tracking** — `JIRA_BASE_URL`, `JIRA_USER_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT_KEY` (the first three are the canonical spellings; `JIRA_HOST` / `JIRA_EMAIL` are retired).
-- **Data and cache** — `UPSTASH_REDIS_REST_TOKEN`, `UPSTASH_REDIS_REST_URL`, `N8N_API_KEY`, `N8N_WEBHOOK_KEY`, `N8N_WEBHOOK_SECRET`, `ANTIGRAVITY_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `OPENCLAW_API_KEY`, `OPENCLAW_TOKEN`.
-- **Migration-only passwords** — `MIGRATION_ADMIN_PASSWORD`, `MIGRATION_AHMED_PASSWORD`, `MIGRATION_AI_PASSWORD`, `MIGRATION_FARIDA_PASSWORD`, `MIGRATION_KARIM_PASSWORD`, `MIGRATION_LAYLA_PASSWORD`, `MIGRATION_NOUR_PASSWORD`, `MIGRATION_OMAR_PASSWORD`. These are for the one-off data move and should be deleted when it is done.
-
-**What CI can and cannot prove.** `pnpm check:rules` fails when a name the code
-reads is not declared, when a workflow reads a secret or variable the contract
-does not name, or when the contract names something nothing reads. It cannot see
-the secret store: GitHub does not let a workflow list repository secrets, so CI
-proves the names agree, not that a value exists. `node
-scripts/check-secrets-presence.mjs --repo <owner/repo>` is the operator check
-that lists which names are missing from the store. Neither ever prints a value.
-
-## 5. What this file replaced
-
-Merged here, and the old home now points at this file:
-
-- `AGENTS.md` "Ground truth" — the no-fabrication, phone-normalisation, unit-code,
-  honest-side-effect and secrets rules are R1, R2, R4, R10 here.
-- `AGENTS.md` "How to work here" and "Write new facts to unified memory" — the
-  working rules and the memory rule, section 1 here.
-- `docs/CONTRIBUTING.md` branching, validation and "fail loudly" conventions —
-  section 1 here; the file keeps the commands and points here for the rules.
-- `.github/SECRETS_SETUP.md` required values — section 4 here; the file keeps the
-  provisioning walkthrough and points here for the list.
-- `README.md` data paths — the invariants are section 2 here; the per-route table
-  stays in `README.md` because it is route inventory, not a rule.
-
-Found stated twice, and which version was kept:
-
-- "No fabricated data" appeared in `AGENTS.md`, `README.md` and three docs. Kept
-  the `AGENTS.md` wording, because it is the shortest and it was already the
-  file agents read first; the others now point here.
-- "Secrets stay server-side" appeared in `AGENTS.md`, `.github/SECRETS_SETUP.md`
-  and `docs/CONTRIBUTING.md`. Kept `AGENTS.md`'s sentence and made it R10, which
-  adds the part none of them said: one spelling per setting.
-- "Branch and PR, no deploy" appeared in `docs/CONTRIBUTING.md` and in the
-  `.github/pull_request_template.md`. Kept the `CONTRIBUTING` version, because it
-  names the branch prefixes, and added the preview and history rules that were
-  nowhere.
-- The data-path list appeared in `README.md` and, partially and differently, in
-  `docs/DATA_DICTIONARY.md`. Kept `README.md`, which was written from the code
-  most recently and is checked by `__tests__/data-paths.test.ts`.
-
 ### R33 - A paging loop's exit test is the raw page size
 - **Rule.** End-of-data is a short page from the source, never a page a filter thinned. A loop that pages a source decides it has reached the end from the number of rows the source returned, not from the number that survived a filter applied to them.
 - **Failure.** 2026-12-22 - `app/api/inventory/route.ts` - the public listing read paged 1,000 rows at a time up to a 5,000-row budget and dropped each page's price-gated rows before appending it, then asked `data.length < PAGE` whether that was the last page. One gated row in the newest page ended the read after 1,000 of 5,000 rows, so the owner's public selection was ranked over a fifth of its budget while the code said otherwise. Measured on the live project: 14,604 publishable rows, 168 price-gated.
@@ -754,6 +637,28 @@ Found stated twice, and which version was kept:
 - **Rule.** A file that opens a run row closes it on every exit: success, failure, and the path where the invocation runs out of budget. A run left open reads as running forever, so the next schedule sees work in flight that will never finish.
 - **Failure.** 2026-12-22 - `finishRun` ran out of budget and wrote nothing, leaving a run row that never closed. The dispatcher's deadline expired while the run still looked alive.
 - **Check.** `scripts/guards/r36-run-closes.mjs`. Red: drop the close calls from `app/api/cron/dispatch/[job]/route.ts` and it answers `FAIL r36-run-closes - app/api/cron/dispatch/[job]/route.ts:1 opens a run row and never closes it`.
+
+### R37 — An applied migration is history; never edit it, not even a comment
+
+- **Rule.** A migration file recorded in the live ledger is a record of what ran.
+  It is never edited afterwards: not a comment, not a number, not whitespace. A
+  correction is a new migration. The only exception is a reviewed entry in
+  `supabase/migrations/.ledger-drift-accepted`, which states what was edited and
+  what the live database shows for the objects that file creates.
+- **Failure.** 2026-12-22 — `20261120_052_listing_waiting_list.sql` was applied
+  2026-12-21 (checksum `5ee5292ec0d7693d`). #705 replaced the dead phone number
+  inside one of its comments (commit `bcbb676c`, one line, no DDL).
+  `Deploy Supabase (schema + migrations)` then refused every push that touched
+  `supabase/**` — "re-running an edited, already-applied file is not safe" — so
+  103 and 104 were never applied. 103 was reported as done while the Property
+  Finder admin kept counting 91 sellers as buyer leads. Fixed in #733: 052 joined
+  `.ledger-drift-accepted` with the live-shape evidence, and the chain applied
+  103 and 104 at 12:02 on 2026-12-22.
+- **Check.** `scripts/apply-supabase-migrations.mjs` recomputes every recorded
+  file's checksum and fails the deploy on a mismatch unless the file is named in
+  `.ledger-drift-accepted`; `__tests__/supabase-migration-chain.test.ts` pins
+  that allowlist, so adding an entry is a deliberate change and not a way to make
+  a red run green.
 
 ### R38 - A dedupe window is at most a quarter of the interval between the runs it guards
 
@@ -973,6 +878,102 @@ Found stated twice, and which version was kept:
 - **Check.** The same live half, `scripts/check-protection.mjs`. The list is `CORE_WORKFLOWS` at the top of that file. A workflow on it whose state is not `active` answers `FAIL R49 is broken: workflow "Auto-merge on green" (auto-merge.yml) is disabled_manually: whatever waits on it has stopped, and only a freeze note may say so`. A workflow on the list that no longer exists in the repository is a finding too, so the list cannot go stale without anyone noticing.
 - **Why a list and not "every workflow".** The repository retires its temporary workflows by switching them off, and seven workflows outside this list were switched off when the rule was written. A check that failed on those would be red on purpose every week and would be ignored within a month, which is the failure R13's skip rule exists to avoid.
 
-## Numbering
+### Numbering
 
 R23 does not exist, and R33 was used twice: for migration history (now R37) and for the paging loop. The migration-history rule moved because the paging rule is the one that shipped in a merged pull request; R23 is left as a documented hole, because renumbering the file to close it would break every reference and buy nothing.
+
+### Rules that are held by an existing check, not by a guard
+- **No owner phone on a public surface** — `__tests__/data-paths.test.ts` and `lib/server/owner-privacy.ts`.
+- **The canonical backend policy** — `pnpm check:backend` (`scripts/check-backend-policy.mjs`).
+- **Public env safety** — `pnpm check:public-env` (`scripts/check-public-env-safety.mjs`).
+- **No compiled twins, no legacy runtime** — `pnpm check:twins`, `pnpm check:legacy-runtime`.
+- **Unit codes deterministic** — `apps/sierra-estates-realty/lib/server/unit-codes.ts` and `__tests__/stable-listing-codes.test.ts`.
+
+### The guards were re-proved red on 2026-12-21
+
+Every guard below was broken on purpose after the rebase onto main, run, and
+restored. A guard that stays green on a real break is a comment with a CI job
+attached, so the break and the red output are recorded here.
+
+| Guard | What was broken | Red |
+|---|---|---|
+| r01 | `const DEMO_ROWS = [...]` added to a server lib | yes |
+| r02 | `row.ownerPhone ?? '01099988877'` in a product lib | yes |
+| r03 | a `catch` around `insertRecord` answering `{ ok: true }` | yes |
+| r04 | `id: String(row.id ?? Math.random())` while reading a row | yes |
+| r05 | `listRecords({ limit: 500 })` then `.filter(... Date.now() ...)` | yes |
+| r33 | `data = await fetchPage(from)` (a filtered page) then `if (data.length < PAGE) break` | yes |
+| r06 | the `stale-sha` skip's `proceed=false` removed | yes |
+| r07 | `fs.readFileSync` on the request path with no `existsSync` probe | yes |
+| r08 | `<p>1,234 verified units</p>` in a site component | yes |
+| r09 | an undeclared `https://<ref>.supabase.co` in a doc | yes |
+| r10 | `process.env.BRAND_NEW_API_TOKEN` read by code | yes |
+| r11 | a second writer writing `status: 'skipped'` to `automation_runs` | yes |
+| r12 | a stylesheet the site tree loads and the Arabic tree does not | yes |
+| r13 | a `paths-ignore` filter under `pull_request` in ci.yml, and separately the token removed from the protection workflow | yes |
+| r14 | the stdout redirect removed from `brain-brief.yml`'s production step, and separately `BRAIN_FIXTURE_PHONES` removed from its fixture step | yes |
+| r16 | the `no_source_url` gate removed; separately the paid-key exclusion removed from `freeBudgetGate`; separately the phone check removed | yes |
+
+Two of them did not fail on the first break, and both were the guard's fault,
+not the break's: r04 only looked backwards from the `Math.random()` for a row
+read, so an id minted above the row in the same object literal stayed green; r11
+only matched `status: 'skipped'` with single quotes, so the same write spelled
+with double quotes stayed green. Both guards were widened, and both then failed
+on the break above.
+
+## 4. Secrets and variables
+
+The complete list is `.github/env-contract.json` (146 secrets, 17 variables,
+generated from the workflow files and the code on 2026-12-20). This section says
+what each group is and which names it contains; the JSON says where each is set.
+
+- **Backend** — secrets: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_KEY`, `SUPABASE_ANON_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`. Public: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Variable: `SUPABASE_PROJECT_REF`.
+- **Auth and session** — `SESSION_SECRET`, `SBR_SECRET_KEY`, `ADMIN_API_KEY`, `ADMIN_PASSWORD`, `ADMIN_BOOTSTRAP_PASSWORD`, `ADMIN_PASSCODE`, `ADMIN_SECRET`, `ADMIN_SESSION_SECRET`, `NEXTAUTH_SECRET`, `INTERNAL_API_SECRET`, `RAG_SECRET`, `SIERRA_SECRET_KEY`, `APP_CHECK_SECRET`.
+- **Scheduled work** — `CRON_SECRET`, `LOCAL_HEARTBEAT_KEY`, `POLL_TOKEN`, `TASKS_API_TOKEN`, `RUNNER_API_KEY`, `ORCHESTRATOR_TOKEN`, `FLEET_GITHUB_TOKEN`.
+- **Hosting** — `CLOUDFLARE_API_TOKEN`, `GITHUB_TOKEN`; variables `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ENV`, `INVENTORY_KV_NAMESPACE_ID`, `ALLOW_CREATE_NEW_WORKER`.
+- **AI providers** — `GOOGLE_AI_API_KEY`, `GOOGLE_GENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, `GEMINI_API_KEY`, `GEMINI_API_KEYS`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `DIFY_API_KEY`, `TAVILY_API_KEY`, `HF_TOKEN`, `HUGGINGFACE_API_KEY`, `ARIZE_API_KEY`, `ARIZE_SPACE_ID`, `OM_API_KEY`, `OPENMEMORY_API_KEY`, `CLINE_API_KEY`.
+- **Messaging** — `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_CHAT_ID`, `TELEGRAM_ADMIN_CHAT_ID`, `TELEGRAM_GENERAL_CHAT_ID`, `TELEGRAM_HR_CHAT_ID`, `WHATSAPP_API_TOKEN`, `WHATSAPP_TOKEN`, `WHATSAPP_META_TOKEN`, `WHATSAPP_AGENT_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_GATEWAY_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_API_KEY`, `WHATSAPP_ADMIN_NUMBER`, `WHATSAPP_TEAM_NUMBERS`, `OPENWA_API_KEY`, `OPENWA_ADMIN_API_KEY`, `OPENWA_OPERATOR_KEY`, `EVOLUTION_API_KEY`, `TWILIO_AUTH_TOKEN`, `ULTRAMSG_TOKEN`, `RESEND_API_KEY`, `SENDGRID_API_KEY`, `GMAIL_USER`, `GMAIL_PASS`.
+- **Property Finder** — `PROPERTY_FINDER_API_KEY`, `PROPERTY_FINDER_API_SECRET`, `PROPERTY_FINDER_CLIENT_SECRET`, `PROPERTY_FINDER_JWT_TOKEN`, `PROPERTY_FINDER_SANDBOX_API_KEY`, `PROPERTY_FINDER_SANDBOX_API_SECRET`, `PROPERTY_FINDER_SANDBOX_JWT_TOKEN`, `PF_API_TOKEN`, `PF_JWT_TOKEN`, `PF_WEBHOOK_SECRET`.
+- **Sheets and docs** — `GOOGLE_SERVICE_ACCOUNT_KEY`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_SERVICE_ACCOUNT_CREDENTIALS`, `GOOGLE_APPLICATION_CREDENTIALS`, `SHEETS_WEBAPP_SECRET`, `SHEET_PUBLIC_TOKEN`, `WF_SHEET_WRITE_SECRET`, `SIERRA_SHEET_WRITE_SECRET`, `MASTER_SHEET_ID`, `INVENTORY_SHEET_ID`, `GOOGLE_SHEET_ID`, `DOCUSIGN_ACCESS_TOKEN`, `DOCUSIGN_ACCOUNT_ID`, `AIRTABLE_API_KEY`.
+- **Work tracking** — `JIRA_BASE_URL`, `JIRA_USER_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT_KEY` (the first three are the canonical spellings; `JIRA_HOST` / `JIRA_EMAIL` are retired).
+- **Data and cache** — `UPSTASH_REDIS_REST_TOKEN`, `UPSTASH_REDIS_REST_URL`, `N8N_API_KEY`, `N8N_WEBHOOK_KEY`, `N8N_WEBHOOK_SECRET`, `ANTIGRAVITY_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `OPENCLAW_API_KEY`, `OPENCLAW_TOKEN`.
+- **Migration-only passwords** — `MIGRATION_ADMIN_PASSWORD`, `MIGRATION_AHMED_PASSWORD`, `MIGRATION_AI_PASSWORD`, `MIGRATION_FARIDA_PASSWORD`, `MIGRATION_KARIM_PASSWORD`, `MIGRATION_LAYLA_PASSWORD`, `MIGRATION_NOUR_PASSWORD`, `MIGRATION_OMAR_PASSWORD`. These are for the one-off data move and should be deleted when it is done.
+
+**What CI can and cannot prove.** `pnpm check:rules` fails when a name the code
+reads is not declared, when a workflow reads a secret or variable the contract
+does not name, or when the contract names something nothing reads. It cannot see
+the secret store: GitHub does not let a workflow list repository secrets, so CI
+proves the names agree, not that a value exists. `node
+scripts/check-secrets-presence.mjs --repo <owner/repo>` is the operator check
+that lists which names are missing from the store. Neither ever prints a value.
+
+## 5. What this file replaced
+
+Merged here, and the old home now points at this file:
+
+- `AGENTS.md` "Ground truth" — the no-fabrication, phone-normalisation, unit-code,
+  honest-side-effect and secrets rules are R1, R2, R4, R10 here.
+- `AGENTS.md` "How to work here" and "Write new facts to unified memory" — the
+  working rules and the memory rule, section 1 here.
+- `docs/CONTRIBUTING.md` branching, validation and "fail loudly" conventions —
+  section 1 here; the file keeps the commands and points here for the rules.
+- `.github/SECRETS_SETUP.md` required values — section 4 here; the file keeps the
+  provisioning walkthrough and points here for the list.
+- `README.md` data paths — the invariants are section 2 here; the per-route table
+  stays in `README.md` because it is route inventory, not a rule.
+
+Found stated twice, and which version was kept:
+
+- "No fabricated data" appeared in `AGENTS.md`, `README.md` and three docs. Kept
+  the `AGENTS.md` wording, because it is the shortest and it was already the
+  file agents read first; the others now point here.
+- "Secrets stay server-side" appeared in `AGENTS.md`, `.github/SECRETS_SETUP.md`
+  and `docs/CONTRIBUTING.md`. Kept `AGENTS.md`'s sentence and made it R10, which
+  adds the part none of them said: one spelling per setting.
+- "Branch and PR, no deploy" appeared in `docs/CONTRIBUTING.md` and in the
+  `.github/pull_request_template.md`. Kept the `CONTRIBUTING` version, because it
+  names the branch prefixes, and added the preview and history rules that were
+  nowhere.
+- The data-path list appeared in `README.md` and, partially and differently, in
+  `docs/DATA_DICTIONARY.md`. Kept `README.md`, which was written from the code
+  most recently and is checked by `__tests__/data-paths.test.ts`.
