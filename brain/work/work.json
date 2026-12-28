@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T07:57:02Z",
-  "generated_at_cairo": "28 Dec 2026, 09:57",
-  "commit": "ce862b534",
+  "generated_at": "2026-12-28T08:05:25Z",
+  "generated_at_cairo": "28 Dec 2026, 10:05",
+  "commit": "808ce774a",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-27T01:15:58.884+00:00"
+      "detail": "29 jobs, window back to 2026-12-27T01:27:13.798+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3069,37 +3069,37 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-28T07:50:32.118+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-28T07:50:11.697+00:00",
+      "started_at": "2026-12-28T08:01:12.311+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-28T07:46:08.233+00:00",
+      "started_at": "2026-12-28T08:01:06.594+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-28T08:00:58.538+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-28T08:00:55.979+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-28T08:00:51.841+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-28T07:46:05.093+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-28T07:45:59.57+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-28T07:45:55.113+00:00",
       "error": null
     },
     {
