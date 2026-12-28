@@ -1,0 +1,128 @@
+name: Set WhatsApp gateway key on the Worker
+
+# One job, run by hand: copies the repo secret WHATSAPP_API_TOKEN into the
+# Worker's OPENWA_ADMIN_API_KEY, and re-asserts WHATSAPP_API_TOKEN with the same
+# value, so the gateway probe and the sender authenticate to the station with
+# one key instead of two that can drift apart.
+#
+# Why it exists (2026-12-29). The Cloudflare deploy refreshes runtime secrets
+# only when it is dispatched with sync_runtime_secrets=true. Every automatic
+# deploy prints "Preserving current runtime secrets" and exits before the secret
+# step, so a change to how a secret is mapped never reaches the Worker. That is
+# how a Worker key and a station key ended up different while every surface read
+# green, and the station answered 401 to every send.
+#
+# It touches one thing: the values of OPENWA_ADMIN_API_KEY and WHATSAPP_API_TOKEN
+# on the Worker named below. It does not deploy code, does not change a var,
+# does not touch the database, and never prints a token - not the input, not the
+# response, not a masked copy. The only things it prints are the account id, the
+# secret names it wrote, and the list of secret NAMES on the Worker.
+#
+# Two repo secrets are needed:
+#   CLOUDFLARE_API_TOKEN   Workers Scripts:Edit, Account Settings:Read
+#   WHATSAPP_API_TOKEN     the key the station was started with
+# A missing one fails the run with a named error. A run that changed nothing
+# must not read as success.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: set-whatsapp-gateway-key
+  cancel-in-progress: false
+
+env:
+  CF_API: https://api.cloudflare.com/client/v4
+  WORKER_NAME: sierra-estates
+
+jobs:
+  set-gateway-key:
+    name: Write the gateway key into sierra-estates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: The repo secret is present
+        env:
+          GATEWAY_KEY: ${{ secrets.WHATSAPP_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          # No `set -x` anywhere in this job, on purpose: the shell would print
+          # the key in the command it traces.
+          if [ -z "${GATEWAY_KEY}" ]; then
+            echo "::error::WHATSAPP_API_TOKEN is not set in this repo, so there is no key to install. Nothing was changed on the Worker."
+            exit 1
+          fi
+          echo "WHATSAPP_API_TOKEN is present. It is not printed."
+
+      - name: Resolve the Cloudflare account id
+        id: account
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT_ID_VAR: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          body="$(mktemp)"
+          code="$(curl -sS -o "${body}" -w '%{http_code}' \
+            -H "Authorization: Bearer ${CF_TOKEN}" \
+            "${CF_API}/accounts")"
+          if [ "${code}" != "200" ]; then
+            echo "::error::The token could not list accounts (HTTP ${code}). Account Settings:Read is the scope this call needs."
+            jq -r '.errors[]? | "  code \(.code): \(.message)"' "${body}" 2>/dev/null || head -c 400 "${body}"
+            rm -f "${body}"
+            exit 1
+          fi
+          count="$(jq '.result | length' "${body}")"
+          acct=""
+          if [ "${count}" = "1" ]; then
+            acct="$(jq -r '.result[0].id' "${body}")"
+          elif [ -n "${ACCOUNT_ID_VAR}" ]; then
+            acct="$(jq -r --arg want "${ACCOUNT_ID_VAR}" '.result[] | select(.id == $want) | .id' "${body}" | head -1)"
+          fi
+          rm -f "${body}"
+          if [ -z "${acct}" ]; then
+            echo "::error::Could not resolve the account that owns the Worker. Set vars.CLOUDFLARE_ACCOUNT_ID to one of the ids this token can see. Nothing was changed on the Worker."
+            exit 1
+          fi
+          echo "account_id=${acct}" >> "${GITHUB_OUTPUT}"
+          echo "Using account ${acct}."
+
+      - name: Write both names with the same value
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GATEWAY_KEY: ${{ secrets.WHATSAPP_API_TOKEN }}
+          ACCOUNT_ID: ${{ steps.account.outputs.account_id }}
+        run: |
+          set -euo pipefail
+          # The payload is built by jq from the environment, so the key never
+          # appears in a command line, a log line or a workspace file.
+          for name in OPENWA_ADMIN_API_KEY WHATSAPP_API_TOKEN; do
+            payload="$(jq -nc --arg name "${name}" --arg text "${GATEWAY_KEY}" \
+              '{name: $name, text: $text, type: "secret_text"}')"
+            body="$(mktemp)"
+            code="$(printf '%s' "${payload}" | curl -sS -o "${body}" -w '%{http_code}' -X PUT \
+              "${CF_API}/accounts/${ACCOUNT_ID}/workers/scripts/${WORKER_NAME}/secrets" \
+              -H "Authorization: Bearer ${CF_TOKEN}" \
+              -H 'Content-Type: application/json' \
+              --data-binary @-)"
+            if [ "${code}" != "200" ]; then
+              echo "::error::Cloudflare answered HTTP ${code} writing ${name}."
+              jq -r '.errors[]? | "  code \(.code): \(.message)"' "${body}" 2>/dev/null || head -c 400 "${body}"
+              rm -f "${body}"
+              exit 1
+            fi
+            rm -f "${body}"
+            echo "${name} written."
+          done
+
+      - name: Say which secrets the Worker now holds
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT_ID: ${{ steps.account.outputs.account_id }}
+        run: |
+          set -euo pipefail
+          curl -sS -H "Authorization: Bearer ${CF_TOKEN}" \
+            "${CF_API}/accounts/${ACCOUNT_ID}/workers/scripts/${WORKER_NAME}/secrets" \
+            | jq -r '"secrets on the Worker: " + ([.result[]?.name] | join(", "))'
