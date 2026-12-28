@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 15:49 Cairo · commit `706eebb51` · read 2026-12-28T13:49:49Z.
+> Generated 28 Dec 2026, 15:58 Cairo · commit `09d31c978` · read 2026-12-28T13:58:28Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -95,7 +95,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 2m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52308092610 |
+| production-smoke | automation | 11m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52308092610 |
 | llm-catalog-refresh has failed twice in a row | automation | 1h | The job's newest run succeeded at 2026-12-28T12:25:34.818+00:00 (run e4265919-930c-4d1b-8083-55a5e47a1148), after the failure this row was opened for. Checked by the queue ingest at 2026-12-28T12:31:01.973Z. |
 | llm-catalog-refresh | automation | 1h | e4265919-930c-4d1b-8083-55a5e47a1148 |
 | ECC cannot persist on Cloudflare Workers | automation | 12h | the brain/known-defects list no longer carries 279cddd8264c75de (ingest 2026-12-28T01:03:33.061Z) |
@@ -118,17 +118,17 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 2m ago | success | — |
-| lead-timers | 3m ago | skipped | — |
-| inventory-snapshot | 4m ago | success | — |
-| queue-executor | 4m ago | skipped | — |
-| work-queue | 4m ago | skipped | — |
-| tasks-reminders | 4m ago | skipped | — |
-| llm-catalog-refresh | 24m ago | skipped | — |
-| check-availability-sla | 24m ago | skipped | — |
-| staleness-guard | 34m ago | success | — |
-| client-followup | 39m ago | skipped | — |
-| whatsapp-dispatch | 39m ago | skipped | — |
+| production-smoke | 11m ago | success | — |
+| lead-timers | 11m ago | skipped | — |
+| inventory-snapshot | 12m ago | success | — |
+| queue-executor | 12m ago | skipped | — |
+| work-queue | 12m ago | skipped | — |
+| tasks-reminders | 13m ago | skipped | — |
+| llm-catalog-refresh | 33m ago | skipped | — |
+| check-availability-sla | 33m ago | skipped | — |
+| staleness-guard | 42m ago | success | — |
+| client-followup | 48m ago | skipped | — |
+| whatsapp-dispatch | 48m ago | skipped | — |
 | docs-rag-eval | 1h ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | skipped | — |
