@@ -49,6 +49,12 @@ describe('sourceOf', () => {
     expect(sourceOf('sheets').key).not.toBe('owner');
   });
 
+  it('reads a unit the owner registered himself as an owner', () => {
+    expect(sourceOf('easy-listing').key).toBe('owner');
+    expect(sourceOf('easy_listing').key).toBe('owner');
+    expect(sourceOf('easy-listing').labelEn).toBe('owner · easy listing');
+  });
+
   it('never returns an empty label, and never guesses', () => {
     expect(sourceOf(null).key).toBe('other');
     expect(sourceOf('').key).toBe('other');
