@@ -147,7 +147,6 @@
   .se-site nav.nav .nav-wa-pill { display: none !important; }
 }
 @media (max-width: 1120px) {
-  .se-site nav.nav .nav-theme-pill .pill-text { display: none !important; }
   .se-site nav.nav .nav-control-pill { padding: 10px 12px !important; }
 }
 

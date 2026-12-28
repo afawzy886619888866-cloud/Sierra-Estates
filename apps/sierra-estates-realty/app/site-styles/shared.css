@@ -687,3 +687,18 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
    Arabic tree (which does not load base44-theme.css) gets it too. */
 [data-theme="light"] .drawer-close-btn{background:rgba(27,47,75,.05)!important;border:1px solid rgba(27,47,75,.12)!important;color:#1b2f4b!important}
 [data-theme="light"] .drawer-lang>span:last-child{color:#B8912B!important;border-color:rgba(198,139,88,.45)!important}
+
+/* 2026-12-28: the nav's theme pill is styled by two rules that lived in
+   quiet-system.css and base44-theme.css, and neither sheet reaches the Cairo
+   Plaza layouts, so the pill rendered unstyled on /cairo-plaza and its five
+   subpages (and the Arabic ones). shared.css is the sheet every site layout
+   loads - including app/cairo-plaza/layout.tsx and app/ar/cairo-plaza/layout.tsx
+   - so the rules live here now. The selectors and their media queries are
+   unchanged: a rule move, not a restyle. */
+@media (min-width:1101px) and (max-width:1760px){
+  .se-site nav#main-nav .nav-theme-pill .pill-text,
+  .se-site nav#main-nav .nav-lang-pill .pill-text{display:none!important}
+}
+@media (max-width: 1120px) {
+  .se-site nav.nav .nav-theme-pill .pill-text { display: none !important; }
+}
