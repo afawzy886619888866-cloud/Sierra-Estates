@@ -206,3 +206,13 @@
     justify-content: space-between;
   }
 }
+
+/* Delivery line: the difference between "we sent it" and "it arrived". */
+.focus-delivery {
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #10201a;
+  color: #9ff0c0;
+  font-size: 12.5px;
+}
