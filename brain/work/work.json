@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T13:18:58Z",
-  "generated_at_cairo": "28 Dec 2026, 15:18",
-  "commit": "3e778f48a",
+  "generated_at": "2026-12-28T13:28:08Z",
+  "generated_at_cairo": "28 Dec 2026, 15:28",
+  "commit": "3b0c65835",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-27T06:45:56.42+00:00"
+      "detail": "29 jobs, window back to 2026-12-27T07:00:56.864+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3067,15 +3067,27 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-28T13:18:55.948+00:00",
+      "job": "llm-catalog-refresh",
+      "status": "skipped",
+      "started_at": "2026-12-28T13:25:23.366+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-28T13:25:22.416+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-28T13:25:20.519+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-28T13:18:35.029+00:00",
+      "started_at": "2026-12-28T13:18:55.948+00:00",
       "error": null
     },
     {
@@ -3136,18 +3148,6 @@
       "job": "research-sweep",
       "status": "skipped",
       "started_at": "2026-12-28T12:25:38.031+00:00",
-      "error": null
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2026-12-28T12:25:34.818+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-28T12:25:33.634+00:00",
       "error": null
     },
     {
