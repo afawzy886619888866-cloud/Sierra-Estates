@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T00:51:18Z",
-  "generated_at_cairo": "28 Dec 2026, 02:51",
-  "commit": "08f7a2686",
+  "generated_at": "2026-12-28T01:03:27Z",
+  "generated_at_cairo": "28 Dec 2026, 03:03",
+  "commit": "3f2cda38f",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,12 +18,12 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T17:44:15.472+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T18:00:56.091+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
       "ok": true,
-      "detail": "0 lines"
+      "detail": "19 lines"
     },
     {
       "name": "brain/decisions",
@@ -2733,31 +2733,37 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-28T00:50:40.299+00:00",
+      "started_at": "2026-12-28T01:03:10.972+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-28T00:50:12.948+00:00",
+      "started_at": "2026-12-28T01:02:50.346+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-28T00:46:05.187+00:00",
+      "started_at": "2026-12-28T01:01:08.535+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-28T01:01:04.202+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-28T00:45:57.89+00:00",
+      "started_at": "2026-12-28T01:00:59.105+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-28T00:45:56.058+00:00",
+      "started_at": "2026-12-28T01:00:57.586+00:00",
       "error": null
     },
     {
@@ -2794,12 +2800,6 @@
       "job": "maintenance",
       "status": "skipped",
       "started_at": "2026-12-28T00:10:58.617+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-28T00:01:06.915+00:00",
       "error": null
     },
     {
@@ -2905,5 +2905,111 @@
       "error": null
     }
   ],
-  "defects": []
+  "defects": [
+    {
+      "defect": "Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0",
+      "where": "app/ar/layout.tsx (does not load quiet-system.css)",
+      "impact": "an Arabic reader gets a hero and then an empty page",
+      "proposed_fix": "load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed"
+    },
+    {
+      "defect": "/employees and /ar/employees render unstyled",
+      "where": "app/(site)/employees/page.tsx and app/ar/employees/page.tsx (career.css not imported)",
+      "impact": "both careers pages show raw unstyled HTML to applicants",
+      "proposed_fix": "import career.css - fix merged"
+    },
+    {
+      "defect": "/add-listing is white on white in the light theme",
+      "where": "components/client/PublicAddListingForm.tsx",
+      "impact": "21 hardcoded dark-only inline colours make the public listing form unreadable in the light theme",
+      "proposed_fix": "replace the 21 inline colours with theme tokens - cause known, not fixed"
+    },
+    {
+      "defect": "/ai-engine statistics render unstyled",
+      "where": "app/(site)/ai-engine/page.tsx",
+      "impact": ".stats-inline is defined in no stylesheet, so the stats block is bare text"
+    },
+    {
+      "defect": "Intermittent 503 on /api/listings",
+      "where": "app/api/listings/route.ts",
+      "impact": "about 1 request in 30 fails on our own 3s deadline, so listing pages fail intermittently for visitors",
+      "proposed_fix": "partly fixed; still about 1 in 30"
+    },
+    {
+      "defect": "The unit page answers 200 with a body that says not found",
+      "where": "the public unit page route",
+      "impact": "a unit that is gone reports success to a visitor and to any monitor; the failure is hidden behind a 200",
+      "proposed_fix": "answer 503 instead of 200 when the unit cannot be served"
+    },
+    {
+      "defect": "/explore and /cairo-plaza and their Arabic twins die on the error boundary when the device has no WebGL",
+      "where": "app/explore/page.tsx, app/cairo-plaza/page.tsx and their Arabic routes",
+      "impact": "a visitor whose browser has no WebGL gets the error boundary instead of the page",
+      "proposed_fix": "gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR"
+    },
+    {
+      "defect": "/client is publicly reachable with no auth and serves an internal client-acquisition dashboard",
+      "where": "app/client/page.tsx",
+      "impact": "anyone with the URL reads internal client-acquisition data",
+      "proposed_fix": "put it behind auth - not fixed, needs an owner decision"
+    },
+    {
+      "defect": "/price-index renders two empty unlabelled boxes under the trend chart",
+      "where": "app/(site)/price-index/page.tsx",
+      "impact": "the chart reads as broken to a visitor"
+    },
+    {
+      "defect": "/notebookllm hero is pale on pale in both languages",
+      "where": "app/(site)/notebookllm/page.tsx and app/ar/notebookllm/page.tsx",
+      "impact": "the hero text is close to unreadable"
+    },
+    {
+      "defect": "/properties filter dropdowns paint empty in the dark theme, and in both themes on /ar/properties",
+      "where": "app/(site)/properties/page.tsx and app/ar/properties/page.tsx",
+      "impact": "the filters look broken and a visitor cannot tell what they are choosing"
+    },
+    {
+      "defect": "/pricing clips its select values to fragments",
+      "where": "app/(site)/pricing/page.tsx",
+      "impact": "the plan selector shows cut-off text instead of the value"
+    },
+    {
+      "defect": "Supabase egress is over the plan: 6.67 GB of 5 GB",
+      "where": "the Supabase project's egress (the cause is PostgREST reads, not images)",
+      "impact": "over the plan limit, so the project is a candidate for restriction",
+      "proposed_fix": "two patches, one deployed"
+    },
+    {
+      "defect": "Supabase database is 421 MB of a 500 MB limit",
+      "where": "the Supabase project's database size",
+      "impact": "84 percent of the plan's database size, with writes failing at the limit"
+    },
+    {
+      "defect": "143 unit titles on the site are codes rather than titles",
+      "where": "the unit titles shown on the site (listings data)",
+      "impact": "a visitor sees a code where the unit name belongs"
+    },
+    {
+      "defect": "203 drafts and 107 live listings contain duplicates",
+      "where": "the listings table, drafts and live rows",
+      "impact": "the same unit appears more than once, including on the live site"
+    },
+    {
+      "defect": "Expired Black Friday banner and navbar pill are still live",
+      "where": "the site banner and the navbar pill",
+      "impact": "visitors see a promotion that has expired",
+      "proposed_fix": "removed in a PR, not yet deployed"
+    },
+    {
+      "defect": "Vault has two placeholder entries and its only real-looking Supabase token points at the dead project",
+      "where": "Supabase Vault (admin keys)",
+      "impact": "a run that trusts the vault token fails against a project that no longer exists, and two entries are placeholders"
+    },
+    {
+      "defect": "The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head",
+      "where": ".github/workflows/deploy-cloudflare.yml",
+      "impact": "production ran a commit older than the one the deploy said it served",
+      "proposed_fix": "fixed in PR #1544"
+    }
+  ]
 }
