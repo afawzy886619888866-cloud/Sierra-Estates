@@ -28,10 +28,10 @@
  * date because it gets trusted. `--check` compares the content and ignores the
  * stamp, so a rebuild that changed nothing is still a no-op.
  *
- * HIS ORDERS ARE DATA. `brain/decisions.jsonl` is append-only, one JSON object
- * per line. The brain renders it; the build job refuses a diff that removes or
- * rewrites an existing line. He never edits the brain — he states an intent,
- * an agent appends the line, and the artefact follows.
+ * HIS ORDERS ARE DATA. `brain/decisions/*.json` holds one JSON object per file
+ * (append-only). The brain renders them; the build job refuses a diff that removes or
+ * rewrites an existing decision. He never edits the brain — he states an intent,
+ * an agent adds a decision file, and the artefact follows.
  *
  * Usage:  node scripts/brain/build.mjs [--check]
  *           --check   render and compare, write nothing (CI no-op guard)
@@ -133,22 +133,67 @@ const GITHUB_REPO = process.env.GITHUB_REPOSITORY || '';
 
 async function workflowDeliveries() {
   if (!GITHUB_TOKEN || !GITHUB_REPO) {
-    return { ok: false, byName: new Map(), error: 'no GITHUB_TOKEN/GITHUB_REPOSITORY in this environment' };
+    return { ok: false, byName: new Map(), byPath: new Map(), error: 'no GITHUB_TOKEN/GITHUB_REPOSITORY in this environment' };
   }
+  const headers = { Authorization: `Bearer ${GITHUB_TOKEN}`, Accept: 'application/vnd.github+json' };
   try {
-    const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/actions/runs?per_page=100`, {
-      headers: { Authorization: `Bearer ${GITHUB_TOKEN}`, Accept: 'application/vnd.github+json' },
-    });
-    if (!res.ok) return { ok: false, byName: new Map(), error: `HTTP ${res.status}` };
-    const body = await res.json();
-    const byName = new Map();
-    for (const run of body.workflow_runs ?? []) {
-      const seen = byName.get(run.name);
-      if (!seen || new Date(run.created_at) > new Date(seen.created_at)) byName.set(run.name, run);
+    const [runsRes, wfRes] = await Promise.all([
+      fetch(`https://api.github.com/repos/${GITHUB_REPO}/actions/runs?per_page=100`, { headers }),
+      fetch(`https://api.github.com/repos/${GITHUB_REPO}/actions/workflows?per_page=100`, { headers }),
+    ]);
+    if (!runsRes.ok) {
+      return { ok: false, byName: new Map(), byPath: new Map(), error: `HTTP ${runsRes.status}` };
     }
-    return { ok: true, byName, error: null };
+    const runsBody = await runsRes.json();
+    const byName = new Map();
+    const byPath = new Map();
+    const recordRun = (run) => {
+      if (!run) return;
+      const seenName = byName.get(run.name);
+      if (!seenName || new Date(run.created_at) > new Date(seenName.created_at)) byName.set(run.name, run);
+      if (run.path) {
+        const seenPath = byPath.get(run.path);
+        if (!seenPath || new Date(run.created_at) > new Date(seenPath.created_at)) byPath.set(run.path, run);
+      }
+    };
+    for (const run of runsBody.workflow_runs ?? []) recordRun(run);
+
+    // A single runs?per_page=100 page is dominated by high-frequency workflows
+    // (CI, brain rebuilds), leaving low-frequency workflows as "never seen".
+    // Query the latest run per missing workflow directly so all workflows report accurately.
+    if (wfRes.ok) {
+      const wfBody = await wfRes.json();
+      const missing = (wfBody.workflows ?? []).filter(
+        (wf) => wf.id && !byPath.has(wf.path) && !byName.has(wf.name),
+      );
+      const BATCH = 10;
+      for (let i = 0; i < missing.length; i += BATCH) {
+        const slice = missing.slice(i, i + BATCH);
+        await Promise.all(
+          slice.map(async (wf) => {
+            try {
+              const res = await fetch(
+                `https://api.github.com/repos/${GITHUB_REPO}/actions/workflows/${wf.id}/runs?per_page=1`,
+                { headers },
+              );
+              if (!res.ok) return;
+              const data = await res.json();
+              const latest = data.workflow_runs?.[0];
+              if (latest) {
+                if (!latest.path && wf.path) latest.path = wf.path;
+                recordRun(latest);
+              }
+            } catch {
+              // Individual workflow lookup failure falls back to never seen.
+            }
+          }),
+        );
+      }
+    }
+
+    return { ok: true, byName, byPath, error: null };
   } catch (err) {
-    return { ok: false, byName: new Map(), error: err instanceof Error ? err.message : String(err) };
+    return { ok: false, byName: new Map(), byPath: new Map(), error: err instanceof Error ? err.message : String(err) };
   }
 }
 
@@ -460,7 +505,7 @@ async function sectionWorkflows() {
   }
 
   const items = parsed.map((w) => {
-    const last = deliveries.byName.get(w.name) ?? null;
+    const last = deliveries.byPath?.get(`.github/workflows/${w.file}`) ?? deliveries.byName.get(w.name) ?? null;
     return {
       name: w.name,
       file: w.file,
@@ -607,7 +652,7 @@ function sectionDecisions() {
   // One file per decision since 2026-12-24 (see scripts/brain/decisions.mjs):
   // the single append-only file conflicted on every second pull request, because
   // GitHub's merge does not run the union driver .gitattributes asked for.
-  const read = decisionsAsJsonl(process.cwd());
+  const read = decisionsAsJsonl(ROOT);
   const raw = read.ok ? read.text : null;
   if (raw === null) {
     return {
@@ -640,7 +685,7 @@ function sectionDecisions() {
     title: 'Decisions and orders',
     kind: 'measured',
     status: bad.length ? 'unreadable' : 'ok',
-    source: `brain/decisions.jsonl · ${items.length} lines`,
+    source: `brain/decisions/*.json · ${items.length} decisions`,
     error: bad.length ? bad.join('; ') : null,
     sourceRecords: nonEmpty,
     matchedRecords: items.length,
@@ -696,7 +741,7 @@ function sectionBlocked(decisions) {
     title: 'Blocked',
     kind: 'measured',
     status: decisions.status,
-    source: 'brain/decisions.jsonl, lines carrying blocked_on',
+    source: 'brain/decisions/*.json, entries carrying blocked_on',
     items: blocked.map((d) => ({ at: d.at, order: d.order, blocked_on: d.blocked_on, ref: d.ref ?? null })),
   };
 }
@@ -1004,7 +1049,7 @@ function renderMarkdown(sections, meta) {
   out.push('');
   out.push('> Generated. Nobody types this file. Rebuilt from the system by `scripts/brain/build.mjs`');
   out.push('> and committed by `.github/workflows/brain.yml`. To change it, append a line to');
-  out.push('> `brain/decisions.jsonl` and run the rebuild — do not edit this file.');
+  out.push('> `brain/decisions/*.json` and run the rebuild — do not edit this file.');
   out.push('');
 
   // THE MANIFEST: the paragraph set that lets an agent that has never seen this
@@ -1020,7 +1065,7 @@ function renderMarkdown(sections, meta) {
   );
   out.push('');
   out.push(
-    '**What is authoritative.** `brain/decisions.jsonl` holds his orders, append-only, one JSON object per line: Arabic stays Arabic and English data stays English. `brain/known-defects.jsonl` holds the defect register. This file renders both; it never invents either. Anything under a heading that says it is unconfirmed is a suggestion, not a fact, and nothing below may be quoted as his.',
+    '**What is authoritative.** `brain/decisions/*.json` holds his orders, one JSON object per file: Arabic stays Arabic and English data stays English. `brain/known-defects.jsonl` holds the defect register. This file renders both; it never invents either. Anything under a heading that says it is unconfirmed is a suggestion, not a fact, and nothing below may be quoted as his.',
   );
   out.push('');
   out.push(
@@ -1085,7 +1130,7 @@ function renderMarkdown(sections, meta) {
     '1. **Measured** - counted from the system at the commit in the stamp, in the `## ` sections below. You do not write these. The generator does, and they are true only until the system moves.',
   );
   out.push(
-    '2. **Confirmed** - something he said. It goes in `brain/decisions.jsonl`, one JSON object per line, append-only, and it renders under `## Decisions and orders`. You may append a line you heard from him, with his words and the date. You may not turn your own conclusion into an order.',
+    '2. **Confirmed** - something he said. It goes in `brain/decisions/*.json`, one JSON object per file, and it renders under `## Decisions and orders`. You may add a file for a decision you heard from him, with his words and the date. You may not turn your own conclusion into an order.',
   );
   out.push(
     '3. **Suggestion** - everything else you think you have learned: a defect you suspect, a rule that looks wrong, a number you could not verify, a pattern you noticed. It goes in `brain/suggestions.jsonl`, one JSON object per line, with `at`, `by`, `claim` and `evidence`. It renders below this paragraph, marked `[unconfirmed]`.',
@@ -1096,7 +1141,7 @@ function renderMarkdown(sections, meta) {
   );
   out.push('');
   out.push(
-    '**Who promotes a suggestion.** He does, and nothing promotes itself. A suggestion becomes a fact in one of two ways: he says it, and it becomes a line in `brain/decisions.jsonl`; or the generator measures it, and it appears in a `## ` section. Until one of those happens it stays a suggestion, however obvious it looks.',
+    '**Who promotes a suggestion.** He does, and nothing promotes itself. A suggestion becomes a fact in one of two ways: he says it, and it becomes a file in `brain/decisions/*.json`; or the generator measures it, and it appears in a `## ` section. Until one of those happens it stays a suggestion, however obvious it looks.',
   );
   out.push('');
   if (meta.suggestions && meta.suggestions.items.length) {

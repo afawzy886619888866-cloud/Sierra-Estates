@@ -75,7 +75,7 @@ function defectItems() {
 
 function decisionItems() {
     // One file per decision since 2026-12-24 (scripts/brain/decisions.mjs).
-    return readDecisions(process.cwd()).rows
+    return readDecisions(ROOT).rows
         .filter((d) => d && d.status === 'open' && typeof d.question === 'string' && d.question.trim())
         .map((d) => ({
             source: 'brain/decisions',
@@ -90,15 +90,17 @@ function decisionItems() {
         }));
 }
 
+const MANAGED_SOURCES = ['brain/known-defects', 'brain/decisions'];
+
 async function push(items) {
     if (DRY) {
-        console.log(JSON.stringify(items, null, 2));
+        console.log(JSON.stringify({ items, sources: MANAGED_SOURCES }, null, 2));
         return 0;
     }
     const res = await fetch(`${SITE}/api/queue`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${SECRET}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'ingest', items, pruneMissing: true }),
+        body: JSON.stringify({ action: 'ingest', items, sources: MANAGED_SOURCES, pruneMissing: true }),
     });
     const text = (await res.text()).slice(0, 400);
     if (!res.ok) {
@@ -110,10 +112,6 @@ async function push(items) {
 }
 
 const items = [...defectItems(), ...decisionItems()];
-if (!items.length) {
-    console.log('nothing to push: no defects and no open decisions');
-    process.exit(0);
-}
 if (!SECRET && !DRY) {
     console.log(`CRON_SECRET is not configured, so ${items.length} item(s) stay unqueued. Add the secret to push them.`);
     process.exit(0);
