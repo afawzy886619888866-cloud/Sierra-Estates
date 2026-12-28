@@ -93,7 +93,10 @@ export interface JobExpectation {
  * Kept next to the job name rather than in the pump so the two cannot drift
  * apart silently.
  */
-export const GITHUB_JOB_EXPECTATIONS: readonly Omit<JobExpectation, 'source'>[] = [
+export const GITHUB_JOB_EXPECTATIONS: readonly (Omit<JobExpectation, 'source'> & {
+    /** Where the schedule comes from, when it is not GitHub's own cron. */
+    source?: JobExpectation['source'];
+})[] = [
     { job: 'inventory-sync', everyMinutes: 1440, schedule: 'daily 03:20 UTC via the router' },
     { job: 'inventory-snapshot', everyMinutes: 1440, schedule: 'daily 03:40 UTC' },
     { job: 'memory-consolidation', everyMinutes: 1440, schedule: 'daily 03:35 UTC via the router' },
@@ -111,6 +114,21 @@ export const GITHUB_JOB_EXPECTATIONS: readonly Omit<JobExpectation, 'source'>[] 
         everyMinutes: 10080,
         schedule: 'weekly Monday 05:00 UTC',
         watchingSince: '2026-12-22T04:48:06Z',
+    },
+    // 2026-12-28: the Sunday list. It is in this list because its row is written
+    // by the workflow, but its CLOCK is the Worker's, not GitHub's: on 27 Dec the
+    // scheduled fire arrived 6.5 hours late and the route skipped it ("Cairo hour
+    // is 14, not 09:00"), so since that day the router dispatches it at 06:00 and
+    // 07:00 UTC on Sundays, which is 09:00 Africa/Cairo in both seasons. The
+    // cadence below is that clock: if the trigger stops firing, the next Sunday
+    // leaves no row and this guard names it, instead of a stale sheet being
+    // noticed days later. A weekly window means the guard's half-interval grace
+    // reports a missed Sunday around the Thursday after it.
+    {
+        job: 'sunday-list',
+        everyMinutes: 10080,
+        source: 'worker',
+        schedule: 'Sunday 09:00 Africa/Cairo, 06:00/07:00 UTC via the router',
     },
 ];
 
@@ -157,7 +175,10 @@ export function expectedJobs(): JobExpectation[] {
             source: 'worker' as const,
             schedule: job.scheduleNote ?? `${job.expectedEveryMinutes} min`,
         }));
-    const fromGithub: JobExpectation[] = GITHUB_JOB_EXPECTATIONS.map((entry) => ({ ...entry, source: 'github' as const }));
+    const fromGithub: JobExpectation[] = GITHUB_JOB_EXPECTATIONS.map((entry) => ({
+        ...entry,
+        source: entry.source ?? ('github' as const),
+    }));
     // The guard watches itself the same way it watches everything else. It cannot
     // act on its own absence, but the row it writes makes that absence visible in
     // the view it maintains.

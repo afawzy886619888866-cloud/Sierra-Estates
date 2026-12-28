@@ -44,6 +44,16 @@ describe('expected jobs', () => {
         }
     });
 
+    it('watches the Sunday list on the Worker clock, not on the GitHub cron', () => {
+        // 2026-12-28: GitHub delivered the Sunday fire 6.5 hours late and the
+        // route skipped it, so the router dispatches it now. The expectation
+        // must describe that clock, or the guard would watch a schedule that
+        // no longer exists.
+        const sunday = expectedJobs().find((j) => j.job === 'sunday-list');
+        expect(sunday).toMatchObject({ everyMinutes: 10080, source: 'worker' });
+        expect(sunday?.schedule).toContain('router');
+    });
+
     it('watches itself, so a stopped pump is visible in the view it maintains', () => {
         // 2026-12-22: the guard lives inside the 15-minute pump. It cannot alarm
         // on its own death, but its row makes that absence visible to anything
