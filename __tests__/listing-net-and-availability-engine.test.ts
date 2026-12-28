@@ -192,7 +192,7 @@ describe('Listing Net & Autonomous WhatsApp Availability Verification Engine', (
   });
 
   describe('Client Viewing Date Scheduling Proposal', () => {
-    it('should register a site inspection viewing when client confirms inspection date', async () => {
+    it('leaves a confirmed viewing request for the advisor instead of booking it itself', async () => {
       const validIds = [contactIds[2] ?? contactIds[0]];
 
       const session = await AvailabilityVerificationService.createBatchRequest({
@@ -212,12 +212,18 @@ describe('Listing Net & Autonomous WhatsApp Availability Verification Engine', (
         clientMessage: 'تمام عاجباني الوحدة، أحب نحدد موعد معاينة بكرة العصر لو سمحت',
       });
 
-      expect(confirmationResult.scheduled).toBe(true);
-      expect(confirmationResult.viewingId).toBeDefined();
+      // 28 Dec 2026: this used to book the first available unit for tomorrow at
+      // 4pm and confirm it to the client, whoever asked and whatever they asked
+      // for. A viewing is the owner's promise to make. The function now reports
+      // nothing scheduled and sends nothing; the reply path answers with the
+      // handoff line and Ahmed books the real slot.
+      expect(confirmationResult.scheduled).toBe(false);
+      expect(confirmationResult.viewingId).toBeUndefined();
+      expect(confirmationResult.message).toBe('');
 
       const finalSessions = await AvailabilityVerificationService.getSessions();
-      expect(finalSessions[session.id].viewingScheduled).toBe(true);
-      expect(finalSessions[session.id].scheduledViewingId).toBe(confirmationResult.viewingId);
+      expect(finalSessions[session.id].viewingScheduled).toBeFalsy();
+      expect(finalSessions[session.id].scheduledViewingId).toBeUndefined();
     });
   });
 });
