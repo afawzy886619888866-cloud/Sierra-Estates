@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T05:53:31Z",
-  "generated_at_cairo": "28 Dec 2026, 07:53",
-  "commit": "c31ff238e",
+  "generated_at": "2026-12-28T06:02:06Z",
+  "generated_at_cairo": "28 Dec 2026, 08:02",
+  "commit": "e80a3a98c",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T23:00:58.179+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T23:15:55.999+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3067,39 +3067,45 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-28T05:46:57.609+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-28T05:46:44.247+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-28T05:46:05.457+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-28T05:45:57.908+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-28T05:45:56.087+00:00",
+      "started_at": "2026-12-28T06:01:17.422+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
-      "started_at": "2026-12-28T05:16:02.174+00:00",
+      "started_at": "2026-12-28T06:01:12.615+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-28T06:01:03.673+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-28T06:00:58.378+00:00",
+      "error": null
+    },
+    {
+      "job": "job-liveness",
+      "status": "failed",
+      "started_at": "2026-12-28T06:00:23.987+00:00",
+      "error": "2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check"
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-28T05:55:55.83+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-28T05:55:43.459+00:00",
       "error": null
     },
     {
@@ -3137,12 +3143,6 @@
       "status": "success",
       "started_at": "2026-12-28T03:41:19.213+00:00",
       "error": null
-    },
-    {
-      "job": "job-liveness",
-      "status": "failed",
-      "started_at": "2026-12-28T03:41:15.124+00:00",
-      "error": "2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check"
     },
     {
       "job": "memory-consolidation",

@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 07:53 Cairo · commit `c31ff238e` · read 2026-12-28T05:53:31Z.
+> Generated 28 Dec 2026, 08:02 Cairo · commit `e80a3a98c` · read 2026-12-28T06:02:06Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -118,19 +118,19 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 7m ago | success | — |
-| lead-timers | 7m ago | skipped | — |
-| queue-executor | 7m ago | skipped | — |
-| work-queue | 8m ago | skipped | — |
-| tasks-reminders | 8m ago | skipped | — |
-| staleness-guard | 37m ago | success | — |
+| queue-executor | 1m ago | skipped | — |
+| staleness-guard | 1m ago | success | — |
+| work-queue | 1m ago | skipped | — |
+| tasks-reminders | 1m ago | skipped | — |
+| job-liveness | 2m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
+| production-smoke | 6m ago | success | — |
+| lead-timers | 6m ago | skipped | — |
 | llm-catalog-refresh | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | check-availability-sla | 1h ago | skipped | — |
 | client-matches | 1h ago | success | — |
 | sync-leads | 1h ago | success | — |
 | sync-listings | 1h ago | success | — |
 | inventory-snapshot | 2h ago | success | — |
-| job-liveness | 2h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
 | memory-consolidation | 2h ago | success | — |
 | expire-photo-requests | 2h ago | skipped | — |
 | research-sweep | 2h ago | success | workflow concluded success |
@@ -138,14 +138,14 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | ingest-tiers | 3h ago | failed | ingest-tiers has not succeeded for 48.4 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
 | expire-reservations | 3h ago | skipped | — |
 | maintenance | 3h ago | skipped | — |
-| protection-check | 3h ago | failed | protection-check has not succeeded for 60.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
+| protection-check | 4h ago | failed | protection-check has not succeeded for 60.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
 | client-followup | 12h ago | skipped | — |
 | whatsapp-dispatch | 12h ago | skipped | — |
 | stack-health | 15h ago | success | — |
-| agent-fleet | 15h ago | failed | the job reported failure with no cause |
-| mutation-log-guard | 16h ago | success | — |
+| agent-fleet | 16h ago | failed | the job reported failure with no cause |
+| mutation-log-guard | 17h ago | success | — |
 | sunday-list | 17h ago | success | — |
-| docs-rag-eval | 18h ago | success | — |
+| docs-rag-eval | 19h ago | success | — |
 | brain-brief | 23h ago | success | — |
 
 ## Known defects
@@ -179,6 +179,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T23:00:58.179+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T23:15:55.999+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
