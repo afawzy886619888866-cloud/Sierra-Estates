@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 07:12 Cairo · commit `36a974aae` · read 2026-12-28T05:12:24Z.
+> Generated 28 Dec 2026, 07:21 Cairo · commit `631d2c131` · read 2026-12-28T05:21:35Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -118,14 +118,14 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 2m ago | success | — |
-| lead-timers | 2m ago | skipped | — |
-| queue-executor | 11m ago | skipped | — |
-| work-queue | 11m ago | skipped | — |
-| tasks-reminders | 11m ago | skipped | — |
-| staleness-guard | 41m ago | success | — |
-| llm-catalog-refresh | 46m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| check-availability-sla | 46m ago | skipped | — |
+| queue-executor | 6m ago | skipped | — |
+| staleness-guard | 6m ago | success | — |
+| work-queue | 6m ago | skipped | — |
+| tasks-reminders | 6m ago | skipped | — |
+| production-smoke | 7m ago | success | — |
+| lead-timers | 7m ago | skipped | — |
+| llm-catalog-refresh | 56m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 56m ago | skipped | — |
 | client-matches | 1h ago | success | — |
 | sync-leads | 1h ago | success | — |
 | sync-listings | 1h ago | success | — |
@@ -179,6 +179,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T22:16:00.734+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T22:30:59.217+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
