@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import '../../site-styles/index.css';
 import '../../site-styles/ai-engine.css';
 import '../../site-styles/site-refinements.css';
 import AiEnginePage from './AiEnginePage';

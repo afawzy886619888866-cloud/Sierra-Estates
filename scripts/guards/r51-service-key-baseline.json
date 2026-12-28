@@ -24,6 +24,7 @@
   ".github/workflows/r2-migrate.yml",
   ".github/workflows/research-sweep.yml",
   ".github/workflows/schema-probe.yml",
+  ".github/workflows/style-coverage.yml",
   ".github/workflows/supabase-secrets-check.yml",
   ".github/workflows/units-export.yml",
   ".github/workflows/visual-contrast.yml",

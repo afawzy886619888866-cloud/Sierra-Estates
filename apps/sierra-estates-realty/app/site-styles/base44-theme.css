@@ -225,8 +225,6 @@
   .se-site nav#main-nav .add-listing-btn,
   .se-site nav#main-nav .req-now-btn,
   .se-site nav#main-nav .nav-control-pill{padding:8px 11px!important;letter-spacing:.06em!important;min-height:36px!important;white-space:nowrap!important}
-  .se-site nav#main-nav .nav-theme-pill .pill-text,
-  .se-site nav#main-nav .nav-lang-pill .pill-text{display:none!important}
 }
 
 /* 1401-1500 (measured on production 2026-12-21 with the web fonts settled):
