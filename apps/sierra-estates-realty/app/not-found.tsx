@@ -26,6 +26,15 @@ export default function NotFound() {
   const pathname = usePathname() || '/';
   const isAr = pathname === '/ar' || pathname.startsWith('/ar/');
 
+  // The document title comes from the root layout, which serves both trees, so a
+  // miss on an Arabic URL was titled "Sierra Estates - Luxury Real Estate New
+  // Cairo". The other Arabic pages set their own Arabic titles; this one cannot
+  // export metadata (it is a client component), so it sets the title for the
+  // language it is serving.
+  React.useEffect(() => {
+    if (isAr) document.title = 'الصفحة غير موجودة · Sierra Estates';
+  }, [isAr]);
+
   return (
     <main
       dir={isAr ? 'rtl' : 'ltr'}
