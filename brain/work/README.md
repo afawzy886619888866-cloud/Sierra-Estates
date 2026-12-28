@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 10:14 Cairo · commit `8313369d5` · read 2026-12-28T08:14:31Z.
+> Generated 28 Dec 2026, 10:21 Cairo · commit `165e61858` · read 2026-12-28T08:21:50Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -118,16 +118,17 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| sync-leads | 4m ago | skipped | — |
-| production-smoke | 6m ago | success | — |
-| lead-timers | 6m ago | skipped | — |
-| queue-executor | 13m ago | skipped | — |
-| work-queue | 14m ago | skipped | — |
-| tasks-reminders | 14m ago | skipped | — |
-| staleness-guard | 28m ago | success | — |
-| inventory-snapshot | 33m ago | success | — |
-| llm-catalog-refresh | 49m ago | success | — |
-| check-availability-sla | 49m ago | skipped | — |
+| queue-executor | 6m ago | skipped | — |
+| protection-check | 6m ago | failed | protection-check has not succeeded for 66.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success. |
+| work-queue | 6m ago | skipped | — |
+| tasks-reminders | 6m ago | skipped | — |
+| production-smoke | 7m ago | success | — |
+| lead-timers | 7m ago | skipped | — |
+| sync-leads | 11m ago | skipped | — |
+| staleness-guard | 36m ago | success | — |
+| inventory-snapshot | 41m ago | success | — |
+| llm-catalog-refresh | 57m ago | success | — |
+| check-availability-sla | 57m ago | skipped | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | skipped | — |
 | client-matches | 2h ago | skipped | — |
@@ -139,7 +140,6 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | ingest-tiers | 5h ago | failed | ingest-tiers has not succeeded for 48.4 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
 | expire-reservations | 6h ago | skipped | — |
 | maintenance | 6h ago | skipped | — |
-| protection-check | 6h ago | failed | protection-check has not succeeded for 60.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
 | client-followup | 15h ago | skipped | — |
 | whatsapp-dispatch | 15h ago | skipped | — |
 | stack-health | 18h ago | success | — |
@@ -179,6 +179,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-27T01:31:00.808+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-27T01:45:40.309+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
