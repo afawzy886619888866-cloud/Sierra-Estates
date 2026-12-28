@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T03:16:51Z",
-  "generated_at_cairo": "28 Dec 2026, 05:16",
-  "commit": "4b9e5f8a1",
+  "generated_at": "2026-12-28T03:30:46Z",
+  "generated_at_cairo": "28 Dec 2026, 05:30",
+  "commit": "a57c44a46",
   "counts": {
     "waiting_on_him": 60,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T20:07:19.551+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T20:31:01.386+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2576,7 +2576,7 @@
         "attempts": 0,
         "evidence": null,
         "created_at": "2026-12-28T01:03:32.594996+00:00",
-        "updated_at": "2026-12-28T03:16:13.826+00:00",
+        "updated_at": "2026-12-28T03:24:10.778+00:00",
         "closed_at": null,
         "failure_count": 0,
         "last_failure": null,
@@ -2618,7 +2618,7 @@
         "attempts": 0,
         "evidence": null,
         "created_at": "2026-12-28T01:03:32.982102+00:00",
-        "updated_at": "2026-12-28T03:16:13.826+00:00",
+        "updated_at": "2026-12-28T03:24:10.778+00:00",
         "closed_at": null,
         "failure_count": 0,
         "last_failure": null,
@@ -3110,6 +3110,48 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-28T03:26:34.268+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-28T03:26:09.337+00:00",
+      "error": null
+    },
+    {
+      "job": "expire-photo-requests",
+      "status": "skipped",
+      "started_at": "2026-12-28T03:25:38.187+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "success",
+      "started_at": "2026-12-28T03:25:36.293+00:00",
+      "error": "workflow concluded success"
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2026-12-28T03:25:34.092+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-28T03:25:33.484+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-sync",
+      "status": "success",
+      "started_at": "2026-12-28T03:24:42.195+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "success",
       "started_at": "2026-12-28T03:16:15.7+00:00",
@@ -3128,18 +3170,6 @@
       "error": null
     },
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-28T03:04:56.65+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-28T03:04:50.724+00:00",
-      "error": null
-    },
-    {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-28T02:46:06.335+00:00",
@@ -3150,18 +3180,6 @@
       "status": "failed",
       "started_at": "2026-12-28T02:31:10.778+00:00",
       "error": "ingest-tiers has not succeeded for 48.4 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {\"killed\":true}"
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-28T02:10:43.933+00:00",
-      "error": null
-    },
-    {
-      "job": "expire-photo-requests",
-      "status": "skipped",
-      "started_at": "2026-12-28T02:10:41.892+00:00",
-      "error": null
     },
     {
       "job": "expire-reservations",
@@ -3180,18 +3198,6 @@
       "status": "failed",
       "started_at": "2026-12-28T02:01:40.594+00:00",
       "error": "protection-check has not succeeded for 60.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success."
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2026-12-28T01:26:07.129+00:00",
-      "error": null
-    },
-    {
-      "job": "research-sweep",
-      "status": "skipped",
-      "started_at": "2026-12-28T00:25:41.084+00:00",
-      "error": null
     },
     {
       "job": "job-liveness",
@@ -3275,12 +3281,6 @@
       "job": "memory-consolidation",
       "status": "success",
       "started_at": "2026-12-27T03:35:49.511+00:00",
-      "error": null
-    },
-    {
-      "job": "inventory-sync",
-      "status": "success",
-      "started_at": "2026-12-27T03:23:03.313+00:00",
       "error": null
     }
   ],

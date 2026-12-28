@@ -1,17 +1,17 @@
 <!-- BRAIN-STAMP:START -->
-> **آخر تحديث: الاثنين، 28 ديسمبر 2026، الساعة 5:16 ص (توقيت القاهرة)**
-> **brain-20261228-0516-8d4a197e** · UTC 2026-12-28T03:16:47Z · content `8d4a197e`
+> **آخر تحديث: الاثنين، 28 ديسمبر 2026، الساعة 5:30 ص (توقيت القاهرة)**
+> **brain-20261228-0530-9294af23** · UTC 2026-12-28T03:30:40Z · content `9294af23`
 >
 > **اللي اتغيّر في التحديث ده:** أقسام اتغيّرت: Dispatcher jobs · GitHub workflows · Agents · Research · Routes that touch production data · Schema and migrations · 2 كوميت في الريبو من ساعتها
 > **What changed in this update:** sections changed: Dispatcher jobs · GitHub workflows · Agents · Research · Routes that touch production data · Schema and migrations · 2 commits in the repo since then
-> **النسخة اللي قبله:** 2026-12-28T03:09:11Z · `61e88e0`
+> **النسخة اللي قبله:** 2026-12-28T03:16:47Z · `4b9e5f8`
 
-- **Rebuilt:** 2026-12-28T03:16:47Z
-- **Commit:** `4b9e5f8a1066b058c4fb5689af3cb33bcb96fba7` — brain: rebuild from 61e88e06 (#1576)
+- **Rebuilt:** 2026-12-28T03:30:40Z
+- **Commit:** `a57c44a46f6223a510f06873ef2cc195c53a2273` — fix(alerts): the alarm stops quoting its own alarm row as the job's reason (#1579)
 - **Sources:** 10 of 10 read
-- **Last update (Cairo):** 2026-12-28 05:16
-- **Version:** `brain-20261228-0516-8d4a197e`
-- **Content:** `8d4a197e`
+- **Last update (Cairo):** 2026-12-28 05:30
+- **Version:** `brain-20261228-0530-9294af23`
+- **Content:** `9294af23`
 - **Unconfirmed suggestions:** 1
 <!-- BRAIN-STAMP:END -->
 
@@ -260,7 +260,7 @@ Areas are the ones in [`AGENTS.md`](AGENTS.md): app, migrations, ops scripts, lo
 
 ## Dispatcher jobs
 
-`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-28T03:16:47Z)`
+`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-28T03:30:40Z)`
 
 <!-- measured -->
 _20 of 20 job records parsed from the registry_
@@ -269,28 +269,28 @@ _20 of 20 job records parsed from the registry_
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `maintenance` | night | 6 h | every 1 d | 4 | 0% | 2 | 2 | 2026-12-28T02:10:37.948+00:00 (1 h ago) |
 | `expire-reservations` | night | 6 h | every 1 d | 4 | 0% | 2 | 2 | 2026-12-28T02:10:41.579+00:00 (1 h ago) |
-| `expire-photo-requests` | night | 0.75 h | every 3 h | 7 | 0% | 7 | 0 | 2026-12-28T02:10:41.892+00:00 (1 h ago) |
-| `lead-timers` | night | 0.75 h | every 3 h | 118 | 0% | 118 | 0 | 2026-12-28T03:04:50.724+00:00 (12 min ago) |
-| `check-availability-sla` | night | 0.75 h | every 3 h | 12 | 0% | 12 | 0 | 2026-12-28T02:10:43.933+00:00 (1 h ago) |
-| `queue-executor` | — | 0 h | every 15 min | 63 | 14% | 54 | 0 | 2026-12-28T03:16:15.7+00:00 (1 min ago) |
+| `expire-photo-requests` | night | 0.75 h | every 3 h | 8 | 0% | 8 | 0 | 2026-12-28T03:25:38.187+00:00 (5 min ago) |
+| `lead-timers` | night | 0.75 h | every 3 h | 118 | 0% | 118 | 0 | 2026-12-28T03:26:09.337+00:00 (5 min ago) |
+| `check-availability-sla` | night | 0.75 h | every 3 h | 13 | 0% | 13 | 0 | 2026-12-28T03:25:33.484+00:00 (5 min ago) |
+| `queue-executor` | — | 0 h | every 15 min | 61 | 15% | 52 | 0 | 2026-12-28T03:16:15.7+00:00 (14 min ago) |
 | `sync-listings` | morning | 6 h | every 1 d | 0 | — | 0 | 0 | never |
 | `sync-master-sheet` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
 | `sync-leads` | morning | 6 h | every 1 d | 0 | — | 0 | 0 | never |
 | `whatsapp-dispatch` | — | 0.5 h | every 1 d | 6 | 0% | 6 | 0 | 2026-12-27T17:10:36.453+00:00 (10 h ago) |
-| `tasks-reminders` | — | 0 h | every 15 min | 62 | 0% | 62 | 0 | 2026-12-28T03:15:55.927+00:00 (1 min ago) |
+| `tasks-reminders` | — | 0 h | every 15 min | 61 | 0% | 61 | 0 | 2026-12-28T03:15:55.927+00:00 (15 min ago) |
 | `apply-migrations` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
-| `llm-catalog-refresh` | — | 0.75 h | every 3 h | 11 | 64% | 0 | 4 | 2026-12-28T01:26:07.129+00:00 (2 h ago) |
+| `llm-catalog-refresh` | — | 0.75 h | every 3 h | 12 | 67% | 0 | 4 | 2026-12-28T03:25:34.092+00:00 (5 min ago) |
 | `price-index` | — | 6 h | every 30 d | 0 | — | 0 | 0 | never |
 | `client-matches` | morning | 6 h | every 1 d | 0 | — | 0 | 0 | never |
-| `ingest-tiers` | — | 2 h | every 1 d | 4 | 0% | 0 | 4 | 2026-12-28T02:31:10.778+00:00 (46 min ago) |
+| `ingest-tiers` | — | 2 h | every 1 d | 4 | 0% | 0 | 4 | 2026-12-28T02:31:10.778+00:00 (59 min ago) |
 | `memory-consolidation` | — | 6 h | every 1 d | 0 | — | 0 | 0 | never |
-| `research-sweep` | — | 6 h | every 6 h | 5 | 40% | 3 | 0 | 2026-12-28T00:25:41.084+00:00 (3 h ago) |
-| `work-queue` | — | 0 h | every 15 min | 62 | 0% | 62 | 0 | 2026-12-28T03:16:02.853+00:00 (1 min ago) |
+| `research-sweep` | — | 6 h | every 6 h | 6 | 50% | 3 | 0 | 2026-12-28T03:25:36.293+00:00 (5 min ago) |
+| `work-queue` | — | 0 h | every 15 min | 61 | 0% | 61 | 0 | 2026-12-28T03:16:02.853+00:00 (15 min ago) |
 | `client-followup` | — | 6 h | every 1 d | 6 | 0% | 6 | 0 | 2026-12-27T17:10:38.909+00:00 (10 h ago) |
 
 ## GitHub workflows
 
-`source: .github/workflows (read) · GitHub Actions API (read 2026-12-28T03:16:47Z)`
+`source: .github/workflows (read) · GitHub Actions API (read 2026-12-28T03:30:40Z)`
 
 <!-- measured -->
 | workflow | cron | last delivery | status |
@@ -298,28 +298,28 @@ _20 of 20 job records parsed from the registry_
 | Production agent fleet | `45 6 * * *`, `0 5 * * *` | never seen | never seen |
 | Run one fleet agent | — | never seen | never seen |
 | Arabic normalizer gate | — | never seen | never seen |
-| Auto-merge on green | — | 2026-12-28T03:16:43Z (just now) | queued/- |
-| Automations | — | 2026-12-28T03:04:40Z (12 min ago) | completed/success |
+| Auto-merge on green | — | 2026-12-28T03:30:29Z (just now) | queued/- |
+| Automations | — | 2026-12-28T03:25:56Z (5 min ago) | completed/success |
 | Daily Brief (the brain) | — | never seen | never seen |
 | Brain golden eval | — | never seen | never seen |
-| Brain | `17 */6 * * *` | 2026-12-28T03:16:00Z (1 min ago) | in_progress/- |
-| CI | — | 2026-12-28T03:16:26Z (just now) | in_progress/- |
+| Brain | `17 */6 * * *` | 2026-12-28T03:30:04Z (1 min ago) | in_progress/- |
+| CI | — | 2026-12-28T03:30:04Z (1 min ago) | in_progress/- |
 | Cline CLI automation | `0 5 * * 1` | never seen | never seen |
 | Cloudflare tunnel (temporary test) | — | never seen | never seen |
 | CodeQL Security Scan | `30 3 * * 0` | never seen | never seen |
 | Data gap report | — | never seen | never seen |
 | Dependency Review | — | never seen | never seen |
-| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-28T03:14:52Z (2 min ago) | in_progress/- |
-| Deploy failure alert | — | 2026-12-28T03:04:40Z (12 min ago) | completed/skipped |
+| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-28T03:30:29Z (just now) | pending/- |
+| Deploy failure alert | — | 2026-12-28T03:25:56Z (5 min ago) | completed/skipped |
 | Deploy Supabase (schema + migrations) | — | never seen | never seen |
 | docs-rag-eval | `0 4 * * *` | never seen | never seen |
 | Impossible-price sweep | — | never seen | never seen |
 | Inventory bucket writer | — | never seen | never seen |
 | Inventory Snapshot (database → Workers KV) | — | never seen | never seen |
-| Inventory Sync (master sheet → Supabase) | — | never seen | never seen |
-| Jira Sync | — | 2026-12-28T03:16:26Z (just now) | completed/success |
+| Inventory Sync (master sheet → Supabase) | — | 2026-12-28T03:20:37Z (10 min ago) | completed/success |
+| Jira Sync | — | 2026-12-28T03:30:04Z (1 min ago) | completed/success |
 | Job liveness | `7 * * * *` | never seen | never seen |
-| Lane guard | — | 2026-12-28T03:16:26Z (just now) | completed/success |
+| Lane guard | — | 2026-12-28T03:29:01Z (2 min ago) | completed/success |
 | Ledger check (read-only) | — | never seen | never seen |
 | Local Windows Control | — | never seen | never seen |
 | Media mirror | — | never seen | never seen |
@@ -330,27 +330,27 @@ _20 of 20 job records parsed from the registry_
 | Photo audit | — | never seen | never seen |
 | Photo-count repair | — | never seen | never seen |
 | Preview Cloudflare (branch) | — | never seen | never seen |
-| production-smoke | — | 2026-12-28T03:04:40Z (12 min ago) | completed/success |
+| production-smoke | — | 2026-12-28T03:25:56Z (5 min ago) | completed/success |
 | Branch protection (R13) | `17 6 * * *` | never seen | never seen |
 | R2 migrate | — | never seen | never seen |
 | R2 probe | — | never seen | never seen |
-| Research Sweep (R16) | — | never seen | never seen |
+| Research Sweep (R16) | — | 2026-12-28T03:25:37Z (5 min ago) | completed/success |
 | Data probe | — | never seen | never seen |
-| Secrets guard | — | 2026-12-28T03:16:26Z (just now) | in_progress/- |
+| Secrets guard | — | 2026-12-28T03:30:04Z (1 min ago) | completed/success |
 | Set Worker dispatch secret | — | never seen | never seen |
 | Sierra Evolution Engine | — | never seen | never seen |
-| Silent job alert | — | 2026-12-28T03:01:13Z (16 min ago) | completed/success |
+| Silent job alert | — | 2026-12-28T03:01:13Z (29 min ago) | completed/success |
 | stack-health | — | never seen | never seen |
 | Sunday list | `0 6,7 * * 0` | never seen | never seen |
 | Supabase secrets check | — | never seen | never seen |
 | Tasks Reminders | — | never seen | never seen |
 | Units export (manual read) | — | never seen | never seen |
-| Visual contrast | `23 4 * * *` | 2026-12-28T02:46:56Z (30 min ago) | completed/failure |
+| Visual contrast | `23 4 * * *` | 2026-12-28T03:29:01Z (2 min ago) | in_progress/- |
 | WhatsApp Owner Outreach | — | never seen | never seen |
 
 ## Agents
 
-`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-28T03:16:47Z)`
+`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-28T03:30:40Z)`
 
 <!-- measured -->
 _5 agent directories on disk, 13 agents that are registry rows only; 13 registered, 9 with at least one execution_
@@ -378,38 +378,38 @@ _5 agent directories on disk, 13 agents that are registry rows only; 13 register
 
 ## Research
 
-`source: unified_memory · analytics · research_latest (read 2026-12-28T03:16:47Z)`
+`source: unified_memory · analytics · research_latest (read 2026-12-28T03:30:40Z)`
 
 <!-- measured -->
-_last run 2026-12-27T18:25:58.212Z · status ok · provider none · cost free-$0_
+_last run 2026-12-28T03:26:02.172Z · status ok · provider none · cost free-$0_
 
-Last run `2026-12-27T18:25:58.212Z` — status **ok** · provider `none` · 40 finding(s) still waiting for the digest
+Last run `2026-12-28T03:26:02.172Z` — status **ok** · provider `none` · 33 finding(s) still waiting for the digest
 
 | rung | pages read | findings | state | note |
 | --- | --- | --- | --- | --- |
 | marketing | 0/0 | 0 | no_source | no verified source on the ladder yet — nothing was searched |
 | owner-units | 2/3 | 10 | ok | read from the feed's own listing data: 50 unit(s), no model call |
 
-_dropped by a gate: already_reported 20 · unit_without_compound 5_
+_dropped by a gate: already_reported 33 · unit_without_compound 5_
 
 _book check: listings.location_area+compound+price+area_sqm, newest 1000 rows · areas: compounds(38 names) + ladder areas_
 
 | compound | size | price | lane | source |
 | --- | --- | --- | --- | --- |
-| ليك فيو ريزدنس 2 | 145 m² | 17,500,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
-| ازار | 212 m² | 18,886,177 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
-| ازار | 105 m² | 8,676,357 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
-| أزاد 27 ريزيدنس | 105 m² | 8,676,357 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
-| أزاد 27 ريزيدنس | 117 m² | 9,927,731 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
-| لينيا | 164 m² | 11,750,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
-| فيي ريزيدنس | 185 m² | 23,500,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
-| مكان مول | 176 m² | 5,900,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
-| اي انجل سيتي مول | 170 m² | 3,800,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-new-cairo-city-from-owner> |
-| البنفسج 8 | 210 m² | 8,900,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-new-cairo-city-from-owner> |
+| واحة الأندلس | 146 m² | 5,887,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
+| واحة الأندلس | 146 m² | 4,802,700 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
+| واحة الأندلس | 146 m² | 5,896,800 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
+| أمورادا | 220 m² | 6,000,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
+| جاليريا  مون فالى | 130 m² | 11,980,127 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-the-5th-settlement-from-owner> |
+| مدينة الرحاب المرحلة التاسعة | 182 m² | 9,950,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-new-cairo-city-from-owner> |
+| البنفسج 12 | 480 m² | 9,000,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-new-cairo-city-from-owner> |
+| كمبوند الديار | 350 m² | 14,500,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-new-cairo-city-from-owner> |
+| اللوتس الجنوبية | 245 m² | 7,000,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-new-cairo-city-from-owner> |
+| الرحاب المرحلة الثالثة | 90 m² | 5,500,000 EGP | `listings-growth` | <https://www.propertyfinder.eg/ar/ltp/apartments-for-sale-in-new-cairo-city-from-owner> |
 
 ## Routes that touch production data
 
-`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at 4b9e5f8a1`
+`source: a scan of apps/sierra-estates-realty/app/api/**/route.ts at a57c44a46`
 
 <!-- measured -->
 _315 API routes; 112 write_
@@ -531,7 +531,7 @@ _315 API routes; 112 write_
 
 ## Schema and migrations
 
-`source: supabase/migrations (read) · schema_migrations (read 2026-12-28T03:16:47Z)`
+`source: supabase/migrations (read) · schema_migrations (read 2026-12-28T03:30:40Z)`
 
 <!-- measured -->
 _161 migrations on disk, 0 without an app mirror, 161 recorded as applied_
