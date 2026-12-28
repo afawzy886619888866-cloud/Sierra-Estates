@@ -45,7 +45,7 @@ const SIERRA_CFG = {
   PRICE_RENT_MAX: 400000,
 
   // Authoritative Supabase
-  SUPABASE_URL: "https://gaxfqcietzoonlmatiot.supabase.co",
+  SUPABASE_URL: "https://tyubilswpgmyjiaiyogh.supabase.co",
   SUPABASE_ANON_KEY: PropertiesService.getScriptProperties().getProperty("SUPABASE_ANON_KEY") || ""
 };
 

@@ -51,7 +51,7 @@ const CONFIG = {
   TARGET_GID: 1127958606, // Original Owners-Rent GID
   DATE_COL_NAME: "تاريخ اخر تواصل",
   PRICE_RENT_MAX: 400000, // 400k EGP ceiling for Rent
-  SUPABASE_URL: "https://gaxfqcietzoonlmatiot.supabase.co",
+  SUPABASE_URL: "https://tyubilswpgmyjiaiyogh.supabase.co",
   SUPABASE_ANON_KEY: PropertiesService.getScriptProperties().getProperty("SUPABASE_ANON_KEY") || "",
   COLUMNS: {
     TIMESTAMP: 1,      // A
