@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 16:47 Cairo · commit `b8a041e99` · read 2026-12-28T14:47:28Z.
+> Generated 28 Dec 2026, 16:56 Cairo · commit `bf0fd691e` · read 2026-12-28T14:56:09Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -95,9 +95,9 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 0m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52318560648 |
-| cline-automation has failed twice in a row | automation | 46m | The job's newest run succeeded at 2026-12-28T13:59:45.658+00:00 (run 24d32aba-d2d5-42e6-b53e-0a306aaf740a), after the failure this row was opened for. Checked by the queue ingest at 2026-12-28T14:01:00.311Z. |
-| agent-fleet | automation | 48m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52309912263 |
+| production-smoke | automation | 9m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52318560648 |
+| cline-automation has failed twice in a row | automation | 55m | The job's newest run succeeded at 2026-12-28T13:59:45.658+00:00 (run 24d32aba-d2d5-42e6-b53e-0a306aaf740a), after the failure this row was opened for. Checked by the queue ingest at 2026-12-28T14:01:00.311Z. |
+| agent-fleet | automation | 57m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52309912263 |
 | llm-catalog-refresh has failed twice in a row | automation | 2h | The job's newest run succeeded at 2026-12-28T12:25:34.818+00:00 (run e4265919-930c-4d1b-8083-55a5e47a1148), after the failure this row was opened for. Checked by the queue ingest at 2026-12-28T12:31:01.973Z. |
 | llm-catalog-refresh | automation | 2h | e4265919-930c-4d1b-8083-55a5e47a1148 |
 | ECC cannot persist on Cloudflare Workers | automation | 13h | the brain/known-defects list no longer carries 279cddd8264c75de (ingest 2026-12-28T01:03:33.061Z) |
@@ -120,22 +120,22 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 0m ago | success | — |
-| lead-timers | 1m ago | skipped | — |
-| queue-executor | 1m ago | skipped | — |
-| ingest-tiers | 1m ago | failed | ingest-tiers has not succeeded for 60.7 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T10:41:25.743+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52277878160","reportedBy":"workflow"} |
-| work-queue | 1m ago | skipped | — |
-| tasks-reminders | 2m ago | skipped | — |
-| protection-check | 31m ago | failed | protection-check has not succeeded for 72.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success. |
-| client-followup | 37m ago | skipped | — |
-| whatsapp-dispatch | 37m ago | skipped | — |
-| staleness-guard | 46m ago | success | — |
-| cline-automation | 48m ago | success | — |
-| agent-fleet | 48m ago | success | — |
+| production-smoke | 9m ago | success | — |
+| lead-timers | 9m ago | skipped | — |
+| queue-executor | 10m ago | skipped | — |
+| ingest-tiers | 10m ago | failed | ingest-tiers has not succeeded for 60.7 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T10:41:25.743+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52277878160","reportedBy":"workflow"} |
+| work-queue | 10m ago | skipped | — |
+| tasks-reminders | 10m ago | skipped | — |
+| protection-check | 40m ago | failed | protection-check has not succeeded for 72.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success. |
+| client-followup | 46m ago | skipped | — |
+| whatsapp-dispatch | 46m ago | skipped | — |
+| staleness-guard | 55m ago | success | — |
+| cline-automation | 56m ago | success | — |
+| agent-fleet | 57m ago | success | — |
 | inventory-snapshot | 1h ago | success | — |
 | llm-catalog-refresh | 1h ago | skipped | — |
 | check-availability-sla | 1h ago | skipped | — |
-| docs-rag-eval | 1h ago | success | — |
+| docs-rag-eval | 2h ago | success | — |
 | expire-photo-requests | 2h ago | skipped | — |
 | research-sweep | 2h ago | skipped | — |
 | sync-leads | 4h ago | skipped | — |
