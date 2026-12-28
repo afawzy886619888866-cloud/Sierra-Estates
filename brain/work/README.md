@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 18:37 Cairo · commit `c9226a2ef` · read 2026-12-28T16:37:08Z.
+> Generated 28 Dec 2026, 18:43 Cairo · commit `b856d6f7d` · read 2026-12-28T16:43:56Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -120,19 +120,19 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 6m ago | skipped | — |
-| work-queue | 6m ago | skipped | — |
-| tasks-reminders | 6m ago | skipped | — |
-| protection-check | 8m ago | failed | the job reported failure with no cause |
-| production-smoke | 8m ago | success | — |
-| lead-timers | 9m ago | skipped | — |
-| llm-catalog-refresh | 11m ago | skipped | — |
-| check-availability-sla | 11m ago | skipped | — |
-| job-liveness | 17m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
-| mutation-log-guard | 17m ago | success | — |
-| client-followup | 27m ago | skipped | — |
-| whatsapp-dispatch | 27m ago | skipped | — |
-| staleness-guard | 51m ago | success | — |
+| production-smoke | 4m ago | success | — |
+| lead-timers | 4m ago | skipped | — |
+| queue-executor | 13m ago | skipped | — |
+| work-queue | 13m ago | skipped | — |
+| tasks-reminders | 13m ago | skipped | — |
+| protection-check | 15m ago | failed | the job reported failure with no cause |
+| llm-catalog-refresh | 18m ago | skipped | — |
+| check-availability-sla | 18m ago | skipped | — |
+| job-liveness | 23m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
+| mutation-log-guard | 24m ago | success | — |
+| client-followup | 33m ago | skipped | — |
+| whatsapp-dispatch | 33m ago | skipped | — |
+| staleness-guard | 58m ago | success | — |
 | stack-health | 1h ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | success | workflow concluded success |
@@ -182,6 +182,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-27T10:24:10.624+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-27T10:30:55.939+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
