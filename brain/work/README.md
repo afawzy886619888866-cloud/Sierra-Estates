@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 06:49 Cairo · commit `4ca8789e8` · read 2026-12-28T04:49:19Z.
+> Generated 28 Dec 2026, 06:58 Cairo · commit `cdac04dd6` · read 2026-12-28T04:58:31Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -118,17 +118,17 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 3m ago | skipped | — |
-| work-queue | 3m ago | skipped | — |
-| tasks-reminders | 3m ago | skipped | — |
 | production-smoke | 3m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
-| staleness-guard | 18m ago | success | — |
-| llm-catalog-refresh | 23m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| check-availability-sla | 23m ago | skipped | — |
-| client-matches | 38m ago | success | — |
-| sync-leads | 38m ago | success | — |
-| sync-listings | 38m ago | success | — |
+| lead-timers | 3m ago | skipped | — |
+| queue-executor | 13m ago | skipped | — |
+| work-queue | 13m ago | skipped | — |
+| tasks-reminders | 13m ago | skipped | — |
+| staleness-guard | 28m ago | success | — |
+| llm-catalog-refresh | 32m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 32m ago | skipped | — |
+| client-matches | 47m ago | success | — |
+| sync-leads | 47m ago | success | — |
+| sync-listings | 47m ago | success | — |
 | inventory-snapshot | 1h ago | success | — |
 | job-liveness | 1h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
 | memory-consolidation | 1h ago | success | — |
@@ -145,7 +145,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | agent-fleet | 14h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 15h ago | success | — |
 | sunday-list | 16h ago | success | — |
-| docs-rag-eval | 17h ago | success | — |
+| docs-rag-eval | 18h ago | success | — |
 | brain-brief | 22h ago | success | — |
 
 ## Known defects
@@ -179,6 +179,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T22:00:22.405+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T22:00:58.219+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
