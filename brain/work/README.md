@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 14:28 Cairo · commit `65223b02c` · read 2026-12-28T12:28:22Z.
+> Generated 28 Dec 2026, 14:39 Cairo · commit `c1ee5706d` · read 2026-12-28T12:39:30Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**62 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 3 finished in the last 24h**
+**62 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 4 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -95,8 +95,9 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| llm-catalog-refresh | automation | 3m | e4265919-930c-4d1b-8083-55a5e47a1148 |
-| production-smoke | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52267276080 |
+| llm-catalog-refresh has failed twice in a row | automation | 8m | The job's newest run succeeded at 2026-12-28T12:25:34.818+00:00 (run e4265919-930c-4d1b-8083-55a5e47a1148), after the failure this row was opened for. Checked by the queue ingest at 2026-12-28T12:31:01.973Z. |
+| llm-catalog-refresh | automation | 14m | e4265919-930c-4d1b-8083-55a5e47a1148 |
+| production-smoke | automation | 3h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52267276080 |
 | ECC cannot persist on Cloudflare Workers | automation | 11h | the brain/known-defects list no longer carries 279cddd8264c75de (ingest 2026-12-28T01:03:33.061Z) |
 
 ## Malformed rows
@@ -117,18 +118,18 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| expire-photo-requests | 3m ago | skipped | — |
-| research-sweep | 3m ago | skipped | — |
-| llm-catalog-refresh | 3m ago | success | — |
-| check-availability-sla | 3m ago | skipped | — |
-| lead-timers | 3m ago | skipped | — |
-| production-smoke | 3m ago | success | — |
-| queue-executor | 12m ago | skipped | — |
-| work-queue | 12m ago | skipped | — |
-| tasks-reminders | 12m ago | skipped | — |
-| client-followup | 18m ago | skipped | — |
-| whatsapp-dispatch | 18m ago | skipped | — |
-| staleness-guard | 57m ago | success | — |
+| production-smoke | 1m ago | success | — |
+| lead-timers | 1m ago | skipped | — |
+| queue-executor | 8m ago | skipped | — |
+| staleness-guard | 8m ago | success | — |
+| work-queue | 9m ago | skipped | — |
+| tasks-reminders | 9m ago | skipped | — |
+| expire-photo-requests | 14m ago | skipped | — |
+| research-sweep | 14m ago | skipped | — |
+| llm-catalog-refresh | 14m ago | success | — |
+| check-availability-sla | 14m ago | skipped | — |
+| client-followup | 29m ago | skipped | — |
+| whatsapp-dispatch | 29m ago | skipped | — |
 | ingest-tiers | 1h ago | failed | the job reported failure with no cause |
 | sync-leads | 2h ago | skipped | — |
 | protection-check | 4h ago | failed | protection-check has not succeeded for 66.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success. |
@@ -137,14 +138,14 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | sync-listings | 6h ago | skipped | — |
 | brain-brief | 6h ago | success | — |
 | job-liveness | 6h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
-| memory-consolidation | 8h ago | success | — |
+| memory-consolidation | 9h ago | success | — |
 | inventory-sync | 9h ago | success | — |
 | expire-reservations | 10h ago | skipped | — |
 | maintenance | 10h ago | skipped | — |
 | stack-health | 22h ago | success | — |
 | agent-fleet | 22h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 23h ago | success | — |
-| sunday-list | 23h ago | success | — |
+| sunday-list | 1d 0h ago | success | — |
 | docs-rag-eval | 1d 1h ago | success | — |
 
 ## Known defects
@@ -178,6 +179,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-27T06:01:01.885+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-27T06:15:57.943+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
