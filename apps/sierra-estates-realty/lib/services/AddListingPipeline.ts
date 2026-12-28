@@ -84,6 +84,8 @@ export interface AddListingResult {
   mergedInto?: string;
   photos: string[];
   sheetSync: { masterInventory: boolean; realAvailable: boolean; ownersMaster: boolean };
+  /** True when the sheet appends and the Telegram alert run after the reply. */
+  deferred?: boolean;
   telegram: { ok: boolean; error?: string };
   error?: string;
 }
@@ -299,6 +301,22 @@ export interface AddListingOptions {
   skipTelegram?: boolean;
   /** Base URL for the admin link in the Telegram alert (defaults to /admin). */
   adminBaseUrl?: string;
+  /**
+   * Run the post-save tail (KPI scoring, the Google Sheets appends, the Owners
+   * Master bridge and the Telegram alert) after the HTTP response instead of
+   * before it (2026-12-28).
+   *
+   * Why: the row and its photos are what the person waited for. Everything
+   * after that is bookkeeping, and it was costing 3 to 5 seconds on the happy
+   * path (measured 8.28s, 6.20s, 4.93s end to end), which is how a real
+   * submission turns into "we could not save this listing right now" when one
+   * of those calls has a bad minute. The route passes Next's `after()`.
+   *
+   * A deferred tail retries once and logs loudly if it still fails, because a
+   * unit that is on the site but missing from the sheet is a fact someone has
+   * to be able to find.
+   */
+  defer?: (task: () => Promise<void>) => void;
 }
 
 export async function processAddListing(
@@ -442,6 +460,14 @@ export async function processAddListing(
     }
   }
 
+  // 3b-ii to 4: everything from here on is bookkeeping the person adding the
+  // unit does not need to wait for (2026-12-28). See ProcessAddListingOptions.defer.
+  let masterSync: { ok: boolean } = { ok: false };
+  let realSync: { ok: boolean } = { ok: false };
+  let ownersMasterOk = false;
+  let telegram: { ok: boolean; error?: string } = { ok: false, error: 'skipped' };
+
+  const runTail = async () => {
   // 3b-ii. KPI Quality Evaluation & ECC Memory Journal
   try {
     const { UnitQualityKpiService } = await import('./UnitQualityKpiService');
@@ -492,13 +518,12 @@ export async function processAddListing(
   // 3c. Google Sheets — Master_Inventory append (tab auto-created) and
   //     Real_Available_Units append when the unit is Available.
   const masterRow = buildMasterInventoryRow({ unitCode, input, photoUrls });
-  const masterSync = await appendToManagedTab({
+  masterSync = await appendToManagedTab({
     tab: SHEET_TABS.masterInventory,
     headers: MASTER_INVENTORY_HEADERS,
     values: masterRow,
   });
 
-  let realSync: { ok: boolean } = { ok: false };
   if (input.availability === 'Available') {
     const realRow = [
       ...masterRow.slice(0, 3),
@@ -515,7 +540,6 @@ export async function processAddListing(
   // 3d. Owners Master family — the legacy Apps Script bridge handles the
   //     owner-routed tabs (owners rent / owners resale) AND uploads photos to
   //     Google Drive; keep it in the loop for owner submissions.
-  let ownersMasterOk = false;
   if (input.submitterRole === 'Direct Owner') {
     try {
       const { syncWebsiteSubmissionToSheet } = await import('@/lib/services/GoogleSheetSyncService');
@@ -549,7 +573,6 @@ export async function processAddListing(
   // 4. Telegram notification — unit code, specs, admin/map link.
   const adminBase = options.adminBaseUrl || process.env.NEXT_PUBLIC_SITE_URL || '';
   const mapUrl = geo.lat && geo.lng ? `https://www.google.com/maps?q=${geo.lat},${geo.lng}` : null;
-  let telegram: { ok: boolean; error?: string } = { ok: false, error: 'skipped' };
   if (!options.skipTelegram) {
     telegram = await sendTelegramNotification(
       formatNewListingMessage({
@@ -577,6 +600,33 @@ export async function processAddListing(
     );
   }
 
+  };
+
+  if (options.defer) {
+    // Respond first, finish the bookkeeping on the Worker's own time. One retry,
+    // then a loud log: a sheet append that failed must not disappear because
+    // nobody was waiting for it.
+    telegram = { ok: false, error: 'deferred' };
+    options.defer(async () => {
+      try {
+        await runTail();
+      } catch (first) {
+        logger.error(
+          `[AddListingPipeline] deferred tail failed for ${unitCode} (retrying once): ${first instanceof Error ? first.message : String(first)}`,
+        );
+        try {
+          await runTail();
+        } catch (second) {
+          logger.error(
+            `[AddListingPipeline] deferred tail FAILED for ${unitCode} after retry: ${second instanceof Error ? second.message : String(second)}`,
+          );
+        }
+      }
+    });
+  } else {
+    await runTail();
+  }
+
   return {
     ok: true,
     unitCode,
@@ -589,6 +639,8 @@ export async function processAddListing(
       realAvailable: realSync.ok,
       ownersMaster: ownersMasterOk,
     },
+    /** True when the sheet appends and the Telegram alert run after the reply. */
+    deferred: Boolean(options.defer),
     telegram,
   };
 }
