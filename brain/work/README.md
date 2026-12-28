@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 13:13 Cairo · commit `e41f0be2d` · read 2026-12-28T11:13:41Z.
+> Generated 28 Dec 2026, 13:20 Cairo · commit `310404c59` · read 2026-12-28T11:20:51Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**63 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 3 finished in the last 24h**
+**62 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 3 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -68,7 +68,6 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 6d 10h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 6d 10h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 6d 10h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| expire-photo-requests | A person must retrieve the actual error log, implement the identified fix, execute the dispatch command, and confirm the queue row is closed. | automation | 2d 5h | Read the last error above and fix expire-photo-requests, then force one dispatch of expire-photo-requests and watch this row close |
 | Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0 | A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code. | automation | 10h | load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed |
 | /employees and /ar/employees render unstyled | A developer must apply these changes to the two files, run tests, and commit the updates to the repository. | automation | 10h | import career.css - fix merged |
 | Intermittent 503 on /api/listings | a developer must apply | automation | 10h | partly fixed; still about 1 in 30 |
@@ -118,21 +117,21 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| client-followup | 3m ago | skipped | — |
-| whatsapp-dispatch | 3m ago | skipped | — |
-| production-smoke | 6m ago | success | — |
-| lead-timers | 6m ago | skipped | — |
-| queue-executor | 12m ago | success | — |
-| expire-photo-requests | 13m ago | failed | expire-photo-requests has not run for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-28T06:25:36.773+00:00. |
-| work-queue | 13m ago | skipped | — |
-| tasks-reminders | 13m ago | skipped | — |
-| ingest-tiers | 32m ago | failed | the job reported failure with no cause |
-| staleness-guard | 43m ago | success | — |
+| production-smoke | 4m ago | success | — |
+| lead-timers | 4m ago | skipped | — |
+| queue-executor | 5m ago | skipped | — |
+| work-queue | 5m ago | skipped | — |
+| tasks-reminders | 5m ago | skipped | — |
+| client-followup | 10m ago | skipped | — |
+| whatsapp-dispatch | 10m ago | skipped | — |
+| expire-photo-requests | 20m ago | failed | expire-photo-requests has not run for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-28T06:25:36.773+00:00. |
+| ingest-tiers | 39m ago | failed | the job reported failure with no cause |
+| staleness-guard | 50m ago | success | — |
 | sync-leads | 1h ago | skipped | — |
 | research-sweep | 1h ago | success | workflow concluded success |
 | llm-catalog-refresh | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | check-availability-sla | 1h ago | skipped | — |
-| protection-check | 2h ago | failed | protection-check has not succeeded for 66.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success. |
+| protection-check | 3h ago | failed | protection-check has not succeeded for 66.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success. |
 | inventory-snapshot | 3h ago | success | — |
 | client-matches | 5h ago | skipped | — |
 | sync-listings | 5h ago | skipped | — |
@@ -179,6 +178,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-27T04:25:03.735+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-27T04:31:51.972+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
