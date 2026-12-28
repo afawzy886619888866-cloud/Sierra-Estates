@@ -12,6 +12,7 @@
   ".github/workflows/data-gap-report.yml",
   ".github/workflows/deploy-cloudflare.yml",
   ".github/workflows/impossible-price-sweep.yml",
+  ".github/workflows/ingest-tiers.yml",
   ".github/workflows/inventory-bucket-writer.yml",
   ".github/workflows/inventory-sync.yml",
   ".github/workflows/media-mirror.yml",
