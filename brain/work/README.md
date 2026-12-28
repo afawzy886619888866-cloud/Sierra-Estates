@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 08:19 Cairo · commit `574851f3d` · read 2026-12-28T06:19:46Z.
+> Generated 28 Dec 2026, 08:27 Cairo · commit `ee7d1aede` · read 2026-12-28T06:27:23Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**62 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 4 finished in the last 24h**
+**62 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 5 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -95,6 +95,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
+| llm-catalog-refresh | automation | 2m | b9a02835-66bb-4da8-8473-42f0a9f97eb9 |
 | ECC cannot persist on Cloudflare Workers | automation | 5h | the brain/known-defects list no longer carries 279cddd8264c75de (ingest 2026-12-28T01:03:33.061Z) |
 | llm-catalog-refresh has failed twice in a row | automation | 8h | The job's newest run succeeded at 2026-12-27T21:25:47.39+00:00 (run 88e2aeb6-5f97-40de-bdcf-51522c00802f), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T21:31:01.427Z. |
 | inventory-snapshot | automation | 19h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
@@ -118,24 +119,24 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 4m ago | skipped | — |
-| work-queue | 4m ago | skipped | — |
-| tasks-reminders | 4m ago | skipped | — |
-| production-smoke | 7m ago | success | — |
-| lead-timers | 7m ago | skipped | — |
-| client-matches | 9m ago | skipped | — |
-| sync-leads | 9m ago | skipped | — |
-| sync-listings | 9m ago | skipped | — |
-| brain-brief | 13m ago | success | — |
-| staleness-guard | 19m ago | success | — |
-| job-liveness | 19m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
-| llm-catalog-refresh | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| check-availability-sla | 1h ago | skipped | — |
+| expire-photo-requests | 2m ago | skipped | — |
+| research-sweep | 2m ago | skipped | — |
+| llm-catalog-refresh | 2m ago | success | — |
+| check-availability-sla | 2m ago | skipped | — |
+| lead-timers | 2m ago | skipped | — |
+| production-smoke | 5m ago | success | — |
+| queue-executor | 11m ago | skipped | — |
+| work-queue | 11m ago | skipped | — |
+| tasks-reminders | 11m ago | skipped | — |
+| client-matches | 17m ago | skipped | — |
+| sync-leads | 17m ago | skipped | — |
+| sync-listings | 17m ago | skipped | — |
+| brain-brief | 21m ago | success | — |
+| staleness-guard | 26m ago | success | — |
+| job-liveness | 27m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
 | inventory-snapshot | 2h ago | success | — |
 | memory-consolidation | 2h ago | success | — |
-| expire-photo-requests | 2h ago | skipped | — |
-| research-sweep | 2h ago | success | workflow concluded success |
-| inventory-sync | 2h ago | success | — |
+| inventory-sync | 3h ago | success | — |
 | ingest-tiers | 3h ago | failed | ingest-tiers has not succeeded for 48.4 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
 | expire-reservations | 4h ago | skipped | — |
 | maintenance | 4h ago | skipped | — |
@@ -179,6 +180,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T23:33:39.37+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T23:46:06.461+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
