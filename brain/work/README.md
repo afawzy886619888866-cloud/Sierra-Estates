@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 18:10 Cairo · commit `4e79a6145` · read 2026-12-28T16:10:19Z.
+> Generated 28 Dec 2026, 18:19 Cairo · commit `5fcc306d0` · read 2026-12-28T16:19:29Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -120,21 +120,21 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 8m ago | success | — |
-| lead-timers | 8m ago | skipped | — |
-| queue-executor | 9m ago | skipped | — |
-| work-queue | 9m ago | skipped | — |
-| tasks-reminders | 9m ago | skipped | — |
-| staleness-guard | 24m ago | success | — |
-| stack-health | 38m ago | success | — |
-| expire-photo-requests | 45m ago | skipped | — |
-| research-sweep | 45m ago | success | workflow concluded success |
-| llm-catalog-refresh | 45m ago | success | — |
-| check-availability-sla | 45m ago | skipped | — |
-| client-followup | 1h ago | skipped | — |
-| whatsapp-dispatch | 1h ago | skipped | — |
+| queue-executor | 3m ago | skipped | — |
+| work-queue | 4m ago | skipped | — |
+| tasks-reminders | 4m ago | skipped | — |
+| production-smoke | 6m ago | success | — |
+| lead-timers | 6m ago | skipped | — |
+| client-followup | 9m ago | skipped | — |
+| whatsapp-dispatch | 9m ago | skipped | — |
+| staleness-guard | 33m ago | success | — |
+| stack-health | 48m ago | success | — |
+| expire-photo-requests | 54m ago | skipped | — |
+| research-sweep | 54m ago | success | workflow concluded success |
+| llm-catalog-refresh | 54m ago | success | — |
+| check-availability-sla | 54m ago | skipped | — |
 | ingest-tiers | 1h ago | failed | ingest-tiers has not succeeded for 60.7 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T10:41:25.743+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52277878160","reportedBy":"workflow"} |
-| protection-check | 1h ago | failed | protection-check has not succeeded for 72.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success. |
+| protection-check | 2h ago | failed | protection-check has not succeeded for 72.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success. |
 | cline-automation | 2h ago | success | — |
 | agent-fleet | 2h ago | success | — |
 | inventory-snapshot | 2h ago | success | — |
@@ -182,6 +182,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-27T09:45:56.245+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-27T10:00:56.426+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
