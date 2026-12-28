@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T07:16:08Z",
-  "generated_at_cairo": "28 Dec 2026, 09:16",
-  "commit": "2e4a11435",
+  "generated_at": "2026-12-28T07:25:38Z",
+  "generated_at_cairo": "28 Dec 2026, 09:25",
+  "commit": "b6a3ed5d3",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-27T00:31:08.625+00:00"
+      "detail": "29 jobs, window back to 2026-12-27T00:45:57.852+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3109,8 +3109,32 @@
   },
   "ledger": [
     {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2026-12-28T07:25:11.464+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-28T07:25:10.413+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-28T07:25:05.128+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-28T07:21:14.598+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
-      "status": "in_flight",
+      "status": "skipped",
       "started_at": "2026-12-28T07:16:08.822+00:00",
       "error": null
     },
@@ -3124,18 +3148,6 @@
       "job": "tasks-reminders",
       "status": "skipped",
       "started_at": "2026-12-28T07:15:57.788+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-28T07:13:44.168+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-28T07:13:42.339+00:00",
       "error": null
     },
     {
@@ -3154,18 +3166,6 @@
       "job": "research-sweep",
       "status": "skipped",
       "started_at": "2026-12-28T06:25:35.522+00:00",
-      "error": null
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2026-12-28T06:25:32.929+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-28T06:25:32.111+00:00",
       "error": null
     },
     {
