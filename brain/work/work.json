@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-28T13:58:28Z",
-  "generated_at_cairo": "28 Dec 2026, 15:58",
-  "commit": "09d31c978",
+  "generated_at": "2026-12-28T14:07:08Z",
+  "generated_at_cairo": "28 Dec 2026, 16:07",
+  "commit": "8c5d614a3",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 4,
+    "finished_24h": 6,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-27T07:33:17.61+00:00"
+      "detail": "30 jobs, window back to 2026-12-27T07:45:59.587+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2642,6 +2642,90 @@
     "queued": [],
     "finished": [
       {
+        "id": "b945d9ba-29d3-4644-a5ff-878c581ea6fb",
+        "source": "automation_runs",
+        "source_ref": "cline-automation",
+        "title": "cline-automation has failed twice in a row",
+        "detail": "Last failure 2026-12-24T12:46:00.025+00:00. Ledger says: cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monday 05:00 UTC).",
+        "lane": "automation",
+        "next_action": "Read the last run of cline-automation in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-24T12:46:00.025+00:00 (run e5ac3129-0c5c-4892-8853-f8de5d72c287) — cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monda. It has not reported a success since, so the failure is not shown to be gone.",
+        "priority": 0,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
+        "waiting_on": "a person",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 32,
+        "evidence": "The job's newest run succeeded at 2026-12-28T13:59:45.658+00:00 (run 24d32aba-d2d5-42e6-b53e-0a306aaf740a), after the failure this row was opened for. Checked by the queue ingest at 2026-12-28T14:01:00.311Z.",
+        "created_at": "2026-12-24T00:30:57.965214+00:00",
+        "updated_at": "2026-12-28T14:01:00.311+00:00",
+        "closed_at": "2026-12-28T14:01:00.311+00:00",
+        "failure_count": 0,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "cline-automation فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فاشل لـ cline-automation (2026-12-24T00:16:04.316+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو ما تقدرش تصلحه دلوقتي، اقفل الموضوع كـ \"مستني\" مع السبب.",
+        "stop_note_ar": "شخص لازم يطبق التعديل المقترح على الـ workflow في المستودع، يدفع التحديث، ويراقب تشغيل الجدولة الجاي للتأكد من نجاحه.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last run of cline-automation in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-24T12:46:00.025+00:00 (run e5ac3129-0c5c-4892-8853-f8de5d72c287) — cline-automation has no ledger row at all. Its workflow may never have fired, or its reporter step is not posting; GitHub's run history is where those two are told apart. It is scheduled (weekly Monda. It has not reported a success since, so the failure is not shown to be gone."
+      },
+      {
+        "id": "ad99cf80-2875-492a-8751-322b2bc1bbde",
+        "source": "automation_runs",
+        "source_ref": "cron:agent-fleet",
+        "title": "agent-fleet",
+        "detail": "the job reported failure with no cause",
+        "lane": "automation",
+        "next_action": "Read the last run of cron:agent-fleet in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-27T14:01:18.116+00:00 (run b68f4f45-b1ae-43e9-8baf-716b05dae59f) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone.",
+        "priority": 50,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "resolved after 6 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52309912263",
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 15,
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52309912263",
+        "created_at": "2026-12-22T14:40:18.124976+00:00",
+        "updated_at": "2026-12-28T13:59:05.371418+00:00",
+        "closed_at": "2026-12-28T13:59:05.371418+00:00",
+        "failure_count": 6,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "أسطول الوكلاء",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح agent-fleet، وبعدين شغّل agent-fleet مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "نحتاج تفاصيل الخطأ الأخير من automation_runs لـ agent-fleet لتشخيص وإصلاح المشكلة.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last run of cron:agent-fleet in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-27T14:01:18.116+00:00 (run b68f4f45-b1ae-43e9-8baf-716b05dae59f) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone."
+      },
+      {
         "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
         "source": "automation_runs",
         "source_ref": "cron:production-smoke",
@@ -3067,39 +3151,57 @@
   },
   "ledger": [
     {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-28T14:01:17.909+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-28T14:01:03.014+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-28T14:00:59.238+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-28T14:00:57.068+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-28T13:47:23.735+00:00",
+      "started_at": "2026-12-28T14:00:16.895+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-28T13:47:15.2+00:00",
+      "started_at": "2026-12-28T14:00:02.436+00:00",
+      "error": null
+    },
+    {
+      "job": "cline-automation",
+      "status": "success",
+      "started_at": "2026-12-28T13:59:45.658+00:00",
+      "error": null
+    },
+    {
+      "job": "agent-fleet",
+      "status": "success",
+      "started_at": "2026-12-28T13:59:04.116+00:00",
       "error": null
     },
     {
       "job": "inventory-snapshot",
       "status": "success",
       "started_at": "2026-12-28T13:46:13.977+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-28T13:46:02.82+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-28T13:45:59.131+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-28T13:45:54.977+00:00",
       "error": null
     },
     {
@@ -3112,12 +3214,6 @@
       "job": "check-availability-sla",
       "status": "skipped",
       "started_at": "2026-12-28T13:25:22.416+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-28T13:16:10.947+00:00",
       "error": null
     },
     {
@@ -3221,12 +3317,6 @@
       "status": "success",
       "started_at": "2026-12-27T14:07:51.433+00:00",
       "error": null
-    },
-    {
-      "job": "agent-fleet",
-      "status": "failed",
-      "started_at": "2026-12-27T14:01:18.116+00:00",
-      "error": "the job reported failure with no cause"
     },
     {
       "job": "mutation-log-guard",
