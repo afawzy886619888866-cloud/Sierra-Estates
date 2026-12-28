@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 03:29 Cairo · commit `4ad068ca8` · read 2026-12-28T01:29:11Z.
+> Generated 28 Dec 2026, 03:43 Cairo · commit `71276ca16` · read 2026-12-28T01:43:44Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**55 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 5 finished in the last 24h**
+**56 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 5 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -68,7 +68,8 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 6d 0h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 6d 0h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 6d 0h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0 | A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code. | automation | 26m | load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed |
+| Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0 | A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code. | automation | 40m | load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed |
+| /employees and /ar/employees render unstyled | A developer must apply these changes to the two files, run tests, and commit the updates to the repository. | automation | 40m | import career.css - fix merged |
 
 ## 2. Blocked on a system
 
@@ -88,11 +89,11 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| ECC cannot persist on Cloudflare Workers | automation | 26m | the brain/known-defects list no longer carries 279cddd8264c75de (ingest 2026-12-28T01:03:33.061Z) |
-| llm-catalog-refresh has failed twice in a row | automation | 3h | The job's newest run succeeded at 2026-12-27T21:25:47.39+00:00 (run 88e2aeb6-5f97-40de-bdcf-51522c00802f), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T21:31:01.427Z. |
+| ECC cannot persist on Cloudflare Workers | automation | 40m | the brain/known-defects list no longer carries 279cddd8264c75de (ingest 2026-12-28T01:03:33.061Z) |
+| llm-catalog-refresh has failed twice in a row | automation | 4h | The job's newest run succeeded at 2026-12-27T21:25:47.39+00:00 (run 88e2aeb6-5f97-40de-bdcf-51522c00802f), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T21:31:01.427Z. |
 | llm-catalog-refresh | automation | 4h | 88e2aeb6-5f97-40de-bdcf-51522c00802f |
-| inventory-snapshot | automation | 14h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
-| production-smoke | automation | 17h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
+| inventory-snapshot | automation | 15h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
+| production-smoke | automation | 18h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
 
 ## Malformed rows
 
@@ -112,19 +113,19 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| llm-catalog-refresh | 3m ago | success | — |
-| check-availability-sla | 3m ago | skipped | — |
-| lead-timers | 3m ago | skipped | — |
-| production-smoke | 7m ago | success | — |
 | queue-executor | 13m ago | success | — |
 | work-queue | 13m ago | skipped | — |
 | tasks-reminders | 13m ago | skipped | — |
-| staleness-guard | 28m ago | success | — |
+| llm-catalog-refresh | 18m ago | success | — |
+| check-availability-sla | 18m ago | skipped | — |
+| lead-timers | 18m ago | skipped | — |
+| production-smoke | 21m ago | success | — |
+| staleness-guard | 43m ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | skipped | — |
 | expire-reservations | 1h ago | skipped | — |
 | maintenance | 1h ago | skipped | — |
-| job-liveness | 1h ago | failed | 4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check |
+| job-liveness | 2h ago | failed | 4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check |
 | ingest-tiers | 5h ago | failed | ingest-tiers has not succeeded for 42.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success. |
 | protection-check | 5h ago | failed | protection-check has not succeeded for 54.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
 | client-followup | 8h ago | skipped | — |
@@ -132,14 +133,14 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | stack-health | 11h ago | success | — |
 | agent-fleet | 11h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 12h ago | success | — |
-| sunday-list | 12h ago | success | — |
+| sunday-list | 13h ago | success | — |
 | docs-rag-eval | 14h ago | success | — |
 | inventory-snapshot | 14h ago | success | — |
 | sync-leads | 15h ago | skipped | — |
 | client-matches | 19h ago | success | — |
 | sync-listings | 19h ago | success | — |
 | brain-brief | 19h ago | success | — |
-| memory-consolidation | 21h ago | success | — |
+| memory-consolidation | 22h ago | success | — |
 | inventory-sync | 22h ago | success | — |
 
 ## Known defects
@@ -173,6 +174,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T18:16:03.812+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T18:25:30.296+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |

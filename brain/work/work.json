@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-28T01:29:11Z",
-  "generated_at_cairo": "28 Dec 2026, 03:29",
-  "commit": "4ad068ca8",
+  "generated_at": "2026-12-28T01:43:44Z",
+  "generated_at_cairo": "28 Dec 2026, 03:43",
+  "commit": "71276ca16",
   "counts": {
-    "waiting_on_him": 55,
+    "waiting_on_him": 56,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
     "finished_24h": 5,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T18:16:03.812+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T18:25:30.296+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2342,6 +2342,48 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed"
+      },
+      {
+        "id": "2e5f1d29-dba8-49a9-864b-35ef09aa1503",
+        "source": "brain/known-defects",
+        "source_ref": "342677930d019b35",
+        "title": "/employees and /ar/employees render unstyled",
+        "detail": "Where: app/(site)/employees/page.tsx and app/ar/employees/page.tsx (career.css not imported)\nImpact: both careers pages show raw unstyled HTML to applicants",
+        "lane": "automation",
+        "next_action": "import career.css - fix merged",
+        "priority": 0,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "A developer must apply these changes to the two files, run tests, and commit the updates to the repository.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 1,
+        "evidence": null,
+        "created_at": "2026-12-28T01:03:29.617918+00:00",
+        "updated_at": "2026-12-28T01:31:49.983019+00:00",
+        "closed_at": null,
+        "failure_count": 0,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": null,
+        "next_action_ar": null,
+        "stop_note_ar": "لازم مطور يطبق التغييرات دي على الملفين، يشغّل الاختبارات، ويعمل commit للتحديثات في المستودع.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "import career.css - fix merged"
       }
     ],
     "blocked": [],
@@ -2815,6 +2857,24 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "success",
+      "started_at": "2026-12-28T01:31:07.123+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-28T01:31:01.853+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-28T01:30:57.07+00:00",
+      "error": null
+    },
+    {
       "job": "llm-catalog-refresh",
       "status": "success",
       "started_at": "2026-12-28T01:26:07.129+00:00",
@@ -2836,24 +2896,6 @@
       "job": "production-smoke",
       "status": "success",
       "started_at": "2026-12-28T01:22:18.011+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "success",
-      "started_at": "2026-12-28T01:16:03.92+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-28T01:15:57.505+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-28T01:15:54.213+00:00",
       "error": null
     },
     {

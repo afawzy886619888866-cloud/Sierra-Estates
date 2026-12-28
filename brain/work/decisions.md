@@ -1,14 +1,20 @@
 # Decisions
 
-> Generated 28 Dec 2026, 03:29 Cairo · commit `4ad068ca8`. The open questions come from the queue;
+> Generated 28 Dec 2026, 03:43 Cairo · commit `71276ca16`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
 
+### /employees and /ar/employees render unstyled
+
+- **The question:** A developer must apply these changes to the two files, run tests, and commit the updates to the repository.
+- **Lane:** automation · **waiting:** 40m · **source:** brain/known-defects 342677930d019b35
+- **Next action after his answer:** import career.css - fix merged
+
 ### Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0
 
 - **The question:** A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code.
-- **Lane:** automation · **waiting:** 26m · **source:** brain/known-defects 3ae292abdbd84d10
+- **Lane:** automation · **waiting:** 40m · **source:** brain/known-defects 3ae292abdbd84d10
 - **Next action after his answer:** load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed
 
 ### PR #462 والـmerge queue
