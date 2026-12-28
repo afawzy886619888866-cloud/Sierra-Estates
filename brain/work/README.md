@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 07:21 Cairo · commit `631d2c131` · read 2026-12-28T05:21:35Z.
+> Generated 28 Dec 2026, 07:30 Cairo · commit `cbf18cf22` · read 2026-12-28T05:30:02Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -118,23 +118,23 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 6m ago | skipped | — |
-| staleness-guard | 6m ago | success | — |
-| work-queue | 6m ago | skipped | — |
-| tasks-reminders | 6m ago | skipped | — |
-| production-smoke | 7m ago | success | — |
+| production-smoke | 6m ago | success | — |
 | lead-timers | 7m ago | skipped | — |
-| llm-catalog-refresh | 56m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| check-availability-sla | 56m ago | skipped | — |
+| queue-executor | 14m ago | skipped | — |
+| staleness-guard | 14m ago | success | — |
+| work-queue | 14m ago | skipped | — |
+| tasks-reminders | 14m ago | skipped | — |
+| llm-catalog-refresh | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 1h ago | skipped | — |
 | client-matches | 1h ago | success | — |
 | sync-leads | 1h ago | success | — |
 | sync-listings | 1h ago | success | — |
 | inventory-snapshot | 1h ago | success | — |
 | job-liveness | 1h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
 | memory-consolidation | 1h ago | success | — |
-| expire-photo-requests | 1h ago | skipped | — |
-| research-sweep | 1h ago | success | workflow concluded success |
-| inventory-sync | 1h ago | success | — |
+| expire-photo-requests | 2h ago | skipped | — |
+| research-sweep | 2h ago | success | workflow concluded success |
+| inventory-sync | 2h ago | success | — |
 | ingest-tiers | 2h ago | failed | ingest-tiers has not succeeded for 48.4 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
 | expire-reservations | 3h ago | skipped | — |
 | maintenance | 3h ago | skipped | — |
@@ -179,6 +179,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T22:30:59.217+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T22:32:17.377+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
