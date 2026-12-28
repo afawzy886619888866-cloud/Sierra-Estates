@@ -156,6 +156,7 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 137 | 20261224_137_queue_closed_unverified.sql | #951 | merged |
 | 138 | 20261224_138_queue_needs_a_person.sql | - | open |
 | 139 | 20261224_139_atomic_whatsapp_sender_claim.sql | - | claimed |
+<<<<<<< HEAD
 | 140 | 20261224_140_queue_close_needs_a_person.sql | - | open |
 | 141 | 20261224_141_automation_runs_no_evidence.sql | - | open |
 | 142 | 20261224_142_repair_malformed_listing_media_urls.sql | - | open |
@@ -174,3 +175,5 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 155 | 20261226_155_promote_listings_calls_the_current_gate.sql | - | open |
 | 156 | 20261227_156_postgres_query_and_index_optimizations.sql | #1478 | open |
 | 157 | 20261228_157_push_notifications.sql | #1548 | open |
+=======
+>>>>>>> fix/atomic-whatsapp-sender-claim

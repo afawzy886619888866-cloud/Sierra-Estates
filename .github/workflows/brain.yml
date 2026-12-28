@@ -189,6 +189,7 @@ jobs:
           fi
           # 2026-12-24, fifth pass: stop fighting this checkout.
           #
+<<<<<<< HEAD
           # Every attempt to make THIS working copy push as the token failed. The
           # header survived --local/--worktree/--global unset, and overriding it
           # with `-c` produced `remote: Duplicate header: "Authorization"` and a
@@ -223,6 +224,30 @@ jobs:
           fi
           cd - >/dev/null
           if gh pr list --head "${BRANCH}" --state open --json number --jq '.[0].number' | grep -q .; then
+=======
+          # 2026-12-24: naming the token in the URL was not enough. actions/checkout
+          # writes an http.https://github.com/.extraheader holding GITHUB_TOKEN, and
+          # git prefers it over the URL's credentials, so the push was still the
+          # bot's - the pull request timeline recorded `head_ref_force_pushed` by
+          # github-actions[bot] - and the run it started waited as `action_required`
+          # instead of running. The header is removed first.
+          # 2026-12-24, third pass. `--local --unset-all` alone left the header in
+          # place: the push at 11:33:23Z was still recorded as
+          # `head_ref_force_pushed` by github-actions[bot]. checkout can hold it in
+          # the worktree or global scope, so every scope is cleared, and the step
+          # then says whether the key survived instead of leaving it to guesswork.
+          for scope in --local --worktree --global; do
+            git config "$scope" --unset-all "http.https://github.com/.extraheader" 2>/dev/null || true
+          done
+          if git config --get-all "http.https://github.com/.extraheader" >/dev/null 2>&1; then
+            echo "::warning::the checkout's credential header survived every scope; this push will be the bot's"
+          else
+            echo "the checkout's credential header is gone; the push carries the token's identity"
+          fi
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "HEAD:refs/heads/${branch}"
+          if gh pr list --head "$branch" --state open --json number --jq '.[0].number' | grep -q .; then
+>>>>>>> fix/atomic-whatsapp-sender-claim
             echo "the open rebuild pull request was updated in place"
           else
           # The body states the lane, the order and the owner the guard requires,
