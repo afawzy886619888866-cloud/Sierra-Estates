@@ -366,8 +366,8 @@ importers:
         specifier: ^5.0.1
         version: 5.0.1(@types/three@0.187.0)(three@0.187.0)
       axios:
-        specifier: ^1.22.0
-        version: 1.22.0
+        specifier: ^1.23.0
+        version: 1.23.0
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -544,8 +544,8 @@ importers:
         specifier: ^7.2.0
         version: 7.2.0(sharp@0.35.6(@types/node@26.6.12))
       axios:
-        specifier: ^1.22.0
-        version: 1.22.0
+        specifier: ^1.23.0
+        version: 1.23.0
       dotenv:
         specifier: ^18.0.10
         version: 18.0.10
@@ -724,8 +724,8 @@ importers:
         specifier: workspace:*
         version: link:../agents
       axios:
-        specifier: ^1.22.0
-        version: 1.22.0
+        specifier: ^1.23.0
+        version: 1.23.0
       express:
         specifier: ^5.3.0
         version: 5.3.0
@@ -856,8 +856,8 @@ importers:
   packages/property-finder-api:
     dependencies:
       axios:
-        specifier: ^1.22.0
-        version: 1.22.0
+        specifier: ^1.23.0
+        version: 1.23.0
     devDependencies:
       typescript:
         specifier: 5.9.3
@@ -5533,8 +5533,8 @@ packages:
     resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
     engines: {node: '>=4'}
 
-  axios@1.22.0:
-    resolution: {integrity: sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g==}
+  axios@1.23.0:
+    resolution: {integrity: sha512-S/cGPf+AbgUwF3JU0/oGMEcYCKIcO7srHhHN+Y72g1cP/3pk/S0a7jF8plEXjc+d4QxmTshmK3m7tvSYnEYuCQ==}
 
   axobject-query@4.1.0:
     resolution: {integrity: sha512-qIj0G9wZbMGNLjLmg1PT6v2mE9AH2zlnADJD/2tC6E00hgmhUOfEB6greHPAfLRSufHqROIUTkw6E+M3lH0PTQ==}
@@ -6819,8 +6819,8 @@ packages:
   form-data-encoder@1.7.2:
     resolution: {integrity: sha512-qfqtYan3rxrnCk1VYaA4H+Ms9xdpPqvLZa6xmMgFvhO32x7/3J/ExcTd6qpxM0vH2GdMI+poehyBZvqfMTto8A==}
 
-  form-data@4.0.6:
-    resolution: {integrity: sha512-vKatAh4SlVfgbv+YtmhiRjhEMJsYpsG1Y2rMQtR+SVSbytsSD1YGzDIcrAJmdFec88u/+VoGmxnl+80gL1tRCQ==}
+  form-data@4.0.7:
+    resolution: {integrity: sha512-ih1mhUKO67ZUiadFzRnVmvt++G5h/Cvz2+NBUrxB9ll8z89J3sTnvxRWFXPNttCUE0+XYUnWm8zrBx2xJ89J5g==}
     engines: {node: '>= 6'}
 
   formdata-node@4.4.1:
@@ -14526,7 +14526,7 @@ snapshots:
   '@types/node-fetch@2.6.13':
     dependencies:
       '@types/node': 26.6.12
-      form-data: 4.0.6
+      form-data: 4.0.7
 
   '@types/node@18.19.130':
     dependencies:
@@ -15411,10 +15411,10 @@ snapshots:
 
   axe-core@4.14.1: {}
 
-  axios@1.22.0:
+  axios@1.23.0:
     dependencies:
       follow-redirects: 1.16.3
-      form-data: 4.0.6
+      form-data: 4.0.7
       https-proxy-agent: 5.0.1
     transitivePeerDependencies:
       - debug
@@ -16856,7 +16856,7 @@ snapshots:
 
   form-data-encoder@1.7.2: {}
 
-  form-data@4.0.6:
+  form-data@4.0.7:
     dependencies:
       asynckit: 0.4.0
       combined-stream: 1.0.8
@@ -20373,7 +20373,7 @@ snapshots:
 
   twilio@6.4.0:
     dependencies:
-      axios: 1.22.0
+      axios: 1.23.0
       dayjs: 1.11.23
       https-proxy-agent: 5.0.1
       jsonwebtoken: 9.0.3

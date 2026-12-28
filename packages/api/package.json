@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@sierra-estates/agents": "workspace:*",
-    "axios": "^1.22.0",
+    "axios": "^1.23.0",
     "express": "^5.3.0",
     "pino": "^10.4.0",
     "twilio": "^6.4.0",
