@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 10:58 Cairo · commit `10c7ddad9` · read 2026-12-28T08:58:08Z.
+> Generated 28 Dec 2026, 11:07 Cairo · commit `3ee8699f1` · read 2026-12-28T09:07:30Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**62 waiting on him · 0 blocked on a system · 1 queued with nobody on them · 4 finished in the last 24h**
+**62 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 4 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -68,14 +68,14 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 6d 7h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 6d 7h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 6d 7h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0 | A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code. | automation | 7h | load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed |
-| /employees and /ar/employees render unstyled | A developer must apply these changes to the two files, run tests, and commit the updates to the repository. | automation | 7h | import career.css - fix merged |
-| Intermittent 503 on /api/listings | a developer must apply | automation | 7h | partly fixed; still about 1 in 30 |
-| The unit page answers 200 with a body that says not found | A developer must apply the code change to the repository, run tests, and deploy the updated service. | automation | 7h | answer 503 instead of 200 when the unit cannot be served |
-| /explore and /cairo-plaza and their Arabic twins die on the error boundary when the device has no WebGL | A person must review and merge PR #452 for /cairo-plaza and deploy the updated code. | automation | 7h | gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR |
-| /client is publicly reachable with no auth and serves an internal client-acquisition dashboard | an owner must review, approve, and apply the authentication changes to the codebase. | automation | 7h | put it behind auth - not fixed, needs an owner decision |
-| Expired Black Friday banner and navbar pill are still live | A person must create the PR in the code repository, add the code deletions, and merge/deploy it. | automation | 7h | removed in a PR, not yet deployed |
-| The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head | A person must merge PR #1544. | automation | 7h | fixed in PR #1544 |
+| Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0 | A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code. | automation | 8h | load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed |
+| /employees and /ar/employees render unstyled | A developer must apply these changes to the two files, run tests, and commit the updates to the repository. | automation | 8h | import career.css - fix merged |
+| Intermittent 503 on /api/listings | a developer must apply | automation | 8h | partly fixed; still about 1 in 30 |
+| The unit page answers 200 with a body that says not found | A developer must apply the code change to the repository, run tests, and deploy the updated service. | automation | 8h | answer 503 instead of 200 when the unit cannot be served |
+| /explore and /cairo-plaza and their Arabic twins die on the error boundary when the device has no WebGL | A person must review and merge PR #452 for /cairo-plaza and deploy the updated code. | automation | 8h | gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR |
+| /client is publicly reachable with no auth and serves an internal client-acquisition dashboard | an owner must review, approve, and apply the authentication changes to the codebase. | automation | 8h | put it behind auth - not fixed, needs an owner decision |
+| Expired Black Friday banner and navbar pill are still live | A person must create the PR in the code repository, add the code deletions, and merge/deploy it. | automation | 8h | removed in a PR, not yet deployed |
+| The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head | A person must merge PR #1544. | automation | 8h | fixed in PR #1544 |
 
 ## 2. Blocked on a system
 
@@ -87,9 +87,7 @@ _Nothing here._
 
 Queued for more than an hour. Any bot may pull these.
 
-| What | Lane | Waiting | Next action |
-|---|---|---|---|
-| whatsapp-dispatch | automation | 3d 0h | Read the last error above and fix whatsapp-dispatch, then force one dispatch of whatsapp-dispatch and watch this row close |
+_Nothing here._
 
 ## 4. Finished in the last 24h
 
@@ -98,7 +96,7 @@ Closed with evidence another person can open.
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
 | llm-catalog-refresh | automation | 2h | b9a02835-66bb-4da8-8473-42f0a9f97eb9 |
-| ECC cannot persist on Cloudflare Workers | automation | 7h | the brain/known-defects list no longer carries 279cddd8264c75de (ingest 2026-12-28T01:03:33.061Z) |
+| ECC cannot persist on Cloudflare Workers | automation | 8h | the brain/known-defects list no longer carries 279cddd8264c75de (ingest 2026-12-28T01:03:33.061Z) |
 | llm-catalog-refresh has failed twice in a row | automation | 11h | The job's newest run succeeded at 2026-12-27T21:25:47.39+00:00 (run 88e2aeb6-5f97-40de-bdcf-51522c00802f), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T21:31:01.427Z. |
 | inventory-snapshot | automation | 22h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
 
@@ -120,16 +118,16 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 5m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
-| queue-executor | 12m ago | skipped | — |
-| staleness-guard | 12m ago | success | — |
-| whatsapp-dispatch | 12m ago | failed | whatsapp-dispatch has not succeeded for 111.6 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Its last success was 2026-12-23T17:10:35.374+00:00; it has run since (newest row 2026-12-27T17:10:36.453+00:00), and that run does not count as a success. |
-| ingest-tiers | 12m ago | failed | ingest-tiers has not succeeded for 54.7 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
-| work-queue | 12m ago | skipped | — |
-| tasks-reminders | 12m ago | skipped | — |
-| protection-check | 42m ago | failed | protection-check has not succeeded for 66.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success. |
-| sync-leads | 48m ago | skipped | — |
+| queue-executor | 6m ago | skipped | — |
+| work-queue | 7m ago | skipped | — |
+| tasks-reminders | 7m ago | skipped | — |
+| production-smoke | 7m ago | success | — |
+| lead-timers | 8m ago | skipped | — |
+| whatsapp-dispatch | 21m ago | failed | whatsapp-dispatch has not succeeded for 111.6 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Its last success was 2026-12-23T17:10:35.374+00:00; it has run since (newest row 2026-12-27T17:10:36.453+00:00), and that run does not count as a success. |
+| ingest-tiers | 21m ago | failed | ingest-tiers has not succeeded for 54.7 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
+| staleness-guard | 21m ago | success | — |
+| protection-check | 52m ago | failed | protection-check has not succeeded for 66.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success. |
+| sync-leads | 57m ago | skipped | — |
 | inventory-snapshot | 1h ago | success | — |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
@@ -137,16 +135,16 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | research-sweep | 2h ago | skipped | — |
 | client-matches | 2h ago | skipped | — |
 | sync-listings | 2h ago | skipped | — |
-| brain-brief | 2h ago | success | — |
-| job-liveness | 2h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
+| brain-brief | 3h ago | success | — |
+| job-liveness | 3h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
 | memory-consolidation | 5h ago | success | — |
 | inventory-sync | 5h ago | success | — |
 | expire-reservations | 6h ago | skipped | — |
 | maintenance | 6h ago | skipped | — |
 | client-followup | 15h ago | skipped | — |
-| stack-health | 18h ago | success | — |
-| agent-fleet | 18h ago | failed | the job reported failure with no cause |
-| mutation-log-guard | 19h ago | success | — |
+| stack-health | 19h ago | success | — |
+| agent-fleet | 19h ago | failed | the job reported failure with no cause |
+| mutation-log-guard | 20h ago | success | — |
 | sunday-list | 20h ago | success | — |
 | docs-rag-eval | 22h ago | success | — |
 
@@ -181,6 +179,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-27T02:10:07.491+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-27T02:14:10.058+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
