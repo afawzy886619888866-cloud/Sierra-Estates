@@ -173,3 +173,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 154 | 20261226_154_publish_gate_title_and_rent_floor.sql | - | open |
 | 155 | 20261226_155_promote_listings_calls_the_current_gate.sql | - | open |
 | 156 | 20261227_156_postgres_query_and_index_optimizations.sql | #1478 | open |
+| 157 | 20261228_157_push_notifications.sql | #1548 | open |
