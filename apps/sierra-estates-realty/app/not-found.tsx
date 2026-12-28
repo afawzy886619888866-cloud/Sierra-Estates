@@ -31,8 +31,23 @@ export default function NotFound() {
   // Cairo". The other Arabic pages set their own Arabic titles; this one cannot
   // export metadata (it is a client component), so it sets the title for the
   // language it is serving.
+  // Setting it once is not enough: the App Router re-applies the server-rendered
+  // <title> during hydration and overwrote the first assignment, so the tab kept
+  // saying "Sierra Estates - Luxury Real Estate New Cairo" (measured on 4c62ca75,
+  // where the effect was in the bundle and ran). This re-asserts the Arabic title
+  // whenever the head changes, and stops when the page unmounts.
   React.useEffect(() => {
-    if (isAr) document.title = 'الصفحة غير موجودة · Sierra Estates';
+    if (!isAr) return;
+    const AR_TITLE = 'الصفحة غير موجودة · Sierra Estates';
+    const apply = () => {
+      if (document.title !== AR_TITLE) document.title = AR_TITLE;
+    };
+    apply();
+    const head = document.head;
+    if (!head || typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(apply);
+    observer.observe(head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
   }, [isAr]);
 
   return (
