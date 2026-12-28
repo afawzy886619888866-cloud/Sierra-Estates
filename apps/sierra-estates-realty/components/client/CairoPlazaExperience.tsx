@@ -120,7 +120,7 @@ const realEvidence: EvidenceImage[] = [
     captionAr: 'صورة حية موثقة للموقع · مصاعد حديثة سريعة، تجاليد رخامية على الحوائط، ولافتات إرشادية',
   },
   {
-    src: '/cairo-plaza/site-photos/cp-exterior-banque-misr-frontage.png',
+    src: '/cairo-plaza/real-facade-ai-enhanced.jpg',
     altEn: 'Street view of Cairo Plaza tower base anchored by operational Banque Misr branch',
     altAr: 'لقطة شاملة لواجهة البرج التجارية المباشرة مع فرع بنك مصر المتكامل وماكينات الصراف الآلي',
     titleEn: 'Banque Misr Anchor Frontage',
