@@ -101,6 +101,10 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'picsum.photos' },
       { protocol: 'https', hostname: '**.picsum.photos' },
       { protocol: 'https', hostname: 'media.istockphoto.com' },
+      // Our own R2 bucket on the media.sierra-estates.net custom domain (the
+      // migrated copy of every listing photo). Without this the optimizer
+      // answers 400 "url parameter is not allowed" for every R2 image.
+      { protocol: 'https', hostname: 'media.sierra-estates.net' },
       // Sierra's own Property Finder listing photography (canonical image source)
       { protocol: 'https', hostname: 'static.shared.propertyfinder.eg' },
       { protocol: 'https', hostname: '**.propertyfinder.eg' },
