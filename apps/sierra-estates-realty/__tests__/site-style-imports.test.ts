@@ -99,6 +99,35 @@ describe('site stylesheet ownership', () => {
     expect(found.map((r: { route: string }) => r.route)).toContain('/ar');
   });
 
+  /**
+   * WHAT THIS GUARD CANNOT SEE, said here so nobody assumes it is total.
+   *
+   * - It reads class names that appear as literals: className="a b",
+   *   className={'a b'}, className={`a ${x}`}, and clsx/cn/classNames/twMerge
+   *   calls. A class assembled from a variable or a lookup table is invisible to
+   *   it, and so is a class that arrives from a CMS field or a database row.
+   * - It only knows classes defined in app/site-styles/*.css. A component whose
+   *   styles live in globals.css, a CSS module, or an inline <style> is outside
+   *   its map, and a class it cannot find an owner for is skipped rather than
+   *   reported - which is the warn-and-pass behaviour the owner asked for: the
+   *   guard blocks only when it can name both the prefix and the stylesheet that
+   *   owns it and show that the stylesheet never reaches the route.
+   * - It does not model specificity, @media, @supports or cascade order. A rule
+   *   that loads but is overridden still counts as loaded.
+   *
+   * Because of that, the two tests below exist: one pins the guard to a real
+   * namespace and stylesheet so it cannot quietly stop finding anything, and the
+   * other keeps the route floor. A guard that scans nothing passes everything.
+   */
+  it('can still see a real namespace and the stylesheet that owns it', () => {
+    const { classOwnership, prefixOwnership } = require('../lib/site/style-ownership');
+    const owners = classOwnership(process.cwd());
+    const prefixes = prefixOwnership(owners);
+    expect(prefixes.size).toBeGreaterThan(15);
+    expect(prefixes.has('cr')).toBe(true);
+    expect([...(prefixes.get('cr') ?? [])]).toContain('career.css');
+  });
+
   it('gives every route the stylesheet that owns the prefixes it renders', () => {
     const violations = findViolations(process.cwd()) as Array<{
       route: string;
