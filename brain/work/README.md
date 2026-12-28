@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 09:50 Cairo · commit `07de9a048` · read 2026-12-28T07:50:25Z.
+> Generated 28 Dec 2026, 09:57 Cairo · commit `ce862b534` · read 2026-12-28T07:57:02Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -118,15 +118,15 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| lead-timers | 0m ago | skipped | — |
-| queue-executor | 4m ago | skipped | — |
-| staleness-guard | 4m ago | success | — |
-| work-queue | 4m ago | skipped | — |
-| tasks-reminders | 5m ago | skipped | — |
-| production-smoke | 8m ago | success | — |
-| inventory-snapshot | 9m ago | success | — |
-| llm-catalog-refresh | 25m ago | success | — |
-| check-availability-sla | 25m ago | skipped | — |
+| production-smoke | 7m ago | success | — |
+| lead-timers | 7m ago | skipped | — |
+| queue-executor | 11m ago | skipped | — |
+| staleness-guard | 11m ago | success | — |
+| work-queue | 11m ago | skipped | — |
+| tasks-reminders | 11m ago | skipped | — |
+| inventory-snapshot | 16m ago | success | — |
+| llm-catalog-refresh | 32m ago | success | — |
+| check-availability-sla | 32m ago | skipped | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | skipped | — |
 | client-matches | 1h ago | skipped | — |
@@ -146,7 +146,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | agent-fleet | 17h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 18h ago | success | — |
 | sunday-list | 19h ago | success | — |
-| docs-rag-eval | 20h ago | success | — |
+| docs-rag-eval | 21h ago | success | — |
 
 ## Known defects
 
@@ -179,6 +179,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-27T01:15:56.668+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-27T01:15:58.884+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
