@@ -338,6 +338,10 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
   const quarantined = [];
   const impossiblePrice = [];
   const emptyRows = [];
+  // Rows the sheet says are available, with photos, size and price, and no
+  // bedroom count. Held since 2026-12-28 and named here in Arabic, because the
+  // person who can fix one is looking at the sheet, not at this log.
+  const heldForSpecs = [];
   // The owner's header row is his own; never require him to rename a column for
   // this script. If the "Unit Code" header is absent (it was blanked on the
   // 16-11-2026 master sheet), fall back to column A -- the column every row's
@@ -414,7 +418,23 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
         rule: priceRule,
       });
     }
-    const publishable = status === 'active' && !quarantinedRow && !priceRule && !emptyRow;
+    // THE INTAKE RULE (owner decision, 2026-12-28): a unit does not publish on
+    // its photos alone. The sheet has a Bedrooms column and the public gate
+    // refuses a row without a count, so a row that leaves it empty is held here
+    // instead of being written as PUBLISHABLE and quietly refused later. The
+    // row is never edited and never deleted: only publish_status is held.
+    const bedrooms = toInt(at('bedrooms'));
+    const missingSpecs = bedrooms > 0 ? [] : ['عدد غرف النوم'];
+    if (missingSpecs.length && status === 'active' && !quarantinedRow && !priceRule && !emptyRow) {
+      heldForSpecs.push({
+        code,
+        compound,
+        sheet_row: i + 1,
+        missing: missingSpecs,
+        reason_ar: `مش هتتنشر: ناقص ${missingSpecs.join('، ')} — اكتب العدد في عمود Bedrooms في الشيت.`,
+      });
+    }
+    const publishable = status === 'active' && !quarantinedRow && !priceRule && !emptyRow && missingSpecs.length === 0;
 
     const row = {
       id: listingIdFor(code),
@@ -428,7 +448,7 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
       price,
       price_currency: 'EGP',
       area_sqm: area,
-      bedrooms: toInt(at('bedrooms')),
+      bedrooms,
       bathrooms: toInt(at('bathrooms')),
       finishing_type: at('finishing') || null,
       furnishing_status: at('furnishing') || null,
@@ -470,6 +490,7 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
       quarantined,
       impossiblePrice,
       emptyRows,
+      heldForSpecs,
     },
   };
 }
@@ -606,7 +627,7 @@ export async function readExisting(url, key, codes) {
   for (let i = 0; i < codes.length; i += BATCH) {
     const slice = codes.slice(i, i + BATCH);
     const filter = slice.map((c) => `"${c.replace(/"/g, '')}"`).join(',');
-    const res = await fetch(`${url}/rest/v1/listings?select=id,code,status&code=in.(${encodeURIComponent(filter)})`, {
+    const res = await fetch(`${url}/rest/v1/listings?select=id,code,status,publish_status&code=in.(${encodeURIComponent(filter)})`, {
       headers: headers(key),
     });
     if (!res.ok) throw new Error(`existing-row read failed: ${res.status} ${await res.text()}`);
@@ -816,6 +837,19 @@ export async function sync(options = {}) {
     // "صفوف فاضية استُبعدت" - rows with no area, no type and no photo. Withheld
     // from the feed; the sheet and every cell in it are untouched.
     emptyRows: stats.emptyRows || [],
+    // 2026-12-28, owner decision: a unit does not publish on its photos alone.
+    // These rows are available, photographed, sized and priced, and carry no
+    // bedroom count, so they are held at REVIEW_REQUIRED until somebody types
+    // the number into the sheet. Named in Arabic, row by row: the person who
+    // can fix one is looking at the sheet.
+    heldForBedrooms: {
+      count: (stats.heldForSpecs || []).length,
+      rows: (stats.heldForSpecs || []).slice(0, 200),
+    },
+    // Already live before the condition existed, and still incomplete. Kept on
+    // the site on purpose, and listed here so the gap is worked off rather than
+    // forgotten.
+    grandfatheredLive: [],
     // 2026-12-20, owner decision: rows whose price cannot be true are withheld
     // from the feed, never corrected. No price is rewritten anywhere in this
     // script; the number in the sheet stays exactly as the owner typed it.
@@ -859,6 +893,17 @@ export async function sync(options = {}) {
         delete body.status;
         report.deferredStatus.push({ code: row.code, stored: match.status, sheet: row.status });
       }
+      // THE RULE BINDS WHAT COMES IN, NOT WHAT IS ALREADY OUT (2026-12-28).
+      // A row that is live today keeps its place: it was published before the
+      // bedroom condition existed, and the owner's instruction is that a live
+      // unit does not disappear while its record is being filled in. Sending
+      // REVIEW_REQUIRED here would demote it — the trigger only grandfathers a
+      // row that arrives PUBLISHABLE — so the sync keeps saying PUBLISHABLE for
+      // exactly those rows and reports them as incomplete instead.
+      if (match.publish_status === 'PUBLISHABLE' && row.publish_status === 'REVIEW_REQUIRED' && row.status === 'active') {
+        body.publish_status = 'PUBLISHABLE';
+        report.grandfatheredLive.push({ code: row.code, compound: row.compound, missing: ['عدد غرف النوم'] });
+      }
       report.updatedRows++;
     } else {
       delete body.id; // let the database mint the uuid
@@ -900,6 +945,38 @@ export async function sync(options = {}) {
   return report;
 }
 
+/**
+ * The run, in Arabic, for the people who fill the sheet.
+ *
+ * The sync reads the sheet and never writes it (its Google token is
+ * spreadsheets.readonly), so this block is where a data-entry person hears that
+ * a unit they entered did not publish and what is missing on it. It prints
+ * after the JSON report, at the end of the run.
+ */
+export function arabicSummary(report) {
+  const held = report.heldForBedrooms || { count: 0, rows: [] };
+  const kept = report.grandfatheredLive || [];
+  const lines = [];
+  lines.push('');
+  lines.push('=== تقرير المزامنة بالعربي ===');
+  lines.push(`الصفوف المقروءة من الشيت: ${report.sheetRows} — اتكتبت: ${report.publishable} وحدة قابلة للنشر.`);
+  if (held.count > 0) {
+    lines.push('');
+    lines.push(`قاعدة ٢٨ ديسمبر: الوحدة مش بتتنشر بصورها لوحدها. ${held.count} وحدة موقوفة لحد ما يتكتب عدد غرف النوم:`);
+    for (const row of held.rows) {
+      lines.push(`  - ${row.code} (${row.compound || 'بدون كومباوند'}) — صف ${row.sheet_row}: ناقص ${row.missing.join('، ')}`);
+    }
+    if (held.count > held.rows.length) lines.push(`  ... و${held.count - held.rows.length} كمان.`);
+  }
+  if (kept.length > 0) {
+    lines.push('');
+    lines.push(`${kept.length} وحدة منشورة بالفعل وناقصها عدد غرف النوم — فضلت على الموقع زي ما هي، ومحتاجة يتكتب العدد في الشيت:`);
+    for (const row of kept.slice(0, 50)) lines.push(`  - ${row.code} (${row.compound || 'بدون كومباوند'})`);
+    if (kept.length > 50) lines.push(`  ... و${kept.length - 50} كمان.`);
+  }
+  return lines.join('\n');
+}
+
 function parseArgs(argv) {
   const args = { apply: false, limit: 0, sheetId: null, report: null, fromFile: null, pinsFile: null, payloadOut: null };
   for (let i = 0; i < argv.length; i++) {
@@ -927,6 +1004,7 @@ if (isMain) {
     .then(async (report) => {
       const text = JSON.stringify(report, null, 2);
       console.log(text);
+      console.log(arabicSummary(report));
       if (args.report) {
         const fs = await import('node:fs');
         fs.writeFileSync(args.report, text);

@@ -170,3 +170,43 @@ test('invisible format characters are stripped from a compound name', () => {
   assert.equal(cleanCompound('New-Cairo'), 'New-Cairo'); // naming decisions are not taken here
   assert.equal(cleanCompound(undefined), '');
 });
+
+test('a photographed, priced, available row with no bedroom count is held, not published', () => {
+  // THE INTAKE RULE (owner decision, 2026-12-28): a unit does not publish on
+  // its photos alone. This row has everything the old rule asked for — code,
+  // compound, price, area, photo, available — and no bedroom count, which is
+  // exactly the shape of the 99 thin units that were live on 2026-12-28.
+  const values = [
+    HEADER,
+    ['REH-S-2213', 'Direct Owner', 'Resale', 'Madinaty', '16,000,000', '300', '0', '0', 'Ground',
+     'Fully Finished', 'Unfurnished', 'أحمد', '1022844661', '2844661', 'Available', 'شقة',
+     'https://a/1.jpg | https://a/2.jpg', '4', '', '', '', '', '', 'Egypt', '1022844661'],
+  ];
+  const { rows, stats } = buildRows(values, { pinFor: () => pin });
+  const row = rows[0];
+  assert.equal(row.publish_status, 'REVIEW_REQUIRED');
+  assert.equal(row.bedrooms, 0);
+  // The row is written, never dropped: the sheet and its cells are untouched.
+  assert.equal(row.images.length, 2);
+  assert.equal(row.price, 16_000_000);
+  // And the person who can fix it is told which row and what is missing.
+  assert.equal(stats.heldForSpecs.length, 1);
+  assert.equal(stats.heldForSpecs[0].code, 'REH-S-2213');
+  assert.deepEqual(stats.heldForSpecs[0].missing, ['عدد غرف النوم']);
+  assert.match(stats.heldForSpecs[0].reason_ar, /عدد غرف النوم/);
+});
+
+test('the bedroom count is the only new condition: bathrooms and type are not asked', () => {
+  // Bathrooms are empty on almost every sheet row and the sheet has no type
+  // column at all, so neither may hold a unit back — a rule no row can satisfy
+  // is a stopped pipeline, not a rule.
+  const values = [
+    HEADER,
+    ['NC-S-2455', 'Direct Owner', 'Resale', 'New Cairo', '25,000,000', '280', '3', '0', 'Third',
+     'Ultra Super Lux', 'Unfurnished', 'سامي', '1022844661', '2844661', 'Available', 'شقة',
+     'https://a/1.jpg', '1', '', '', '', '', '', 'Egypt', '1022844661'],
+  ];
+  const { rows } = buildRows(values, { pinFor: () => pin });
+  assert.equal(rows[0].publish_status, 'PUBLISHABLE');
+  assert.equal(rows[0].bathrooms, 0);
+});
