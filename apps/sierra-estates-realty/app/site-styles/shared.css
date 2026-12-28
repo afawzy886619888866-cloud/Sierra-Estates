@@ -677,6 +677,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   .se-site .mobile-footer-action{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 12px;border:1px solid #cfe3ee;border-radius:10px;background:#f7fbfe;color:#174e68;font-size:13px;font-weight:700;text-align:center;transition:transform 180ms cubic-bezier(.16,1,.3,1),box-shadow 180ms ease,background-color 180ms ease}
   .se-site .mobile-footer-action:active{transform:scale(.97)}
   .se-site .mobile-footer-action svg{width:17px;height:17px;flex:none;color:#168bbb}
+  /* The footer's global span colour (white at 62%) reached these links and
+     left them at 1.02:1 on #f7fbfe. The link's own colour is the right one. */
+  .se-site .mobile-footer-action span{color:inherit}
   .se-site .mobile-footer-action-primary{background:linear-gradient(115deg,#ad2d3e,#9b6b10);border-color:#aa7330;color:#fff;box-shadow:0 6px 16px rgba(144,48,54,.18)}
   .se-site .mobile-footer-action-primary svg{color:#fff}
   [data-theme="dark"] .se-site .mobile-footer-action{background:#172b3b;border-color:#304352;color:#e3edf3}
