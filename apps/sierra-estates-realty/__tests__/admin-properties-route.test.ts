@@ -135,7 +135,51 @@ describe('PATCH /api/admin/properties/[id]', () => {
     expect(res.status).toBe(404);
   });
 
-  test('verify action drives the production publish gate fields', async () => {
+  // THE GATE ANSWERS LAST (2026-12-28). Verify no longer means "published":
+  // the route writes the row, reads the gate's verdict back, and refuses with
+  // the reason in Arabic when the database held it. Both directions are tested,
+  // because a test that only proves the refusal would pass on a gate that
+  // refuses everything.
+  test('verify on a unit the gate holds answers 409 with the reason in Arabic', async () => {
+    getRecordMock.mockResolvedValue({
+      id: 'p1',
+      status: 'active',
+      publishStatus: 'STALE',
+      publishGate: { eligible: false, reason_codes: ['no_bedrooms'] },
+      seCode: 'SE-SUB-1',
+      code: 'HP-VL-01',
+    });
+
+    const res = await PATCH(makePatch('p1', { action: 'verify' }), {
+      params: Promise.resolve({ id: 'p1' }),
+    });
+    const body = await res.json();
+
+    expect(res.status).toBe(409);
+    expect(body.success).toBe(false);
+    expect(body.reason_codes).toEqual(['no_bedrooms']);
+    expect(body.error).toContain('مفيش عدد غرف النوم');
+  });
+
+  test('verify on a complete unit publishes it', async () => {
+    getRecordMock
+      .mockResolvedValueOnce({
+        id: 'p1',
+        status: 'active',
+        publishStatus: 'STALE',
+        publishGate: { eligible: false, reason_codes: ['no_bedrooms'] },
+        seCode: 'SE-SUB-1',
+        code: 'HP-VL-01',
+      })
+      .mockResolvedValueOnce({
+        id: 'p1',
+        status: 'active',
+        publishStatus: 'PUBLISHABLE',
+        publishGate: { eligible: true, reason_codes: [] },
+        seCode: 'SE-SUB-1',
+        code: 'HP-VL-01',
+      });
+
     const res = await PATCH(makePatch('p1', { action: 'verify' }), {
       params: Promise.resolve({ id: 'p1' }),
     });
