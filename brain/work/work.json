@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T14:14:11Z",
-  "generated_at_cairo": "28 Dec 2026, 16:14",
-  "commit": "61dd7da80",
+  "generated_at": "2026-12-28T14:21:10Z",
+  "generated_at_cairo": "28 Dec 2026, 16:21",
+  "commit": "ce463d77c",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-27T07:54:20.511+00:00"
+      "detail": "30 jobs, window back to 2026-12-27T08:03:08.963+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3151,6 +3151,30 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-28T14:16:05.375+00:00",
+      "error": null
+    },
+    {
+      "job": "protection-check",
+      "status": "failed",
+      "started_at": "2026-12-28T14:16:02.536+00:00",
+      "error": "protection-check has not succeeded for 72.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success."
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-28T14:15:58.517+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-28T14:15:56.646+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
       "started_at": "2026-12-28T14:10:51.385+00:00",
@@ -3178,24 +3202,6 @@
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-28T14:01:17.909+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-28T14:01:03.014+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-28T14:00:59.238+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-28T14:00:57.068+00:00",
       "error": null
     },
     {
@@ -3257,12 +3263,6 @@
       "status": "skipped",
       "started_at": "2026-12-28T10:10:39.618+00:00",
       "error": null
-    },
-    {
-      "job": "protection-check",
-      "status": "failed",
-      "started_at": "2026-12-28T08:15:59.711+00:00",
-      "error": "protection-check has not succeeded for 66.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success."
     },
     {
       "job": "client-matches",
