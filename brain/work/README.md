@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 15:00 Cairo · commit `d0944b167` · read 2026-12-28T13:00:27Z.
+> Generated 28 Dec 2026, 15:08 Cairo · commit `3e1f134ac` · read 2026-12-28T13:08:22Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -68,14 +68,14 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 6d 11h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 6d 11h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 6d 11h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0 | A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code. | automation | 11h | load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed |
-| /employees and /ar/employees render unstyled | A developer must apply these changes to the two files, run tests, and commit the updates to the repository. | automation | 11h | import career.css - fix merged |
-| Intermittent 503 on /api/listings | a developer must apply | automation | 11h | partly fixed; still about 1 in 30 |
-| The unit page answers 200 with a body that says not found | A developer must apply the code change to the repository, run tests, and deploy the updated service. | automation | 11h | answer 503 instead of 200 when the unit cannot be served |
-| /explore and /cairo-plaza and their Arabic twins die on the error boundary when the device has no WebGL | A person must review and merge PR #452 for /cairo-plaza and deploy the updated code. | automation | 11h | gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR |
-| /client is publicly reachable with no auth and serves an internal client-acquisition dashboard | an owner must review, approve, and apply the authentication changes to the codebase. | automation | 11h | put it behind auth - not fixed, needs an owner decision |
-| Expired Black Friday banner and navbar pill are still live | A person must create the PR in the code repository, add the code deletions, and merge/deploy it. | automation | 11h | removed in a PR, not yet deployed |
-| The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head | A person must merge PR #1544. | automation | 11h | fixed in PR #1544 |
+| Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0 | A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code. | automation | 12h | load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed |
+| /employees and /ar/employees render unstyled | A developer must apply these changes to the two files, run tests, and commit the updates to the repository. | automation | 12h | import career.css - fix merged |
+| Intermittent 503 on /api/listings | a developer must apply | automation | 12h | partly fixed; still about 1 in 30 |
+| The unit page answers 200 with a body that says not found | A developer must apply the code change to the repository, run tests, and deploy the updated service. | automation | 12h | answer 503 instead of 200 when the unit cannot be served |
+| /explore and /cairo-plaza and their Arabic twins die on the error boundary when the device has no WebGL | A person must review and merge PR #452 for /cairo-plaza and deploy the updated code. | automation | 12h | gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR |
+| /client is publicly reachable with no auth and serves an internal client-acquisition dashboard | an owner must review, approve, and apply the authentication changes to the codebase. | automation | 12h | put it behind auth - not fixed, needs an owner decision |
+| Expired Black Friday banner and navbar pill are still live | A person must create the PR in the code repository, add the code deletions, and merge/deploy it. | automation | 12h | removed in a PR, not yet deployed |
+| The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head | A person must merge PR #1544. | automation | 12h | fixed in PR #1544 |
 
 ## 2. Blocked on a system
 
@@ -95,10 +95,10 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| llm-catalog-refresh has failed twice in a row | automation | 29m | The job's newest run succeeded at 2026-12-28T12:25:34.818+00:00 (run e4265919-930c-4d1b-8083-55a5e47a1148), after the failure this row was opened for. Checked by the queue ingest at 2026-12-28T12:31:01.973Z. |
-| llm-catalog-refresh | automation | 35m | e4265919-930c-4d1b-8083-55a5e47a1148 |
+| llm-catalog-refresh has failed twice in a row | automation | 37m | The job's newest run succeeded at 2026-12-28T12:25:34.818+00:00 (run e4265919-930c-4d1b-8083-55a5e47a1148), after the failure this row was opened for. Checked by the queue ingest at 2026-12-28T12:31:01.973Z. |
+| llm-catalog-refresh | automation | 43m | e4265919-930c-4d1b-8083-55a5e47a1148 |
 | production-smoke | automation | 3h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52267276080 |
-| ECC cannot persist on Cloudflare Workers | automation | 11h | the brain/known-defects list no longer carries 279cddd8264c75de (ingest 2026-12-28T01:03:33.061Z) |
+| ECC cannot persist on Cloudflare Workers | automation | 12h | the brain/known-defects list no longer carries 279cddd8264c75de (ingest 2026-12-28T01:03:33.061Z) |
 
 ## Malformed rows
 
@@ -118,34 +118,34 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 1m ago | success | — |
-| lead-timers | 1m ago | skipped | — |
-| docs-rag-eval | 12m ago | success | — |
-| queue-executor | 14m ago | skipped | — |
-| work-queue | 14m ago | skipped | — |
-| tasks-reminders | 15m ago | skipped | — |
-| staleness-guard | 29m ago | success | — |
-| expire-photo-requests | 35m ago | skipped | — |
-| research-sweep | 35m ago | skipped | — |
-| llm-catalog-refresh | 35m ago | success | — |
-| check-availability-sla | 35m ago | skipped | — |
-| client-followup | 50m ago | skipped | — |
-| whatsapp-dispatch | 50m ago | skipped | — |
+| inventory-snapshot | 1m ago | success | — |
+| queue-executor | 7m ago | skipped | — |
+| work-queue | 7m ago | skipped | — |
+| tasks-reminders | 7m ago | skipped | — |
+| production-smoke | 9m ago | success | — |
+| lead-timers | 9m ago | skipped | — |
+| docs-rag-eval | 20m ago | success | — |
+| staleness-guard | 37m ago | success | — |
+| expire-photo-requests | 43m ago | skipped | — |
+| research-sweep | 43m ago | skipped | — |
+| llm-catalog-refresh | 43m ago | success | — |
+| check-availability-sla | 43m ago | skipped | — |
+| client-followup | 58m ago | skipped | — |
+| whatsapp-dispatch | 58m ago | skipped | — |
 | ingest-tiers | 2h ago | failed | the job reported failure with no cause |
 | sync-leads | 2h ago | skipped | — |
 | protection-check | 4h ago | failed | protection-check has not succeeded for 66.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success. |
-| inventory-snapshot | 5h ago | success | — |
 | client-matches | 6h ago | skipped | — |
 | sync-listings | 6h ago | skipped | — |
-| brain-brief | 6h ago | success | — |
+| brain-brief | 7h ago | success | — |
 | job-liveness | 7h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
 | memory-consolidation | 9h ago | success | — |
 | inventory-sync | 9h ago | success | — |
 | expire-reservations | 10h ago | skipped | — |
 | maintenance | 10h ago | skipped | — |
-| stack-health | 22h ago | success | — |
-| agent-fleet | 22h ago | failed | the job reported failure with no cause |
-| mutation-log-guard | 23h ago | success | — |
+| stack-health | 23h ago | success | — |
+| agent-fleet | 23h ago | failed | the job reported failure with no cause |
+| mutation-log-guard | 1d 0h ago | success | — |
 | sunday-list | 1d 0h ago | success | — |
 
 ## Known defects
@@ -179,6 +179,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-27T06:25:44.517+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-27T06:30:58.189+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
