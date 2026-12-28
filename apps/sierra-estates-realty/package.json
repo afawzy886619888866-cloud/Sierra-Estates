@@ -20,7 +20,7 @@
     "deploy:cf": "pnpm run build:cf && wrangler deploy"
   },
   "dependencies": {
-    "@ai-sdk/gateway": "^4.0.166",
+    "@ai-sdk/gateway": "^4.0.180",
     "@arizeai/openinference-semantic-conventions": "^2.18.1",
     "@google-cloud/storage": "^9.0.0",
     "@google/generative-ai": "^0.24.1",
