@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T16:27:26Z",
-  "generated_at_cairo": "28 Dec 2026, 18:27",
-  "commit": "1c1c7928b",
+  "generated_at": "2026-12-28T16:37:08Z",
+  "generated_at_cairo": "28 Dec 2026, 18:37",
+  "commit": "c9226a2ef",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-27T10:15:55.354+00:00"
+      "detail": "30 jobs, window back to 2026-12-27T10:24:10.624+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3151,6 +3151,42 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-28T16:31:05.279+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-28T16:30:59.783+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-28T16:30:56.445+00:00",
+      "error": null
+    },
+    {
+      "job": "protection-check",
+      "status": "failed",
+      "started_at": "2026-12-28T16:29:21.458+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-28T16:28:48.265+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-28T16:28:29.602+00:00",
+      "error": null
+    },
+    {
       "job": "llm-catalog-refresh",
       "status": "skipped",
       "started_at": "2026-12-28T16:25:56.94+00:00",
@@ -3163,18 +3199,6 @@
       "error": null
     },
     {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-28T16:25:53.191+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-28T16:23:11.779+00:00",
-      "error": null
-    },
-    {
       "job": "job-liveness",
       "status": "failed",
       "started_at": "2026-12-28T16:20:36.472+00:00",
@@ -3184,24 +3208,6 @@
       "job": "mutation-log-guard",
       "status": "success",
       "started_at": "2026-12-28T16:20:18.145+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-28T16:16:03.841+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-28T16:15:56.995+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-28T16:15:55.306+00:00",
       "error": null
     },
     {
@@ -3245,12 +3251,6 @@
       "status": "failed",
       "started_at": "2026-12-28T14:46:04.301+00:00",
       "error": "ingest-tiers has not succeeded for 60.7 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T10:41:25.743+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52277878160\",\"reportedBy\":\"workflow\"}"
-    },
-    {
-      "job": "protection-check",
-      "status": "failed",
-      "started_at": "2026-12-28T14:16:02.536+00:00",
-      "error": "protection-check has not succeeded for 72.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success."
     },
     {
       "job": "cline-automation",
