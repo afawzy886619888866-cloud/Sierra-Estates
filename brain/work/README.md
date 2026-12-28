@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 05:09 Cairo · commit `61e88e062` · read 2026-12-28T03:09:18Z.
+> Generated 28 Dec 2026, 05:16 Cairo · commit `4b9e5f8a1` · read 2026-12-28T03:16:51Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**60 waiting on him · 0 blocked on a system · 3 queued with nobody on them · 5 finished in the last 24h**
+**60 waiting on him · 0 blocked on a system · 2 queued with nobody on them · 5 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -87,7 +87,6 @@ Queued for more than an hour. Any bot may pull these.
 
 | What | Lane | Waiting | Next action |
 |---|---|---|---|
-| Supabase egress is over the plan: 6.67 GB of 5 GB | automation | 2h | two patches, one deployed |
 | Expired Black Friday banner and navbar pill are still live | automation | 2h | removed in a PR, not yet deployed |
 | The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head | automation | 2h | fixed in PR #1544 |
 
@@ -121,32 +120,32 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 4m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
-| queue-executor | 8m ago | success | — |
-| work-queue | 8m ago | skipped | — |
-| tasks-reminders | 8m ago | skipped | — |
-| staleness-guard | 23m ago | success | — |
-| ingest-tiers | 38m ago | failed | ingest-tiers has not succeeded for 48.4 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
-| check-availability-sla | 59m ago | skipped | — |
-| expire-photo-requests | 59m ago | skipped | — |
-| expire-reservations | 59m ago | skipped | — |
-| maintenance | 59m ago | skipped | — |
+| queue-executor | 1m ago | success | — |
+| work-queue | 1m ago | skipped | — |
+| tasks-reminders | 1m ago | skipped | — |
+| production-smoke | 12m ago | success | — |
+| lead-timers | 12m ago | skipped | — |
+| staleness-guard | 31m ago | success | — |
+| ingest-tiers | 46m ago | failed | ingest-tiers has not succeeded for 48.4 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
+| check-availability-sla | 1h ago | skipped | — |
+| expire-photo-requests | 1h ago | skipped | — |
+| expire-reservations | 1h ago | skipped | — |
+| maintenance | 1h ago | skipped | — |
 | protection-check | 1h ago | failed | protection-check has not succeeded for 60.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
 | llm-catalog-refresh | 1h ago | success | — |
 | research-sweep | 2h ago | skipped | — |
 | job-liveness | 3h ago | failed | 4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check |
-| client-followup | 9h ago | skipped | — |
-| whatsapp-dispatch | 9h ago | skipped | — |
+| client-followup | 10h ago | skipped | — |
+| whatsapp-dispatch | 10h ago | skipped | — |
 | stack-health | 13h ago | success | — |
 | agent-fleet | 13h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 14h ago | success | — |
 | sunday-list | 14h ago | success | — |
 | docs-rag-eval | 16h ago | success | — |
 | inventory-snapshot | 16h ago | success | — |
-| sync-leads | 16h ago | skipped | — |
-| client-matches | 20h ago | success | — |
-| sync-listings | 20h ago | success | — |
+| sync-leads | 17h ago | skipped | — |
+| client-matches | 21h ago | success | — |
+| sync-listings | 21h ago | success | — |
 | brain-brief | 21h ago | success | — |
 | memory-consolidation | 23h ago | success | — |
 | inventory-sync | 23h ago | success | — |
@@ -182,6 +181,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T20:00:59.13+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T20:07:19.551+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
