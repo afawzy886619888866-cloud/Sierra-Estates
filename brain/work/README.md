@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 06:20 Cairo · commit `303fa5ddc` · read 2026-12-28T04:20:30Z.
+> Generated 28 Dec 2026, 06:27 Cairo · commit `d7d4f8806` · read 2026-12-28T04:27:01Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -97,7 +97,7 @@ Closed with evidence another person can open.
 |---|---|---|---|
 | ECC cannot persist on Cloudflare Workers | automation | 3h | the brain/known-defects list no longer carries 279cddd8264c75de (ingest 2026-12-28T01:03:33.061Z) |
 | llm-catalog-refresh has failed twice in a row | automation | 6h | The job's newest run succeeded at 2026-12-27T21:25:47.39+00:00 (run 88e2aeb6-5f97-40de-bdcf-51522c00802f), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T21:31:01.427Z. |
-| llm-catalog-refresh | automation | 6h | 88e2aeb6-5f97-40de-bdcf-51522c00802f |
+| llm-catalog-refresh | automation | 7h | 88e2aeb6-5f97-40de-bdcf-51522c00802f |
 | inventory-snapshot | automation | 17h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
 | production-smoke | automation | 20h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
 
@@ -119,23 +119,23 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 4m ago | skipped | — |
-| work-queue | 4m ago | skipped | — |
-| tasks-reminders | 5m ago | skipped | — |
-| production-smoke | 7m ago | success | — |
-| lead-timers | 7m ago | success | — |
-| client-matches | 9m ago | success | — |
-| sync-leads | 9m ago | success | — |
-| sync-listings | 9m ago | success | — |
-| inventory-snapshot | 39m ago | success | — |
-| job-liveness | 39m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
-| staleness-guard | 39m ago | success | — |
-| memory-consolidation | 44m ago | success | — |
-| expire-photo-requests | 55m ago | skipped | — |
-| research-sweep | 55m ago | success | workflow concluded success |
-| llm-catalog-refresh | 55m ago | success | — |
-| check-availability-sla | 55m ago | skipped | — |
-| inventory-sync | 56m ago | success | — |
+| llm-catalog-refresh | 1m ago | in_flight | — |
+| check-availability-sla | 1m ago | skipped | — |
+| lead-timers | 1m ago | skipped | — |
+| production-smoke | 5m ago | success | — |
+| queue-executor | 11m ago | skipped | — |
+| work-queue | 11m ago | skipped | — |
+| tasks-reminders | 11m ago | skipped | — |
+| client-matches | 16m ago | success | — |
+| sync-leads | 16m ago | success | — |
+| sync-listings | 16m ago | success | — |
+| inventory-snapshot | 46m ago | success | — |
+| job-liveness | 46m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
+| staleness-guard | 46m ago | success | — |
+| memory-consolidation | 50m ago | success | — |
+| expire-photo-requests | 1h ago | skipped | — |
+| research-sweep | 1h ago | success | workflow concluded success |
+| inventory-sync | 1h ago | success | — |
 | ingest-tiers | 1h ago | failed | ingest-tiers has not succeeded for 48.4 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
 | expire-reservations | 2h ago | skipped | — |
 | maintenance | 2h ago | skipped | — |
@@ -180,6 +180,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T21:25:38.454+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T21:31:02.9+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
