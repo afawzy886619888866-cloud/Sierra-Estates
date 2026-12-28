@@ -1,6 +1,8 @@
 import 'server-only';
 import { getSupabaseAdmin } from '@sierra-estates/db';
 import * as crypto from 'crypto';
+import { propertyMediaPublicUrl } from '@/lib/media/property-media-url';
+import { putPropertyMediaObject } from '@/lib/media/r2-property-media';
 
 /**
  * Supabase Storage bucket for property media.
@@ -57,6 +59,20 @@ export class StorageService {
     // old default made every navigation revalidate every photo, and on the
     // Free plan there is no Smart CDN in front of the bucket to absorb that.
     // Egress was the item that took the project over its quota.
+    // R2 first (2026-12-28): the bucket behind media.sierra-estates.net has no
+    // egress charge, so new photos belong there. Supabase Storage stays as the
+    // fallback for an environment without the R2 binding (local dev, tests).
+    const writtenToR2 = await putPropertyMediaObject(
+      filePath,
+      new Uint8Array(buffer),
+      mimeType,
+      PUBLIC_PHOTO_CACHE_CONTROL,
+    ).catch(() => false);
+
+    if (writtenToR2) {
+      return propertyMediaPublicUrl(filePath);
+    }
+
     let { error } = await storage.upload(filePath, buffer, {
       contentType: mimeType,
       cacheControl: PUBLIC_PHOTO_CACHE_CONTROL,
@@ -88,10 +104,6 @@ export class StorageService {
       );
     }
 
-    const { data } = storage.getPublicUrl(filePath);
-    if (!data?.publicUrl) {
-      throw new Error(`Could not resolve a public URL for ${filePath}.`);
-    }
-    return data.publicUrl;
+    return propertyMediaPublicUrl(filePath);
   }
 }
