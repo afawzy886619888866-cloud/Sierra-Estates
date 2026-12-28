@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 13:46 Cairo · commit `fc62708e7` · read 2026-12-28T11:46:16Z.
+> Generated 28 Dec 2026, 13:55 Cairo · commit `91e522833` · read 2026-12-28T11:55:04Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -117,15 +117,15 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 0m ago | skipped | — |
-| work-queue | 0m ago | skipped | — |
-| tasks-reminders | 0m ago | skipped | — |
-| production-smoke | 6m ago | success | — |
-| lead-timers | 6m ago | skipped | — |
-| staleness-guard | 15m ago | success | — |
-| client-followup | 36m ago | skipped | — |
-| whatsapp-dispatch | 36m ago | skipped | — |
-| expire-photo-requests | 45m ago | failed | expire-photo-requests has not run for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-28T06:25:36.773+00:00. |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| queue-executor | 9m ago | skipped | — |
+| work-queue | 9m ago | skipped | — |
+| tasks-reminders | 9m ago | skipped | — |
+| staleness-guard | 24m ago | success | — |
+| client-followup | 44m ago | skipped | — |
+| whatsapp-dispatch | 44m ago | skipped | — |
+| expire-photo-requests | 54m ago | failed | expire-photo-requests has not run for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-28T06:25:36.773+00:00. |
 | ingest-tiers | 1h ago | failed | the job reported failure with no cause |
 | sync-leads | 1h ago | skipped | — |
 | research-sweep | 2h ago | success | workflow concluded success |
@@ -178,6 +178,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-27T05:00:32.154+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-27T05:00:57.837+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
