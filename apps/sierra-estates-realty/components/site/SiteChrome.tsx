@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useSite } from '@/lib/site/SiteContext';
 import { SiteConfig } from '@/lib/config';
+import { localizedHref, hasArabicRoute } from '@/lib/site/arabic-routes';
 
 export type ActiveNav = 'home' | 'cpds' | 'best' | 'net' | 'properties' | 'contact' | 'projects' | 'career' | 'vision' | null;
 
@@ -56,7 +57,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
     <>
       <nav className={`nav${scrolled ? ' scrolled' : ''}`} id="main-nav">
         <div className="wrap">
-          <Link href="/" className="brand" aria-label="Sierra Estates Homepage">
+          <Link href={localizedHref('/', isAr)} className="brand" aria-label="Sierra Estates Homepage">
             <span className="mark logo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/assets/sierra-shield-v2.png" width={40} height={43} alt="Sierra Estates" />
@@ -68,14 +69,14 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
           </Link>
 
           <div className="menu">
-            <Link href="/master-map" className={act('net')} style={active === 'net' ? { color: '#e9c176', fontWeight: 700 } : undefined}>
+            <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/master-map', isAr)} className={act('net')} style={active === 'net' ? { color: '#e9c176', fontWeight: 700 } : undefined}>
               {isAr ? 'الخريطة والرادار' : 'Map & Radar'}
             </Link>
-            <Link href="/atlas">{isAr ? 'أطلس القاهرة الجديدة' : 'Atlas'}</Link>
-            <Link href="/vision" className={act('vision')}>{isAr ? 'الرؤية' : 'Vision'}</Link>
-            <Link href="/compounds" className={act('cpds')}>{t('navCpds')}</Link>
-            <Link href="/properties" className={act('properties')}>{isAr ? 'العقارات' : 'Residences'}</Link>
-            <Link href="/roi">{isAr ? 'استثمر' : 'Invest'}</Link>
+            <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/atlas', isAr)}>{isAr ? 'أطلس القاهرة الجديدة' : 'Atlas'}</Link>
+            <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/vision', isAr)} className={act('vision')}>{isAr ? 'الرؤية' : 'Vision'}</Link>
+            <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/compounds', isAr)} className={act('cpds')}>{t('navCpds')}</Link>
+            <Link href={localizedHref('/properties', isAr)} className={act('properties')}>{isAr ? 'العقارات' : 'Residences'}</Link>
+            <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/roi', isAr)}>{isAr ? 'استثمر' : 'Invest'}</Link>
             <Link href={isAr ? '/ar/careers' : '/careers'} className={act('career')}>
               {isAr ? 'الوظائف' : 'Careers'}
             </Link>
@@ -83,7 +84,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
 
           <div className="nav-right">
             <Link
-              href="/easy-listing"
+              href={localizedHref('/easy-listing', isAr)}
               className="add-listing-btn"
               title={isAr ? 'أضف عقارك · ملاك ووسطاء ووكلاء وموظفين' : 'Add Listing · Owners, Brokers, Agents & Employees'}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
@@ -93,7 +94,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
               <span className="al-note">{t('addListingNote')}</span>
             </Link>
             <Link
-              href="/request"
+              href={localizedHref('/request', isAr)}
               className="req-now-btn"
               title={isAr ? 'أضف طلبك · استمارة الطلب' : 'Add Request · Property Request Form'}
             >
@@ -210,23 +211,23 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
             </div>
 
             <div className="mobile-drawer-links">
-              <Link href="/master-map" className={`mobile-drawer-link${active === 'net' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
+              <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/master-map', isAr)} className={`mobile-drawer-link${active === 'net' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
                 <Radar className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
                 <span>{isAr ? 'الخريطة والرادار' : 'Map & Radar'}</span>
               </Link>
-              <Link href="/properties" className={`mobile-drawer-link${active === 'properties' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
+              <Link href={localizedHref('/properties', isAr)} className={`mobile-drawer-link${active === 'properties' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
                 <Building2 className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
                 <span>{isAr ? 'الوحدات' : 'Properties'}</span>
               </Link>
-              <Link href="/atlas" className="mobile-drawer-link" onClick={() => setMobileMenuOpen(false)}>
+              <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/atlas', isAr)} className="mobile-drawer-link" onClick={() => setMobileMenuOpen(false)}>
                 <Map className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
                 <span>{isAr ? 'أطلس القاهرة الجديدة' : 'Atlas'}</span>
               </Link>
-              <Link href="/compounds" className={`mobile-drawer-link${active === 'cpds' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
+              <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/compounds', isAr)} className={`mobile-drawer-link${active === 'cpds' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
                 <Map className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
                 <span>{t('navCpds')}</span>
               </Link>
-              <Link href="/easy-listing" className="mobile-drawer-link" onClick={() => setMobileMenuOpen(false)}>
+              <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/easy-listing', isAr)} className="mobile-drawer-link" onClick={() => setMobileMenuOpen(false)}>
                 <PlusCircle className="i" style={{ width: 18, height: 18, color: '#10b981' }} />
                 <span>{t('addListing')}</span>
               </Link>
@@ -234,11 +235,11 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
                 <Building2 className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
                 <span>{isAr ? 'بنك المعلومات' : 'Info Bank'}</span>
               </Link>
-              <Link href="/careers" className={`mobile-drawer-link${active === 'career' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
+              <Link href={localizedHref('/careers', isAr)} className={`mobile-drawer-link${active === 'career' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
                 <Briefcase className="i" style={{ width: 18, height: 18, color: '#6366f1' }} />
                 <span>{isAr ? 'الوظائف والانضمام لفريقنا' : 'Careers & Join Team'}</span>
               </Link>
-              <Link href="/admin/login" className="mobile-drawer-link" onClick={() => setMobileMenuOpen(false)}>
+              <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/admin/login', isAr)} className="mobile-drawer-link" onClick={() => setMobileMenuOpen(false)}>
                 <LogIn className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
                 <span>{isAr ? 'دخول الموظفين' : 'Staff sign in'}</span>
               </Link>
@@ -281,7 +282,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
                 <Phone className="i" style={{ width: 18, height: 18, color: '#10b981' }} />
                 <span>{isAr ? `واتساب بزنس (${SiteConfig.contact.whatsappDisplay})` : `WhatsApp Business (${SiteConfig.contact.whatsappDisplay})`}</span>
               </a>
-              <Link href="/request" className={`mobile-drawer-link${active === 'contact' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
+              <Link href={localizedHref('/request', isAr)} className={`mobile-drawer-link${active === 'contact' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
                 <Phone className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
                 <span>{t('reqNow')}</span>
               </Link>
@@ -301,7 +302,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
 
             <div className="mobile-drawer-footer">
               <Link
-                href="/request"
+                href={localizedHref('/request', isAr)}
                 className="btn btn-pri"
                 onClick={() => setMobileMenuOpen(false)}
                 style={{
@@ -387,19 +388,19 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
 
       {/* Mobile Bottom Navigation Bar: Exactly Map, Compounds, Add Listing, and Request */}
       <nav className="bottom-nav">
-        <Link href="/master-map" className={`bn-item${active === 'net' ? ' active' : ''}`} title={isAr ? 'الخريطة والرادار' : 'Map & Radar'}>
+        <Link href={localizedHref('/master-map', isAr)} className={`bn-item${active === 'net' ? ' active' : ''}`} title={isAr ? 'الخريطة والرادار' : 'Map & Radar'}>
           <Radar className="i" style={active === 'net' ? { color: '#e9c176' } : undefined} />
           <span>{isAr ? 'الخريطة' : 'Map'}</span>
         </Link>
-        <Link href="/compounds" className={`bn-item${active === 'cpds' ? ' active' : ''}`} title={t('navCpds')}>
+        <Link href={localizedHref('/compounds', isAr)} className={`bn-item${active === 'cpds' ? ' active' : ''}`} title={t('navCpds')}>
           <Building2 className="i" style={active === 'cpds' ? { color: '#e9c176' } : undefined} />
           <span>{t('navCpds')}</span>
         </Link>
-        <Link href="/easy-listing" className="bn-item" title={t('addListing')}>
+        <Link href={localizedHref('/easy-listing', isAr)} className="bn-item" title={t('addListing')}>
           <PlusCircle className="i" style={{ color: '#10b981' }} />
           <span>{t('addListing')}</span>
         </Link>
-        <Link href="/request" className={`bn-item${active === 'contact' ? ' active' : ''}`} title={t('reqNow')} style={{ position: 'relative' }}>
+        <Link href={localizedHref('/request', isAr)} className={`bn-item${active === 'contact' ? ' active' : ''}`} title={t('reqNow')} style={{ position: 'relative' }}>
           <span
             style={{
               position: 'absolute',
