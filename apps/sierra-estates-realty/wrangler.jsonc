@@ -102,5 +102,13 @@
   // paste the id it prints below — the placeholder will fail a deploy.
   "kv_namespaces": [
     { "binding": "INVENTORY_SNAPSHOT", "id": "701b41990e8d41d1a1d26bec94f8618f" }
+  ],
+  // Property photos (2026-12-28). The bucket behind media.sierra-estates.net;
+  // R2 has no egress charge, so serving listing photos from it costs nothing
+  // per view. New uploads are written through this binding
+  // (lib/media/r2-property-media.ts); without it they fall back to Supabase
+  // Storage, which is why local dev still works.
+  "r2_buckets": [
+    { "binding": "PROPERTY_MEDIA", "bucket_name": "property-media" }
   ]
 }

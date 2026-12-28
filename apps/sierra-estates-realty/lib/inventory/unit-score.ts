@@ -122,6 +122,12 @@ export function sourceOf(channel: unknown): { key: SourceKey; labelAr: string; l
     }
     return { key: 'whatsapp', labelAr: 'واتساب', labelEn: 'WhatsApp' };
   }
+  // An owner who registered the unit himself through /easy-listing is an
+  // owner, not "other". The channel records the door he came through, not a
+  // different kind of source.
+  if (c.includes('easy-listing') || c.includes('easy_listing')) {
+    return { key: 'owner', labelAr: 'مالك · إدخال مباشر', labelEn: 'owner · easy listing' };
+  }
   if (/(^|[^a-z])owners?([^a-z]|$)/.test(c) || c.includes('مالك')) {
     return { key: 'owner', labelAr: 'مالك', labelEn: 'owner' };
   }

@@ -637,7 +637,13 @@ jobs:
           WHATSAPP_GATEWAY_URL: ${{ secrets.WHATSAPP_GATEWAY_URL }}
           WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
           # The admin WhatsApp routes fail closed without this key (screenshot, QR, outbox).
-          OPENWA_ADMIN_API_KEY: ${{ secrets.OPENWA_ADMIN_API_KEY }}
+          # Both Worker names carry the SAME value on purpose (2026-12-28). The gateway
+          # probe reads OPENWA_ADMIN_API_KEY first while the sender reads
+          # WHATSAPP_API_TOKEN first; the station's key is documented to equal the
+          # Worker's WHATSAPP_API_TOKEN, so injecting it under both names stops the
+          # two paths from authenticating with different secrets. See
+          # docs/WHATSAPP_STATION_AWS_RUNBOOK.md:125.
+          OPENWA_ADMIN_API_KEY: ${{ secrets.WHATSAPP_API_TOKEN }}
           INVENTORY_SHEET_ID: ${{ secrets.INVENTORY_SHEET_ID }}
           MASTER_SHEET_ID: ${{ secrets.MASTER_SHEET_ID }}
           SHEETS_WEBAPP_URL: ${{ secrets.SHEETS_WEBAPP_URL }}
