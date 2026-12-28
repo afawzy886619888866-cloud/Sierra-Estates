@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T00:07:05Z",
-  "generated_at_cairo": "28 Dec 2026, 02:07",
-  "commit": "99ed32b87",
+  "generated_at": "2026-12-28T00:14:29Z",
+  "generated_at_cairo": "28 Dec 2026, 02:14",
+  "commit": "af1fef955",
   "counts": {
     "waiting_on_him": 54,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T15:25:36.273+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T16:00:55.846+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2776,13 +2776,37 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-28T00:03:50.179+00:00",
+      "started_at": "2026-12-28T00:12:43.878+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-28T00:03:36.289+00:00",
+      "started_at": "2026-12-28T00:12:31.287+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-28T00:11:04.868+00:00",
+      "error": null
+    },
+    {
+      "job": "expire-photo-requests",
+      "status": "skipped",
+      "started_at": "2026-12-28T00:11:01.772+00:00",
+      "error": null
+    },
+    {
+      "job": "expire-reservations",
+      "status": "skipped",
+      "started_at": "2026-12-28T00:11:01.325+00:00",
+      "error": null
+    },
+    {
+      "job": "maintenance",
+      "status": "skipped",
+      "started_at": "2026-12-28T00:10:58.617+00:00",
       "error": null
     },
     {
@@ -2796,18 +2820,6 @@
       "status": "success",
       "started_at": "2026-12-28T00:01:06.915+00:00",
       "error": null
-    },
-    {
-      "job": "expire-reservations",
-      "status": "failed",
-      "started_at": "2026-12-28T00:01:06.915+00:00",
-      "error": "expire-reservations has not succeeded for 117.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:56.772+00:00; it has run since (newest row 2026-12-27T02:10:07.491+00:00, status failed), and that run does not count as a success."
-    },
-    {
-      "job": "maintenance",
-      "status": "failed",
-      "started_at": "2026-12-28T00:01:06.915+00:00",
-      "error": "maintenance has not succeeded for 117.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-27T02:10:04.447+00:00, status failed), and that run does not count as a success."
     },
     {
       "job": "work-queue",
@@ -2831,18 +2843,6 @@
       "job": "llm-catalog-refresh",
       "status": "success",
       "started_at": "2026-12-27T22:26:06.685+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-27T22:26:04.714+00:00",
-      "error": null
-    },
-    {
-      "job": "expire-photo-requests",
-      "status": "skipped",
-      "started_at": "2026-12-27T21:25:55.44+00:00",
       "error": null
     },
     {
