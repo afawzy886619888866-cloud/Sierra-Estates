@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 05:39 Cairo · commit `74365cbbb` · read 2026-12-28T03:39:37Z.
+> Generated 28 Dec 2026, 05:48 Cairo · commit `98e37bb2c` · read 2026-12-28T03:48:24Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**61 waiting on him · 0 blocked on a system · 1 queued with nobody on them · 5 finished in the last 24h**
+**62 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 5 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -75,6 +75,7 @@ Each row carries the question. Nothing here moves without his word.
 | /explore and /cairo-plaza and their Arabic twins die on the error boundary when the device has no WebGL | A person must review and merge PR #452 for /cairo-plaza and deploy the updated code. | automation | 2h | gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR |
 | /client is publicly reachable with no auth and serves an internal client-acquisition dashboard | an owner must review, approve, and apply the authentication changes to the codebase. | automation | 2h | put it behind auth - not fixed, needs an owner decision |
 | Expired Black Friday banner and navbar pill are still live | A person must create the PR in the code repository, add the code deletions, and merge/deploy it. | automation | 2h | removed in a PR, not yet deployed |
+| The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head | A person must merge PR #1544. | automation | 2h | fixed in PR #1544 |
 
 ## 2. Blocked on a system
 
@@ -86,9 +87,7 @@ _Nothing here._
 
 Queued for more than an hour. Any bot may pull these.
 
-| What | Lane | Waiting | Next action |
-|---|---|---|---|
-| The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head | automation | 2h | fixed in PR #1544 |
+_Nothing here._
 
 ## 4. Finished in the last 24h
 
@@ -120,23 +119,24 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| memory-consolidation | 3m ago | success | — |
-| production-smoke | 4m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
-| queue-executor | 9m ago | success | — |
-| work-queue | 9m ago | skipped | — |
-| tasks-reminders | 9m ago | skipped | — |
-| expire-photo-requests | 14m ago | skipped | — |
-| research-sweep | 14m ago | success | workflow concluded success |
-| llm-catalog-refresh | 14m ago | success | — |
-| check-availability-sla | 14m ago | skipped | — |
-| inventory-sync | 15m ago | success | — |
-| staleness-guard | 54m ago | success | — |
+| queue-executor | 2m ago | success | — |
+| work-queue | 2m ago | skipped | — |
+| tasks-reminders | 2m ago | skipped | — |
+| production-smoke | 5m ago | success | — |
+| lead-timers | 6m ago | skipped | — |
+| inventory-snapshot | 7m ago | success | — |
+| job-liveness | 7m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
+| staleness-guard | 7m ago | success | — |
+| memory-consolidation | 12m ago | success | — |
+| expire-photo-requests | 23m ago | skipped | — |
+| research-sweep | 23m ago | success | workflow concluded success |
+| llm-catalog-refresh | 23m ago | success | — |
+| check-availability-sla | 23m ago | skipped | — |
+| inventory-sync | 24m ago | success | — |
 | ingest-tiers | 1h ago | failed | ingest-tiers has not succeeded for 48.4 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
 | expire-reservations | 1h ago | skipped | — |
 | maintenance | 1h ago | skipped | — |
 | protection-check | 1h ago | failed | protection-check has not succeeded for 60.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
-| job-liveness | 3h ago | failed | 4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check |
 | client-followup | 10h ago | skipped | — |
 | whatsapp-dispatch | 10h ago | skipped | — |
 | stack-health | 13h ago | success | — |
@@ -144,7 +144,6 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | mutation-log-guard | 14h ago | success | — |
 | sunday-list | 15h ago | success | — |
 | docs-rag-eval | 16h ago | success | — |
-| inventory-snapshot | 16h ago | success | — |
 | sync-leads | 17h ago | skipped | — |
 | client-matches | 21h ago | success | — |
 | sync-listings | 21h ago | success | — |
@@ -181,6 +180,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T20:45:56.95+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T21:00:55.42+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |

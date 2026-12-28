@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-28T03:39:37Z",
-  "generated_at_cairo": "28 Dec 2026, 05:39",
-  "commit": "74365cbbb",
+  "generated_at": "2026-12-28T03:48:24Z",
+  "generated_at_cairo": "28 Dec 2026, 05:48",
+  "commit": "98e37bb2c",
   "counts": {
-    "waiting_on_him": 61,
+    "waiting_on_him": 62,
     "blocked_on_system": 0,
-    "queued_unclaimed": 1,
+    "queued_unclaimed": 0,
     "finished_24h": 5,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T20:45:56.95+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T21:00:55.42+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2594,10 +2594,7 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "removed in a PR, not yet deployed"
-      }
-    ],
-    "blocked": [],
-    "queued": [
+      },
       {
         "id": "28c805b8-24d1-4027-97ec-b05dae4a18cb",
         "source": "brain/known-defects",
@@ -2607,18 +2604,18 @@
         "lane": "automation",
         "next_action": "fixed in PR #1544",
         "priority": 0,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "A person must merge PR #1544.",
+        "waiting_on": "Ahmed",
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
-        "attempts": 0,
+        "attempts": 1,
         "evidence": null,
         "created_at": "2026-12-28T01:03:32.982102+00:00",
-        "updated_at": "2026-12-28T03:30:49.651+00:00",
+        "updated_at": "2026-12-28T03:46:18.547061+00:00",
         "closed_at": null,
         "failure_count": 0,
         "last_failure": null,
@@ -2626,7 +2623,7 @@
         "last_output": null,
         "title_ar": "بوابة النشر نشرت كوميت قديم: نشرت head_sha بتاع الـ CI اللي شغّلتها لكن العلامة كانت على head بتاع الـ main",
         "next_action_ar": "اتصلح في PR #1544",
-        "stop_note_ar": null,
+        "stop_note_ar": "يجب على شخص دمج PR #1544.",
         "command": null,
         "command_args": {},
         "requested_by": null,
@@ -2641,6 +2638,8 @@
         "nextAction": "fixed in PR #1544"
       }
     ],
+    "blocked": [],
+    "queued": [],
     "finished": [
       {
         "id": "bbfd81a1-676c-4b48-8c79-ad7529f9d143",
@@ -3110,39 +3109,57 @@
   },
   "ledger": [
     {
-      "job": "memory-consolidation",
-      "status": "success",
-      "started_at": "2026-12-28T03:36:37.726+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-28T03:35:11.128+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-28T03:34:54.563+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "success",
-      "started_at": "2026-12-28T03:31:02.918+00:00",
+      "started_at": "2026-12-28T03:46:10.24+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-28T03:30:58.388+00:00",
+      "started_at": "2026-12-28T03:46:01.691+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-28T03:30:55.795+00:00",
+      "started_at": "2026-12-28T03:45:57.114+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-28T03:43:09.276+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-28T03:42:47.186+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-snapshot",
+      "status": "success",
+      "started_at": "2026-12-28T03:41:19.213+00:00",
+      "error": null
+    },
+    {
+      "job": "job-liveness",
+      "status": "failed",
+      "started_at": "2026-12-28T03:41:15.124+00:00",
+      "error": "2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check"
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-28T03:41:07.141+00:00",
+      "error": null
+    },
+    {
+      "job": "memory-consolidation",
+      "status": "success",
+      "started_at": "2026-12-28T03:36:37.726+00:00",
       "error": null
     },
     {
@@ -3176,12 +3193,6 @@
       "error": null
     },
     {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-28T02:46:06.335+00:00",
-      "error": null
-    },
-    {
       "job": "ingest-tiers",
       "status": "failed",
       "started_at": "2026-12-28T02:31:10.778+00:00",
@@ -3204,12 +3215,6 @@
       "status": "failed",
       "started_at": "2026-12-28T02:01:40.594+00:00",
       "error": "protection-check has not succeeded for 60.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success."
-    },
-    {
-      "job": "job-liveness",
-      "status": "failed",
-      "started_at": "2026-12-27T23:43:01.834+00:00",
-      "error": "4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check"
     },
     {
       "job": "client-followup",
@@ -3251,12 +3256,6 @@
       "job": "docs-rag-eval",
       "status": "success",
       "started_at": "2026-12-27T10:57:22.958+00:00",
-      "error": null
-    },
-    {
-      "job": "inventory-snapshot",
-      "status": "success",
-      "started_at": "2026-12-27T10:52:20.406+00:00",
       "error": null
     },
     {
