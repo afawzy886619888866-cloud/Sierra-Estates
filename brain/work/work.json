@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T04:11:07Z",
-  "generated_at_cairo": "28 Dec 2026, 06:11",
-  "commit": "7f71404d8",
+  "generated_at": "2026-12-28T04:20:30Z",
+  "generated_at_cairo": "28 Dec 2026, 06:20",
+  "commit": "303fa5ddc",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T21:15:54.484+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T21:25:38.454+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3109,33 +3109,51 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-28T04:07:51.58+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-28T04:07:37.322+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-28T04:01:03.957+00:00",
+      "started_at": "2026-12-28T04:16:12.726+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-28T04:00:57.892+00:00",
+      "started_at": "2026-12-28T04:16:03.014+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-28T04:00:55.338+00:00",
+      "started_at": "2026-12-28T04:15:57.936+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-28T04:13:29.099+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "success",
+      "started_at": "2026-12-28T04:13:15.943+00:00",
+      "error": null
+    },
+    {
+      "job": "client-matches",
+      "status": "success",
+      "started_at": "2026-12-28T04:11:26.654+00:00",
+      "error": null
+    },
+    {
+      "job": "sync-leads",
+      "status": "success",
+      "started_at": "2026-12-28T04:11:25.066+00:00",
+      "error": null
+    },
+    {
+      "job": "sync-listings",
+      "status": "success",
+      "started_at": "2026-12-28T04:11:11.017+00:00",
       "error": null
     },
     {
@@ -3256,24 +3274,6 @@
       "job": "docs-rag-eval",
       "status": "success",
       "started_at": "2026-12-27T10:57:22.958+00:00",
-      "error": null
-    },
-    {
-      "job": "sync-leads",
-      "status": "skipped",
-      "started_at": "2026-12-27T10:10:37.184+00:00",
-      "error": null
-    },
-    {
-      "job": "client-matches",
-      "status": "success",
-      "started_at": "2026-12-27T06:10:18.898+00:00",
-      "error": null
-    },
-    {
-      "job": "sync-listings",
-      "status": "success",
-      "started_at": "2026-12-27T06:10:04.075+00:00",
       "error": null
     },
     {

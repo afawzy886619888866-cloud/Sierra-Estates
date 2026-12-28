@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 06:11 Cairo · commit `7f71404d8` · read 2026-12-28T04:11:07Z.
+> Generated 28 Dec 2026, 06:20 Cairo · commit `303fa5ddc` · read 2026-12-28T04:20:30Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -119,20 +119,23 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 3m ago | success | — |
-| lead-timers | 4m ago | skipped | — |
-| queue-executor | 10m ago | skipped | — |
-| work-queue | 10m ago | skipped | — |
-| tasks-reminders | 10m ago | skipped | — |
-| inventory-snapshot | 30m ago | success | — |
-| job-liveness | 30m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
-| staleness-guard | 30m ago | success | — |
-| memory-consolidation | 34m ago | success | — |
-| expire-photo-requests | 45m ago | skipped | — |
-| research-sweep | 46m ago | success | workflow concluded success |
-| llm-catalog-refresh | 46m ago | success | — |
-| check-availability-sla | 46m ago | skipped | — |
-| inventory-sync | 46m ago | success | — |
+| queue-executor | 4m ago | skipped | — |
+| work-queue | 4m ago | skipped | — |
+| tasks-reminders | 5m ago | skipped | — |
+| production-smoke | 7m ago | success | — |
+| lead-timers | 7m ago | success | — |
+| client-matches | 9m ago | success | — |
+| sync-leads | 9m ago | success | — |
+| sync-listings | 9m ago | success | — |
+| inventory-snapshot | 39m ago | success | — |
+| job-liveness | 39m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
+| staleness-guard | 39m ago | success | — |
+| memory-consolidation | 44m ago | success | — |
+| expire-photo-requests | 55m ago | skipped | — |
+| research-sweep | 55m ago | success | workflow concluded success |
+| llm-catalog-refresh | 55m ago | success | — |
+| check-availability-sla | 55m ago | skipped | — |
+| inventory-sync | 56m ago | success | — |
 | ingest-tiers | 1h ago | failed | ingest-tiers has not succeeded for 48.4 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
 | expire-reservations | 2h ago | skipped | — |
 | maintenance | 2h ago | skipped | — |
@@ -144,9 +147,6 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | mutation-log-guard | 15h ago | success | — |
 | sunday-list | 15h ago | success | — |
 | docs-rag-eval | 17h ago | success | — |
-| sync-leads | 18h ago | skipped | — |
-| client-matches | 22h ago | success | — |
-| sync-listings | 22h ago | success | — |
 | brain-brief | 22h ago | success | — |
 
 ## Known defects
@@ -180,6 +180,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T21:15:54.484+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T21:25:38.454+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
