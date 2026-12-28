@@ -322,6 +322,16 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         // The slowest successful run in the ledger is 22 s, but a run fetches
         // up to 1,666 Property Finder ads and a slow upstream is normal. Two
         // minutes is headroom, not a target.
+        //
+        // 2026-12-28: it never fitted in the Worker. A run spends the free
+        // plan's ~50 subrequests on dedupe paging, source fetches and per-row
+        // writes, and the isolate was killed before it could close its own
+        // ledger row - the sweep then closed it as `{"killed":true}` and the job
+        // had not succeeded since 2026-12-26T02:05Z. So it is handed to a runner
+        // now, the way memory-consolidation and research-sweep already are. The
+        // route stays for a deliberate manual call; it is not the scheduled path.
+        fireAndForget: true,
+        handoffWorkflow: 'ingest-tiers.yml',
         deadlineMs: 120_000,
         description: '3-tier unit ingestion (migration 065): owner workflow first, then the newest Property Finder ads, then the best 50 broker units scored against the compound AVM — every tier deduped against the ones before it. Runs at 02:05 UTC, before the night window, so the other syncs read a deduped inventory.',
     },
