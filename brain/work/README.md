@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 06:27 Cairo · commit `d7d4f8806` · read 2026-12-28T04:27:01Z.
+> Generated 28 Dec 2026, 06:36 Cairo · commit `590e9b985` · read 2026-12-28T04:36:42Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**62 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 5 finished in the last 24h**
+**62 waiting on him · 0 blocked on a system · 1 queued with nobody on them · 4 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -87,7 +87,9 @@ _Nothing here._
 
 Queued for more than an hour. Any bot may pull these.
 
-_Nothing here._
+| What | Lane | Waiting | Next action |
+|---|---|---|---|
+| llm-catalog-refresh | automation | 4d 4h | The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of llm-catalog-refresh and watch this row close |
 
 ## 4. Finished in the last 24h
 
@@ -96,10 +98,9 @@ Closed with evidence another person can open.
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
 | ECC cannot persist on Cloudflare Workers | automation | 3h | the brain/known-defects list no longer carries 279cddd8264c75de (ingest 2026-12-28T01:03:33.061Z) |
-| llm-catalog-refresh has failed twice in a row | automation | 6h | The job's newest run succeeded at 2026-12-27T21:25:47.39+00:00 (run 88e2aeb6-5f97-40de-bdcf-51522c00802f), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T21:31:01.427Z. |
-| llm-catalog-refresh | automation | 7h | 88e2aeb6-5f97-40de-bdcf-51522c00802f |
+| llm-catalog-refresh has failed twice in a row | automation | 7h | The job's newest run succeeded at 2026-12-27T21:25:47.39+00:00 (run 88e2aeb6-5f97-40de-bdcf-51522c00802f), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T21:31:01.427Z. |
 | inventory-snapshot | automation | 17h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
-| production-smoke | automation | 20h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
+| production-smoke | automation | 21h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52075618194 |
 
 ## Malformed rows
 
@@ -119,24 +120,24 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| llm-catalog-refresh | 1m ago | in_flight | — |
-| check-availability-sla | 1m ago | skipped | — |
-| lead-timers | 1m ago | skipped | — |
 | production-smoke | 5m ago | success | — |
-| queue-executor | 11m ago | skipped | — |
-| work-queue | 11m ago | skipped | — |
-| tasks-reminders | 11m ago | skipped | — |
-| client-matches | 16m ago | success | — |
-| sync-leads | 16m ago | success | — |
-| sync-listings | 16m ago | success | — |
-| inventory-snapshot | 46m ago | success | — |
-| job-liveness | 46m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
-| staleness-guard | 46m ago | success | — |
-| memory-consolidation | 50m ago | success | — |
+| lead-timers | 5m ago | skipped | — |
+| queue-executor | 6m ago | skipped | — |
+| staleness-guard | 6m ago | success | — |
+| work-queue | 6m ago | skipped | — |
+| tasks-reminders | 6m ago | skipped | — |
+| llm-catalog-refresh | 11m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 11m ago | skipped | — |
+| client-matches | 25m ago | success | — |
+| sync-leads | 25m ago | success | — |
+| sync-listings | 26m ago | success | — |
+| inventory-snapshot | 55m ago | success | — |
+| job-liveness | 55m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
+| memory-consolidation | 1h ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | success | workflow concluded success |
 | inventory-sync | 1h ago | success | — |
-| ingest-tiers | 1h ago | failed | ingest-tiers has not succeeded for 48.4 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
+| ingest-tiers | 2h ago | failed | ingest-tiers has not succeeded for 48.4 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
 | expire-reservations | 2h ago | skipped | — |
 | maintenance | 2h ago | skipped | — |
 | protection-check | 2h ago | failed | protection-check has not succeeded for 60.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
@@ -145,7 +146,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | stack-health | 14h ago | success | — |
 | agent-fleet | 14h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 15h ago | success | — |
-| sunday-list | 15h ago | success | — |
+| sunday-list | 16h ago | success | — |
 | docs-rag-eval | 17h ago | success | — |
 | brain-brief | 22h ago | success | — |
 
@@ -180,6 +181,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T21:31:02.9+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T21:43:18.008+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
