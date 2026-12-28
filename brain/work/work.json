@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T01:43:44Z",
-  "generated_at_cairo": "28 Dec 2026, 03:43",
-  "commit": "71276ca16",
+  "generated_at": "2026-12-28T01:51:07Z",
+  "generated_at_cairo": "28 Dec 2026, 03:51",
+  "commit": "2eb5ef5fc",
   "counts": {
     "waiting_on_him": 56,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T18:25:30.296+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T18:25:38.95+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2321,14 +2321,14 @@
         "attempts": 1,
         "evidence": null,
         "created_at": "2026-12-28T01:03:29.355739+00:00",
-        "updated_at": "2026-12-28T01:16:33.591952+00:00",
+        "updated_at": "2026-12-28T01:46:16.480155+00:00",
         "closed_at": null,
         "failure_count": 0,
         "last_failure": null,
         "last_failure_at": null,
         "last_output": null,
-        "title_ar": null,
-        "next_action_ar": null,
+        "title_ar": "الصفحة الرئيسية بالعربي بتطلع فاضية تحت الـ hero: 52 من 54 .rv wrappers على opacity 0",
+        "next_action_ar": "حمّل quiet-system.css في app/ar/layout.tsx - الإصلاح في PR #1543، لسه ما اتنشرش",
         "stop_note_ar": "مطور يحتاج لتطبيق التغيير، رفعه إلى PR #1543، ونشره.",
         "command": null,
         "command_args": {},
@@ -2363,14 +2363,14 @@
         "attempts": 1,
         "evidence": null,
         "created_at": "2026-12-28T01:03:29.617918+00:00",
-        "updated_at": "2026-12-28T01:31:49.983019+00:00",
+        "updated_at": "2026-12-28T01:46:16.552113+00:00",
         "closed_at": null,
         "failure_count": 0,
         "last_failure": null,
         "last_failure_at": null,
         "last_output": null,
-        "title_ar": null,
-        "next_action_ar": null,
+        "title_ar": "/employees و /ar/employees بيظهروا من غير ستايل",
+        "next_action_ar": "استورد career.css - الإصلاح دمج",
         "stop_note_ar": "لازم مطور يطبق التغييرات دي على الملفين، يشغّل الاختبارات، ويعمل commit للتحديثات في المستودع.",
         "command": null,
         "command_args": {},
@@ -2859,19 +2859,19 @@
     {
       "job": "queue-executor",
       "status": "success",
-      "started_at": "2026-12-28T01:31:07.123+00:00",
+      "started_at": "2026-12-28T01:46:01.065+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-28T01:31:01.853+00:00",
+      "started_at": "2026-12-28T01:45:57.681+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-28T01:30:57.07+00:00",
+      "started_at": "2026-12-28T01:45:55.769+00:00",
       "error": null
     },
     {
