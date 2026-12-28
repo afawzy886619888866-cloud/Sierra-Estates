@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T06:02:06Z",
-  "generated_at_cairo": "28 Dec 2026, 08:02",
-  "commit": "e80a3a98c",
+  "generated_at": "2026-12-28T06:10:58Z",
+  "generated_at_cairo": "28 Dec 2026, 08:10",
+  "commit": "9b894e421",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-26T23:15:55.999+00:00"
+      "detail": "29 jobs, window back to 2026-12-26T23:24:24.325+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3067,6 +3067,42 @@
   },
   "ledger": [
     {
+      "job": "client-matches",
+      "status": "skipped",
+      "started_at": "2026-12-28T06:10:37.64+00:00",
+      "error": null
+    },
+    {
+      "job": "sync-leads",
+      "status": "skipped",
+      "started_at": "2026-12-28T06:10:37.351+00:00",
+      "error": null
+    },
+    {
+      "job": "sync-listings",
+      "status": "skipped",
+      "started_at": "2026-12-28T06:10:37.12+00:00",
+      "error": null
+    },
+    {
+      "job": "brain-brief",
+      "status": "success",
+      "started_at": "2026-12-28T06:06:36.582+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-28T06:04:12.64+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-28T06:03:56.638+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "skipped",
       "started_at": "2026-12-28T06:01:17.422+00:00",
@@ -3097,18 +3133,6 @@
       "error": "2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check"
     },
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-28T05:55:55.83+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-28T05:55:43.459+00:00",
-      "error": null
-    },
-    {
       "job": "llm-catalog-refresh",
       "status": "failed",
       "started_at": "2026-12-28T04:26:05.779+00:00",
@@ -3118,24 +3142,6 @@
       "job": "check-availability-sla",
       "status": "skipped",
       "started_at": "2026-12-28T04:26:04.291+00:00",
-      "error": null
-    },
-    {
-      "job": "client-matches",
-      "status": "success",
-      "started_at": "2026-12-28T04:11:26.654+00:00",
-      "error": null
-    },
-    {
-      "job": "sync-leads",
-      "status": "success",
-      "started_at": "2026-12-28T04:11:25.066+00:00",
-      "error": null
-    },
-    {
-      "job": "sync-listings",
-      "status": "success",
-      "started_at": "2026-12-28T04:11:11.017+00:00",
       "error": null
     },
     {
@@ -3232,12 +3238,6 @@
       "job": "docs-rag-eval",
       "status": "success",
       "started_at": "2026-12-27T10:57:22.958+00:00",
-      "error": null
-    },
-    {
-      "job": "brain-brief",
-      "status": "success",
-      "started_at": "2026-12-27T06:06:12.194+00:00",
       "error": null
     }
   ],
