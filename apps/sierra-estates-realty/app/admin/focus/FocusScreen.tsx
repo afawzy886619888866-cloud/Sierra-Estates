@@ -25,6 +25,12 @@ const LOCAL_REPEAT_MS = 10 * 60_000;
 
 type NotifyState = 'checking' | 'unsupported' | 'off' | 'on' | 'denied' | 'busy' | 'error';
 
+interface PushStatus {
+  devices: number;
+  lastReceipt: { at: string | null; title: string | null } | null;
+  lastSend: { at: string | null; kind: string | null; status: string | null; httpStatus: number | null } | null;
+}
+
 function minutesLabel(dueAt: string | null, now: number): { text: string; late: boolean } {
   if (!dueAt) return { text: 'من غير موعد', late: false };
   const due = Date.parse(dueAt);
@@ -45,8 +51,22 @@ export default function FocusScreen({ initial }: { initial: FocusData }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [notify, setNotify] = useState<NotifyState>('checking');
   const [message, setMessage] = useState<string | null>(null);
+  const [pushStatus, setPushStatus] = useState<PushStatus | null>(null);
   const [installEvent, setInstallEvent] = useState<Event | null>(null);
   const registration = useRef<ServiceWorkerRegistration | null>(null);
+
+  // "Did it arrive" is a different question from "did we send it", so the screen
+  // asks the server for the receipt, not for a success flag.
+  const loadPushStatus = useCallback(async () => {
+    try {
+      const response = await fetch('/api/admin/push/status', { cache: 'no-store' });
+      if (!response.ok) return;
+      const body = (await response.json()) as PushStatus & { ok?: boolean };
+      if (body && typeof body.devices === 'number') setPushStatus(body);
+    } catch {
+      // Silent: a status line is not worth an error banner over the task list.
+    }
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -90,6 +110,7 @@ export default function FocusScreen({ initial }: { initial: FocusData }) {
   }, []);
 
   useEffect(() => {
+    void loadPushStatus();
     const poll = window.setInterval(refresh, POLL_MS);
     const tick = window.setInterval(() => setNow(Date.now()), TICK_MS);
     const onVisible = () => {
@@ -101,7 +122,7 @@ export default function FocusScreen({ initial }: { initial: FocusData }) {
       window.clearInterval(tick);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [refresh]);
+  }, [refresh, loadPushStatus]);
 
   // The alarm that runs while the app is open. The closed-app case is the
   // server sweep; this one is immediate and does not wait for a cron fire.
@@ -181,6 +202,7 @@ export default function FocusScreen({ initial }: { initial: FocusData }) {
       }
       setNotify('on');
       setMessage('التنبيهات شغالة على الجهاز ده.');
+      void loadPushStatus();
     } catch (error) {
       setNotify('error');
       setMessage(error instanceof Error ? error.message : 'حصلت مشكلة في تشغيل التنبيهات.');
@@ -194,6 +216,7 @@ export default function FocusScreen({ initial }: { initial: FocusData }) {
       const response = await fetch('/api/admin/push/test', { method: 'POST' });
       const body = (await response.json()) as { ok?: boolean; sent?: number; error?: string };
       setMessage(body.ok ? 'اتبعت تنبيه تجربة.' : `التجربة فشلت: ${body.error ?? 'مفيش جهاز مسجل'}`);
+      window.setTimeout(() => void loadPushStatus(), 4000);
     } catch {
       setMessage('التجربة فشلت.');
     } finally {
@@ -296,6 +319,14 @@ export default function FocusScreen({ initial }: { initial: FocusData }) {
           )}
         </div>
       </header>
+
+      {pushStatus && pushStatus.devices > 0 && (
+        <p className="focus-delivery">
+          {pushStatus.lastReceipt?.at
+            ? `آخر تنبيه وصل الجهاز: ${new Date(pushStatus.lastReceipt.at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}`
+            : 'التنبيهات متسجلة على الجهاز، ومستني أول تأكيد وصول من المتصفح.'}
+        </p>
+      )}
 
       {message && <p className="focus-message">{message}</p>}
 

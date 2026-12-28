@@ -3,6 +3,7 @@ import { listRecords, updateRecord, type RecordData } from '@sierra-estates/db';
 import { StorageService } from '@/lib/services/StorageService';
 import { applyRateLimit, publicEndpointLimiter } from '@/lib/server/rate-limit';
 import { logger } from '@/lib/logger';
+import { intakeGaps, intakeGapListAr } from '@/lib/inventory/intake-specs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -117,5 +118,19 @@ export async function POST(req: NextRequest) {
   }
 
   logger.info(`[photo-upload] ${code}: +${uploaded.length} photos, ${merged.length} total`);
-  return NextResponse.json({ ok: true, code, added: uploaded.length, photos: merged.length });
+  // THE INTAKE RULE (2026-12-28). Photos are half of what a unit needs to
+  // publish. This route never publishes anything, so the honest answer to the
+  // owner is: the photos are in, and the unit still cannot publish until the
+  // spec below is filled — by the team, from the record, not by him.
+  const gaps = intakeGaps({ photos: merged.length, bedrooms: unit.bedrooms as number | null });
+  return NextResponse.json({
+    ok: true,
+    code,
+    added: uploaded.length,
+    photos: merged.length,
+    missing_specs: gaps,
+    missing_message_ar: gaps.length
+      ? `الصور وصلت (${merged.length}). الوحدة لسه ناقصة: ${intakeGapListAr(gaps)} — والفريق هيكمّلها قبل النشر.`
+      : undefined,
+  });
 }

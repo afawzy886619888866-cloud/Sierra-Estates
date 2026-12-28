@@ -44,6 +44,23 @@ import { classifyParty } from "@/lib/inventory/party";
 import { verifyRequest, verifyInventoryAgentOrAdmin, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { safeEqual } from '@/lib/auth';
 import { serveSnapshot } from '@/lib/server/inventory-snapshot';
+/**
+ * List-payload description cap (2026-12-28, S42). The catalogue feed carried
+ * every listing's full English and Arabic description: measured on production,
+ * 45.8% of a 722 KB payload for 182 rows (descriptionAr 30.7%, description
+ * 15.1%). The list view shows a snippet and the client-side search scans the
+ * text, so both fields keep their first 200 characters here and the detail
+ * endpoint (/api/listings/[id]) keeps the whole thing. 200 because the median
+ * description is 219 characters, so most listings are unchanged, and it takes
+ * about 30% of the payload.
+ */
+const LIST_DESCRIPTION_CHARS = 200;
+function listSnippet(text: string | null | undefined): string | undefined {
+  const value = (text ?? '').trim();
+  if (!value) return undefined;
+  if (value.length <= LIST_DESCRIPTION_CHARS) return value;
+  return `${value.slice(0, LIST_DESCRIPTION_CHARS).trimEnd()}…`;
+}
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -351,7 +368,7 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
         aiFairPrice,
         title: listing.title ? scrubOwnerContactText(listing.title) : undefined,
         titleAr: listing.title_ar ? scrubOwnerContactText(listing.title_ar) : undefined,
-        descriptionAr: scrubOwnerContactText(listing.description_ar) || undefined,
+        descriptionAr: listSnippet(scrubOwnerContactText(listing.description_ar)),
         agent: listing.agent_name ? scrubOwnerContactText(listing.agent_name) : undefined,
         tag: listing.tag || undefined,
         aiScore: typeof listing.ai_score === "number" ? listing.ai_score : undefined,
@@ -407,7 +424,7 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
         publishToClient: listing.publish_to_client !== false,
         // Section D (2026-10-27): free text can embed owner phones — scrub to
         // the concierge contact (same doctrine as the download route).
-        description: publicDescription(listing.description),
+        description: listSnippet(publicDescription(listing.description)),
         updatedAt: listing.updated_at,
       };
     });

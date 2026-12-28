@@ -44,6 +44,7 @@ import {
   summarizeAr,
   EasyListingValidationError,
 } from '@/lib/server/easy-listing';
+import { intakeGaps, intakeGapListAr } from '@/lib/inventory/intake-specs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -120,6 +121,12 @@ export async function POST(request: Request) {
     parse_warnings: r.parse_warnings,
     ads: r.ads,
     payload,
+    // THE INTAKE RULE (owner decision, 2026-12-28). This form takes a pasted
+    // post and has no photo field at all, so the answer is not a refusal — it
+    // is the list of what this unit still needs before it can publish, said at
+    // the moment it is added. The unit is staged, never published: the publish
+    // gate refuses a row with no photo and no bedroom count.
+    missing_specs: intakeGaps({ photos: 0, bedrooms: r.property_details.bedrooms }),
   };
 
   /* ── AGENT / OWNER → MAIN_INVENTORY (public.listings, Pending Review) ── */
@@ -184,6 +191,9 @@ export async function POST(request: Request) {
       );
       return NextResponse.json({
         ...base,
+        missing_message_ar: base.missing_specs.length
+          ? `الوحدة ${r.internal_code} اتحفظت في قائمة المراجعة، ومش هتتنشر قبل ما تكتمل. ناقص: ${intakeGapListAr(base.missing_specs)}. ارفع صورها من /upload-photos?code=${encodeURIComponent(r.internal_code)} وكمّل المواصفات، وبعدها تنشر.`
+          : undefined,
         persisted: { table: 'listings', id: created?.id ?? null, status: LISTING_STATUS_PENDING_REVIEW },
       });
     } catch (writeError) {
