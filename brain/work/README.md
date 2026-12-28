@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 11:15 Cairo · commit `bfd933619` · read 2026-12-28T09:15:32Z.
+> Generated 28 Dec 2026, 11:54 Cairo · commit `ab4378be8` · read 2026-12-28T09:54:05Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -95,10 +95,10 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| llm-catalog-refresh | automation | 2h | b9a02835-66bb-4da8-8473-42f0a9f97eb9 |
+| production-smoke | automation | 19m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52267276080 |
 | ECC cannot persist on Cloudflare Workers | automation | 8h | the brain/known-defects list no longer carries 279cddd8264c75de (ingest 2026-12-28T01:03:33.061Z) |
-| llm-catalog-refresh has failed twice in a row | automation | 11h | The job's newest run succeeded at 2026-12-27T21:25:47.39+00:00 (run 88e2aeb6-5f97-40de-bdcf-51522c00802f), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T21:31:01.427Z. |
-| inventory-snapshot | automation | 22h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
+| llm-catalog-refresh has failed twice in a row | automation | 12h | The job's newest run succeeded at 2026-12-27T21:25:47.39+00:00 (run 88e2aeb6-5f97-40de-bdcf-51522c00802f), after the failure this row was opened for. Checked by the queue ingest at 2026-12-27T21:31:01.427Z. |
+| inventory-snapshot | automation | 23h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52096066034 |
 
 ## Malformed rows
 
@@ -118,34 +118,34 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 5m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
-| queue-executor | 15m ago | skipped | — |
-| work-queue | 15m ago | skipped | — |
-| tasks-reminders | 15m ago | skipped | — |
-| staleness-guard | 30m ago | success | — |
-| ingest-tiers | 30m ago | failed | ingest-tiers has not succeeded for 54.7 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
-| whatsapp-dispatch | 30m ago | failed | whatsapp-dispatch has not succeeded for 111.6 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Its last success was 2026-12-23T17:10:35.374+00:00; it has run since (newest row 2026-12-27T17:10:36.453+00:00), and that run does not count as a success. |
+| production-smoke | 1m ago | success | — |
+| lead-timers | 1m ago | skipped | — |
+| queue-executor | 8m ago | skipped | — |
+| work-queue | 8m ago | skipped | — |
+| tasks-reminders | 8m ago | skipped | — |
+| staleness-guard | 23m ago | success | — |
+| research-sweep | 28m ago | success | workflow concluded success |
+| llm-catalog-refresh | 28m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| check-availability-sla | 28m ago | skipped | — |
+| whatsapp-dispatch | 1h ago | failed | whatsapp-dispatch has not succeeded for 111.6 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Its last success was 2026-12-23T17:10:35.374+00:00; it has run since (newest row 2026-12-27T17:10:36.453+00:00), and that run does not count as a success. |
+| ingest-tiers | 1h ago | failed | ingest-tiers has not succeeded for 54.7 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T02:05:39.333+00:00, status failed), and that run does not count as a success. That run said: {"killed":true} |
 | protection-check | 1h ago | failed | protection-check has not succeeded for 66.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00), and that run does not count as a success. |
 | sync-leads | 1h ago | skipped | — |
-| inventory-snapshot | 1h ago | success | — |
-| llm-catalog-refresh | 1h ago | success | — |
-| check-availability-sla | 1h ago | skipped | — |
-| expire-photo-requests | 2h ago | skipped | — |
-| research-sweep | 2h ago | skipped | — |
+| inventory-snapshot | 2h ago | success | — |
+| expire-photo-requests | 3h ago | skipped | — |
 | client-matches | 3h ago | skipped | — |
 | sync-listings | 3h ago | skipped | — |
 | brain-brief | 3h ago | success | — |
 | job-liveness | 3h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
-| memory-consolidation | 5h ago | success | — |
-| inventory-sync | 5h ago | success | — |
+| memory-consolidation | 6h ago | success | — |
+| inventory-sync | 6h ago | success | — |
 | expire-reservations | 7h ago | skipped | — |
 | maintenance | 7h ago | skipped | — |
 | client-followup | 16h ago | skipped | — |
 | stack-health | 19h ago | success | — |
 | agent-fleet | 19h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 20h ago | success | — |
-| sunday-list | 20h ago | success | — |
+| sunday-list | 21h ago | success | — |
 | docs-rag-eval | 22h ago | success | — |
 
 ## Known defects
@@ -179,6 +179,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-27T02:15:58.952+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-27T03:04:15.003+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
