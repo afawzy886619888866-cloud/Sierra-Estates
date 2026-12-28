@@ -1,19 +1,35 @@
+'use client';
+
 /**
  * 404. Inline-styled for the same reason as error.tsx: the client site does not
  * load Tailwind, and this page must look right regardless of which route group
  * the miss came from.
+ *
+ * BILINGUAL AND BIDI-CORRECT (2026-12-28). A miss on an Arabic URL answered in
+ * English, and the English sentence was rendered inside the Arabic layout, so
+ * the full stop of an LTR sentence landed at the start of an RTL line. The page
+ * now reads the path it is serving: under /ar it renders Arabic copy with
+ * dir="rtl" and links that stay inside the Arabic tree, everywhere else it
+ * renders the English copy exactly as before.
  */
 import React from 'react';
+import { usePathname } from 'next/navigation';
+import { localizedHref } from '@/lib/site/arabic-routes';
 
 const LINKS = [
-  { href: '/properties', label: 'Browse listings' },
-  { href: '/compounds', label: 'Compounds & map' },
-  { href: '/add-listing', label: 'List your unit' },
+  { href: '/properties', label: 'Browse listings', labelAr: 'تصفح العقارات' },
+  { href: '/compounds', label: 'Compounds & map', labelAr: 'الكمبوندات والخريطة' },
+  { href: '/add-listing', label: 'List your unit', labelAr: 'أضف وحدتك' },
 ];
 
 export default function NotFound() {
+  const pathname = usePathname() || '/';
+  const isAr = pathname === '/ar' || pathname.startsWith('/ar/');
+
   return (
     <main
+      dir={isAr ? 'rtl' : 'ltr'}
+      lang={isAr ? 'ar' : 'en'}
       style={{
         minHeight: '100vh',
         display: 'grid',
@@ -21,7 +37,9 @@ export default function NotFound() {
         padding: '48px 24px',
         background: '#0a1622',
         color: '#fff',
-        fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+        fontFamily: isAr
+          ? "'Cairo', 'Plus Jakarta Sans', system-ui, sans-serif"
+          : "'Plus Jakarta Sans', system-ui, sans-serif",
       }}
     >
       <div style={{ maxWidth: '54ch', textAlign: 'center' }}>
@@ -36,27 +54,28 @@ export default function NotFound() {
             margin: '0 0 14px',
           }}
         >
-          Sierra Estates · 404
+          {isAr ? 'سييرا إستيتس · 404' : 'Sierra Estates · 404'}
         </p>
         <h1
           style={{
-            fontFamily: "'Playfair Display', Georgia, serif",
+            fontFamily: isAr ? "'Cairo', system-ui, sans-serif" : "'Playfair Display', Georgia, serif",
             fontSize: 'clamp(1.7rem, 1.2rem + 1.8vw, 2.6rem)',
             fontWeight: 700,
             lineHeight: 1.14,
             margin: '0 0 12px',
           }}
         >
-          {"We couldn't find that page"}
+          {isAr ? 'الصفحة غير موجودة' : "We couldn't find that page"}
         </h1>
         <p style={{ color: 'rgba(255,255,255,.74)', fontSize: 15, margin: '0 0 30px' }}>
-          The link may be out of date, or the unit it pointed to has been sold or
-          withdrawn. Here&apos;s where most people go next.
+          {isAr
+            ? 'قد يكون الرابط قديماً، أو أن الوحدة التي كان يشير إليها تم بيعها أو سحبها. من هنا يمكنك المتابعة.'
+            : "The link may be out of date, or the unit it pointed to has been sold or withdrawn. Here's where most people go next."}
         </p>
 
         <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
           <a
-            href="/"
+            href={isAr ? '/ar' : '/'}
             style={{
               padding: '13px 26px',
               borderRadius: 11,
@@ -67,12 +86,12 @@ export default function NotFound() {
               fontWeight: 800,
             }}
           >
-            Back to home
+            {isAr ? 'الصفحة الرئيسية' : 'Back to home'}
           </a>
           {LINKS.map((l) => (
             <a
               key={l.href}
-              href={l.href}
+              href={localizedHref(l.href, isAr)}
               style={{
                 padding: '13px 22px',
                 borderRadius: 11,
@@ -83,7 +102,7 @@ export default function NotFound() {
                 fontWeight: 700,
               }}
             >
-              {l.label}
+              {isAr ? l.labelAr : l.label}
             </a>
           ))}
         </div>
