@@ -58,6 +58,7 @@ export async function GET(req: NextRequest) {
             everyMinutes: job.everyMinutes,
             silentMinutes: job.silentMinutes,
             lastStartedAt: job.lastStartedAt,
+            lastSummary: job.lastSummary ?? null,
             message: job.message,
           })),
         },

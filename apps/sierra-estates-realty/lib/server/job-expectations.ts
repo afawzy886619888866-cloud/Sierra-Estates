@@ -180,6 +180,13 @@ export interface SilentJob {
     /** Minutes since the last row, or null when the job has never recorded one. */
     silentMinutes: number | null;
     lastStartedAt: string | null;
+    /**
+     * The newest failing run's own summary, trimmed, when there is one
+     * (2026-12-28). The alarm used to say "status failed" and stop there, which
+     * tells a reader that something is wrong and nothing about what. The rows
+     * already carry the reason; this carries it into the alarm.
+     */
+    lastSummary?: string | null;
     message: string;
 }
 
@@ -240,6 +247,7 @@ export function findSilentJobs(
     expectations: readonly JobExpectation[] = expectedJobs(),
     lastSuccess?: ReadonlyMap<string, string | null>,
     lastStatus?: ReadonlyMap<string, string | null>,
+    newestSummary?: ReadonlyMap<string, string | null>,
 ): SilentJob[] {
     const silent: SilentJob[] = [];
     for (const expectation of expectations) {
@@ -296,6 +304,7 @@ export function findSilentJobs(
         // which of the two they have.
         const ranSince = lastStartedAt && lastStartedAt !== lastSuccessAt ? lastStartedAt : null;
         const status = ranSince ? (lastStatus?.get(expectation.job) ?? null) : null;
+        const summary = ranSince ? (newestSummary?.get(expectation.job) ?? null) : null;
         silent.push({
             job: expectation.job,
             source: expectation.source,
@@ -303,11 +312,13 @@ export function findSilentJobs(
             everyMinutes: expectation.everyMinutes,
             silentMinutes,
             lastStartedAt: lastSuccessAt,
+            lastSummary: summary,
             message: ranSince
                 ? `${expectation.job} has not succeeded for ${formatSpan(silentMinutes)} ` +
                   `(expected at least every ${formatSpan(expectation.everyMinutes)}, ${expectation.schedule}). ` +
                   `Its last success was ${lastSuccessAt}; it has run since (newest row ${ranSince}` +
-                  `${status ? `, status ${status}` : ''}), and that run does not count as a success.`
+                  `${status ? `, status ${status}` : ''}), and that run does not count as a success.` +
+                  (summary ? ` That run said: ${summary}` : '')
                 : `${expectation.job} has not run for ${formatSpan(silentMinutes)} ` +
                   `(expected at least every ${formatSpan(expectation.everyMinutes)}, ${expectation.schedule}). ` +
                   `Last real run ${lastSuccessAt}.`,
@@ -348,6 +359,7 @@ export async function raiseStalenessAlarms(now: Date = new Date()): Promise<Sile
     // is read from the rows themselves and wins when it is newer. Fail-soft: a
     // read that does not work leaves the view's answer standing.
     const newestStatus = new Map<string, string | null>();
+    const newestSummary = new Map<string, string | null>();
     try {
         const since = new Date(now.getTime() - LIFE_WINDOW_MS).toISOString();
         const lifeRows = await listRecords<{
@@ -366,6 +378,16 @@ export async function raiseStalenessAlarms(now: Date = new Date()): Promise<Sile
             // newest one. Its status is what the alarm names when that newest row
             // is a run that did not succeed (2026-12-25).
             if (!newestStatus.has(row.job)) newestStatus.set(row.job, row.status ?? null);
+            if (!newestSummary.has(row.job)) {
+                // The reason, in the row's own words, bounded so one runaway
+                // payload cannot fill an issue.
+                let said: string | null = null;
+                if (row.summary && typeof row.summary === 'object') {
+                    const raw = JSON.stringify(row.summary);
+                    said = raw && raw !== '{}' ? raw.slice(0, 300) : null;
+                }
+                newestSummary.set(row.job, said);
+            }
             if (!countsAsLife(row) || !row.startedAt) continue;
             const known = lastSuccess.get(row.job) ?? null;
             if (!known || new Date(row.startedAt).getTime() > new Date(known).getTime()) {
@@ -401,7 +423,7 @@ export async function raiseStalenessAlarms(now: Date = new Date()): Promise<Sile
 
     // The guard cannot alarm on its own death: if it is running, it is alive, and
     // if it is not running, nothing here executes. Its row above is the evidence.
-    const silent = findSilentJobs(now, lastRuns, expectedJobs(), lastSuccess, newestStatus).filter(
+    const silent = findSilentJobs(now, lastRuns, expectedJobs(), lastSuccess, newestStatus, newestSummary).filter(
         (entry) => entry.job !== GUARD_JOB,
     );
     if (silent.length === 0) return [];
