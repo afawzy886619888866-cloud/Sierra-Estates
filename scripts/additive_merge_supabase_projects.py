@@ -29,7 +29,11 @@ import urllib.request
 import urllib.error
 
 # Primary Authoritative Defaults
-PRIMARY_URL = os.getenv("NEXT_PUBLIC_SUPABASE_URL", "https://gaxfqcietzoonlmatiot.supabase.co").rstrip("/")
+PRIMARY_URL = (os.getenv("NEXT_PUBLIC_SUPABASE_URL") or "").rstrip("/")
+if not PRIMARY_URL:
+    # 2026-12-28: this used to fall back to a hardcoded project that no longer
+    # exists, so an unset variable silently pointed the merge at a dead database.
+    raise SystemExit("NEXT_PUBLIC_SUPABASE_URL is not set; refusing to guess a project.")
 PRIMARY_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv("SUPABASE_SECRET_KEY", "")
 
 # Key tables with their unique lookup keys

@@ -28,7 +28,7 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-PROJECT_REF="${SUPABASE_PROJECT_REF:-gaxfqcietzoonlmatiot}"
+PROJECT_REF="${SUPABASE_PROJECT_REF:-tyubilswpgmyjiaiyogh}"
 MGMT_API="https://api.supabase.com/v1/projects/${PROJECT_REF}/database/query"
 FAILURES=0
 LIVE_INCONCLUSIVE=0
