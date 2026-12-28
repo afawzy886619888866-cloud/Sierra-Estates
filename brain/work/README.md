@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 08:10 Cairo · commit `9b894e421` · read 2026-12-28T06:10:58Z.
+> Generated 28 Dec 2026, 08:19 Cairo · commit `574851f3d` · read 2026-12-28T06:19:46Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -118,17 +118,17 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| client-matches | 0m ago | skipped | — |
-| sync-leads | 0m ago | skipped | — |
-| sync-listings | 0m ago | skipped | — |
-| brain-brief | 4m ago | success | — |
+| queue-executor | 4m ago | skipped | — |
+| work-queue | 4m ago | skipped | — |
+| tasks-reminders | 4m ago | skipped | — |
 | production-smoke | 7m ago | success | — |
 | lead-timers | 7m ago | skipped | — |
-| queue-executor | 10m ago | skipped | — |
-| staleness-guard | 10m ago | success | — |
-| work-queue | 10m ago | skipped | — |
-| tasks-reminders | 10m ago | skipped | — |
-| job-liveness | 11m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
+| client-matches | 9m ago | skipped | — |
+| sync-leads | 9m ago | skipped | — |
+| sync-listings | 9m ago | skipped | — |
+| brain-brief | 13m ago | success | — |
+| staleness-guard | 19m ago | success | — |
+| job-liveness | 19m ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: ingest-tiers, protection-check |
 | llm-catalog-refresh | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | check-availability-sla | 1h ago | skipped | — |
 | inventory-snapshot | 2h ago | success | — |
@@ -179,6 +179,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T23:24:24.325+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T23:33:39.37+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
