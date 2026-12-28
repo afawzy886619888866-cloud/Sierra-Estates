@@ -14,31 +14,11 @@
  */
 
 import { loadTaskBoard, type BoardRow } from './task-board';
+import type { FocusData, FocusItem } from '@/app/admin/focus/types';
 
 export const FOCUS_LIMIT = 6;
 
-export interface FocusItem {
-  id: string;
-  title: string;
-  status: string;
-  dueAt: string | null;
-  daysLate: number | null;
-  priority: string | null;
-  assigneeName: string;
-  /** True when the ball is in his court rather than a machine's. */
-  onMe: boolean;
-  lastReport: string | null;
-}
-
-export interface FocusData {
-  generatedAt: string;
-  viewerName: string;
-  items: FocusItem[];
-  counts: { late: number; waiting: number; open: number; total: number };
-  boardTotal: number;
-  /** Present when the board could not be read; the screen says so instead of pretending to be empty. */
-  note: string | null;
-}
+export type { FocusData, FocusItem };
 
 function toItem(row: BoardRow, viewerId: string | null): FocusItem {
   return {

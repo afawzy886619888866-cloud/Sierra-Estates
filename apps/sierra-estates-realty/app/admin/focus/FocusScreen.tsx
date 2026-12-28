@@ -16,7 +16,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { FocusData, FocusItem } from '@/lib/server/focus-screen';
+import type { FocusData, FocusItem } from './types';
 
 const POLL_MS = 30_000;
 const TICK_MS = 10_000;
@@ -45,7 +45,7 @@ export default function FocusScreen({ initial }: { initial: FocusData }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [notify, setNotify] = useState<NotifyState>('checking');
   const [message, setMessage] = useState<string | null>(null);
-  const [installEvent, setInstallEvent] = useState<{ prompt: () => Promise<void> } | null>(null);
+  const [installEvent, setInstallEvent] = useState<Event | null>(null);
   const registration = useRef<ServiceWorkerRegistration | null>(null);
 
   const refresh = useCallback(async () => {
@@ -130,10 +130,10 @@ export default function FocusScreen({ initial }: { initial: FocusData }) {
 
   useEffect(() => {
     const handler = (event: Event) => {
-      const promptEvent = event as Event & { prompt?: () => Promise<void> };
+      const promptEvent = event as Event & { prompt?: () => Promise<unknown> };
       if (typeof promptEvent.prompt === 'function') {
         event.preventDefault();
-        setInstallEvent({ prompt: promptEvent.prompt.bind(promptEvent) });
+        setInstallEvent(promptEvent);
       }
     };
     window.addEventListener('beforeinstallprompt', handler);
@@ -270,7 +270,8 @@ export default function FocusScreen({ initial }: { initial: FocusData }) {
               type="button"
               className="focus-chip"
               onClick={() => {
-                void installEvent.prompt();
+                const prompt = (installEvent as Event & { prompt?: () => Promise<unknown> }).prompt;
+                if (typeof prompt === 'function') void prompt.call(installEvent);
                 setInstallEvent(null);
               }}
             >
