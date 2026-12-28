@@ -1,15 +1,9 @@
 # Decisions
 
-> Generated 28 Dec 2026, 13:13 Cairo · commit `e41f0be2d`. The open questions come from the queue;
+> Generated 28 Dec 2026, 13:20 Cairo · commit `310404c59`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
-
-### expire-photo-requests
-
-- **The question:** A person must retrieve the actual error log, implement the identified fix, execute the dispatch command, and confirm the queue row is closed.
-- **Lane:** automation · **waiting:** 2d 5h · **source:** automation_runs cron:expire-photo-requests
-- **Next action after his answer:** Read the last error above and fix expire-photo-requests, then force one dispatch of expire-photo-requests and watch this row close
 
 ### The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head
 

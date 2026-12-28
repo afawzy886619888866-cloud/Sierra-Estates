@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-28T11:13:41Z",
-  "generated_at_cairo": "28 Dec 2026, 13:13",
-  "commit": "e41f0be2d",
+  "generated_at": "2026-12-28T11:20:51Z",
+  "generated_at_cairo": "28 Dec 2026, 13:20",
+  "commit": "310404c59",
   "counts": {
-    "waiting_on_him": 63,
+    "waiting_on_him": 62,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
     "finished_24h": 3,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-27T04:25:03.735+00:00"
+      "detail": "29 jobs, window back to 2026-12-27T04:31:51.972+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2302,48 +2302,6 @@
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       },
       {
-        "id": "fc3d2117-4a11-44e6-a9b5-4c3d81a79b8f",
-        "source": "automation_runs",
-        "source_ref": "cron:expire-photo-requests",
-        "title": "expire-photo-requests",
-        "detail": "expire-photo-requests has not run for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-28T06:25:36.773+00:00.",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix expire-photo-requests, then force one dispatch of expire-photo-requests and watch this row close",
-        "priority": 50,
-        "status": "waiting",
-        "stop_reason": "needs_ahmed_decision",
-        "stop_note": "A person must retrieve the actual error log, implement the identified fix, execute the dispatch command, and confirm the queue row is closed.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 3,
-        "evidence": null,
-        "created_at": "2026-12-26T06:01:03.604177+00:00",
-        "updated_at": "2026-12-28T11:01:25.560148+00:00",
-        "closed_at": null,
-        "failure_count": 2,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "انتهاء طلبات الصور",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح expire-photo-requests، وبعدين شغّل expire-photo-requests مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "شخص لازم يجيب سجل الخطأ الفعلي، يطبق الإصلاح المحدد، ينفذ أمر الإرسال، ويتأكد إن صفّ الطابور اتقفل.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix expire-photo-requests, then force one dispatch of expire-photo-requests and watch this row close"
-      },
-      {
         "id": "6460c1ac-de62-4cd0-bae5-64f2602371b5",
         "source": "brain/known-defects",
         "source_ref": "3ae292abdbd84d10",
@@ -3067,6 +3025,36 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-28T11:16:57.017+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-28T11:16:40.523+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-28T11:16:02.212+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-28T11:15:58.7+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-28T11:15:56.268+00:00",
+      "error": null
+    },
+    {
       "job": "client-followup",
       "status": "skipped",
       "started_at": "2026-12-28T11:10:44.118+00:00",
@@ -3079,40 +3067,10 @@
       "error": null
     },
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-28T11:08:11.044+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-28T11:07:58.374+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "success",
-      "started_at": "2026-12-28T11:01:17.724+00:00",
-      "error": null
-    },
-    {
       "job": "expire-photo-requests",
       "status": "failed",
       "started_at": "2026-12-28T11:01:09.458+00:00",
       "error": "expire-photo-requests has not run for 4.6 h (expected at least every 3 h, 3-hourly, 25 */3). Last real run 2026-12-28T06:25:36.773+00:00."
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-28T11:01:01.429+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-28T11:00:57.884+00:00",
-      "error": null
     },
     {
       "job": "ingest-tiers",
