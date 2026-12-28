@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-28T14:56:09Z",
-  "generated_at_cairo": "28 Dec 2026, 16:56",
-  "commit": "bf0fd691e",
+  "generated_at": "2026-12-28T15:04:12Z",
+  "generated_at_cairo": "28 Dec 2026, 17:04",
+  "commit": "cbdf4c234",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-27T08:33:20.212+00:00"
+      "detail": "30 jobs, window back to 2026-12-27T08:46:06.014+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3151,21 +3151,39 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-28T15:01:03.507+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-28T15:01:00.188+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-28T15:00:57.954+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-28T15:00:55.915+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-28T14:47:05.751+00:00",
+      "started_at": "2026-12-28T14:58:46.259+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-28T14:46:46.486+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-28T14:46:08.274+00:00",
+      "started_at": "2026-12-28T14:58:33.524+00:00",
       "error": null
     },
     {
@@ -3173,18 +3191,6 @@
       "status": "failed",
       "started_at": "2026-12-28T14:46:04.301+00:00",
       "error": "ingest-tiers has not succeeded for 60.7 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-28T10:41:25.743+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52277878160\",\"reportedBy\":\"workflow\"}"
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-28T14:46:00.787+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-28T14:45:57.357+00:00",
-      "error": null
     },
     {
       "job": "protection-check",
@@ -3202,12 +3208,6 @@
       "job": "whatsapp-dispatch",
       "status": "skipped",
       "started_at": "2026-12-28T14:10:35.404+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-28T14:01:17.909+00:00",
       "error": null
     },
     {
