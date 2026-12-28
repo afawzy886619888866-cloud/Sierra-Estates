@@ -21,6 +21,8 @@ interface ApiOk {
   routing_destination: string;
   summary_ar?: string;
   parse_warnings?: string[];
+  missing_specs?: string[];
+  missing_message_ar?: string;
   persisted?: unknown;
 }
 interface ApiErr {
@@ -99,6 +101,14 @@ export default function EasyListingPaste() {
             <div className={styles.code}>{result.internal_code}</div>
             {dest && <div>{isAr ? dest.ar : dest.en}</div>}
             {result.summary_ar && isAr && <p className={styles.summary}>{result.summary_ar}</p>}
+            {/* THE INTAKE RULE (2026-12-28): the unit is in, and it says what it
+                still needs before it can publish. Shown in Arabic whatever the
+                site language is set to — the people entering units read it. */}
+            {result.missing_message_ar && (
+              <p className={styles.warn} dir="rtl" role="status" style={{ fontWeight: 600 }}>
+                {result.missing_message_ar}
+              </p>
+            )}
             {!!result.parse_warnings?.length && (
               <ul className={styles.warn}>
                 {result.parse_warnings.map((w) => (

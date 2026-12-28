@@ -21,6 +21,11 @@ import { processAddListing } from '@/lib/services/AddListingPipeline';
 import { normalizeEgyptianPhone } from '@/lib/utils/phone';
 import { verifyInventoryAgentOrAdmin } from '@/lib/server/auth-guard';
 import { revalidateTag } from 'next/cache';
+import {
+  intakeGaps,
+  intakeRefusalAr,
+  intakeRefusalEn,
+} from '@/lib/inventory/intake-specs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -73,6 +78,26 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json(
       { ok: false, error: parsed.error.issues[0]?.message ?? 'Invalid listing payload.' },
+      { status: 400 },
+    );
+  }
+
+  // THE INTAKE RULE (owner decision, 2026-12-28). A unit does not come in on
+  // its photos alone, and it does not come in on its specs alone: both. The
+  // schema above lets photos and bedrooms be absent or zero because the answer
+  // here is a sentence a person can act on, not a zod message they cannot
+  // read. Refusing the submission — rather than saving it into the review
+  // queue — is what makes the rule visible at the moment they add the unit,
+  // which is the half of his decision that a publish gate alone does not cover.
+  const gaps = intakeGaps({ photos: parsed.data.photos?.length ?? 0, bedrooms: parsed.data.bedrooms });
+  if (gaps.length > 0) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: intakeRefusalAr(gaps),
+        error_en: intakeRefusalEn(gaps),
+        missing: gaps,
+      },
       { status: 400 },
     );
   }

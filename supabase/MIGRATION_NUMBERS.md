@@ -175,3 +175,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 156 | 20261227_156_postgres_query_and_index_optimizations.sql | #1478 | open |
 | 157 | 20261228_157_push_notifications.sql | #1548 | open |
 | 158 | 20261228_158_workflow_studio_dead_project_and_link.sql | #1605 | open |
+| 159 | 20261228_159_publish_gate_requires_bedrooms.sql | #1609 | open |

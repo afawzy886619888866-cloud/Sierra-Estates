@@ -26,6 +26,7 @@ import { z } from 'zod';
 import { getRecord, updateRecord, insertRecord } from '@sierra-estates/db';
 import { verifyAdminRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { bucketFor } from '@/lib/server/inventory-buckets';
+import { gateReasonCodes, gateReasonLabelsAr } from '@/lib/admin/gate-reasons';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -204,6 +205,27 @@ export async function PATCH(
         }
       }
       const refreshed = await getRecord<Record<string, unknown>>('listings', id);
+      // THE PUBLISH GATE ANSWERS LAST (2026-12-28). The database decides whether
+      // a row may publish — public.listings_auto_publish() judges every write
+      // that claims PUBLISHABLE — so this reads the verdict back instead of
+      // trusting the request. A unit with no photo or no bedroom count comes
+      // back still held, and the reviewer is told why in Arabic rather than
+      // watching a button that appears to do nothing.
+      if (patch.action === 'verify' && String(refreshed?.publishStatus ?? '') !== 'PUBLISHABLE') {
+        const codes = gateReasonCodes(refreshed?.publishGate);
+        const labels = gateReasonLabelsAr(codes);
+        return NextResponse.json(
+          {
+            success: false,
+            error: labels.length
+              ? `الوحدة مش هتتنشر كده. ناقص: ${labels.join('، ')}.`
+              : 'الوحدة مش هتتنشر كده — البوابة رفضتها، راجع سبب الرفض على الصف.',
+            reason_codes: codes,
+            row: refreshed,
+          },
+          { status: 409 },
+        );
+      }
       return NextResponse.json({ success: true, row: refreshed });
     }
 

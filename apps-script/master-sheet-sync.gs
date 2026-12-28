@@ -265,8 +265,15 @@ function buildRows(values, options) {
     var price = parsePrice(at('price'), usdEgpRate).amount;
     var area = toFloat(at('area'));
     var photos = parsePhotos(at('photos'));
+    var bedrooms = toInt(at('bedrooms'));
     var pin = pinFor(compound);
-    var publishable = status === 'active';
+    // THE INTAKE RULE (owner decision, 2026-12-28): a unit does not publish on
+    // its photos alone. A row with no bedroom count is written, never deleted,
+    // and held at REVIEW_REQUIRED until somebody types the number in the sheet.
+    // The same condition lives in scripts/inventory/sync-master-sheet.mjs and in
+    // public.listings_publish_gate(); the three must not disagree.
+    var missingBedrooms = !(bedrooms > 0);
+    var publishable = status === 'active' && !missingBedrooms;
 
     rows.push({
       id: listingIdFor(code),
@@ -280,7 +287,7 @@ function buildRows(values, options) {
       price: price,
       price_currency: 'EGP',
       area_sqm: area,
-      bedrooms: toInt(at('bedrooms')),
+      bedrooms: bedrooms,
       bathrooms: toInt(at('bathrooms')),
       finishing_type: at('finishing') || null,
       furnishing_status: at('furnishing') || null,

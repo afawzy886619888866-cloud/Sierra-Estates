@@ -91,6 +91,7 @@ export default function UploadForm() {
   const [message, setMessage] = useState('');
   const [stored, setStored] = useState(0);
   const [added, setAdded] = useState(0);
+  const [specNote, setSpecNote] = useState('');
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -144,7 +145,7 @@ export default function UploadForm() {
       if (event.lengthComputable) setProgress(Math.round((event.loaded / event.total) * 100));
     };
     xhr.onload = () => {
-      let json: { ok?: boolean; added?: number; photos?: number; error?: string } = {};
+      let json: { ok?: boolean; added?: number; photos?: number; error?: string; missing_message_ar?: string } = {};
       try {
         json = JSON.parse(xhr.responseText || '{}');
       } catch {
@@ -153,6 +154,9 @@ export default function UploadForm() {
       if (xhr.status >= 200 && xhr.status < 300 && json.ok !== false) {
         setAdded(Number(json.added ?? 0));
         setStored(Number(json.photos ?? 0));
+        // What the unit still needs before it can publish, in Arabic, from the
+        // server (2026-12-28 intake rule). Never invented here.
+        setSpecNote(String(json.missing_message_ar ?? ''));
         setPhase('done');
         return;
       }
@@ -214,6 +218,11 @@ export default function UploadForm() {
               الوحدة <b className="up-code">{code}</b> بقى فيها <b>{stored}</b> صورة.
               هنراجعها وتظهر على الموقع خلال يوم عمل.
             </p>
+            {specNote && (
+              <p className="up-note" role="status" style={{ marginTop: 12 }}>
+                {specNote}
+              </p>
+            )}
             <button type="button" className="up-btn up-btn-ghost" onClick={reset}>
               ارفع صور تانية
             </button>

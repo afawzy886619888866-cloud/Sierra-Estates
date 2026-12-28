@@ -27,6 +27,7 @@ import {
   CheckCircle2, Loader2, UploadCloud, X, AlertCircle, MapPin, Home,
 } from 'lucide-react';
 import styles from './AddListingForm.module.css';
+import { intakeGaps, intakeRefusalAr, intakeRefusalEn } from '@/lib/inventory/intake-specs';
 
 /* ------------------------------------------------------------------ */
 /*  DATA                                                               */
@@ -174,6 +175,9 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The English gloss that sits under an Arabic refusal, so a reader of either
+  // language can act on it. Cleared with the Arabic line, always together.
+  const [errorEn, setErrorEn] = useState<string | null>(null);
   const [success, setSuccess] = useState<{
     unitCode: string;
     action: 'created' | 'merged';
@@ -205,6 +209,7 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setErrorEn(null);
 
     if (contactName.trim().length < 2) {
       setError(isAr ? 'يرجى إدخال اسم جهة الاتصال.' : 'Please enter the contact name.');
@@ -226,6 +231,17 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
     const price = Number(priceEgp);
     if (!price || price < 1000) {
       setError(isAr ? 'يرجى إدخال سعر صحيح بالجنيه المصري.' : 'Enter a valid price in EGP.');
+      return;
+    }
+
+    // THE INTAKE RULE (owner decision, 2026-12-28). Photos and the bedroom count
+    // are the two things a unit may not come in without. Checked here as well as
+    // on the server so the person adding it hears it before the request leaves
+    // the page; the server check is the one that binds.
+    const gaps = intakeGaps({ photos: photos.length, bedrooms: bedrooms });
+    if (gaps.length > 0) {
+      setError(intakeRefusalAr(gaps));
+      setErrorEn(intakeRefusalEn(gaps));
       return;
     }
 
@@ -261,6 +277,10 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
+        // The server refuses an incomplete unit in Arabic (and English beside
+        // it). Show both when it does; a message a person cannot read is the
+        // silent failure the rule exists to end.
+        if (data.error_en) setErrorEn(String(data.error_en));
         throw new Error(data.error || (isAr ? 'تعذر حفظ الإعلان.' : 'Could not save the listing.'));
       }
       setSuccess({ unitCode: data.unitCode, action: data.action, message: data.message });
@@ -309,9 +329,16 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
       </div>
 
       {error && (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '12px 16px', borderRadius: 10, background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.3)', color: '#ef4444', fontSize: 13, fontWeight: 600, marginBottom: 20 }}>
-          <AlertCircle style={{ width: 16, height: 16, flex: 'none' }} />
-          {error}
+        <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '12px 16px', borderRadius: 10, background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.3)', color: '#ef4444', fontSize: 13, fontWeight: 600, marginBottom: 20 }}>
+          <AlertCircle style={{ width: 16, height: 16, flex: 'none', marginTop: 2 }} />
+          <span dir="auto">
+            {error}
+            {errorEn && (
+              <span style={{ display: 'block', marginTop: 4, fontWeight: 400, opacity: 0.85 }} dir="ltr">
+                {errorEn}
+              </span>
+            )}
+          </span>
         </div>
       )}
 
@@ -469,7 +496,13 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
       </div>
 
       {/* ── Photos ── */}
-      <FieldGroup label={isAr ? `الصور (${photos.length}/${MAX_PHOTOS})` : `Photos (${photos.length}/${MAX_PHOTOS})`}>
+      <FieldGroup label={isAr ? `الصور (${photos.length}/${MAX_PHOTOS}) *` : `Photos (${photos.length}/${MAX_PHOTOS}) *`}>
+        {/* The asterisk is the rule, said where the field is: a unit does not
+            enter on its specs alone any more than on its photos alone
+            (owner decision, 2026-12-28). */}
+        <p style={{ margin: '0 0 10px', fontSize: 12, color: 'rgba(255,255,255,.55)', lineHeight: 1.6 }} dir="auto">
+          صورة واحدة على الأقل — من غير صور الوحدة مش هتتحفظ.
+        </p>
         <label
           htmlFor="pal-photos"
           style={{
