@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 28 Dec 2026, 02:39 Cairo · commit `37bbb6bc0` · read 2026-12-28T00:39:25Z.
+> Generated 28 Dec 2026, 02:51 Cairo · commit `08f7a2686` · read 2026-12-28T00:51:18Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -110,19 +110,19 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 8m ago | skipped | — |
-| work-queue | 8m ago | skipped | — |
-| tasks-reminders | 8m ago | skipped | — |
-| expire-photo-requests | 14m ago | skipped | — |
-| research-sweep | 14m ago | skipped | — |
-| llm-catalog-refresh | 14m ago | success | — |
-| check-availability-sla | 14m ago | skipped | — |
-| lead-timers | 14m ago | skipped | — |
-| production-smoke | 15m ago | success | — |
-| expire-reservations | 28m ago | skipped | — |
-| maintenance | 28m ago | skipped | — |
-| staleness-guard | 38m ago | success | — |
-| job-liveness | 56m ago | failed | 4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check |
+| production-smoke | 1m ago | success | — |
+| lead-timers | 1m ago | skipped | — |
+| queue-executor | 5m ago | skipped | — |
+| work-queue | 5m ago | skipped | — |
+| tasks-reminders | 5m ago | skipped | — |
+| expire-photo-requests | 26m ago | skipped | — |
+| research-sweep | 26m ago | skipped | — |
+| llm-catalog-refresh | 26m ago | success | — |
+| check-availability-sla | 26m ago | skipped | — |
+| expire-reservations | 40m ago | skipped | — |
+| maintenance | 40m ago | skipped | — |
+| staleness-guard | 50m ago | success | — |
+| job-liveness | 1h ago | failed | 4 scheduled jobs did not run inside the window its own registry promises: maintenance, expire-reservations, ingest-tiers, protection-check |
 | ingest-tiers | 4h ago | failed | ingest-tiers has not succeeded for 42.2 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-27T10:40:37.817+00:00, status failed), and that run does not count as a success. |
 | protection-check | 4h ago | failed | protection-check has not succeeded for 54.4 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+00:00, status failed), and that run does not count as a success. |
 | client-followup | 7h ago | skipped | — |
@@ -151,6 +151,6 @@ _Nothing here._
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 104 rows |
-| automation_runs | ok | 29 jobs, window back to 2026-12-26T17:15:54.634+00:00 |
+| automation_runs | ok | 29 jobs, window back to 2026-12-26T17:44:15.472+00:00 |
 | brain/known-defects.jsonl | ok | 0 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
