@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-29T21:39:33Z",
-  "generated_at_cairo": "29 Dec 2026, 23:39",
-  "commit": "42e5a8965",
+  "generated_at": "2026-12-29T22:01:11Z",
+  "generated_at_cairo": "30 Dec 2026, 00:01",
+  "commit": "27b29e52d",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-28T04:00:55.338+00:00"
+      "detail": "29 jobs, window back to 2026-12-28T04:15:57.936+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2690,22 +2690,22 @@
         "title": "production-smoke",
         "detail": "the job reported failure with no cause",
         "lane": "automation",
-        "next_action": "Read the last run of cron:production-smoke in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-29T18:48:37.615+00:00 (run 48daad16-8324-4e01-91fd-26bbb3ab3294) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone.",
+        "next_action": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close",
         "priority": 50,
         "status": "done",
         "stop_reason": "finished",
-        "stop_note": "resolved after 98 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52596398464",
+        "stop_note": "resolved after 99 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52622653567",
         "waiting_on": null,
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
         "attempts": 11,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52596398464",
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52622653567",
         "created_at": "2026-12-22T13:37:55.391291+00:00",
-        "updated_at": "2026-12-29T19:27:51.48476+00:00",
-        "closed_at": "2026-12-29T19:27:51.48476+00:00",
-        "failure_count": 98,
+        "updated_at": "2026-12-29T21:59:15.831386+00:00",
+        "closed_at": "2026-12-29T21:59:15.831386+00:00",
+        "failure_count": 99,
         "last_failure": "no model answered: HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy one with USDC (x402) at https://enter.pollinations.ai/api/x402/keys. Fr",
         "last_failure_at": "2026-12-22T16:16:11.574254+00:00",
         "last_output": null,
@@ -2723,7 +2723,7 @@
         "duration_ms": null,
         "dismissed_by": null,
         "dismissed_at": null,
-        "nextAction": "Read the last run of cron:production-smoke in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-29T18:48:37.615+00:00 (run 48daad16-8324-4e01-91fd-26bbb3ab3294) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone."
+        "nextAction": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close"
       },
       {
         "id": "3d81f67a-7970-4cf9-a0d2-d169e1bb0872",
@@ -3363,25 +3363,37 @@
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-29T21:31:02.265+00:00",
+      "started_at": "2026-12-29T22:01:05.495+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-29T22:01:00.837+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-29T22:00:57.109+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-29T21:59:14.818+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-29T21:58:52.694+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-29T21:31:00.222+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-29T21:30:58.945+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-29T21:30:56.158+00:00",
       "error": null
     },
     {
@@ -3406,18 +3418,6 @@
       "job": "check-availability-sla",
       "status": "skipped",
       "started_at": "2026-12-29T21:25:40.91+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-29T21:25:30.965+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-29T21:22:38.178+00:00",
       "error": null
     },
     {
