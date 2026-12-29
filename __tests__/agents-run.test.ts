@@ -208,13 +208,17 @@ describe('the workflow that calls the runner', () => {
     expect(WORKFLOW).toContain('permissions:');
   });
 
-  it('commits the report to main, and opens no pull request', () => {
-    // Ahmed's order of 2026-12-20: reports are markdown in docs/kpi-reports and
-    // go straight to main. A pull request opened with GITHUB_TOKEN would never
-    // trigger CI, so a pull request was never the right shape for this.
-    expect(WORKFLOW).toContain('git push origin HEAD:main');
-    expect(WORKFLOW).not.toContain('gh pr create');
-    expect(WORKFLOW).not.toContain('pull-requests: write');
+  it('opens or updates a lane-tagged pull request for the report instead of pushing directly to protected main', () => {
+    // Protected main refuses direct pushes (GH006 since 2026-12-24). Like
+    // brain.yml, agent-run pushes from a fresh clone with DISPATCH_TOKEN and
+    // opens/updates a PR carrying valid Lane: fleet / Owner: headers so
+    // required checks attach and auto-merge lands it cleanly.
+    expect(WORKFLOW).not.toContain('git push origin HEAD:main');
+    expect(WORKFLOW).toContain('DISPATCH_TOKEN');
+    expect(WORKFLOW).toContain('gh pr create');
+    expect(WORKFLOW).toContain('pull-requests: write');
+    expect(WORKFLOW).toContain('Lane: fleet');
+    expect(WORKFLOW).toContain('./.github/actions/report-outcome');
   });
 
   it('runs the lane guard inside the runner, before the job starts', () => {
