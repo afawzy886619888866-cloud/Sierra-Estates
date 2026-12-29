@@ -50,7 +50,7 @@ INSTANCES = _load_instances()
 INSTANCE_LINE_MAP = {name: f"line-{i + 1}" for i, name in enumerate(INSTANCES)}
 
 SHEET_ID = os.getenv("UNITS_SHEET_ID", "1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY")
-SHEET_GID = os.getenv("UNITS_SHEET_GID", "1127958606")
+SHEET_GID = os.getenv("UNITS_SHEET_GID", "1734301610")
 SHEET_CSV_URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=out:csv&gid={SHEET_GID}"
 
 CHECKPOINT_FILE = "sierra_checkpoint.json"

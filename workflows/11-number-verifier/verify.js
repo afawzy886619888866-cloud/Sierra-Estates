@@ -65,9 +65,9 @@ async function verifyCandidates({ max = 100, delayMs = 300 } = {}) {
   }
   console.log(`[verifier] Gateway pool ready (${pool.length} lines active)`);
 
-  // Load candidates from sheet (public gviz CSV)
-  const sheetId = process.env.UNITS_SHEET_ID || '1B_mZECqA4K2K29aN_26Z27m9S0kX9aP69K5LgYQ7a-w';
-  const gid = process.env.UNITS_SHEET_GID || '1127958606';
+  // Load candidates from King Master sheet (public gviz CSV fallback)
+  const sheetId = process.env.UNITS_SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
+  const gid = process.env.UNITS_SHEET_GID || '1734301610';
   const candidates = [];
   try {
     // Service account first: the units sheet is private, so the anonymous gviz
