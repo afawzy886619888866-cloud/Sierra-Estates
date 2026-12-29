@@ -37,7 +37,7 @@ function matchesWhere(j: Record<string, any>, where: any[] = []): boolean {
 }
 jest.mock('@sierra-estates/db', () => ({
   listRecords: jest.fn(async (_table: string, opts?: any) => {
-    let rows = store.filter((j) => matchesWhere(j, opts?.where));
+    const rows = store.filter((j) => matchesWhere(j, opts?.where));
     if (opts?.orderBy?.column) {
       rows.sort((a, b) =>
         String(a[opts.orderBy.column]).localeCompare(String(b[opts.orderBy.column])),
