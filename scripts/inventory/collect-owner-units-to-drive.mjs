@@ -79,6 +79,7 @@ export function parsePhotoUrls(raw) {
     if (!/^https?:\/\//i.test(u)) continue;
     if (u.length <= 20) continue;
     if (/images\.unsplash\.com/i.test(u)) continue;
+    if (/\/STK-\d{8}-WA\d+/i.test(u)) continue; // Reject WhatsApp stickers
     if (!/\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(u)) continue;
     if (!seen.has(u)) {
       seen.add(u);
@@ -124,10 +125,18 @@ export function classifyPhotoSets(units) {
   });
 }
 
-/** Determines whether a classified unit has verified media eligible for its Drive folder. */
-export function shouldUploadToDrive(unit, { includeShared = true } = {}) {
+/**
+ * Determines whether a classified unit has genuinely exclusive, unit-specific
+ * media eligible for its per-unit Drive folder.
+ *
+ * Per the 2026-12-24 photo-authenticity rule in BRAIN.md, shared Property
+ * Finder galleries (`SHARED_PF_SET`) and unverified OCR/text screenshots
+ * (`LOCAL_OWNER_SCREENSHOT`) are NEVER uploaded into per-unit Drive folders by
+ * default — showing a client someone else's apartment is worse than no photo.
+ */
+export function shouldUploadToDrive(unit, { includeShared = false } = {}) {
   const s = unit?.photoStatus || 'NO_PHOTOS';
-  if (s === 'UNIQUE_UNIT_PHOTOS' || s === 'LOCAL_PHOTOS' || s === 'LOCAL_OWNER_SCREENSHOT') return true;
+  if (s === 'UNIQUE_UNIT_PHOTOS' || s === 'LOCAL_PHOTOS' || s === 'VERIFIED_AUTHENTIC_OWNER_MEDIA') return true;
   if (includeShared && s === 'SHARED_PF_SET') return true;
   return false;
 }
