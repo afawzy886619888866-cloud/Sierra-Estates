@@ -61,12 +61,14 @@ test('buildReportRows and toCsv produce valid escaped tabular output', () => {
   assert.match(csv, /"https:\/\/drive\.google\.com\/drive\/folders\/FOLDER_ID"/);
 });
 
-test('shouldUploadToDrive includes all verified media classes including SHARED_PF_SET and buildUnitInfoText formats dossier', () => {
+test('shouldUploadToDrive rejects SHARED_PF_SET and unverified screenshots by default and buildUnitInfoText formats dossier', () => {
   assert.equal(shouldUploadToDrive({ photoStatus: 'UNIQUE_UNIT_PHOTOS' }), true);
   assert.equal(shouldUploadToDrive({ photoStatus: 'LOCAL_PHOTOS' }), true);
-  assert.equal(shouldUploadToDrive({ photoStatus: 'LOCAL_OWNER_SCREENSHOT' }), true);
-  assert.equal(shouldUploadToDrive({ photoStatus: 'SHARED_PF_SET' }), true);
+  assert.equal(shouldUploadToDrive({ photoStatus: 'VERIFIED_AUTHENTIC_OWNER_MEDIA' }), true);
+  assert.equal(shouldUploadToDrive({ photoStatus: 'SHARED_PF_SET' }), false);
+  assert.equal(shouldUploadToDrive({ photoStatus: 'LOCAL_OWNER_SCREENSHOT' }), false);
   assert.equal(shouldUploadToDrive({ photoStatus: 'NO_PHOTOS' }), false);
+  assert.equal(shouldUploadToDrive({ photoStatus: 'SHARED_PF_SET' }, { includeShared: true }), true);
 
   const info = buildUnitInfoText({
     code: 'B15-47A-32',
