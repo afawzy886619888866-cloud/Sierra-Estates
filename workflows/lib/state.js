@@ -19,9 +19,13 @@ function fileFor(slug) {
   return path.join(STATE_DIR, `${slug}.json`);
 }
 
+function parseJsonBomSafe(raw) {
+  return JSON.parse(String(raw || '').replace(/^\uFEFF/, ''));
+}
+
 function load(slug) {
   try {
-    return JSON.parse(fs.readFileSync(fileFor(slug), 'utf8'));
+    return parseJsonBomSafe(fs.readFileSync(fileFor(slug), 'utf8'));
   } catch (_) {
     return { slug, lastRun: null, lastDurationMs: null, lastExit: null, lastSummary: '', history: [] };
   }
@@ -52,7 +56,7 @@ function safeWriteFileSync(filePath, data) {
         throw renameErr;
       }
     }
-  } catch (err) {
+  } catch (_err) {
     try {
       fs.writeFileSync(filePath, data, 'utf8');
     } catch (_) {}
@@ -77,7 +81,7 @@ function all() {
   return fs.readdirSync(STATE_DIR)
     .filter((f) => f.endsWith('.json') && !f.endsWith('.tmp'))
     .map((f) => {
-      try { return JSON.parse(fs.readFileSync(path.join(STATE_DIR, f), 'utf8')); } catch (_) { return null; }
+      try { return parseJsonBomSafe(fs.readFileSync(path.join(STATE_DIR, f), 'utf8')); } catch (_) { return null; }
     })
     .filter(Boolean);
 }
@@ -87,4 +91,4 @@ function tail(slug, n = 10) {
   return (st.history || []).slice(0, n);
 }
 
-module.exports = { load, save, all, tail, STATE_DIR, safeWriteFileSync };
+module.exports = { load, save, all, tail, STATE_DIR, safeWriteFileSync, parseJsonBomSafe };
