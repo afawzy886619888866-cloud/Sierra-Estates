@@ -1,37 +1,92 @@
 /* ============================================================================
-   SIERRA ESTATES — COLOR TOKENS
-   Brand palette is theme-independent. Surfaces/text swap between the light
-   (ivory) and dark (deep-navy) themes. Gold is the constant through-line.
-   Set the theme with [data-theme="light"] or [data-theme="dark"] on <html>.
-   Default (no attribute) resolves to the DARK theme — the signature surface.
+   SIERRA ESTATES — COLOR TOKENS (brand identity v2.0, owner handover 2026-12-29)
+   ----------------------------------------------------------------------------
+   Light is the theme. :root carries the light canvas, and the dark block applies
+   only when <html data-theme="dark"> is set by an explicit choice. Before this
+   rewrite the :root block WAS the dark theme, so any surface that rendered
+   without the attribute came out dark; that is the shape of the bug this
+   version removes.
+
+   The v2.0 tokens are the canonical names. The older aliases (--bg, --tx, --bd,
+   --nav, --gold*) stay because a thousand rules already read them; they now
+   resolve to the v2.0 values instead of the ivory/navy/gold set they replaced.
    ============================================================================ */
 
 :root {
-  /* ── Brand constants (never change across themes) ─────────────────────── */
-  --gold:        #C8961A;   /* primary accent — CTAs, active state, rules */
-  --gold-lt:     #E9C176;   /* lighter gold — gradients, highlights */
-  --gold-sh:     #F5D78E;   /* champagne sheen — top of gradients */
-  --gold-deep:   #A87A12;   /* pressed gold, gold text on ivory */
-  --red:         #E63946;   /* secondary accent — hot/live, emblem glow */
-  --red-deep:    #B71C2C;   /* pressed red, gradient base */
-  --blue:        #1E88D9;   /* informational status */
-  --emerald:     #34D399;   /* success / online / positive delta */
-  --violet:      #7C3AED;   /* rare/hidden-gem listing badges */
+  /* ── v2.0 canonical tokens (do not rename; the identity system is these) ─ */
+  --bg-canvas:        #F7F8F9;
+  --bg-surface:       #FFFFFF;
+  --brand-navy:       #004274;
+  --brand-navy-hover: #00335A;
+  --brand-azure:      #00AEFF;
+  --brand-gold:       #C49A45;
+  --brand-gold-text:  #9A7B3E;
+  --text-primary:     #1E293B;
+  --text-muted:       #64748B;
+  --border-subtle:    #E2E8F0;
 
-  /* ── Gradients ───────────────────────────────────────────────────────── */
+  /* ── Brand constants (theme-independent) ──────────────────────────────── */
+  --gold:       var(--brand-gold);
+  /* Two gradient steps derived from the brand gold. The static value comes
+     first so a browser without color-mix still gets a valid colour. */
+  --gold-lt:    #C49A45;
+  --gold-lt:    color-mix(in srgb, var(--brand-gold) 82%, #FFFFFF);
+  --gold-sh:    #C49A45;
+  --gold-sh:    color-mix(in srgb, var(--brand-gold) 60%, #FFFFFF);
+  --gold-deep:  var(--brand-gold-text);
+  --azure:      var(--brand-azure);
+  --red:        #E63946;   /* secondary accent — hot/live, emblem glow */
+  --red-deep:   #B71C2C;   /* pressed red, gradient base */
+  --blue:       #1E88D9;   /* informational status */
+  --emerald:    #34D399;   /* success / online / positive delta */
+  --violet:     #7C3AED;   /* rare/hidden-gem listing badges */
+
+  /* ── Gradients ────────────────────────────────────────────────────────── */
   --grad-gold:   linear-gradient(135deg, var(--gold-lt), var(--gold));
-  --grad-gold-3: linear-gradient(90deg, #E9C176, #C8961A 25%, #F5D78E 50%, #C8961A 75%, #E9C176); /* @kind color */
+  --grad-gold-3: linear-gradient(90deg, var(--gold-lt), var(--gold) 25%, var(--gold-sh) 50%, var(--gold) 75%, var(--gold-lt)); /* @kind color */
   --grad-red:    linear-gradient(135deg, var(--red), var(--red-deep));
 
-  /* ── Semantic status aliases ─────────────────────────────────────────── */
+  /* ── Semantic status aliases ──────────────────────────────────────────── */
   --status-success: var(--emerald);
   --status-info:    var(--blue);
   --status-warning: var(--gold);
   --status-error:   var(--red);
 }
 
-/* ── DARK theme (default / signature) — hero, app shell, marketing ─────── */
+/* ── LIGHT theme (default) — canvas, cards, navy type, subtle borders ───── */
 :root,
+[data-theme="light"] {
+  --bg:       var(--bg-canvas);
+  --bg-d:     #F1F3F5;   /* deepest — footer, well */
+  --bg-e:     var(--bg-surface);
+  --bg-e2:    var(--bg-canvas);
+  --surf:     rgba(0,66,116,.04);
+  --surf-2:   rgba(0,66,116,.025);
+  --surf-s:   var(--bg-surface);
+
+  --tx:       var(--text-primary);
+  --tx-s:     var(--brand-navy);
+  --tx-m:     var(--text-muted);
+  --tx-f:     rgba(100,116,139,.65);
+
+  --bd:       var(--border-subtle);
+  --bd-s:     #CBD5E1;
+  --bd-gold:  rgba(196,154,69,.34);
+
+  --nav:      rgba(255,255,255,.92);
+  --nav-s:    #FFFFFF;
+
+  --shd:      0 24px 64px rgba(0,66,116,.12);
+  --shd-gold: 0 20px 56px rgba(196,154,69,.18);
+
+  /* overlay stops for image protection gradients (top-to-bottom) */
+  --ov-a:     rgba(0,51,90,.28);
+  --ov-b:     rgba(0,51,90,.56);
+  --ov-c:     rgba(0,42,74,.94);
+  --map-dot:  rgba(0,66,116,.08);
+}
+
+/* ── DARK theme — only when the visitor chooses it, never on first load ── */
 [data-theme="dark"] {
   --bg:       #0B1A2E;   /* page background — deep navy */
   --bg-d:     #081526;   /* deepest — footer, well */
@@ -61,35 +116,4 @@
   --ov-b:     rgba(8,21,38,.60);
   --ov-c:     rgba(5,11,20,.97);
   --map-dot:  rgba(240,237,229,.07);
-}
-
-/* ── LIGHT theme — content pages, AI tools, documents ──────────────────── */
-[data-theme="light"] {
-  --bg:       #F7F4EC;   /* page background — ivory */
-  --bg-d:     #EFE9DC;   /* sand — alternating sections */
-  --bg-e:     #FFFFFF;   /* elevated surface — cards */
-  --bg-e2:    #FAFAF7;   /* subtle raised surface */
-  --surf:     rgba(13,32,53,.04);
-  --surf-2:   rgba(13,32,53,.025);
-  --surf-s:   #FFFFFF;
-
-  --tx:       #0D2035;   /* primary text — navy */
-  --tx-s:     #091828;   /* strong text / headings */
-  --tx-m:     rgba(13,32,53,.62);
-  --tx-f:     rgba(13,32,53,.36);
-
-  --bd:       rgba(13,32,53,.10);
-  --bd-s:     rgba(13,32,53,.20);
-  --bd-gold:  rgba(200,150,26,.30);
-
-  --nav:      rgba(247,244,236,.88);
-  --nav-s:    rgba(247,244,236,.97);
-
-  --shd:      0 24px 64px rgba(13,32,53,.12);
-  --shd-gold: 0 20px 56px rgba(200,150,26,.16);
-
-  --ov-a:     rgba(8,16,28,.28);
-  --ov-b:     rgba(8,16,28,.52);
-  --ov-c:     rgba(8,16,28,.90);
-  --map-dot:  rgba(13,32,53,.08);
 }

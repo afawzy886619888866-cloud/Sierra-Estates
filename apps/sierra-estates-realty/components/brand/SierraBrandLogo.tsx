@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { SiteConfig } from '@/lib/config';
+import { SHIELD_TIGHT } from '@/lib/brand';
 
 export interface SierraBrandLogoProps {
   /** Display variant */
@@ -160,7 +161,7 @@ export default function SierraBrandLogo({
           >
             <div className="relative w-full h-full overflow-hidden rounded-xl flex items-center justify-center">
               <Image
-                src="/assets/logo-shield.png"
+                src={SHIELD_TIGHT}
                 alt="Sierra Estates Seal"
                 width={effectiveShieldSize}
                 height={effectiveShieldSize}
@@ -202,7 +203,7 @@ export default function SierraBrandLogo({
               }}
             >
               <Image
-                src="/assets/logo-shield.png"
+                src={SHIELD_TIGHT}
                 alt="Sierra Estates Shield"
                 width={effectiveShieldSize}
                 height={effectiveShieldSize}
@@ -251,7 +252,7 @@ export default function SierraBrandLogo({
               }}
             >
               <Image
-                src="/assets/logo-shield.png"
+                src={SHIELD_TIGHT}
                 alt="Sierra Estates Official Shield"
                 width={effectiveShieldSize}
                 height={effectiveShieldSize}
@@ -335,7 +336,7 @@ export default function SierraBrandLogo({
             <div className="flex flex-col items-center text-center">
               <div className="relative w-24 h-24 mb-3 rounded-2xl p-2 bg-linear-to-b from-stone-900/90 to-stone-950/90 border border-amber-500/40 shadow-xl flex items-center justify-center">
                 <Image
-                  src="/assets/logo-shield.png"
+                  src={SHIELD_TIGHT}
                   alt="Sierra Estates Shield Emblem"
                   width={80}
                   height={80}
