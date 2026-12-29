@@ -1,22 +1,24 @@
 {
   "agent": "whatsapp-channel",
   "brain_file": "BRAIN.md",
-  "brain_sha": "1a3e0c5e2d2e29d713bf54129ed909737d9186c4ae6ec6b1abb8701a65df12b6",
-  "brain_rebuilt": "2026-12-22T11:23:55Z",
-  "brain_commit": "`318b7c541dadef1b1267793f6640ccd82816ee8d` — fix(brand): the client reads Sierra Estates, not Sierra Blu (#728)",
+  "brain_sha": "ed03adaf86df1e1bf2a0f725ea7433333cf5cf48ea2a03c6cb3153c499feda3f",
+  "brain_rebuilt": "2026-12-28T23:53:52Z",
+  "brain_commit": "`5e256f69ddddc8ef97e7f804bdf0a0adfca6aabb` — ci(whatsapp): add a run-by-hand job that installs the gateway key on the Worker (#1706)",
   "sections": [
+    "The system, in facts",
     "What this system is",
     "Dispatcher jobs",
     "GitHub workflows",
     "Agents",
+    "Research",
     "Routes that touch production data",
     "Schema and migrations",
     "Decisions and orders",
     "Known defects",
     "Blocked"
   ],
-  "section_count": 9,
-  "read_at": "2026-12-22T11:44:13.366Z",
+  "section_count": 11,
+  "read_at": "2026-12-29T02:16:25.937Z",
   "by": "Sierr",
   "host": "Ahmed-Fawzy"
 }

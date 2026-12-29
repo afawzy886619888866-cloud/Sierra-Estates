@@ -81,7 +81,7 @@ export const JOBS_BY_CRON: Record<string, CronJob> = {
         // opened a queue row, and tripped job-liveness for a job that never ran.
         // A check that cries wolf every fifteen minutes is worse than no check.
         jobs: ['tasks-reminders', 'work-queue', 'queue-executor'],
-        description: 'every 15 minutes: staff task reminders, the work queue pump, then the deploy staleness check',
+        description: 'every 15 minutes: staff task reminders, the work queue pump, and the queue executor (plus hourly job-liveness at :00)',
     },
     // Hourly inside the WhatsApp send window: 12:00-20:00 Cairo is 10:00-18:00 UTC.
     // 2026-12-20: the daily client follow-up plan rides the first fire of the day
