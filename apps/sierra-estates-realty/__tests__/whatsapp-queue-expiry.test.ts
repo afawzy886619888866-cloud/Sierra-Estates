@@ -19,20 +19,25 @@ import { expireStaleQueuedJobs, EXPIRY_BATCH_LIMIT } from '@/lib/server/whatsapp
 
 // In-memory stand-in for the record layer, covering exactly what
 // expireStaleQueuedJobs calls: listRecords (with 'in' and 'lt' where ops) and
-// updateRecord. DB-side semantics matter here — the function's whole point is
-// that the WHERE clause pushes age filtering to Postgres.
+// updateRecordsWhere (single batched PATCH — 2 REST subrequests per 500 rows
+// instead of 501, staying well inside Cloudflare Workers Free 50-subrequest cap).
 const store: Record<string, any>[] = [];
+function matchesWhere(j: Record<string, any>, where: any[] = []): boolean {
+  for (const w of where) {
+    const value = j[w.column];
+    if (w.op === 'in') {
+      if (!Array.isArray(w.value) || !w.value.includes(value)) return false;
+    } else if (w.op === 'lt') {
+      if (!(String(value) < String(w.value))) return false;
+    } else if (value !== w.value) {
+      return false;
+    }
+  }
+  return true;
+}
 jest.mock('@sierra-estates/db', () => ({
   listRecords: jest.fn(async (_table: string, opts?: any) => {
-    let rows = [...store];
-    for (const w of opts?.where ?? []) {
-      rows = rows.filter((j) => {
-        const value = j[w.column];
-        if (w.op === 'in') return Array.isArray(w.value) && w.value.includes(value);
-        if (w.op === 'lt') return String(value) < String(w.value);
-        return value === w.value;
-      });
-    }
+    let rows = store.filter((j) => matchesWhere(j, opts?.where));
     if (opts?.orderBy?.column) {
       rows.sort((a, b) =>
         String(a[opts.orderBy.column]).localeCompare(String(b[opts.orderBy.column])),
@@ -45,6 +50,16 @@ jest.mock('@sierra-estates/db', () => ({
     const item = store.find((j) => j.id === id);
     if (item) Object.assign(item, patch);
     return item;
+  }),
+  updateRecordsWhere: jest.fn(async (_table: string, where: any[], patch: any) => {
+    let count = 0;
+    for (const item of store) {
+      if (matchesWhere(item, where)) {
+        Object.assign(item, patch);
+        count++;
+      }
+    }
+    return count;
   }),
 }));
 
@@ -66,19 +81,22 @@ describe('SIE-121-002: expireStaleQueuedJobs — WhatsApp backlog hygiene', () =
     store.length = 0;
   });
 
-  it('expires queued and pending jobs that were due >30d ago', async () => {
+  it('expires queued and pending jobs that were due >7d ago in a single batched write', async () => {
     store.push(
       { id: 'old-queued', status: 'queued', scheduledFor: iso(40 * DAY) },
-      { id: 'old-pending', status: 'pending', scheduledFor: iso(35 * DAY) },
+      { id: 'week-pending', status: 'pending', scheduledFor: iso(9 * DAY) },
       { id: 'fresh-queued', status: 'queued', scheduledFor: iso(2 * DAY) },
       { id: 'future-campaign', status: 'queued', scheduledFor: iso(-7 * DAY) }, // due in a week
     );
 
     const expired = await expireStaleQueuedJobs();
+    const { updateRecordsWhere, updateRecord } = require('@sierra-estates/db');
 
     expect(expired).toBe(2);
+    expect(updateRecordsWhere).toHaveBeenCalledTimes(1);
+    expect(updateRecord).not.toHaveBeenCalled();
     expect(store.find((j) => j.id === 'old-queued')?.status).toBe('expired');
-    expect(store.find((j) => j.id === 'old-pending')?.status).toBe('expired');
+    expect(store.find((j) => j.id === 'week-pending')?.status).toBe('expired');
     // The follow-up that is still meaningful stays queued, and the campaign
     // scheduled for the future is untouched.
     expect(store.find((j) => j.id === 'fresh-queued')?.status).toBe('queued');
@@ -132,32 +150,18 @@ describe('SIE-121-002: expireStaleQueuedJobs — WhatsApp backlog hygiene', () =
     await expect(expireStaleQueuedJobs()).resolves.toBe(0);
   });
 
-  it('keeps the partial count when the subrequest budget runs out mid-pass', async () => {
-    // Workers free plan caps an invocation at 50 subrequests: each expiry is
-    // one REST update, so a big legacy backlog cannot flip in a single pass.
-    // The pass must STOP at the limit and report the rows that DID flip —
-    // the next daily run continues from there (plan-adaptive by design).
+  it('returns 0 — never throws — when the batched update fails', async () => {
     store.push(
       { id: 'ok-1', status: 'queued', scheduledFor: iso(45 * DAY) },
       { id: 'ok-2', status: 'queued', scheduledFor: iso(40 * DAY) },
-      { id: 'ok-3', status: 'queued', scheduledFor: iso(39 * DAY) },
     );
-    const { updateRecord } = require('@sierra-estates/db');
-    // First update flips ok-1, second throws the Cloudflare budget error.
-    (updateRecord as jest.Mock)
-      .mockImplementationOnce(async (_t: string, id: string, patch: any) => {
-        Object.assign(store.find((j) => j.id === id)!, patch);
-      })
-      .mockImplementationOnce(async () => {
-        throw new Error('Too many subrequests by single Worker invocation');
-      });
+    const { updateRecordsWhere } = require('@sierra-estates/db');
+    (updateRecordsWhere as jest.Mock).mockRejectedValueOnce(new Error('supabase 503'));
 
     const expired = await expireStaleQueuedJobs();
 
-    // One row flipped, the next hit the budget → stop, report 1, no throw.
-    expect(expired).toBe(1);
-    expect(store.find((j) => j.id === 'ok-1')?.status).toBe('expired');
+    expect(expired).toBe(0);
+    expect(store.find((j) => j.id === 'ok-1')?.status).toBe('queued');
     expect(store.find((j) => j.id === 'ok-2')?.status).toBe('queued');
-    expect(store.find((j) => j.id === 'ok-3')?.status).toBe('queued');
   });
 });

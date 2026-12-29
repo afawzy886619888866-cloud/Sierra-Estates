@@ -3,7 +3,7 @@ import { MaintenanceMonitor } from '@/lib/services/MaintenanceMonitor';
 import { insertRecord, listRecords } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
-import { expireStaleQueuedJobs } from '@/lib/server/whatsapp-drain';
+import { expireStaleQueuedJobs, STALE_QUEUED_JOB_EXPIRY_MS } from '@/lib/server/whatsapp-drain';
 import { getInventoryService } from '@/lib/services/inventory/ingest-bridge';
 import type { InventoryListing } from '@/lib/services/inventory/types';
 
@@ -73,13 +73,14 @@ export async function GET(req: NextRequest) {
     }
 
     // Log maintenance activity to the Supabase activity feed
+    const expiryDays = Math.round(STALE_QUEUED_JOB_EXPIRY_MS / 86_400_000);
     if (flaggedCount > 0 || sweptIds.length > 0 || expiredQueueJobs > 0) {
       await insertRecord('activities', {
         type: 'maintenance_completed',
         actorId: 'system',
         actorName: 'Maintenance Monitor',
-        description: `Maintenance Audit: **${flaggedCount} assets** flagged as stale or archived due to inactivity. **${sweptIds.length} published listings** expired by the 30-day freshness SLA. **${expiredQueueJobs} WhatsApp queue jobs** expired after 30+ days without dispatch.`,
-        text: `Maintenance Audit: **${flaggedCount} assets** flagged as stale or archived due to inactivity. **${sweptIds.length} published listings** expired by the 30-day freshness SLA. **${expiredQueueJobs} WhatsApp queue jobs** expired after 30+ days without dispatch.`,
+        description: `Maintenance Audit: **${flaggedCount} assets** flagged as stale or archived due to inactivity. **${sweptIds.length} published listings** expired by the 30-day freshness SLA. **${expiredQueueJobs} WhatsApp queue jobs** expired after ${expiryDays}+ days without dispatch.`,
+        text: `Maintenance Audit: **${flaggedCount} assets** flagged as stale or archived due to inactivity. **${sweptIds.length} published listings** expired by the 30-day freshness SLA. **${expiredQueueJobs} WhatsApp queue jobs** expired after ${expiryDays}+ days without dispatch.`,
         color: 'var(--amber-light)',
         createdAt: new Date().toISOString(),
       });
