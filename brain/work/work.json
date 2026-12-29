@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-29T18:27:57Z",
-  "generated_at_cairo": "29 Dec 2026, 20:27",
-  "commit": "959f7fc80",
+  "generated_at": "2026-12-29T19:17:29Z",
+  "generated_at_cairo": "29 Dec 2026, 21:17",
+  "commit": "bfced425a",
   "counts": {
-    "waiting_on_him": 62,
+    "waiting_on_him": 63,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
     "finished_24h": 9,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-28T02:03:43.882+00:00"
+      "detail": "29 jobs, window back to 2026-12-28T02:39:31.037+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2302,6 +2302,48 @@
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       },
       {
+        "id": "c95d0d20-be95-4cbc-8dce-d644eb30668f",
+        "source": "automation_runs",
+        "source_ref": "production-smoke",
+        "title": "production-smoke has failed twice in a row",
+        "detail": "Last failure 2026-12-29T18:23:01.077+00:00. Ledger says: the job reported failure with no cause",
+        "lane": "automation",
+        "next_action": "Open the last failed run of production-smoke (2026-12-29T18:23:01.077+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "priority": 0,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "A person must review the detailed system logs for that run, identify the root cause, apply the fix, and then verify that the next scheduled production‑smoke run succeeds.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 2,
+        "evidence": null,
+        "created_at": "2026-12-26T04:16:00.715355+00:00",
+        "updated_at": "2026-12-29T18:31:17.630665+00:00",
+        "closed_at": "2026-12-26T09:31:02.496+00:00",
+        "failure_count": 0,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "اختبار الإنتاج فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فاشل لاختبار production-smoke (2026-12-26T04:15:28.358+00:00)، صلح السبب، وسيب التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو ما تقدرش تصلحه دلوقتي، اقفل الموضوع كـ waiting مع السبب.",
+        "stop_note_ar": "شخص لازم يراجع سجلات النظام التفصيلية لتشغيل 2026-12-29T18:23:01.077+00:00، يحدد السبب الجذري، يطبق الإصلاح، ويتأكد إن تشغيل production‑smoke الجاي ينجح.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Open the last failed run of production-smoke (2026-12-29T18:23:01.077+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
+      },
+      {
         "id": "6460c1ac-de62-4cd0-bae5-64f2602371b5",
         "source": "brain/known-defects",
         "source_ref": "3ae292abdbd84d10",
@@ -3277,6 +3319,42 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-29T19:16:03.098+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-29T19:15:58.422+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-29T19:15:55.836+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "failed",
+      "started_at": "2026-12-29T18:48:37.615+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-29T18:48:11.639+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-29T18:31:04.454+00:00",
+      "error": null
+    },
+    {
       "job": "expire-photo-requests",
       "status": "skipped",
       "started_at": "2026-12-29T18:25:52.438+00:00",
@@ -3298,42 +3376,6 @@
       "job": "check-availability-sla",
       "status": "skipped",
       "started_at": "2026-12-29T18:25:39.877+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-29T18:25:30.223+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "failed",
-      "started_at": "2026-12-29T18:23:01.077+00:00",
-      "error": "the job reported failure with no cause"
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-29T18:16:10.519+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-29T18:16:03.655+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-29T18:15:55.64+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-29T17:46:00.577+00:00",
       "error": null
     },
     {
