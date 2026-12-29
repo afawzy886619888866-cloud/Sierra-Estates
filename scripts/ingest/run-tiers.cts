@@ -21,11 +21,24 @@
  * Exits non-zero when the pipeline reports a failed tier or throws, so the
  * workflow is red for a real reason and the ledger row says which.
  */
-// Import directly from orchestrator.ts, not index.ts (2026-12-29):
-// index.ts uses `export * from './orchestrator'`, which compiles to a dynamic
-// CJS re-export that Node's ESM loader cannot statically analyze when this
-// `.mts` script runs under tsx@4 (`SyntaxError: ... does not provide an export
-// named 'runIngestion'`, observed on runs 52277878160 and 52430331578).
+// THIS FILE IS .cts ON PURPOSE (2026-12-29).
+//
+// Everything it imports is CommonJS TypeScript: the pipeline's sources have no
+// `type: module`, and so do the app's lib modules. From an ESM script tsx loads
+// those as CommonJS, and a named import cannot bind to a CommonJS TypeScript
+// module, because the named-export detection reads JavaScript and these files are
+// TypeScript. Three runs proved it, each with a different call site:
+//   10:40Z 28 Dec  SyntaxError: ... '@sierra-estates/inventory-pipeline' does not
+//                   provide an export named 'runIngestion'
+//   02:05Z 29 Dec  SyntaxError: ... '../../packages/inventory-pipeline/src/index'
+//                   does not provide an export named 'runIngestion'
+//   02:25Z 29 Dec  same, importing orchestrator.ts directly instead of index.ts
+// Changing the path never mattered: the module kind did.
+//
+// So the consumer is made explicit instead of the imports being worked around. A
+// .cts file is CommonJS, its imports compile to require, and require of a
+// CommonJS module has no export-detection step to fail. The package and the app
+// modules stay exactly as they are, because they are correct for what they are.
 import { runIngestion } from '../../packages/inventory-pipeline/src/orchestrator';
 import {
   createBrokerSource,

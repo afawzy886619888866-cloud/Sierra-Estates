@@ -73,7 +73,7 @@ jobs:
           # per-invocation subrequest ceiling to respect, so the number is set
           # high on purpose: the reserve exists for the Worker, not for this.
           INGEST_SUBREQUEST_CEILING: '100000'
-        run: npx --yes tsx@4 --tsconfig tsconfig.json ../../scripts/ingest/run-tiers.mts
+        run: npx --yes tsx@4 --tsconfig tsconfig.json ../../scripts/ingest/run-tiers.cts
 
       # A scheduled workflow that leaves no row is invisible to the product. This
       # writes the outcome into automation_runs so the admin board and the DLQ see
