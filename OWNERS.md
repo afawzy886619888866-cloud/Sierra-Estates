@@ -44,6 +44,7 @@ Keep this to one screen. A claim log nobody maintains is worse than none.
 | Area | Claimed by | Since | Doing |
 | --- | --- | --- | --- |
 | app: apps/sierra-estates-realty/app/api/agents/openclaw/v1/chat/completions/route.ts, apps/sierra-estates-realty/lib/server/openclaw-privacy.ts, apps/sierra-estates-realty/lib/llm/agent-router.ts, apps/sierra-estates-realty/__tests__/openclaw-gateway-v1.test.ts | Anti-Gravity (local PC) | 2026-12-27 | fix Hermes compatibility on sierra-soul gateway (raise message cap, eliminate date/JID/agency-line privacy-lock false positives, support OpenAI tool calls) |
+| Ops scripts + CI and deploy: scripts/inventory/collect-owner-units-to-drive.mjs, scripts/inventory/collect-owner-units-to-drive.test.mjs, scripts/guards/r51-service-key-baseline.json, .github/workflows/owner-units-drive-sync.yml | Anti-Gravity (local PC) | 2026-12-29 | add end-to-end owner units photo collection, Drive upload, and sheet report workflow |
 
 
 Empty is the normal state. One filled line looks like this:
