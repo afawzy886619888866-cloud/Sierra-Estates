@@ -117,6 +117,7 @@
         "workflows/07-daily-digest",
         "workflows/08-units-sync",
         "workflows/09-owner-outreach",
+        "workflows/11-number-verifier",
         "workflows/12-telegram-intake",
         "workflows/13-paced-outreach",
         "workflows/14-sheets-supabase-sync",

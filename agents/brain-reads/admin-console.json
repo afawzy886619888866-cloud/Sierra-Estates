@@ -1,22 +1,24 @@
 {
   "agent": "admin-console",
   "brain_file": "BRAIN.md",
-  "brain_sha": "48566bac519ad35693f82cfcc30c9208436c4d97d22978dabf1ec83b949e3a1e",
-  "brain_rebuilt": "2026-12-22T01:47:10Z",
-  "brain_commit": "`883c4d749777dc969b45b9131d480420d947bbe2` — Merge pull request #569 from afawzy886619888866-cloud/dependabot/npm_and_yarn/resend-6.48.0",
+  "brain_sha": "ed03adaf86df1e1bf2a0f725ea7433333cf5cf48ea2a03c6cb3153c499feda3f",
+  "brain_rebuilt": "2026-12-28T23:53:52Z",
+  "brain_commit": "`5e256f69ddddc8ef97e7f804bdf0a0adfca6aabb` — ci(whatsapp): add a run-by-hand job that installs the gateway key on the Worker (#1706)",
   "sections": [
+    "The system, in facts",
     "What this system is",
     "Dispatcher jobs",
     "GitHub workflows",
     "Agents",
+    "Research",
     "Routes that touch production data",
     "Schema and migrations",
     "Decisions and orders",
     "Known defects",
     "Blocked"
   ],
-  "section_count": 9,
-  "read_at": "2026-12-22T01:55:02.991Z",
+  "section_count": 11,
+  "read_at": "2026-12-29T02:16:25.937Z",
   "by": "Sierr",
   "host": "Ahmed-Fawzy"
 }
