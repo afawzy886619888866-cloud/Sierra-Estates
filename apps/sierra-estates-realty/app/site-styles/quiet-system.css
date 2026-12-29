@@ -159,4 +159,9 @@
 .se-site .net-banner .nb-left p,
 .se-site .net-banner .nb-stat b,
 .se-site .net-banner .nb-stat span,
-.se-site .perfect .pf-left h2{color:#ffffff}
+.se-site .perfect .pf-left h2{color:#ffffff !important}
+/* !important because a page-level heading repaint wins on specificity:
+   [data-theme="light"] .se-site:has(#interactive-map) h1,h2,h3,h4 sets
+   var(--sierra-navy) at id-level specificity, so on the home page it turned
+   these headings navy on the navy band no matter what this rule said. A band
+   that paints itself navy owns its text colour; nothing else should win. */
