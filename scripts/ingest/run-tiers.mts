@@ -67,14 +67,14 @@ async function main() {
   };
   console.log(JSON.stringify(summary, null, 2));
 
+  if (report.warnings.length > 0) {
+    for (const w of report.warnings.slice(0, 20)) console.warn(`ingest-tiers warning: ${w}`);
+  }
   if (report.failed) {
     // R15: a tier that failed makes this a failed run, and the breakdown above
     // says which one. A 200 with written: 0 is the shape that hid four failures.
     console.error('ingest-tiers: a tier failed; the run reports failure');
     process.exit(1);
-  }
-  if (report.warnings.length > 0) {
-    for (const w of report.warnings.slice(0, 20)) console.warn(`ingest-tiers warning: ${w}`);
   }
 }
 

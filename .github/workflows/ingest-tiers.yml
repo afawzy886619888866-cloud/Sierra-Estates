@@ -69,6 +69,9 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PROPERTY_FINDER_API_KEY: ${{ secrets.PROPERTY_FINDER_API_KEY }}
+          PROPERTY_FINDER_API_SECRET: ${{ secrets.PROPERTY_FINDER_API_SECRET }}
+          PROPERTY_FINDER_JWT_TOKEN: ${{ secrets.PROPERTY_FINDER_JWT_TOKEN }}
           # The store holds back writes so a run can always close its own ledger
           # row, and it reads its ceiling from here. On a runner there is no
           # per-invocation subrequest ceiling to respect, so the number is set
