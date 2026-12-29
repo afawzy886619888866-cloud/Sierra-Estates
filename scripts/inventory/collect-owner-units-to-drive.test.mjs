@@ -5,6 +5,8 @@ import {
   sanitizeUnitCode,
   parsePhotoUrls,
   classifyPhotoSets,
+  shouldUploadToDrive,
+  buildUnitInfoText,
   buildReportRows,
   toCsv,
 } from './collect-owner-units-to-drive.mjs';
@@ -57,4 +59,23 @@ test('buildReportRows and toCsv produce valid escaped tabular output', () => {
   const csv = toCsv(rows);
   assert.match(csv, /"U3"/);
   assert.match(csv, /"https:\/\/drive\.google\.com\/drive\/folders\/FOLDER_ID"/);
+});
+
+test('shouldUploadToDrive includes all verified media classes including SHARED_PF_SET and buildUnitInfoText formats dossier', () => {
+  assert.equal(shouldUploadToDrive({ photoStatus: 'UNIQUE_UNIT_PHOTOS' }), true);
+  assert.equal(shouldUploadToDrive({ photoStatus: 'LOCAL_PHOTOS' }), true);
+  assert.equal(shouldUploadToDrive({ photoStatus: 'LOCAL_OWNER_SCREENSHOT' }), true);
+  assert.equal(shouldUploadToDrive({ photoStatus: 'SHARED_PF_SET' }), true);
+  assert.equal(shouldUploadToDrive({ photoStatus: 'NO_PHOTOS' }), false);
+
+  const info = buildUnitInfoText({
+    code: 'B15-47A-32',
+    dealType: 'Resale',
+    compound: 'Madinaty',
+    photoStatus: 'UNIQUE_UNIT_PHOTOS',
+    ownerPhone: '+201094541453',
+  });
+  assert.match(info, /Unit Code:\s+B15-47A-32/);
+  assert.match(info, /Compound:\s+Madinaty/);
+  assert.match(info, /Photo Status:\s+UNIQUE_UNIT_PHOTOS/);
 });

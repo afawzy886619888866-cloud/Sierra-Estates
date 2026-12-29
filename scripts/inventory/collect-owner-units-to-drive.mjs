@@ -124,6 +124,45 @@ export function classifyPhotoSets(units) {
   });
 }
 
+/** Determines whether a classified unit has verified media eligible for its Drive folder. */
+export function shouldUploadToDrive(unit, { includeShared = true } = {}) {
+  const s = unit?.photoStatus || 'NO_PHOTOS';
+  if (s === 'UNIQUE_UNIT_PHOTOS' || s === 'LOCAL_PHOTOS' || s === 'LOCAL_OWNER_SCREENSHOT') return true;
+  if (includeShared && s === 'SHARED_PF_SET') return true;
+  return false;
+}
+
+/** Formats a per-unit dossier summary uploaded alongside photos/videos inside `<UNIT_CODE>/unit_info.txt`. */
+export function buildUnitInfoText(u) {
+  const status = u.photoStatus || 'NO_PHOTOS';
+  const provenance =
+    status === 'SHARED_PF_SET'
+      ? 'Shared Property Finder / CDN Reference Gallery (needs owner-specific interior verification)'
+      : status === 'LOCAL_OWNER_SCREENSHOT'
+        ? 'Owner Post Screenshot matched via OCR / Phone'
+        : 'Verified Exclusive Unit Media (photos / videos)';
+  return [
+    'SIERRA ESTATES — OWNER UNIT DOSSIER',
+    '===================================',
+    `Unit Code:       ${u.code || 'غير متاح'}`,
+    `Deal Type:       ${u.dealType || 'غير متاح'}`,
+    `Compound:        ${u.compound || 'غير متاح'}`,
+    `Property Type:   ${u.propertyType || 'غير متاح'}`,
+    `Price (EGP):     ${u.price || 'غير متاح'}`,
+    `Area (sqm):      ${u.areaSqm || 'غير متاح'}`,
+    `Bedrooms:        ${u.bedrooms || 'غير متاح'}`,
+    `Bathrooms:       ${u.bathrooms || 'غير متاح'}`,
+    `Owner Name:      ${u.ownerName || 'غير متاح'}`,
+    `Owner Phone:     ${u.ownerPhone || 'غير متاح'}`,
+    `Availability:    ${u.availability || 'غير متاح'}`,
+    `Sources:         ${Array.isArray(u.sources) ? u.sources.join(', ') : u.sources || 'غير متاح'}`,
+    `Photo Status:    ${status}`,
+    `Photo Note:      ${provenance}`,
+    `Source URLs:     ${(u.photoUrls || []).join(' | ') || 'None'}`,
+    '',
+  ].join('\n');
+}
+
 export function buildReportRows(units, driveLinksByCode = new Map()) {
   const header = [
     'Unit Code',
@@ -247,14 +286,12 @@ async function ensureDriveFolder(name, parentId, token, cache) {
   return created.id;
 }
 
-async function uploadDriveFile(filePath, parentId, token) {
-  const name = path.basename(filePath);
+async function uploadDriveBuffer(name, buffer, mimeType, parentId, token) {
   const metadata = JSON.stringify({ name, parents: [parentId] });
-  const bytes = fs.readFileSync(filePath);
   const boundary = `sierra_${crypto.randomBytes(8).toString('hex')}`;
   const body = Buffer.concat([
-    Buffer.from(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n--${boundary}\r\nContent-Type: application/octet-stream\r\n\r\n`),
-    bytes,
+    Buffer.from(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n--${boundary}\r\nContent-Type: ${mimeType}\r\n\r\n`),
+    buffer,
     Buffer.from(`\r\n--${boundary}--`),
   ]);
   return driveJson('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', token, {
@@ -262,6 +299,10 @@ async function uploadDriveFile(filePath, parentId, token) {
     headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
     body,
   });
+}
+
+async function uploadDriveFile(filePath, parentId, token) {
+  return uploadDriveBuffer(path.basename(filePath), fs.readFileSync(filePath), 'application/octet-stream', parentId, token);
 }
 
 async function updateReportSheet(sheetId, tab, rows, token) {
@@ -405,8 +446,8 @@ async function main() {
       );
       const folderCache = new Map((existingRes.files || []).map((f) => [f.name, f.id]));
       for (const u of classified) {
-        if (u.photoStatus !== 'UNIQUE_UNIT_PHOTOS' && u.photoStatus !== 'LOCAL_PHOTOS') continue;
-        const safeName = u.code.replace(/[\\/:*?"<>|]/g, '_');
+        if (!shouldUploadToDrive(u, { includeShared: true })) continue;
+        const safeName = u.code.replace(/[\\/:*?"<>|]/g, '-');
         const folderId = await ensureDriveFolder(safeName, DRIVE_FOLDER_ID, googleToken, folderCache);
         const existingFilesRes = await driveJson(
           `https://www.googleapis.com/drive/v3/files?q='${folderId}'+in+parents+and+trashed=false&fields=files(name)&pageSize=200`,
@@ -421,6 +462,9 @@ async function main() {
           if (dl.ok && !existingNames.has(path.basename(dl.filePath))) {
             await uploadDriveFile(dl.filePath, folderId, googleToken);
           }
+        }
+        if (!existingNames.has('unit_info.txt')) {
+          await uploadDriveBuffer('unit_info.txt', Buffer.from(buildUnitInfoText(u), 'utf8'), 'text/plain; charset=UTF-8', folderId, googleToken);
         }
         driveLinks.set(u.code.toUpperCase(), `https://drive.google.com/drive/folders/${folderId}`);
       }
