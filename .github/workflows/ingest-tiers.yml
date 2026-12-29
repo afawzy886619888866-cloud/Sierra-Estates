@@ -60,6 +60,7 @@ jobs:
         run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Ingest
+        id: ingest
         env:
           # server-only refuses to load outside a React Server Component context.
           # The react-server condition is what makes it resolve to its empty
@@ -68,12 +69,25 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PROPERTY_FINDER_API_KEY: ${{ secrets.PROPERTY_FINDER_API_KEY }}
+          PROPERTY_FINDER_API_SECRET: ${{ secrets.PROPERTY_FINDER_API_SECRET }}
+          PROPERTY_FINDER_JWT_TOKEN: ${{ secrets.PROPERTY_FINDER_JWT_TOKEN }}
           # The store holds back writes so a run can always close its own ledger
           # row, and it reads its ceiling from here. On a runner there is no
           # per-invocation subrequest ceiling to respect, so the number is set
           # high on purpose: the reserve exists for the Worker, not for this.
           INGEST_SUBREQUEST_CEILING: '100000'
-        run: npx --yes tsx@4 --tsconfig tsconfig.json ../../scripts/ingest/run-tiers.cts
+        run: |
+          set -o pipefail
+          LOG=/tmp/ingest-tiers.log
+          if npx --yes tsx@4 --tsconfig tsconfig.json ../../scripts/ingest/run-tiers.cts 2>&1 | tee "$LOG"; then
+            echo "error=" >> "$GITHUB_OUTPUT"
+          else
+            code=$?
+            cause=$(grep -E 'SyntaxError|Error:|ingest-tiers:|ingest-tiers warning:|threw:' "$LOG" | tail -n 1 | tr '\r\n' ' ' | sed 's/"/'"'"'/g' | cut -c1-240 || true)
+            echo "error=${cause:-exit code ${code}}" >> "$GITHUB_OUTPUT"
+            exit "$code"
+          fi
 
       # A scheduled workflow that leaves no row is invisible to the product. This
       # writes the outcome into automation_runs so the admin board and the DLQ see
@@ -84,4 +98,5 @@ jobs:
         with:
           job: ingest-tiers
           result: ${{ job.status }}
+          error: ${{ steps.ingest.outputs.error }}
           cron_secret: ${{ secrets.CRON_SECRET }}
