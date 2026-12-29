@@ -24,6 +24,7 @@ import {
 import { useSite } from '@/lib/site/SiteContext';
 import { SiteConfig } from '@/lib/config';
 import { localizedHref, hasArabicRoute } from '@/lib/site/arabic-routes';
+import { SHIELD_TIGHT } from '@/lib/brand';
 
 export type ActiveNav = 'home' | 'cpds' | 'best' | 'net' | 'properties' | 'contact' | 'projects' | 'career' | 'vision' | null;
 
@@ -60,7 +61,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
           <Link href={localizedHref('/', isAr)} className="brand" aria-label="Sierra Estates Homepage">
             <span className="mark logo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/assets/sierra-shield-v2.png" width={40} height={43} alt="Sierra Estates" />
+              <img src={SHIELD_TIGHT} width={40} height={43} alt="Sierra Estates" />
             </span>
             <span>
               <b style={{ letterSpacing: '0.04em' }}>{isAr ? 'سييرا إيستيتس' : 'Sierra Estates'}</b>
@@ -178,7 +179,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
             <div className="mobile-drawer-header">
               <div className="drawer-brand" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/assets/sierra-shield-v2.png" width={40} height={43} alt="Sierra Estates" style={{ width: 34, height: 34, objectFit: 'contain' }} />
+                <img src={SHIELD_TIGHT} width={40} height={43} alt="Sierra Estates" style={{ width: 34, height: 34, objectFit: 'contain' }} />
                 <div>
                   <b style={{ color: '#ffffff', fontSize: 16, display: 'block', letterSpacing: '0.04em' }}>
                     {isAr ? 'سييرا إيستيتس' : 'Sierra Estates'}

@@ -98,7 +98,7 @@
 .se-site .search-card .search-fields button{color:#17232e!important;background:#FFFFFF!important;border-color:#c4cdd3!important}.se-site .search-card .search-fields button svg{color:#D4AF37!important}.se-site .search-card .search-fields button[aria-expanded="true"]{background:#e8dfc6!important}.se-site .search-card .search-fields [role="listbox"]{background:#fff!important;color:#17232e!important}
 
 /* Houzez-inspired Sierra palette: clean alabaster, airy blue, and restrained gold. */
-.se-site{--pri:#168bbb;--pri-d:#0e6f98;--gold:#d7b05d;--gold-accent:#d7b05d;--accent:#168bbb;--bg:#f4faff;--surface:#fff;--surface-2:#edf7fc;--ink:#12324a;--text:#506a7e;--muted:#60798c;--line:#dbeaf3;--display:var(--font-playfair,'Playfair Display'),var(--font-cairo,'Cairo'),serif}
+.se-site{--pri:var(--brand-azure,#00AEFF);--pri-d:#0098E0;--gold:var(--brand-gold,#C49A45);--gold-accent:var(--brand-gold,#C49A45);--accent:var(--brand-azure,#00AEFF);--bg:var(--bg-canvas,#F7F8F9);--surface:var(--bg-surface,#FFFFFF);--surface-2:var(--bg-canvas,#F7F8F9);--ink:var(--text-primary,#1E293B);--text:var(--text-muted,#64748B);--muted:var(--text-muted,#64748B);--line:var(--border-subtle,#E2E8F0);--display:var(--font-jakarta,'Plus Jakarta Sans'),var(--font-cairo,'Cairo'),system-ui,sans-serif}
 [data-theme="dark"] .se-site{--pri:#8ecdea;--pri-d:#b5e3f5;--bg:#0b1724;--surface:#122231;--surface-2:#172b3b;--ink:#FFFFFF;--text:#c4cdd3;--muted:#b4c0c9;--line:#304352;--display:var(--font-playfair,'Playfair Display'),var(--font-cairo,'Cairo'),serif}
 .se-site h1,.se-site h2,.se-site h3{font-family:var(--display)}
 [dir="rtl"] .se-site h1,[dir="rtl"] .se-site h2,[dir="rtl"] .se-site h3{font-family:var(--display-ar,'Alexandria','IBM Plex Sans Arabic',sans-serif)}

@@ -33,6 +33,7 @@ import {
   UNIT_LISTINGS,
   hydrateRegistryWithLiveInventory,
 } from "./registryData";
+import { SHIELD_TIGHT } from '@/lib/brand';
 import {
   ZoomIn,
   ZoomOut,
@@ -1582,7 +1583,7 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                 <div className={styles.sealLogoWrap}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src="/assets/logo-shield.png"
+                    src={SHIELD_TIGHT}
                     alt="Sierra Estates Official Seal"
                     onError={(e) => {
                       e.currentTarget.style.display = "none";
@@ -1733,7 +1734,7 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
             <div className={styles.qrModalHeader}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/assets/logo-shield.png"
+                src={SHIELD_TIGHT}
                 alt="Sierra Estates"
                 className={styles.qrModalShield}
               />

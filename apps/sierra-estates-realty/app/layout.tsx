@@ -9,7 +9,10 @@ import {
   Cormorant_Garamond,
   Playfair_Display,
   Noto_Serif,
+  Noto_Kufi_Arabic,
+  Noto_Sans_Arabic,
   Public_Sans,
+  Tajawal,
   Geist,
 } from 'next/font/google';
 import './globals.css';
@@ -46,6 +49,31 @@ const cairo = Cairo({
   subsets: ['arabic', 'latin'],
   weight: ['400', '500', '600', '700', '800'],
   variable: '--font-cairo',
+  display: 'swap',
+});
+
+/* Identity v2.0 Arabic pair. Cairo 600/700 is the Arabic heading face with
+   Noto Kufi Arabic behind it; Tajawal 400/500 is the Arabic body face with
+   Noto Sans Arabic behind it. Both are self-hosted here rather than fetched
+   from a CDN at render time, so the first paint already has them. */
+const kufi = Noto_Kufi_Arabic({
+  subsets: ['arabic'],
+  weight: ['600', '700'],
+  variable: '--font-kufi',
+  display: 'swap',
+});
+
+const tajawal = Tajawal({
+  subsets: ['arabic'],
+  weight: ['400', '500'],
+  variable: '--font-tajawal',
+  display: 'swap',
+});
+
+const notoArabic = Noto_Sans_Arabic({
+  subsets: ['arabic'],
+  weight: ['400', '500'],
+  variable: '--font-noto-arabic',
   display: 'swap',
 });
 
@@ -121,8 +149,10 @@ export const viewport: Viewport = {
   maximumScale: 5,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#071523' },
+    // Light is the identity, so the browser chrome does not go navy on a phone
+    // that happens to be in dark mode. Both entries carry the v2.0 canvas.
+    { media: '(prefers-color-scheme: light)', color: '#F7F8F9' },
+    { media: '(prefers-color-scheme: dark)', color: '#F7F8F9' },
   ],
 };
 
@@ -138,6 +168,9 @@ export default function RootLayout({
         jakarta.variable,
         inter.variable,
         cairo.variable,
+        kufi.variable,
+        tajawal.variable,
+        notoArabic.variable,
         jetbrains.variable,
         cormorant.variable,
         playfair.variable,
