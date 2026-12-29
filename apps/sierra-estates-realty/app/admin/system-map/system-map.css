@@ -30,24 +30,6 @@
   line-height: 1.7;
 }
 
-@media (prefers-color-scheme: dark) {
-  .smap {
-    --smap-ink: #eef2f8;
-    --smap-ink-soft: #a7b3c6;
-    --smap-paper: #0b1220;
-    --smap-card: #121b2c;
-    --smap-line: #23304a;
-    --smap-gold: #e0b95f;
-    --smap-gold-soft: #2a2415;
-    --smap-green: #6fd3a8;
-    --smap-green-soft: #12291f;
-    --smap-red: #f0a094;
-    --smap-red-soft: #2a1714;
-    --smap-blue: #9dbde6;
-    --smap-blue-soft: #15243a;
-  }
-}
-
 [data-theme='dark'] .smap,
 .smap[data-theme='dark'] {
   --smap-ink: #eef2f8;
