@@ -1,5 +1,5 @@
 import 'server-only';
-import { listRecords, updateRecord } from '@sierra-estates/db';
+import { listRecords, updateRecord, updateRecordsWhere } from '@sierra-estates/db';
 import { recordActivity } from '@/lib/server/activity-journal';
 import { sendWhatsApp, sendViaOpenwaGateway, sendMediaViaOpenwaGateway, getConfiguredWhatsAppProvider, getTwilioStatusCallbackUrl } from '@/lib/server/twilio-client';
 import { chooseSessions, isClientPurpose } from '@/lib/server/client-line-guard';
@@ -202,18 +202,18 @@ export async function recoverStaleSendingJobs(staleTimeoutMs = STALE_SENDING_TIM
 
 /**
  * Queued/pending jobs that were due this long ago and still have not been
- * dispatched are dead weight: a viewing reminder or a follow-up from a month
- * back is stale the moment its moment has passed. The daily maintenance cron
- * flips them to 'expired' so the backlog number reflects messages that still
- * mean something, and the threshold alert (limit 250) can breathe again.
+ * dispatched are dead weight: a viewing reminder or a follow-up from a week
+ * back is stale the moment its moment has passed. Aligned with
+ * scripts/check-thresholds.ts (7d stale backlog metric) so the daily
+ * maintenance cron keeps the backlog honest and under the 250 alert cap.
  *
  * Age is measured from scheduledFor (which the schema defaults to NOW() at
  * enqueue time), so a job deliberately scheduled for a future date is never
- * touched — only due-long-ago rows are. Bounded per pass: a first run against
- * a big legacy backlog expires EXPIRY_BATCH_LIMIT rows and the next daily
- * pass continues until the backlog is honest.
+ * touched — only due-long-ago rows are. Uses ONE batched updateRecordsWhere
+ * (2 REST subrequests total per 500-row batch instead of 501) so the Cloudflare
+ * Workers Free 50-subrequest ceiling never stalls cleanup on a large backlog.
  */
-export const STALE_QUEUED_JOB_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000;
+export const STALE_QUEUED_JOB_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Rows flipped per pass — keeps the maintenance cron inside its request budget. */
 export const EXPIRY_BATCH_LIMIT = 500;
@@ -222,9 +222,7 @@ export async function expireStaleQueuedJobs(
   expiryMs: number = STALE_QUEUED_JOB_EXPIRY_MS,
 ): Promise<number> {
   const cutoffIso = new Date(Date.now() - expiryMs).toISOString();
-  // Declared outside the try so a mid-pass failure still reports the rows
-  // that DID flip (honest partial counts, never all-or-nothing).
-  let expired = 0;
+  const days = Math.round(expiryMs / 86_400_000);
   try {
     const overdue = await listRecords<Record<string, any>>('whatsapp_queue', {
       where: [
@@ -233,36 +231,30 @@ export async function expireStaleQueuedJobs(
       ],
       orderBy: { column: 'scheduledFor', ascending: true },
       limit: EXPIRY_BATCH_LIMIT,
+      select: 'id',
     });
     if (overdue.length === 0) return 0;
 
-    for (const job of overdue) {
-      try {
-        await updateRecord('whatsapp_queue', job.id, {
-          status: 'expired',
-          errorMessage: `expired by maintenance: due ${cutoffIso} never dispatched within ${Math.round(expiryMs / 86_400_000)}d`,
-          updatedAt: new Date().toISOString(),
-        });
-        expired++;
-      } catch (rowErr) {
-        // Subrequest budget exhausted (Workers free plan: 50 REST calls per
-        // invocation): keep the partial pass — the next daily run continues
-        // from wherever this one stopped. Plan-adaptive by construction:
-        // free expires ~40/pass, Workers Paid the full batch.
-        if (isSubrequestLimitError(rowErr)) {
-          logger.warn(
-            `[whatsapp-drain] expiry pass stopped early at ${expired}/${overdue.length} rows (subrequest limit) — continues next daily pass`,
-          );
-          break;
-        }
-        throw rowErr;
-      }
-    }
-    logger.info(`[whatsapp-drain] expired ${expired} stale queued job(s) older than ${Math.round(expiryMs / 86_400_000)}d`);
+    const ids = overdue.map((job) => job.id).filter(Boolean);
+    if (ids.length === 0) return 0;
+
+    const expired = await updateRecordsWhere(
+      'whatsapp_queue',
+      [
+        { column: 'id', op: 'in', value: ids },
+        { column: 'status', op: 'in', value: ['queued', 'pending'] },
+      ],
+      {
+        status: 'expired',
+        errorMessage: `expired by maintenance: due ${cutoffIso} never dispatched within ${days}d`,
+        updatedAt: new Date().toISOString(),
+      },
+    );
+    logger.info(`[whatsapp-drain] expired ${expired} stale queued job(s) older than ${days}d`);
     return expired;
   } catch (err: any) {
-    logger.warn(`[whatsapp-drain] Failed to expire stale queued jobs (after ${expired} row(s) flipped):`, err?.message);
-    return expired;
+    logger.warn('[whatsapp-drain] Failed to expire stale queued jobs:', err?.message);
+    return 0;
   }
 }
 
