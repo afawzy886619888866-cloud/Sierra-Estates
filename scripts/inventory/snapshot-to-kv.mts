@@ -53,7 +53,7 @@ import { isRentBelowFloor } from '@/lib/inventory/rent-floor';
 // whose ad is older than 30 days; the builder did not, so the catalogue and the
 // map carried units whose page answers 404 - a stale count with extra steps.
 // Same reader, same rule, applied to the page-backed set.
-import { isListingExpired } from '@/lib/inventory/freshness';
+import { isListingExpired, listingAgeDays } from '@/lib/inventory/freshness';
 // The price rule comes from the shared module, NOT from the app adapter:
 // '@/lib/server/price-sanity' starts with `import 'server-only'`, which throws
 // outside a React Server Component - this script is plain Node under tsx, and
@@ -62,9 +62,22 @@ import { isListingExpired } from '@/lib/inventory/freshness';
 // lives; the adapter is only a typed wrapper around it.
 import { evaluatePriceSanity } from '../../workflows/lib/price-sanity.js';
 
-/** Identical to app/api/inventory/v2/route.ts — the public column set. */
+/** Identical to app/api/inventory/v2/route.ts — the public column set, plus the
+ *  two dates the freshness rule reads.
+ *
+ *  THE 30-DAY CLOCK NEEDS ITS DATES IN THE SELECT (2026-12-30). This list is what
+ *  PostgREST returns, and the mapper builds `listedAt` from `published_at` and
+ *  `reconfirmedAt` from `reconfirmed_at`. Neither column was selected, so every
+ *  unit arrived with `listedAt: null`, `isListingExpired` failed open exactly as
+ *  it is designed to for an undated row, and the builder kept every unit the
+ *  detail read refuses. The catalogue advertised 181 units while the site served
+ *  about 30 of them: the same rule, evaluated on two different inputs, because
+ *  one reader was never given the dates.
+ *
+ *  A column that a rule reads is part of that rule's contract. If the rule ever
+ *  grows a third date, it belongs here in the same commit. */
 const COLUMNS =
-  'id,ref_id,code,sbr_code,title,title_ar,compound,location_area,city,property_type,deal_type,price,price_currency,bedrooms,bathrooms,area_sqm,status,description,description_ar,finishing_type,furnishing_status,agent_name,amenities,images,img,tag,ai_score,latitude,longitude,featured,is_hot_deal,source_channel,pf_reference_number,publish_to_client,updated_at';
+  'id,ref_id,code,sbr_code,title,title_ar,compound,location_area,city,property_type,deal_type,price,price_currency,bedrooms,bathrooms,area_sqm,status,description,description_ar,finishing_type,furnishing_status,agent_name,amenities,images,img,tag,ai_score,latitude,longitude,featured,is_hot_deal,source_channel,pf_reference_number,publish_to_client,updated_at,published_at,reconfirmed_at';
 
 /** The publish gate in PostgREST syntax: the same two predicates the public
  *  endpoints serve from. */
@@ -292,6 +305,10 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
   const drops: Record<Exclude<Rule, 'photo'>, number> = {
     code: 0, client_switch: 0, price_ceiling: 0, rent_floor: 0, freshness: 0,
   };
+  /** Rows the freshness rule cannot date at all. They are served (the rule fails
+   *  open on purpose), and they are counted separately so "no anchor" never hides
+   *  inside "not expired" - the ambiguity that let this defect live. */
+  let undatedRows = 0;
   const firstFailingRule = (u: unknown): Rule | null => {
     const row = u as unknown as Record<string, unknown>;
     if (!isPublishableCode(String(row.code ?? row.id ?? ''))) return 'code';
@@ -304,10 +321,24 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
     if (isRentBelowFloor({ price: row.price, currency: row.priceCurrency, dealType: row.dealType })) return 'rent_floor';
     // The page's clock. `listedAt` is published_at on the unit; a unit with no
     // anchor at all is never expired, the same fail-open the page applies.
-    if (isListingExpired({
+    //
+    // BOTH SHAPES ARE PASSED (2026-12-30). The mapper emits camelCase, but the
+    // freshness helpers accept either shape, and a row that reaches this filter
+    // without the mapper (a test, a future caller, a mapper field that is renamed)
+    // must still be dated rather than silently treated as undated. `createdAt` is
+    // the same last-resort anchor the page uses. A null, an empty string and an
+    // unparseable value all resolve to "no anchor" inside the rule and are counted
+    // as undated below, never as expired.
+    const freshness = {
       publishedAt: row.listedAt,
+      published_at: row.published_at,
       reconfirmedAt: row.reconfirmedAt,
-    })) return 'freshness';
+      reconfirmed_at: row.reconfirmed_at,
+      createdAt: row.createdAt,
+      created_at: row.created_at,
+    };
+    if (isListingExpired(freshness)) return 'freshness';
+    if (listingAgeDays(freshness) === null) undatedRows += 1;
     if (!hasPublicPhoto({ img: row.img, images: row.images })) return 'photo';
     return null;
   };
@@ -322,7 +353,7 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
   }
   const droppedTotal = Object.values(drops).reduce((a, b) => a + b, 0);
   if (servable.length !== deduped.length) {
-    log(`surface filters: ${deduped.length} rows -> ${servable.length} visible, ${photoOnly.length} sheet (no real photo); dropped ${droppedTotal}: code ${drops.code}, client switch ${drops.client_switch}, price ceiling ${drops.price_ceiling}, rent floor ${drops.rent_floor}, freshness ${drops.freshness}`);
+    log(`surface filters: ${deduped.length} rows -> ${servable.length} visible, ${photoOnly.length} sheet (no real photo); dropped ${droppedTotal}: code ${drops.code}, client switch ${drops.client_switch}, price ceiling ${drops.price_ceiling}, rent floor ${drops.rent_floor}, freshness ${drops.freshness}; undated but served ${undatedRows}`);
   }
 
   const selection = selectPublicSurface(servable as never);
@@ -425,6 +456,9 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
      *  rows read, so "why did the count move" is answered from the object
      *  itself rather than by inferring it from a total. */
     droppedByRule: { ...drops, droppedTotal },
+    /** Rows kept only because the freshness rule cannot date them. A number that
+     *  grows is a data problem (missing published_at), not a quiet week. */
+    undatedServed: undatedRows,
     selection: {
       rule: 'the whole available-with-photos surface; the map curates owner-direct first, then the best 100 of the rest',
       photographedPool: selection.poolCount,
@@ -484,6 +518,12 @@ async function main() {
      *  passing the code / client / price tests. What the browse page draws as
      *  sheet rows. */
     sheetRows: sheetRows.length,
+    /** The catalogue must equal the set of unit URLs that answer 200. This is the
+     *  number the detail read is expected to serve, recorded next to the count so
+     *  a divergence is visible in the run's own metadata instead of only on the
+     *  live site (2026-12-30). */
+    droppedByRule: payload.droppedByRule,
+    undatedServed: payload.undatedServed,
   };
 
   // ATLAS MODEL. /atlas used to page the whole table on every render (14,779
