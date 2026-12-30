@@ -101,13 +101,33 @@ when none is — silently. *(unverified)* whether `lines: 0` is the same predica
 "zero ready lines" in the script; settling it needs the gateway's own
 `/api/health` on the runner host, not this summary.
 
-### 2.6 Supabase latency is high enough to matter *(verified, one sample)*
+### 2.6 The intermittent 503s are Cloudflare Workers CPU kills *(verified)*
 
-`GET /api/health` reported `databaseLatencyMs: 1385`; `/api/health/deep` reported
-`supabase.latencyMs` between 126 and 495 across three samples a second apart, with
-`activeUnits: 30676`. A 1.4 s database read inside a 4 s route budget is one slow
-query away from a 503. This is the backdrop for the intermittent origin 503s in §4,
-task 3.
+- Cloudflare's own analytics, **13:00–16:00 UTC on 29 December**: **472 kills out
+  of 2,944 invocations**, status `exceededResources`, on the **Workers Free** plan.
+- The killed cohort averaged **21.9 ms CPU** and **330 ms wall**, with
+  **`startupCpuTimeUs` 0** — they die before the isolate finishes starting. The
+  failure is in the Worker's own budget, not in a downstream call.
+- **Supabase is ruled out by measurement**: both PostgREST gateways answered in
+  ~200 ms and the health read returned healthy at 710 ms in the same window. Its
+  latency does vary (one `/api/health` sample at 1385 ms, `/api/health/deep`
+  between 126 and 495 ms across three samples a second apart), but variance is not
+  what is killing requests.
+- The kills are load-dependent, which is why they look intermittent from a single
+  probe series: 28 requests over ~50 s on 30 December saw none, and the same unit
+  page answered 200 twenty times in a row while the served set still moved between
+  runs of the catalogue probe (§2.1).
+- **What is not proven is which budget is hit.** Successful requests average **81 ms
+  of counted CPU** against a documented **10 ms** cap on the Free plan, so the
+  number Cloudflare bills and the number its docs describe are not the same
+  quantity, and nobody has reconciled them.
+
+**Consequence, and it is a rule for this programme: there is no code fix for this.**
+A timeout or backoff aimed at a budget nobody has measured would make the next
+incident harder to read, not shorter. The change that ends these kills is the
+**$5/month Workers Paid** plan, which raises the CPU budget — that is Ahmed's
+decision and it is not taken here. The guard in §4 task 7 exists to show the kill
+rate move after that decision, not to guess at it in advance.
 
 ---
 
@@ -178,7 +198,7 @@ programme are gated on Ahmed's decisions and are deliberately absent.
 | # | Defect | Verified today | Fixed when |
 | --- | --- | --- | --- |
 | 2 | Catalogue 404 class | §2.1 — 181 advertised, ~30 serve | the builder selects `published_at`/`reconfirmed_at`, the catalogue count equals the number of unit URLs that answer 200, and the next 03:40 UTC run keeps that count |
-| 3 | Intermittent origin 503s | serialised probes a second apart: 503,200,200,503,200,503 | probes over a continuous window answer 200 without a 503, and the fix names which layer was timing out |
+| 3 | Intermittent origin 503s | **diagnosed** — Workers Free-plan CPU kills, 472/2,944 invocations `exceededResources` on 29 Dec; Supabase ruled out by measurement (§2.6) | the kill rate falls to zero over a continuous probe window after the Workers Paid decision. **No code fix is expected**; a fix aimed at an unmeasured budget is a guess |
 | 4 | Postgres/API egress split | `select('*')` on 25+ paths, admin inventory unpaginated, catalogue reads that bypass KV | a measured before/after of egress per surface, and no public catalogue read reaching Supabase when KV holds the data |
 | 5 | Owner outreach silent since 20 Dec | §2.5; three gates exit 0 with only a console line | a stopped lane writes a failure row; a dry run and a canary batch prove the send path; a 10-day backlog cannot double-send |
 | 6 | Storage photo inventory | not yet measured | every object mapped to a unit, coverage reported, dead `Media_Status` references removed (there are none — §2.3) |
