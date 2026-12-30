@@ -93,7 +93,7 @@ export default function HomeHeroEditorial({ compoundCount }: { compoundCount: nu
             <span className="laser-badge-text">
               {isAr
                 ? (s.badgeAr || 'سييرا إيستيتس · أفضل القرارات، مدعومة بالذكاء الاصطناعي')
-                : (s.badge || 'SIERRA ESTATES · THE BEST DECISIONS, AI-DRIVEN')}
+                : (s.badge || 'SIERRA ESTATES · BEST DECISIONS, AI-DRIVEN')}
             </span>
           </div>
 
