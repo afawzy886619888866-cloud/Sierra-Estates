@@ -157,7 +157,7 @@ export default async function AdminErrorsPage() {
           <div style={{ padding: 12, borderRadius: 8, border: '1px solid rgba(212,175,90,0.5)', background: 'rgba(212,175,90,0.1)', color: '#FDE68A', fontSize: 13 }}>
             غير متاح حالياً · Unavailable: <code>{systemState.error}</code>
             <div style={{ marginTop: 4, fontSize: 12, color: '#CBD5E1' }}>
-              تأكد من تطبيق الهجرة <code>20261230_160_system_state_and_client_memory.sql</code> عبر سير عمل Deploy Supabase.
+              تأكد من تطبيق الهجرة <code>20261230_161_system_state_and_client_memory.sql</code> عبر سير عمل Deploy Supabase.
             </div>
           </div>
         ) : systemState.rows.length === 0 ? (
