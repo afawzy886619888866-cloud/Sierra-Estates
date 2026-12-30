@@ -21,6 +21,7 @@ import {
 } from '@/lib/openclaw/skills/sierra-creative-dispatcher';
 import {
   SIERRA_CEO_ANALYST_MANIFEST,
+  runSierraCeoAnalystCommandSkill,
   runSierraCeoAnalystSkill,
 } from '@/lib/openclaw/skills/sierra-ceo-analyst';
 
@@ -52,6 +53,7 @@ export {
   runSierraBrokerMatchmakerSkill,
   runSierraCreativeDispatcherSkill,
   runSierraCeoAnalystSkill,
+  runSierraCeoAnalystCommandSkill,
 };
 
 export type { OpenClawSkillManifest };
