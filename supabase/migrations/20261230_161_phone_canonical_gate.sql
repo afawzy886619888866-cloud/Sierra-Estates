@@ -1,4 +1,4 @@
--- 20261230_201 — a sendable queue row must carry a canonical Egyptian mobile
+-- 20261230_161 — a sendable queue row must carry a canonical Egyptian mobile
 --
 -- WHAT HAPPENED. On 2026-12-30 the owner-outreach station sent to 63063441043623
 -- and WhatsApp answered "The number +63 063441043623 isn't on WhatsApp". That
@@ -39,7 +39,7 @@ ALTER TABLE public.whatsapp_queue ADD CONSTRAINT whatsapp_queue_status_check
                       'skipped-hours', 'expired', 'suppressed', 'needs_review'));
 
 COMMENT ON COLUMN public.whatsapp_queue.status IS
-  'pending|queued|processing|sending|sent|delivered|read|failed|skipped-quota|skipped-hours|expired|suppressed|needs_review. needs_review = the recipient value is not a canonical Egyptian mobile and must not be dialled (added 20261230_201).';
+  'pending|queued|processing|sending|sent|delivered|read|failed|skipped-quota|skipped-hours|expired|suppressed|needs_review. needs_review = the recipient value is not a canonical Egyptian mobile and must not be dialled (added 20261230_161).';
 
 -- ── 2. The sendable-number CHECK, as the real rule ─────────────────────────
 ALTER TABLE public.whatsapp_queue DROP CONSTRAINT IF EXISTS whatsapp_queue_sendable_needs_number;

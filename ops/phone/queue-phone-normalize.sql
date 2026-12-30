@@ -2,7 +2,7 @@
 --
 -- Two steps, in this order. Run them by hand, read the count first, and only
 -- then decide. Nothing here runs automatically and nothing here is a migration:
--- this is the backfill that lets migration 20261230_201's CHECK be validated.
+-- this is the backfill that lets migration 20261230_161's CHECK be validated.
 --
 -- The normalisation below is the same rule as workflows/lib/phone-utils.js,
 -- written in SQL: Arabic-Indic digits, strip non-digits, 0020→20, 20201→201,
