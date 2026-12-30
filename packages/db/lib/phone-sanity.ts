@@ -37,7 +37,7 @@
  * Nothing here rewrites a value. Normalisation is `workflows/lib/phone-utils.js`
  * (JS) — one rule, one place; this module is the database's refusal at the door.
  */
-export const PHONE_FIELDS = ['phone', 'phone_normalized', 'owner_phone', 'broker_phone', 'sender_phone', 'contact_phone', 'mobile'] as const;
+export const PHONE_FIELDS = ['phone', 'phone_normalized', 'owner_phone', 'broker_phone', 'sender_phone', 'contact_phone', 'mobile', 'recipient_phone'] as const;
 
 /** Tables whose writes are checked. A table not listed is not policed. */
 export const PHONE_TABLES = new Set([
