@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-30T19:39:04Z",
-  "generated_at_cairo": "30 Dec 2026, 21:39",
-  "commit": "5e1668a52",
+  "generated_at": "2026-12-30T21:15:25Z",
+  "generated_at_cairo": "30 Dec 2026, 23:15",
+  "commit": "36b857285",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-28T19:01:03.489+00:00"
+      "detail": "28 jobs, window back to 2026-12-28T20:31:03.586+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3069,25 +3069,49 @@
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-30T19:31:11.925+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-30T19:31:08.465+00:00",
+      "started_at": "2026-12-30T21:01:16.994+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-30T19:31:01.016+00:00",
+      "started_at": "2026-12-30T21:01:04.561+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-30T19:30:56.409+00:00",
+      "started_at": "2026-12-30T21:00:57.748+00:00",
+      "error": null
+    },
+    {
+      "job": "job-liveness",
+      "status": "failed",
+      "started_at": "2026-12-30T20:43:02.383+00:00",
+      "error": "1 scheduled job did not run inside the window its own registry promises: inventory-snapshot"
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-30T20:31:13.729+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-snapshot",
+      "status": "failed",
+      "started_at": "2026-12-30T20:01:10.191+00:00",
+      "error": "inventory-snapshot has not succeeded for 54.2 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-30T03:41:13.266+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52672865651\",\"reportedBy\":\"workflow\"}"
+    },
+    {
+      "job": "production-smoke",
+      "status": "failed",
+      "started_at": "2026-12-30T19:59:51.841+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-30T19:59:30.671+00:00",
       "error": null
     },
     {
@@ -3101,18 +3125,6 @@
       "status": "skipped",
       "started_at": "2026-12-30T19:25:58.061+00:00",
       "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-30T19:25:54.785+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "failed",
-      "started_at": "2026-12-30T19:12:09.359+00:00",
-      "error": "the job reported failure with no cause"
     },
     {
       "job": "expire-photo-requests",
@@ -3157,22 +3169,10 @@
       "error": "the job reported failure with no cause"
     },
     {
-      "job": "job-liveness",
-      "status": "failed",
-      "started_at": "2026-12-30T14:04:43.963+00:00",
-      "error": "1 scheduled job did not run inside the window its own registry promises: inventory-snapshot"
-    },
-    {
       "job": "mutation-log-guard",
       "status": "success",
       "started_at": "2026-12-30T14:03:43.977+00:00",
       "error": null
-    },
-    {
-      "job": "inventory-snapshot",
-      "status": "failed",
-      "started_at": "2026-12-30T14:01:07.037+00:00",
-      "error": "inventory-snapshot has not succeeded for 48.2 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-30T03:41:13.266+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52672865651\",\"reportedBy\":\"workflow\"}"
     },
     {
       "job": "docs-rag-eval",
