@@ -411,6 +411,7 @@ async function runWorkflow(slug, trigger = 'cron') {
           cwd: REPO_ROOT,
           env: process.env,
           stdio: ['ignore', 'pipe', 'pipe'],
+          windowsHide: true,
         });
         let out = '';
         let errOut = '';
@@ -514,6 +515,7 @@ async function runWorkflow(slug, trigger = 'cron') {
             cwd: repoRoot,
             env: process.env,
             stdio: ['ignore', 'pipe', 'pipe'],
+            windowsHide: true,
           });
           let out = '';
           let errOut = '';
@@ -552,6 +554,7 @@ async function runWorkflow(slug, trigger = 'cron') {
             cwd: repoRoot,
             env: process.env,
             stdio: ['ignore', 'pipe', 'pipe'],
+            windowsHide: true,
           });
           let out = '';
           let errOut = '';
@@ -584,6 +587,7 @@ async function runWorkflow(slug, trigger = 'cron') {
           cwd: WF_DIR,
           env: childEnv,
           stdio: ['ignore', 'pipe', 'pipe'],
+          windowsHide: true,
         });
       let out = '';
       let errOut = '';
@@ -596,7 +600,7 @@ async function runWorkflow(slug, trigger = 'cron') {
         log(`${slug}: timeout after ${childTimeoutMs / 1000}s — killing`);
         if (process.platform === 'win32' && child.pid) {
           try {
-            require('child_process').execSync(`taskkill /pid ${child.pid} /t /f`);
+            require('child_process').execSync(`taskkill /pid ${child.pid} /t /f`, { windowsHide: true });
           } catch (_) {
             try { child.kill(); } catch (_) {}
           }

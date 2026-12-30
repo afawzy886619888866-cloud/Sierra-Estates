@@ -127,7 +127,8 @@ const TYPE_JITTER_MS = parseInt(process.env.PACE_TYPE_JITTER_MS || '10000', 10);
 const DAILY_CAP_TOTAL = parseInt(process.env.PACE_DAILY_CAP_TOTAL || '240', 10);
 const RECONTACT_DAYS_RENT = parseInt(process.env.PACE_RECONTACT_DAYS_RENT || '7', 10);
 const RECONTACT_DAYS_MASSIVE = parseInt(process.env.PACE_RECONTACT_DAYS_MASSIVE || '30', 10);
-const CONCIERGE_LINE = 'line-2'; // flagship concierge — hard-excluded everywhere
+const CONCIERGE_LINE = 'line-2'; // Hermes Sales #1 (+201133892192) — hard-excluded everywhere
+const PROTECTED_SALES_ARENA_LINES = new Set(['line-2', 'line-3', 'line-4', 'line-5']); // 2x2 Sales Arena (Hermes: line-2/3, OpenClaw: line-4/5)
 
 function log(...args) {
   console.log(new Date().toISOString(), '[paced-outreach]', ...args);
@@ -320,7 +321,7 @@ async function loadCandidates() {
       const rawPhone = r.Mobile || r.Phone || r.owner_phone || r.Owner_Mobile_Internal || r.mobile;
       const phone = normalizePhone(rawPhone);
       if (!phone || !/^201[0125]\d{8}$/.test(phone)) continue;
-      if (['201031622600', '201133892192', '201032206443', '201061399688', '201009006157', '201112345678', '201119876543'].includes(phone)) continue;
+      if (['201031622600', '201133892192', '201092048333', '201032206443', '201061399688', '201009006157', '201112345678', '201119876543'].includes(phone)) continue;
 
       // Owner-outreach lane filter: OFF unless SIERRA_OWNER_LANE_FILTER=1.
       // Switching it on drops 407 broker numbers; nobody has approved that.
@@ -483,12 +484,12 @@ function contactedWithin(worker) {
 // ── the workers ────────────────────────────────────────────────────────────
 const gateway = new GatewayClient();
 
-/** Split the ready pool between the two workers, NEVER touching line-2. */
+/** Split the ready pool between the two workers, NEVER touching any 2x2 Sales Arena line (line-2..line-5). */
 function assignLines(readyLines) {
   const normalized = (readyLines || [])
     .map((l) => (typeof l === 'string' ? l : (l && (l.uuid || l.name || l.id)) || ''))
     .filter(Boolean);
-  const usable = normalized.filter((l) => l !== CONCIERGE_LINE);
+  const usable = normalized.filter((l) => l !== CONCIERGE_LINE && !PROTECTED_SALES_ARENA_LINES.has(l));
   const a = [];
   const b = [];
   usable.forEach((l, i) => (i % 2 === 0 ? a : b).push(l));

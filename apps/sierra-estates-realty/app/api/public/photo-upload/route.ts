@@ -4,6 +4,7 @@ import { StorageService } from '@/lib/services/StorageService';
 import { applyRateLimit, publicEndpointLimiter } from '@/lib/server/rate-limit';
 import { logger } from '@/lib/logger';
 import { intakeGaps, intakeGapListAr } from '@/lib/inventory/intake-specs';
+import { OWNER_DRIVE_ROOT_ID } from '@/lib/services/OwnerOutreachService';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -104,12 +105,29 @@ export async function POST(req: NextRequest) {
 
   const merged = Array.from(new Set([...existingPhotos(unit), ...uploaded]));
   const now = new Date().toISOString();
+  const prevRaw =
+    unit.raw_data && typeof unit.raw_data === 'object'
+      ? (unit.raw_data as Record<string, unknown>)
+      : {};
+  const driveMediaStatus = merged.length > 0 ? 'VERIFIED_AUTHENTIC_OWNER_MEDIA' : 'MISSING_PHOTOS';
+  const creativeStatus =
+    merged.length > 0 && !prevRaw.creative_status ? 'PENDING' : String(prevRaw.creative_status || '');
+  const driveMediaFolderLink =
+    String(prevRaw.drive_media_folder_link || '') ||
+    `https://drive.google.com/drive/folders/${OWNER_DRIVE_ROOT_ID}`;
+
   try {
     await updateRecord('listings', listingId, {
       photos: merged,
       images: merged,
       img: merged[0] ?? null,
       photo_count: merged.length,
+      raw_data: {
+        ...prevRaw,
+        drive_media_folder_link: driveMediaFolderLink,
+        drive_media_status: driveMediaStatus,
+        ...(creativeStatus ? { creative_status: creativeStatus } : {}),
+      },
       updatedAt: now,
     });
   } catch (err) {
@@ -128,6 +146,9 @@ export async function POST(req: NextRequest) {
     code,
     added: uploaded.length,
     photos: merged.length,
+    drive_media_folder_link: driveMediaFolderLink,
+    drive_media_status: driveMediaStatus,
+    creative_status: creativeStatus || undefined,
     missing_specs: gaps,
     missing_message_ar: gaps.length
       ? `الصور وصلت (${merged.length}). الوحدة لسه ناقصة: ${intakeGapListAr(gaps)} — والفريق هيكمّلها قبل النشر.`

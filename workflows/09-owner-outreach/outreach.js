@@ -81,7 +81,40 @@ const { getMergedOptOutDigits, isOptedOutDigits } = require('../lib/opt-out-guar
 const { alertFailure } = require('../lib/alert');
 const { MASTER, ownerLane } = require('../../config/sierra-config.cjs');
 const { loadFeedbackExcludeSet } = require('../lib/owner-feedback-registry');
-const { loadAllClaimedPhones, readLocalLedgers, claimOutreachPhone, releaseOutreachClaim } = require('../lib/outreach-dedupe');
+const { loadAllClaimedPhones, readLocalLedgers, claimOutreachPhone, releaseOutreachClaim, isClaimableOwnerRow } = require('../lib/outreach-dedupe');
+
+const HARD_EXCLUDED_OUTREACH_LINES = new Set(['line-2']); // Flagship concierge line (+201133892192) — NEVER used for cold outreach
+
+function cairoHourOf(d = new Date()) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Africa/Cairo',
+      hour12: false,
+      hour: '2-digit',
+    }).formatToParts(d);
+    const raw = parseInt((parts.find((p) => p.type === 'hour') || {}).value || '0', 10);
+    return raw % 24;
+  } catch {
+    return d.getHours();
+  }
+}
+
+function validateOutreachDispatch({ sessionName, nowDate = new Date(), activeHours = [12, 20] } = {}) {
+  const line = String(sessionName || '').trim().toLowerCase();
+  if (HARD_EXCLUDED_OUTREACH_LINES.has(line)) {
+    return { allowed: false, reason: 'line_2_hard_excluded' };
+  }
+  const hour = cairoHourOf(nowDate);
+  const [startH, endH] = activeHours;
+  if (hour < startH || hour >= endH) {
+    return { allowed: false, reason: `outside_cairo_window:${hour}:00` };
+  }
+  return { allowed: true, reason: 'ok', cairoHour: hour, sessionName: line || 'default' };
+}
+
+function computeNextFollowupDate(d = new Date(), hoursAhead = 24) {
+  return formatCairoDate(new Date(d.getTime() + hoursAhead * 60 * 60 * 1000));
+}
 
 const WRITE_URL = process.env.WF_SHEET_WRITE_URL;
 const WRITE_SECRET = process.env.WF_SHEET_WRITE_SECRET;
@@ -99,11 +132,20 @@ function formatCairoDate(d = new Date()) {
   }
 }
 
-async function writeSheetDate(phone, rawMobile, dateStr) {
+async function writeSheetDate(phone, rawMobile, dateStr, extra = {}) {
   if (!WRITE_URL || !WRITE_SECRET || DRY_RUN) return;
+  const nextFollowupDate = extra.nextFollowupDate || computeNextFollowupDate(new Date(), 24);
+  const baseFields = {
+    date: dateStr,
+    lastContact: dateStr,
+    outreachStatus: extra.outreachStatus || 'CONTACTED',
+    assignedTo: extra.assignedTo || 'Bot-Outreach',
+    nextFollowupDate,
+    ...(extra.unitCode ? { unitCode: extra.unitCode } : {}),
+  };
   const rows = [];
-  if (rawMobile) rows.push({ phone: rawMobile, date: dateStr });
-  if (phone && phone !== rawMobile) rows.push({ phone, date: dateStr });
+  if (rawMobile) rows.push({ phone: rawMobile, ...baseFields });
+  if (phone && phone !== rawMobile) rows.push({ phone, ...baseFields });
   if (!rows.length) return;
   try {
     const res = await fetch(WRITE_URL, {
@@ -764,6 +806,10 @@ async function main() {
       }
     } catch (_) {}
     for (const e of poolEntries) {
+      if (HARD_EXCLUDED_OUTREACH_LINES.has(String(e.name || '').trim().toLowerCase())) {
+        console.log(`pool session ${e.name}: HARD-EXCLUDED (concierge line never used for outreach)`);
+        continue;
+      }
       try {
         const one = await gw.statusFor(e.uuid);
         console.log(`pool session ${e.name} (${e.uuid.slice(0, 8)}): ${one.status}${one.phone ? ` ${one.phone}` : ''}`);
@@ -818,6 +864,9 @@ async function main() {
     // dedupe source. 'تواصل' uniquely matches it ("تاريخ اخر تحديث" = update
     // date does NOT contain 'تواصل').
     iLastContact = col(['تواصل', 'contacted', 'last_contact', 'last contact']),
+    // Workflow #1 Claim & Lock columns (AD: Assigned_To, AE: Outreach_Status)
+    iAssignedTo = col(['assigned_to', 'assigned to']),
+    iOutreachStatus = col(['outreach_status', 'outreach status']),
     // The lane's own column (config/sierra.config.json → ownerLane.filter).
     iAdvertiser = LANE_FILTER_COLUMN ? col([LANE_FILTER_COLUMN.toLowerCase()]) : -1;
   if (iMob < 0) {
@@ -854,9 +903,18 @@ async function main() {
       const advertiser = String(r[iAdvertiser] || '').trim().toLowerCase();
       if (advertiser !== LANE_FILTER_VALUE.toLowerCase()) continue;
     }
+    // Workflow #1 Claim & Lock guard: skip rows already assigned or outside NEW/blank status
+    if (iAssignedTo >= 0 || iOutreachStatus >= 0) {
+      const claimCheck = isClaimableOwnerRow({
+        advertiserType: iAdvertiser >= 0 ? r[iAdvertiser] : 'Direct Owner',
+        assignedTo: iAssignedTo >= 0 ? r[iAssignedTo] : '',
+        outreachStatus: iOutreachStatus >= 0 ? r[iOutreachStatus] : '',
+      });
+      if (!claimCheck.claimable) continue;
+    }
     const avail = (iAvail >= 0 ? (r[iAvail] || '') : 'available').trim().toLowerCase();
     if (!phone || !/^201[0125]\d{8}$/.test(phone)) continue; // no usable Egyptian mobile
-    if (['201031622600', '201133892192', '201032206443', '201061399688', '201009006157', '201112345678', '201119876543'].includes(phone)) continue; // internal / test numbers
+    if (['201031622600', '201133892192', '201092048333', '201032206443', '201061399688', '201009006157', '201112345678', '201119876543'].includes(phone)) continue; // internal / Sales Arena / test numbers
     if (iAvail >= 0 && !AVAIL_OK.includes(avail)) continue; // Not available / Sold / unknown
     // FIRST-OCCURRENCE-WINS (two-host parallel, Oct 2026): an owner with
     // several listings must get ONE intro ever — via their FIRST sheet row.
@@ -1329,6 +1387,9 @@ module.exports = {
   normalizePhone,
   toWesternDigits,
   selectNextRotatedLane,
+  validateOutreachDispatch,
+  computeNextFollowupDate,
+  HARD_EXCLUDED_OUTREACH_LINES,
   BATCH_CAP,
   ACTIVE_HOURS,
   ROTATE_SINGLE_LINE,

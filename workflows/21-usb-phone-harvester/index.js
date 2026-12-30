@@ -66,9 +66,10 @@ async function pullFromPhoneViaPowershell() {
     return 'NO_USB_SCRIPT_PRESENT';
   }
   try {
-    const out = execSync(`pwsh -NoProfile -ExecutionPolicy Bypass -File "${scriptPath}"`, {
+    const out = execSync(`pwsh -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "${scriptPath}"`, {
       encoding: 'utf8',
-      timeout: 60000
+      timeout: 60000,
+      windowsHide: true,
     });
     return out.trim();
   } catch (err) {

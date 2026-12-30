@@ -158,6 +158,10 @@ const nextConfig: NextConfig = {
           source: '/.well-known/oauth-protected-resource',
           destination: '/api/well-known/oauth-protected-resource',
         },
+        {
+          source: '/api/pf-feed.xml',
+          destination: '/api/feeds/property-finder',
+        },
       ],
       afterFiles: [],
       fallback: [],

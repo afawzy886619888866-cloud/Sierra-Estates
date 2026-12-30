@@ -40,6 +40,7 @@ async function runBrokerSync() {
       cwd: WORKING_DIR,
       env: { ...process.env },
       stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
     });
 
     let stdout = '';

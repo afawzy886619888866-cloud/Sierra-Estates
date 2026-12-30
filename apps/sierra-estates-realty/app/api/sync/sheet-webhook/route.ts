@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { bustInventoryCache } from '@/app/api/inventory/route';
+import {
+  buildSheetWebhookPatch,
+  type SheetWriteBackRow,
+  type ExistingWebhookListingRow,
+} from '@/lib/services/OwnerOutreachService';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -15,31 +20,7 @@ export const dynamic = 'force-dynamic';
  * reflect every sheet/outreach/harvester update immediately.
  */
 
-interface SheetWriteBackRow {
-  phone?: string;
-  mobile?: string;
-  unitCode?: string;
-  code?: string;
-  date?: string;
-  lastContact?: string;
-  availability?: string;
-  status?: string;
-  listingStatus?: string;
-  contactStatus?: string;
-  feedbackStatus?: string;
-  nextAvailableDate?: string;
-  isBroker?: boolean;
-  advertiserType?: string;
-  dealType?: string;
-  compound?: string;
-  price?: number | string;
-  notes?: string;
-}
-
-interface ExistingListingRow {
-  id: string;
-  automation?: Record<string, unknown> | null;
-}
+type ExistingListingRow = ExistingWebhookListingRow;
 
 function buildPhoneVariants(rawPhone: string): string[] {
   const digits = rawPhone.replace(/\D/g, '');
@@ -84,6 +65,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = (await req.json().catch(() => ({}))) as {
       secret?: string;
+      action?: string;
       rows?: SheetWriteBackRow[];
     };
 
@@ -98,10 +80,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });
     }
 
+    const action = String(body.action || 'writeback').trim();
+    const isFullUpsert = action === 'full_inventory_upsert';
     const rows: SheetWriteBackRow[] = Array.isArray(body.rows) ? body.rows : [];
 
     if (rows.length === 0) {
-      return NextResponse.json({ ok: true, updated: 0, message: 'No rows to update' });
+      return NextResponse.json({ ok: true, action, updated: 0, inserted: 0, message: 'No rows to update' });
     }
 
     // Lazy-import Supabase with service role for writes
@@ -118,21 +102,22 @@ export async function POST(req: NextRequest) {
     const today = new Date().toLocaleDateString('en-GB', { timeZone: 'Africa/Cairo' }); // dd/MM/yyyy
 
     let updatedCount = 0;
+    let insertedCount = 0;
+    let publishBlockedCount = 0;
     const errors: string[] = [];
 
     for (const item of rows) {
-      const code = String(item.unitCode || item.code || '').trim();
-      const rawPhone = String(item.phone || item.mobile || '');
+      const code = String(item.unitCode || item.code || item['Unit Code'] || '').trim();
+      const rawPhone = String(item.phone || item.mobile || item.ownerPhone || item.Owner_Phone || '');
       const variants = buildPhoneVariants(rawPhone);
       if (!code && variants.length === 0) continue;
 
-      const dateVal = item.date || item.lastContact || today;
       let matchedRows: ExistingListingRow[] = [];
 
       if (code) {
         const { data, error } = await supabase
           .from('listings')
-          .select('id,automation')
+          .select('id,compound,area_sqm,bedrooms,price,deal_type,raw_data,automation')
           .or(`code.eq.${code},unit_code.eq.${code},se_code.eq.${code}`)
           .limit(5);
         if (error) {
@@ -142,11 +127,11 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      if (matchedRows.length === 0 && variants.length > 0) {
+      if (matchedRows.length === 0 && variants.length > 0 && !isFullUpsert) {
         for (const v of variants) {
           const { data, error } = await supabase
             .from('listings')
-            .select('id,automation')
+            .select('id,compound,area_sqm,bedrooms,price,deal_type,raw_data,automation')
             .eq('owner_phone', v)
             .limit(10);
 
@@ -161,60 +146,35 @@ export async function POST(req: NextRequest) {
         }
       }
 
+      const nowIso = new Date().toISOString();
+
       if (matchedRows.length === 0) {
-        logger.debug('[sheet-webhook] No listing found for write-back row', { hasCode: Boolean(code) });
+        if (isFullUpsert && code) {
+          const { patch, publishGate } = buildSheetWebhookPatch(item, null, nowIso, today);
+          if (!publishGate.allowed) publishBlockedCount += 1;
+          const insertRow: Record<string, unknown> = {
+            code,
+            unit_code: code,
+            title: [patch.compound, code].filter(Boolean).join(' - ') || code,
+            owner_phone: rawPhone ? variants[0] || rawPhone : null,
+            sync_source: 'sheet-webhook-a-ah',
+            ...patch,
+          };
+          const { error: insertErr } = await supabase.from('listings').insert(insertRow);
+          if (insertErr) {
+            errors.push(`insert ${code}: ${insertErr.message}`);
+          } else {
+            insertedCount += 1;
+          }
+        } else {
+          logger.debug('[sheet-webhook] No listing found for write-back row', { hasCode: Boolean(code) });
+        }
         continue;
       }
 
-      const nowIso = new Date().toISOString();
       for (const existing of matchedRows) {
-        const patch: Record<string, unknown> = {
-          last_contact_date: dateVal,
-          updated_at: nowIso,
-        };
-        if (item.availability) patch.availability = String(item.availability).trim();
-        if (item.status) patch.status = String(item.status).trim();
-        if (item.listingStatus) patch.listing_status = String(item.listingStatus).trim();
-        if (item.contactStatus) patch.contact_status = String(item.contactStatus).trim();
-        if (item.compound) patch.compound = String(item.compound).trim();
-
-        const dealRaw = String(item.dealType || '').trim().toLowerCase();
-        if (dealRaw === 'sale' || dealRaw === 'resale' || dealRaw === 'rent') {
-          patch.deal_type = dealRaw === 'resale' ? 'sale' : dealRaw;
-        }
-        if (item.price !== undefined && item.price !== null && item.price !== '') {
-          const parsedPrice = Number(String(item.price).replace(/[^\d.]/g, ''));
-          if (Number.isFinite(parsedPrice) && parsedPrice > 0) {
-            patch.price = parsedPrice;
-          }
-        }
-        if (item.isBroker === true || String(item.advertiserType || '').toLowerCase() === 'broker') {
-          patch.source_channel = 'whatsapp_broker';
-        }
-
-        const deadStatus = /not\s*available|sold|rented|unavailable|opt_out|broker/i.test(
-          `${item.availability || ''} ${item.status || ''} ${item.listingStatus || ''} ${item.feedbackStatus || ''}`,
-        );
-        if (deadStatus) {
-          patch.publish_to_client = false;
-        } else if (
-          String(item.contactStatus || '').toLowerCase() === 'verified available' &&
-          String(item.listingStatus || '').toLowerCase() === 'available'
-        ) {
-          patch.publish_to_client = true;
-          patch.verified_available_date = nowIso;
-        }
-
-        const prevAuto =
-          existing.automation && typeof existing.automation === 'object' ? existing.automation : {};
-        const nextAuto: Record<string, unknown> = { ...prevAuto };
-        if (item.nextAvailableDate) nextAuto.next_available_date = String(item.nextAvailableDate).trim();
-        if (item.feedbackStatus) nextAuto.feedback_status = String(item.feedbackStatus).trim();
-        if (typeof item.isBroker === 'boolean') nextAuto.is_broker = item.isBroker;
-        if (item.notes) nextAuto.sheet_note = String(item.notes).slice(0, 500);
-        if (Object.keys(nextAuto).length > Object.keys(prevAuto).length) {
-          patch.automation = nextAuto;
-        }
+        const { patch, publishGate } = buildSheetWebhookPatch(item, existing, nowIso, today);
+        if (!publishGate.allowed) publishBlockedCount += 1;
 
         const { error: updateErr } = await supabase
           .from('listings')
@@ -242,7 +202,11 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       ok: true,
+      action,
+      range: 'A:AH',
       updated: updatedCount,
+      inserted: insertedCount,
+      publishBlocked: publishBlockedCount,
       totalReceived: rows.length,
       ...(errors.length > 0 && { errors: errors.slice(0, 5) }),
     });
