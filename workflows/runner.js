@@ -623,9 +623,13 @@ async function runWorkflow(slug, trigger = 'cron') {
       (combined.split('\n').filter(Boolean).pop() || '').slice(0, 300);
 
     // A workflow that decided not to act says so, and it is not 'ok' (2026-12-30).
-    // Exit 3 plus a 'SKIPPED: <reason>' line is the contract: the label carries
+    // Exit 4 plus a 'SKIPPED: <reason>' line is the contract: the label carries
     // the reason, so a lane that has stopped sending shows as
     // '<runner>:skipped:no_ready_line' instead of a green run.
+    //
+    // Exit 3 is deliberately NOT used: propertyfinder-ad-push already exits 3 for
+    // 'unconfigured', which is a fault. Reading it as a skip would hide a broken
+    // workflow behind an honest-looking label.
     const skipReason = (combined.match(/^SKIPPED: ([a-z0-9_]+)/m) || [])[1] || null;
 
     let exitKind = 'error';
@@ -633,7 +637,7 @@ async function runWorkflow(slug, trigger = 'cron') {
       exitKind = 'timeout';
     } else if (exit.code === 2) {
       exitKind = 'unconfigured';
-    } else if (exit.code === 3) {
+    } else if (exit.code === 4) {
       exitKind = 'skipped';
     } else if (exit.code === 0) {
       const hasFailedSummary = /"sent":\s*0\b/.test(summaryLine) && /"failed":\s*[1-9]\d*/.test(summaryLine);

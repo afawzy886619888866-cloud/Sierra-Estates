@@ -68,7 +68,7 @@
  *      (1380000 = 23 min),
  *      WF_OWNER_CONTACT_DAILY_CAP (40 per line), WF_DRY_RUN,
  *      WF_OUTREACH_AVAILABILITIES, WF_OUTREACH_ACTIVE_HOURS (12-20)
- * Exit: 0 ok · 2 unconfigured · 3 deliberately skipped (reason on the SKIPPED line) · 1 error
+ * Exit: 0 ok · 2 unconfigured · 4 deliberately skipped (reason on the SKIPPED line) · 1 error
  */
 const fs = require('fs');
 const path = require('path');
@@ -749,11 +749,16 @@ async function main() {
     // A DELIBERATE SKIP IS NOT A SUCCESS (2026-12-30). This used to exit 0 with
     // nothing but a console line, so the runner recorded a green run and a lane
     // that had sent nothing for ten days looked healthy on every dashboard. The
-    // skip is now announced with a marker the runner reads and exits 3, which the
+    // skip is now announced with a marker the runner reads and exits 4, which the
     // runner labels 'skipped:<reason>' instead of 'ok'.
+    //
+    // WHY 4 AND NOT 3: workflows/24-propertyfinder-ad-push/push.js already exits
+    // 3 for 'unconfigured' (missing Supabase env), and that is a fault, not a
+    // decision. Reusing 3 here would have relabelled a broken workflow as a
+    // deliberate skip - the same class of lie this change is fixing.
     console.log(`SKIPPED: outside_active_hours — ${hr}:00 Cairo, window ${ACTIVE_HOURS[0]}:00-${ACTIVE_HOURS[1]}:00`);
     console.log(`SUMMARY ${JSON.stringify(summary)}`);
-    process.exit(3);
+    process.exit(4);
   }
 
   // Gateway pre-flight — resolve the pool, keep only READY lines for this slot.
@@ -786,7 +791,7 @@ async function main() {
       console.log(`no pool session ready (${poolEntries.length} configured, 0 ready) — retry at next cron tick`);
       console.log(`SKIPPED: no_ready_line — ${poolEntries.length} session(s) configured, none ready`);
       console.log(`SUMMARY ${JSON.stringify(summary)}`);
-      process.exit(3);
+      process.exit(4);
     }
   } else {
     const st = await gw.status().catch(() => ({ status: 'offline' }));
@@ -796,7 +801,7 @@ async function main() {
       console.log(`gateway session not ready (${st.status}) — retry at next cron tick`);
       console.log(`SKIPPED: gateway_not_ready — session status ${st.status}`);
       console.log(`SUMMARY ${JSON.stringify(summary)}`);
-      process.exit(3);
+      process.exit(4);
     }
   }
   console.log(`gateway: ${poolEntries.length ? `${readyEntries.length}/${poolEntries.length} pool line(s) ready` : 'single-session mode'} | cap ${DAILY_CAP}/day | ${HOST_SIDE} walk`);
