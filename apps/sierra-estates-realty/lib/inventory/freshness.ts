@@ -59,8 +59,10 @@ export const LISTING_FRESH_DAYS = 30;
  */
 export const LISTING_GONE_STATUSES = ['sold', 'rented', 'off-market', 'offmarket', 'unavailable', 'archived', 'withdrawn'] as const;
 
-/** The shapes the availability question reads. */
-export interface AvailabilityFields {
+/** The shapes the availability question reads. It extends the date fields so a
+ *  caller can pass the same row to both questions without a cast — the card
+ *  prints a date and the gate asks about status, from one record. */
+export interface AvailabilityFields extends FreshnessFields {
   status?: unknown;
   availability?: unknown;
 }
