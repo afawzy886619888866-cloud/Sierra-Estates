@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-30T02:15:45Z",
-  "generated_at_cairo": "30 Dec 2026, 04:15",
-  "commit": "351f36943",
+  "generated_at": "2026-12-30T05:29:20Z",
+  "generated_at_cairo": "30 Dec 2026, 07:29",
+  "commit": "1c2e262ac",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
-    "queued_unclaimed": 1,
-    "finished_24h": 8,
+    "queued_unclaimed": 0,
+    "finished_24h": 7,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-28T07:15:57.788+00:00"
+      "detail": "29 jobs, window back to 2026-12-28T08:59:57.129+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2302,17 +2302,17 @@
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       },
       {
-        "id": "c95d0d20-be95-4cbc-8dce-d644eb30668f",
+        "id": "6bb76dc1-1dc7-4fb4-9552-69023e8c99ba",
         "source": "automation_runs",
-        "source_ref": "production-smoke",
-        "title": "production-smoke has failed twice in a row",
-        "detail": "Last failure 2026-12-29T18:23:01.077+00:00. Ledger says: the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Open the last failed run of production-smoke (2026-12-29T18:23:01.077+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "source_ref": "inventory-snapshot",
+        "title": "inventory-snapshot has failed twice in a row",
+        "detail": "Last failure 2026-12-30T03:41:13.266+00:00. Ledger says: the job reported failure with no cause",
+        "lane": "data-core",
+        "next_action": "Open the last failed run of inventory-snapshot (2026-12-30T03:41:13.266+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
         "priority": 0,
         "status": "waiting",
         "stop_reason": "needs_ahmed_decision",
-        "stop_note": "A person must review the detailed system logs for that run, identify the root cause, apply the fix, and then verify that the next scheduled production‑smoke run succeeds.",
+        "stop_note": "A person must add the missing `INVENTORY_DB_URL` variable to the inventory‑snapshot job configuration and restart the scheduler so the next run can succeed.",
         "waiting_on": "Ahmed",
         "claimed_by": null,
         "claim_token": null,
@@ -2320,16 +2320,16 @@
         "lease_expires_at": null,
         "attempts": 2,
         "evidence": null,
-        "created_at": "2026-12-26T04:16:00.715355+00:00",
-        "updated_at": "2026-12-29T18:31:17.630665+00:00",
-        "closed_at": "2026-12-26T09:31:02.496+00:00",
+        "created_at": "2026-12-26T04:00:58.874+00:00",
+        "updated_at": "2026-12-30T03:46:29.832118+00:00",
+        "closed_at": "2026-12-26T04:16:00.823+00:00",
         "failure_count": 0,
         "last_failure": null,
         "last_failure_at": null,
         "last_output": null,
-        "title_ar": "اختبار الإنتاج فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فاشل لاختبار production-smoke (2026-12-26T04:15:28.358+00:00)، صلح السبب، وسيب التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو ما تقدرش تصلحه دلوقتي، اقفل الموضوع كـ waiting مع السبب.",
-        "stop_note_ar": "شخص لازم يراجع سجلات النظام التفصيلية لتشغيل 2026-12-29T18:23:01.077+00:00، يحدد السبب الجذري، يطبق الإصلاح، ويتأكد إن تشغيل production‑smoke الجاي ينجح.",
+        "title_ar": "inventory-snapshot فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فاشل لـ inventory-snapshot (2026-12-26T03:50:54.687+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو مش قادر تصلحه دلوقتي، اقفل الموضوع كـ انتظار بالسبب.",
+        "stop_note_ar": "شخص لازم يضيف المتغيّر البيئي `INVENTORY_DB_URL` إلى إعدادات مهمة inventory-snapshot ويعيد تشغيل جدولة المهمة.",
         "command": null,
         "command_args": {},
         "requested_by": null,
@@ -2341,7 +2341,7 @@
         "duration_ms": null,
         "dismissed_by": null,
         "dismissed_at": null,
-        "nextAction": "Open the last failed run of production-smoke (2026-12-29T18:23:01.077+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
+        "nextAction": "Open the last failed run of inventory-snapshot (2026-12-30T03:41:13.266+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       },
       {
         "id": "6460c1ac-de62-4cd0-bae5-64f2602371b5",
@@ -2681,36 +2681,37 @@
       }
     ],
     "blocked": [],
-    "queued": [
+    "queued": [],
+    "finished": [
       {
-        "id": "b9b12ea0-88f5-49a8-93e6-5956c6e625cd",
+        "id": "c95d0d20-be95-4cbc-8dce-d644eb30668f",
         "source": "automation_runs",
-        "source_ref": "cron:inventory-snapshot",
-        "title": "inventory-snapshot",
-        "detail": "inventory-snapshot has not succeeded for 36.2 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-29T03:41:29.056+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52442796315\",\"reportedBy\":\"workflow\"}",
+        "source_ref": "production-smoke",
+        "title": "production-smoke has failed twice in a row",
+        "detail": "Last failure 2026-12-29T18:23:01.077+00:00. Ledger says: the job reported failure with no cause",
         "lane": "automation",
-        "next_action": "Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close",
-        "priority": 50,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
+        "next_action": "Open the last failed run of production-smoke (2026-12-29T18:23:01.077+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "priority": 0,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
+        "waiting_on": "Ahmed",
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
-        "attempts": 5,
-        "evidence": null,
-        "created_at": "2026-12-26T03:40:22.790926+00:00",
-        "updated_at": "2026-12-30T02:01:00.106595+00:00",
-        "closed_at": null,
-        "failure_count": 5,
+        "attempts": 2,
+        "evidence": "The job's newest run succeeded at 2026-12-30T02:32:40.151+00:00 (run 1229eab2-6086-45a1-ae87-f746130a9738), after the failure this row was opened for. Checked by the queue ingest at 2026-12-30T03:46:09.121Z.",
+        "created_at": "2026-12-26T04:16:00.715355+00:00",
+        "updated_at": "2026-12-30T03:46:09.121+00:00",
+        "closed_at": "2026-12-30T03:46:09.121+00:00",
+        "failure_count": 0,
         "last_failure": null,
         "last_failure_at": null,
         "last_output": null,
-        "title_ar": "صورة المخزون",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-snapshot، وبعدين شغّل inventory-snapshot مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "شخص يجب أن يزودنا برسالة الخطأ الأخيرة من تشغيل الأتمتة، ثم يطبق الإصلاح ويُشغّل يدويًا مرة واحدة مهمة inventory‑snapshot.",
+        "title_ar": "اختبار الإنتاج فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فاشل لاختبار production-smoke (2026-12-26T04:15:28.358+00:00)، صلح السبب، وسيب التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو ما تقدرش تصلحه دلوقتي، اقفل الموضوع كـ waiting مع السبب.",
+        "stop_note_ar": "شخص لازم يراجع سجلات النظام التفصيلية لتشغيل 2026-12-29T18:23:01.077+00:00، يحدد السبب الجذري، يطبق الإصلاح، ويتأكد إن تشغيل production‑smoke الجاي ينجح.",
         "command": null,
         "command_args": {},
         "requested_by": null,
@@ -2722,10 +2723,50 @@
         "duration_ms": null,
         "dismissed_by": null,
         "dismissed_at": null,
-        "nextAction": "Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close"
-      }
-    ],
-    "finished": [
+        "nextAction": "Open the last failed run of production-smoke (2026-12-29T18:23:01.077+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
+      },
+      {
+        "id": "66c1a910-823c-472b-9a43-4dbe97068a7b",
+        "source": "automation_runs",
+        "source_ref": "cron:research-sweep",
+        "title": "research-sweep",
+        "detail": "research-sweep has not succeeded for 9.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Its last success was 2026-12-29T18:25:49.971+00:00; it has run since (newest row 2026-12-30T03:25:45.826+00:00, status handed_off), and that run does not count as a success.",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix research-sweep, then force one dispatch of research-sweep and watch this row close",
+        "priority": 50,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "resolved after 25 failures by a success run",
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 17,
+        "evidence": "success run",
+        "created_at": "2026-12-22T15:27:12.706629+00:00",
+        "updated_at": "2026-12-30T03:31:59.105015+00:00",
+        "closed_at": "2026-12-30T03:31:59.105015+00:00",
+        "failure_count": 25,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "مسح بحث",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح research-sweep، وبعدين شغّل research-sweep مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "استخرج سجل الخطأ الأخير لتشغيل research‑sweep من سجلات automation_runs أو نظام المراقبة حتى يمكن تحليله وإصلاح المشكلة.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix research-sweep, then force one dispatch of research-sweep and watch this row close"
+      },
       {
         "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
         "source": "automation_runs",
@@ -2935,132 +2976,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last run of cron:ingest-tiers in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-29T09:01:22.594+00:00 (run d50e32da-384d-4c15-873a-20ef0ad28048) — ingest-tiers has not succeeded for 78.9 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 202. It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
-        "id": "259a0c03-4ebc-4099-94ba-88f17aa3733e",
-        "source": "automation_runs",
-        "source_ref": "maintenance",
-        "title": "maintenance has failed twice in a row",
-        "detail": "Last failure 2026-12-25T01:00:55.669+00:00. Ledger says: maintenance has not run for 46.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Last real run 2026-12-23T02:10:48.512+00:00, newest row 2026-12-24T02:10:49.537+00:00.",
-        "lane": "automation",
-        "next_action": "Read the last run of maintenance in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2026-12-29T02:10:37.89+00:00 (run 0f33716f-2b45-4188-9200-0185a54b6437). It has not reported a success since, so the failure is not shown to be gone.",
-        "priority": 0,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 2,
-        "evidence": "The job's newest run succeeded at 2026-12-29T02:39:57.348+00:00 (run e43d620f-ff5b-4462-b517-9c91780ba14d), after the failure this row was opened for. Checked by the queue ingest at 2026-12-29T02:46:08.851Z.",
-        "created_at": "2026-12-25T01:15:57.543806+00:00",
-        "updated_at": "2026-12-29T02:46:08.851+00:00",
-        "closed_at": "2026-12-29T02:46:08.851+00:00",
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "maintenance فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فشل لـ maintenance (2026-12-25T01:00:55.669+00:00)، صلّح السبب، وخلي التشغيل اللي جاي يثبت كده. لو مش قادر تصلحه دلوقتي، اقفل الموضوع كـ waiting مع السبب.",
-        "stop_note_ar": "model_malformed: الموديل ما قالش إيه اللي فاضل: الإجابة مفيهاش سطر LEFT. سطر DID كان: \"عملت خطة استكشاف مشكلة للـ maintenance run الفاشل في 2026-12-25T01:00:55.669+00:00، وعدت الأسباب المحتملة (مثلاً lock contention، missing credentials، script error)، وحضّرت “waiti\". ما فيش حاجة اتأكدت، فالموضوع لسه مش مكمل.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last run of maintenance in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2026-12-29T02:10:37.89+00:00 (run 0f33716f-2b45-4188-9200-0185a54b6437). It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
-        "id": "fc0608e0-db53-489e-b854-4060784e8ed5",
-        "source": "automation_runs",
-        "source_ref": "cron:maintenance",
-        "title": "maintenance",
-        "detail": "maintenance has not succeeded for 140.8 h (expected at least every 24 h, night window, daily 02:10 UTC). Its last success was 2026-12-23T02:10:48.512+00:00; it has run since (newest row 2026-12-28T02:10:37.948+00:00), and that run does not count as a success.",
-        "lane": "automation",
-        "next_action": "Read the last run of cron:maintenance in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2026-12-29T02:10:37.89+00:00 (run 0f33716f-2b45-4188-9200-0185a54b6437). It has not reported a success since, so the failure is not shown to be gone.",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 8 failures by a success run: e43d620f-ff5b-4462-b517-9c91780ba14d",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 10,
-        "evidence": "e43d620f-ff5b-4462-b517-9c91780ba14d",
-        "created_at": "2026-12-24T18:46:01.979135+00:00",
-        "updated_at": "2026-12-29T02:40:10.234809+00:00",
-        "closed_at": "2026-12-29T02:40:10.234809+00:00",
-        "failure_count": 8,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "صيانة",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح maintenance، وبعدين شغّل maintenance مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "احصل على تفاصيل الخطأ أو سجل الإدخال لأحدث تشغيل صيانة فاشل حتى يمكن تحليله وإصلاح المشكلة، ثم نفّذ تشغيلًا يدويًا.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last run of cron:maintenance in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2026-12-29T02:10:37.89+00:00 (run 0f33716f-2b45-4188-9200-0185a54b6437). It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
-        "id": "3bce7501-7f2f-4ea9-85a4-33564ee87fde",
-        "source": "automation_runs",
-        "source_ref": "protection-check",
-        "title": "protection-check has failed twice in a row",
-        "detail": "Last failure 2026-12-27T01:45:59.005+00:00. Ledger says: protection-check has not succeeded for 36.1 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-26T12:55:08.048+00:00, status failed), and that run does not count as a success.",
-        "lane": "automation",
-        "next_action": "Read the last run of protection-check in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-28T08:15:59.711+00:00 (run e066e843-80f4-4c2f-b4f8-e88761817fbc) — protection-check has not succeeded for 66.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+. It has not reported a success since, so the failure is not shown to be gone.",
-        "priority": 0,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 2,
-        "evidence": "The job's newest run succeeded at 2026-12-29T02:07:19.97+00:00 (run 2e55ddfe-c4a7-436e-a70c-bac0a80591b1), after the failure this row was opened for. Checked by the queue ingest at 2026-12-29T02:15:56.288Z.",
-        "created_at": "2026-12-27T02:01:01.28904+00:00",
-        "updated_at": "2026-12-29T02:15:56.288+00:00",
-        "closed_at": "2026-12-29T02:15:56.288+00:00",
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "فحص الحماية فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فشل لفحص الحماية (2026-12-27T01:45:59.005+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو ما تقدرش تصلحه دلوقتي، اقفل الموضوع كـ \"مستني\" مع السبب.",
-        "stop_note_ar": "شخص لازم ين",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last run of protection-check in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-28T08:15:59.711+00:00 (run e066e843-80f4-4c2f-b4f8-e88761817fbc) — protection-check has not succeeded for 66.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+. It has not reported a success since, so the failure is not shown to be gone."
       }
     ],
     "malformed": [
@@ -3320,21 +3235,81 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-30T05:16:11.239+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-30T05:16:01.555+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-30T05:15:56.384+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-30T05:01:11.858+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-snapshot",
+      "status": "failed",
+      "started_at": "2026-12-30T03:41:13.266+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "memory-consolidation",
+      "status": "success",
+      "started_at": "2026-12-30T03:36:26.813+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "failed",
+      "started_at": "2026-12-30T03:31:04.446+00:00",
+      "error": "research-sweep has not succeeded for 9.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Its last success was 2026-12-29T18:25:49.971+00:00; it has run since (newest row 2026-12-30T03:25:45.826+00:00, status handed_off), and that run does not count as a success."
+    },
+    {
+      "job": "expire-photo-requests",
+      "status": "skipped",
+      "started_at": "2026-12-30T03:25:49.61+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "failed",
+      "started_at": "2026-12-30T03:25:40.2+00:00",
+      "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
+    },
+    {
       "job": "check-availability-sla",
       "status": "skipped",
-      "started_at": "2026-12-30T02:10:44.674+00:00",
+      "started_at": "2026-12-30T03:25:37.215+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-30T02:10:40.774+00:00",
+      "started_at": "2026-12-30T03:25:30.288+00:00",
       "error": null
     },
     {
-      "job": "expire-photo-requests",
-      "status": "skipped",
-      "started_at": "2026-12-30T02:10:39.428+00:00",
+      "job": "inventory-sync",
+      "status": "success",
+      "started_at": "2026-12-30T03:24:16.836+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-30T02:32:40.151+00:00",
       "error": null
     },
     {
@@ -3350,57 +3325,9 @@
       "error": null
     },
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-30T02:08:32.857+00:00",
-      "error": null
-    },
-    {
       "job": "ingest-tiers",
       "status": "success",
       "started_at": "2026-12-30T02:07:48.248+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-30T02:01:01.241+00:00",
-      "error": null
-    },
-    {
-      "job": "inventory-snapshot",
-      "status": "failed",
-      "started_at": "2026-12-30T02:00:59.195+00:00",
-      "error": "inventory-snapshot has not succeeded for 36.2 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-29T03:41:29.056+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52442796315\",\"reportedBy\":\"workflow\"}"
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-30T02:00:58.146+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-30T02:00:56.042+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-30T01:46:03.864+00:00",
-      "error": null
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "skipped",
-      "started_at": "2026-12-30T01:26:10.389+00:00",
-      "error": null
-    },
-    {
-      "job": "research-sweep",
-      "status": "skipped",
-      "started_at": "2026-12-30T00:25:37.706+00:00",
       "error": null
     },
     {
@@ -3473,18 +3400,6 @@
       "job": "brain-brief",
       "status": "success",
       "started_at": "2026-12-29T06:06:48.16+00:00",
-      "error": null
-    },
-    {
-      "job": "memory-consolidation",
-      "status": "success",
-      "started_at": "2026-12-29T03:36:47.588+00:00",
-      "error": null
-    },
-    {
-      "job": "inventory-sync",
-      "status": "success",
-      "started_at": "2026-12-29T03:23:31.881+00:00",
       "error": null
     },
     {
