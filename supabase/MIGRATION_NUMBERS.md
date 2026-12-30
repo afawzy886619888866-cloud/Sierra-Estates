@@ -178,3 +178,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 159 | 20261228_159_publish_gate_requires_bedrooms.sql | #1609 | open |
 | 160 | 20261230_160_listing_lookup_indexes.sql | #1757 | open |
 | 161 | 20261230_161_phone_canonical_gate.sql | #1766 | open |
+| 162 | 20261230_162_agent_jobs.sql | - | claimed |
