@@ -22,7 +22,7 @@ import { isClientPublished, isPublishableCode, PUBLIC_SURFACE_STATUSES } from '@
 import { isPriceImpossible } from '@/lib/server/price-sanity';
 import { readSheetJson, readSnapshotJson, type SheetUnitRow } from '@/lib/server/inventory-snapshot';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
-import { isListingExpired } from '@/lib/inventory/freshness';
+import { isListingGone } from '@/lib/inventory/freshness';
 import type { InventoryUnit } from '@/lib/inventory/types';
 import {
   DEFAULT_SHOW,
@@ -419,7 +419,7 @@ export async function readCatalogueFromDatabase(): Promise<
     // number the page prints and the cards it draws cannot disagree. An expired
     // unit is not deleted or re-statused; it simply stops being served.
     const entry = {
-      units: withPhoto.filter((u) => !isListingExpired(u)),
+      units: withPhoto.filter((u) => !isListingGone(u)),
       sheet,
       source: 'database' as const,
       expiresAt: Date.now() + CACHE_TTL_MS,
