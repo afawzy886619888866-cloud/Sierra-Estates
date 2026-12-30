@@ -32,6 +32,7 @@ on:
           - price_rules
           - thin_rows
           - photo_gap
+          - whatsapp_queue
 
 permissions:
   contents: read
@@ -71,6 +72,29 @@ jobs:
             if ! [[ "${total}" =~ ^[0-9]+$ ]]; then
               echo "::error::${label}: no count came back (Content-Range was '${range:-empty}')"
               return 1
+            fi
+            echo "${label}=${total}"
+          }
+
+          # Same count, any table. Counts only: no row, no phone number and no
+          # message body is ever printed.
+          count_in() {
+            local table="$1"; shift
+            local label="$1"; shift
+            local qs="$1"
+            local range
+            range=$(curl -sS --max-time 45 -o /dev/null -D - \
+              "${SUPABASE_URL}/rest/v1/${table}?select=id&${qs}" \
+              -H "apikey: ${SUPABASE_SECRET_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+              -H "Prefer: count=exact" \
+              -H "Range-Unit: items" -H "Range: 0-0" 2>/dev/null \
+              | tr -d '\r' | awk -F': ' 'tolower($1)=="content-range"{print $2}')
+            local total="${range##*/}"
+            if ! [[ "${total}" =~ ^[0-9]+$ ]]; then
+              # Non-fatal: one wrong column name must not cost the other counts.
+              echo "${label}=ERROR(${range:-empty})"
+              return 0
             fi
             echo "${label}=${total}"
           }
@@ -135,6 +159,22 @@ jobs:
               count api_predicate_with_pin "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null"
               count api_predicate_with_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&photo_count=gt.0"
               count api_predicate_with_pin_and_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null&photo_count=gt.0"
+              ;;
+            whatsapp_queue)
+              # 2026-12-30. The WhatsApp queue is drained by a cron in hours
+              # 10-17 UTC, by sync-leads at 10:10, and by a piggyback on every
+              # inbound webhook. With lines paired again the queue can move
+              # without anyone approving it, so this asks how much of it moved
+              # and when. Counts only.
+              count_in whatsapp_queue queued "status=eq.queued"
+              count_in whatsapp_queue pending "status=eq.pending"
+              count_in whatsapp_queue sending "status=eq.sending"
+              count_in whatsapp_queue sent "status=eq.sent"
+              count_in whatsapp_queue failed "status=eq.failed"
+              count_in whatsapp_queue expired "status=eq.expired"
+              count_in whatsapp_queue sent_since_1657 "status=eq.sent&sentAt=gte.2026-12-30T16:57:00Z"
+              count_in whatsapp_queue failed_since_1657 "status=eq.failed&updatedAt=gte.2026-12-30T16:57:00Z"
+              count_in whatsapp_queue queued_due_now "status=eq.queued&scheduledFor=lte.$(date -u +%Y-%m-%dT%H:%M:%SZ)"
               ;;
             triggers)
               # PostgREST cannot read pg_trigger. This asks the same question the
