@@ -1,9 +1,10 @@
 # Theme and typography — what the two decisions meet in the code
 
 **Date:** 30 December 2026. **Task:** 11 of the recovery programme ("lock canonical
-palette, default theme and verified typography"). **Status:** two of its three parts
-are already true in the code, one is blocked on a value nobody has written down, and
-one is a conflict that must not be resolved by a swap.
+palette, default theme and verified typography"). **Status:** the default theme was
+already right, the v3.0 palette is now applied to the dark block (the light block
+already carried it), the gold sprawl is measured for the next change, and the Arabic
+face is left alone with the conflict written down.
 
 Every claim below was checked against `main` at `ce4ab3ab` and the files named.
 
@@ -27,43 +28,52 @@ theme. `:root` carries the light canvas, and the dark block applies only when
 **So task 11's theme half is done.** Nothing here needs a change, and changing it
 would be the only way to break it.
 
-## 2. Palette — the destination is not written down anywhere I can find *(blocked)*
+## 2. Palette — v3.0 is known now, and the light theme already carried it *(applied to the dark block)*
 
-The decision is "the v3.0 palette". What exists:
+The decision names five values per theme:
 
-- `app/tokens/colors.css` is **brand identity v2.0**, "owner handover 2026-12-29":
-  `--brand-navy #004274`, `--brand-azure #00AEFF`, `--brand-gold #C49A45`,
-  `--bg-canvas #F7F8F9`, `--text-primary #1E293B`, `--text-muted #64748B`,
-  `--border-subtle #E2E8F0`.
-- A case-insensitive search of the repository for `v3.0`, `V3.0`, `version 3.0` and
-  `identity 3` returns **no palette**. The words appear in a Cloudflare migration
-  announcement, an old session log, and three code files — none of them a colour
-  system.
-- The recovery programme's own text (task 11, "Decision 2") says "depending on the
-  winning palette: map the single canonical palette into semantic CSS custom
-  properties" — it names the *act*, never the values.
+| role | light (default) | dark |
+| --- | --- | --- |
+| ground | `#F7F8F9` | `#0B192C` |
+| surface | `#FFFFFF` | `#13243A` |
+| navy | `#004274` | `#1E4E79` |
+| cyan | `#00AEFF` | `#38BDF8` |
+| gold | `#C49A45` | `#D4AF5A` |
 
-**So I did not change a single colour.** Inventing a v3.0 palette would put colours
-Ahmed never chose onto his live site, and the whole point of the decision is that he
-chose them. What is needed to unblock: the v3.0 token values (or the document that
-holds them). With those in hand the work below is mechanical.
+**The light block already held the v3.0 values exactly** — `--bg-canvas #F7F8F9`,
+`--bg-surface #FFFFFF`, `--brand-navy #004274`, `--brand-azure #00AEFF`,
+`--brand-gold #C49A45` — so the light theme needed no colour change at all. That is
+also why the gold does not move: `--brand-gold` was already `#C49A45`.
 
-### The size of the job, measured
+**The dark block did not.** It carried `#0B1A2E` ground, `#102238` cards, `#152C48`
+high surface, `#C49A45` gold and `#00AEFF` azure — the previous generation. It now
+carries the five v3.0 values, mapped in the brief's own order: ground → `--bg`,
+surface → `--bg-e`, navy → `--bg-e2`, cyan → `--brand-azure`, gold → `--brand-gold`
+(overridden for the dark theme only, so the light theme keeps `#C49A45`). The glass
+nav and the gold border/shadow were re-pointed at the new ground and gold, so the
+dark theme does not carry two golds in its own chrome.
 
-The palette decision is not cosmetic housekeeping, because the public site does not
-read its tokens:
+**What is deliberately not mapped:** `--bg-d` (the deepest well), `--surf-s` and the
+three overlay stops have no v3.0 counterpart in the brief. They keep their values
+and are named here rather than guessed at. A guess would be a colour he did not
+choose, which is the one thing a palette decision exists to prevent.
+
+### The rest of the job, measured
+
+The decision is not finished by a token block, because the public site does not read
+its tokens:
 
 - **2,645 hardcoded hex literals across 69 files** in `app/site-styles/`,
   `app/(site)/` and `components/site/`.
 - The gold family alone is **seven different golds**: `#e9c176` (250 uses),
   `#D4AF37` (107), `#c8961a` (95), `#C9A84C` (72), `#c99436` (70), `#F4D03F` (45),
-  `#d4af37` (41), `#dfad3a` (37) — against one token, `--brand-gold: #C49A45`.
+  `#d4af37` (41), `#dfad3a` (37) — against one token, `--brand-gold`.
 - Then `#ffffff` (74), `#0d0d0f` (45), `#94a3b8` (40) and the rest.
 
-That sprawl is why a palette decision keeps getting deferred: today there is no
-single place where "the brand gold" is defined. Any v3.0 palette lands as a mapping
-of those literals onto tokens, and that mapping is the deliverable — not a token
-block that nothing reads.
+Collapsing those onto the v3.0 tokens is the next task-11 change, and it is
+mechanical now that the destination exists. It is not in this PR because it touches
+2,645 sites across 69 files and cannot be reviewed in the same breath as a decision
+record.
 
 ## 3. Typography — a real conflict, and it is not the one the brief expected *(do not swap)*
 
