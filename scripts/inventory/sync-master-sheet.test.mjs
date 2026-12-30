@@ -12,6 +12,7 @@ import {
   listingIdFor,
   groupByKeySignature,
   cleanCompound,
+  isUsableSheetPhoto,
 } from './sync-master-sheet.mjs';
 
 const HEADER = [
@@ -78,7 +79,7 @@ test('a full row maps to a listings payload with coordinates and photos', () => 
     HEADER,
     ['MT-B14-3U-8.34M', 'Direct Owner', 'Resale', 'Madinaty', '8,500,000', '108', '3', '0', 'Ground',
      'Fully Finished', 'Unfurnished', 'محمد', '1022844661', '2844661', 'Available', 'شقة',
-     'https://a/1.jpg | https://a/2.jpg', '4', '', '', '', '', '', 'Egypt', '1022844661'],
+     'https://cdn.example.com/1.jpg | https://cdn.example.com/2.jpg', '4', '', '', '', '', '', 'Egypt', '1022844661'],
   ];
   const { rows } = buildRows(values, { pinFor: () => pin });
   assert.equal(rows.length, 1);
@@ -92,7 +93,7 @@ test('a full row maps to a listings payload with coordinates and photos', () => 
   assert.equal(row.bedrooms, 3);
   assert.equal(row.owner_phone, '01022844661');
   assert.equal(row.images.length, 2);
-  assert.equal(row.img, 'https://a/1.jpg');
+  assert.equal(row.img, 'https://cdn.example.com/1.jpg');
   assert.equal(row.latitude, 30.101);
   assert.equal(row.longitude, 31.664);
   assert.deepEqual(row.location_coords, { type: 'Point', coordinates: [31.664, 30.101] });
@@ -180,7 +181,7 @@ test('a photographed, priced, available row with no bedroom count is held, not p
     HEADER,
     ['REH-S-2213', 'Direct Owner', 'Resale', 'Madinaty', '16,000,000', '300', '0', '0', 'Ground',
      'Fully Finished', 'Unfurnished', 'أحمد', '1022844661', '2844661', 'Available', 'شقة',
-     'https://a/1.jpg | https://a/2.jpg', '4', '', '', '', '', '', 'Egypt', '1022844661'],
+     'https://cdn.example.com/1.jpg | https://cdn.example.com/2.jpg', '4', '', '', '', '', '', 'Egypt', '1022844661'],
   ];
   const { rows, stats } = buildRows(values, { pinFor: () => pin });
   const row = rows[0];
@@ -209,4 +210,72 @@ test('the bedroom count is the only new condition: bathrooms and type are not as
   const { rows } = buildRows(values, { pinFor: () => pin });
   assert.equal(rows[0].publish_status, 'PUBLISHABLE');
   assert.equal(rows[0].bathrooms, 0);
+});
+
+
+// ── 2026-12-30: an empty photo cell must not delete a stored photo ──────────
+//
+// The upsert is `resolution=merge-duplicates`, so a column present in the
+// payload is written and a column absent from it is left alone. Before this the
+// payload always carried images/img/photo_count, which meant an empty sheet
+// cell wrote [] over a real photo on every nightly run.
+
+function rowWithPhotos(cell) {
+  const values = [
+    HEADER,
+    ['NC-S-9001', 'Direct Owner', 'Resale', 'New Cairo', '9,000,000', '120', '3', '1', 'Second',
+     'Fully Finished', 'Unfurnished', 'سارة', '1022844661', '2844661', 'Available', 'شقة',
+     cell, '', '', '', '', '', '', 'Egypt', '1022844661'],
+  ];
+  return buildRows(values, { pinFor: () => pin });
+}
+
+test('an empty photo cell omits the photo columns instead of writing an empty list', () => {
+  const { rows, stats } = rowWithPhotos('');
+  const row = rows[0];
+  assert.equal(Object.prototype.hasOwnProperty.call(row, 'images'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(row, 'img'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(row, 'photo_count'), false);
+  assert.equal(stats.photoCellEmpty.length, 1);
+  assert.equal(stats.photoCellEmpty[0].code, 'NC-S-9001');
+});
+
+test('a cell that says "No Photos" is not a photo', () => {
+  const { rows } = rowWithPhotos('No Photos');
+  assert.equal(Object.prototype.hasOwnProperty.call(rows[0], 'images'), false);
+});
+
+test('a stock picture or a bare https:// is not a photo the site would show', () => {
+  assert.equal(isUsableSheetPhoto('https://images.unsplash.com/photo-1?w=1200'), false);
+  assert.equal(isUsableSheetPhoto('https://'), false);
+  assert.equal(isUsableSheetPhoto('https://drive.google.com/drive/folders/abc'), false);
+  assert.equal(isUsableSheetPhoto('https://gaxfqcietzoonlmatiot.supabase.co/x.jpg'), false);
+  assert.equal(isUsableSheetPhoto('http://cdn.example.com/1.jpg'), false);
+  assert.equal(isUsableSheetPhoto('https://cdn.example.com/1.jpg'), true);
+  for (const cell of ['https://images.unsplash.com/photo-1', 'https://', 'No Photos']) {
+    const { rows } = rowWithPhotos(cell);
+    assert.equal(Object.prototype.hasOwnProperty.call(rows[0], 'images'), false, cell);
+  }
+});
+
+test('a real photo still replaces whatever the row held', () => {
+  const { rows } = rowWithPhotos('https://images.unsplash.com/x.jpg | https://cdn.example.com/real.jpg');
+  assert.deepEqual(rows[0].images, ['https://cdn.example.com/real.jpg']);
+  assert.equal(rows[0].img, 'https://cdn.example.com/real.jpg');
+  assert.equal(rows[0].photo_count, 1);
+});
+
+test('photographed and photo-less rows never share a PostgREST batch', () => {
+  // Different key sets in one request is PGRST102. groupByKeySignature already
+  // exists for that reason; this pins the two shapes this change creates.
+  const withPhoto = rowWithPhotos('https://cdn.example.com/1.jpg').rows[0];
+  const without = rowWithPhotos('').rows[0];
+  const groups = groupByKeySignature([withPhoto, without, { ...withPhoto, code: 'NC-S-9002' }]);
+  assert.equal(groups.length, 2);
+  const sizes = groups.map((g) => g.length).sort();
+  assert.deepEqual(sizes, [1, 2]);
+  for (const group of groups) {
+    const sigs = new Set(group.map((r) => Object.keys(r).sort().join('|')));
+    assert.equal(sigs.size, 1);
+  }
 });

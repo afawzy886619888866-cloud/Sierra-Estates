@@ -36,6 +36,7 @@
  * free-budget gate answers ready when the only key is a paid one`.
  */
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { main, readText, trackedFiles, isEntrypoint } from './lib.mjs';
 
 export const id = 'r16-idle-research';
@@ -161,10 +162,10 @@ answers.fetchCap = core.MAX_FETCHES;
 answers.modelCallCap = core.MAX_MODEL_CALLS;
 console.log(JSON.stringify(answers));
 `;
-  // An absolute path: a relative one is read as a bare package specifier.
-  const corePath = new URL(`../../${CORE}`, import.meta.url).pathname;
-  const proc = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', script, corePath], {
-    cwd: new URL('../..', import.meta.url).pathname,
+  // File URL for dynamic import() and OS-native path for cwd (works on Windows & POSIX).
+  const coreUrl = pathToFileURL(fileURLToPath(new URL(`../../${CORE}`, import.meta.url))).href;
+  const proc = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', script, coreUrl], {
+    cwd: fileURLToPath(new URL('../..', import.meta.url)),
     encoding: 'utf8',
     timeout: 60_000,
   });
@@ -221,10 +222,10 @@ const unknownFlag = mod.benchmarkFlag(data, { compound: 'Nowhere Compound', unit
 answers.flagSilentOnUnknown = unknownFlag === null;
 console.log(JSON.stringify(answers));
 `;
-  const modPath = new URL(`../../${BENCHMARK_MODULE}`, import.meta.url).pathname;
-  const dataPath = new URL(`../../${BENCHMARK_DATA}`, import.meta.url).pathname;
-  const proc = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', script, modPath, dataPath], {
-    cwd: new URL('../..', import.meta.url).pathname,
+  const modUrl = pathToFileURL(fileURLToPath(new URL(`../../${BENCHMARK_MODULE}`, import.meta.url))).href;
+  const dataPath = fileURLToPath(new URL(`../../${BENCHMARK_DATA}`, import.meta.url));
+  const proc = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', script, modUrl, dataPath], {
+    cwd: fileURLToPath(new URL('../..', import.meta.url)),
     encoding: 'utf8',
     timeout: 60_000,
   });

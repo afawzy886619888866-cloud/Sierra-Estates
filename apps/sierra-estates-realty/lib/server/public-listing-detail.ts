@@ -15,12 +15,29 @@ import { migrateMediaUrl } from '@/lib/media/remote-media';
 // the API, the not-found state on the page) rather than nothing.
 const READ_TIMEOUT_MS = 4000;
 
-function withTimeout<T>(work: PromiseLike<T>, ms: number, what: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${what} timed out after ${ms}ms`)), ms);
-  });
-  return Promise.race([Promise.resolve(work), deadline]).finally(() => { if (timer) clearTimeout(timer); });
+/**
+ * THE DEADLINE HAS TO CANCEL THE READ, NOT ONLY STOP WAITING FOR IT (2026-12-29).
+ *
+ * This used to be a Promise.race against a rejecting timer: when the deadline
+ * won, the caller got its error but the PostgREST request behind it kept
+ * running, holding a subrequest open on an isolate that had already answered.
+ * The read is handed an AbortSignal and the same timer aborts it, so the
+ * deadline ends the request it is measuring. The rejection message is kept
+ * exactly as before, so callers and logs read the same.
+ */
+function withDeadline<T>(
+  work: (signal: AbortSignal) => PromiseLike<T>,
+  ms: number,
+  what: string,
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return Promise.resolve(work(controller.signal))
+    .catch((error) => {
+      if (controller.signal.aborted) throw new Error(`${what} timed out after ${ms}ms`);
+      throw error;
+    })
+    .finally(() => clearTimeout(timer));
 }
 
 // Public-safe columns only. Never read owner contacts or raw_data on this path.
@@ -40,9 +57,10 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
   if (key.includes('+')) keys.push(key.replace(/\+/g, ' '));
   if (key.includes(' ')) keys.push(key.replace(/ /g, '+'));
   for (const candidate of keys) for (const column of columns) {
-    const { data, error } = await withTimeout(
-      supabase.from('listings').select(PUBLIC_COLUMNS)
-        .eq('publish_status', 'PUBLISHABLE').in('status', ['active', 'available']).eq(column, candidate).limit(1),
+    const { data, error } = await withDeadline(
+      (signal) => supabase.from('listings').select(PUBLIC_COLUMNS)
+        .eq('publish_status', 'PUBLISHABLE').in('status', ['active', 'available']).eq(column, candidate)
+        .abortSignal(signal).limit(1),
       READ_TIMEOUT_MS,
       'public listing read',
     );

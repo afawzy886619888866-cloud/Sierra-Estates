@@ -36,10 +36,9 @@ name: Daily Brief (the brain)
 # morning for a file no page serves. The job reads the branch back before it
 # builds, so "what changed since yesterday" still works.
 #
-# A snapshot that fails to land may not fail the run. The brief was built and
-# delivered or it was not; that is the verdict. The snapshot's own outcome goes
-# to the ledger as `brain-brief-snapshot` and to the run page, where it can be
-# read without turning a delivered brief red.
+# A snapshot that fails to land folds into the single `brain-brief` ledger row
+# below (since 2026-12-25) and is also written to the run summary, where it can
+# be read without duplicating rows.
 
 on:
   workflow_dispatch:
@@ -53,7 +52,7 @@ on:
         type: boolean
         default: false
   # schedule:
-  #   - cron: '5 4 * * *'   # 06:05 Cairo, the backstop if the Cloudflare dispatch is not configured
+  #   - cron: '5 6 * * *'   # 06:05 UTC (08:05 Africa/Cairo), backstop if Cloudflare dispatch is not configured
 
 permissions:
   contents: write
@@ -329,6 +328,8 @@ jobs:
           job: brain-brief
           # The snapshot is part of this run, not a job of its own: a snapshot
           # that failed makes the brief failed, and there is still one row.
-          result: ${{ steps.snapshot.outcome == 'success' && job.status || 'failed' }}
-          error: "${{ steps.snapshot.outcome != 'success' && format('snapshot: {0}', steps.snapshot.outputs.error) || '' }}"
+          # When the brief itself is BLOCKED (exit 1), snapshot is skipped — report
+          # the BLOCKED error rather than a misleading "snapshot:" prefix.
+          result: ${{ job.status == 'success' && steps.snapshot.outcome == 'success' && 'success' || 'failed' }}
+          error: "${{ steps.brief.outputs.exit == '1' && 'BLOCKED: no section produced a number' || (steps.snapshot.outcome == 'failure' && format('snapshot: {0}', steps.snapshot.outputs.error) || (job.status != 'success' && 'brain-brief job failed' || '')) }}"
           cron_secret: ${{ secrets.CRON_SECRET }}

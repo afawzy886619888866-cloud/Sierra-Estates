@@ -65,10 +65,15 @@ const itemSchema = z.object({
 const bodySchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('ingest'),
-    items: z.array(itemSchema).min(1).max(500),
+    items: z.array(itemSchema).max(500),
+    /** Optional explicit sources to scope pruneMissing when a source list is empty. */
+    sources: z.array(z.string().trim().min(1).max(120)).max(20).optional(),
     /** Close rows of the pushed sources that are no longer in the list. */
     pruneMissing: z.boolean().optional(),
-  }),
+  }).refine(
+    (d) => d.items.length >= 1 || (d.pruneMissing !== false && (d.sources?.length ?? 0) > 0),
+    { message: 'items must be non-empty unless pruning explicit sources' },
+  ),
   z.object({
     action: z.literal('claim'),
     worker: z.string().trim().min(1).max(120),
@@ -122,7 +127,7 @@ export async function POST(req: NextRequest) {
   try {
     switch (input.action) {
       case 'ingest':
-        return await ingest(db, input.items as IngestInput[], input.pruneMissing !== false);
+        return await ingest(db, input.items as IngestInput[], input.pruneMissing !== false, input.sources);
       case 'claim':
         return await claim(db, input.worker, input.lanes, input.limit ?? 1, input.leaseMinutes ?? 45);
       case 'close':
@@ -137,7 +142,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-async function ingest(db: AdminClient, items: IngestInput[], pruneMissing: boolean) {
+async function ingest(db: AdminClient, items: IngestInput[], pruneMissing: boolean, explicitSources?: string[]) {
   const rows = items.map((item) => {
     const decision = decide(item);
     return {
@@ -157,6 +162,11 @@ async function ingest(db: AdminClient, items: IngestInput[], pruneMissing: boole
     };
   });
 
+  const targetSources = Array.from(new Set([...rows.map((r) => r.source), ...(explicitSources ?? [])]));
+  if (targetSources.length === 0) {
+    return NextResponse.json({ success: true, written: 0, kept: 0, pruned: 0 });
+  }
+
   // A claim is never overwritten by an ingest: the bot holding an item keeps
   // it. Neither is a park - a row waiting with a reason is a decision, and
   // re-queuing it is how the executor's attempt ceiling got undone 24 times on
@@ -164,7 +174,7 @@ async function ingest(db: AdminClient, items: IngestInput[], pruneMissing: boole
   const { data: existing, error: readError } = await db
     .from('work_queue')
     .select('id,source,source_ref,status,stop_reason')
-    .in('source', Array.from(new Set(rows.map((r) => r.source))));
+    .in('source', targetSources);
   if (readError) throw new Error(`read existing: ${readError.message}`);
 
   const existingRows = (existing ?? []) as Array<{ id: string; source: string; source_ref: string; status: string; stop_reason: string | null }>;

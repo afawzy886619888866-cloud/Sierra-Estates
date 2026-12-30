@@ -171,7 +171,7 @@ async function runOutreachCycle(env: Env, opts: { dryRun?: boolean; limitOverrid
   }
 
   const sheetId = env.SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
-  const sheetGid = env.SHEET_GID || '1127958606';
+  const sheetGid = env.SHEET_GID || '1734301610';
   const gvizUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&gid=${sheetGid}`;
 
   const res = await fetch(gvizUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } });

@@ -1,0 +1,92 @@
+name: Owner Units Drive Sync & Report
+
+# Collects direct-owner units from live Supabase and King Master Google Sheet,
+# verifies unit photos, uploads unique-unit folders to Google Drive by code,
+# and exports the end-to-end inventory report. Dry-run by default.
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Upload verified folders to Google Drive and update report tab (false = dry-run report only)'
+        type: boolean
+        default: false
+      drive_folder_id:
+        description: 'Target Google Drive parent folder ID'
+        required: false
+        default: '1CXN_L3Afw6YkpHB8tOSV5dvM1uzL7DEg'
+      limit:
+        description: 'Maximum units to process (0 = all)'
+        required: false
+        default: '0'
+
+concurrency:
+  group: owner-units-drive-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  collect-and-sync:
+    name: Collect owner units and sync Drive
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Unit tests (owner Drive collector)
+        run: node --test scripts/inventory/collect-owner-units-to-drive.test.mjs
+
+      - name: Authenticate to Google Cloud (Workload Identity Federation)
+        id: gcp-auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/941030513456/locations/global/workloadIdentityPools/github-pool/providers/github-oidc
+          service_account: sierra-sheets-writer@sierra-blu.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/spreadsheets,https://www.googleapis.com/auth/drive.file
+
+      - name: Run owner units collector
+        env:
+          SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          MASTER_SHEET_ID: ${{ secrets.MASTER_SHEET_ID }}
+          GOOGLE_OAUTH_ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
+          APPLY: ${{ inputs.apply }}
+          DRIVE_FOLDER_ID: ${{ inputs.drive_folder_id }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          set -euo pipefail
+          ARGS="--drive-folder-id ${DRIVE_FOLDER_ID} --report owner-units-drive-report.json --csv owner-units-drive-report.csv"
+          if [ "${APPLY}" = "true" ]; then
+            ARGS="$ARGS --apply"
+          fi
+          if [ -n "${LIMIT}" ] && [ "${LIMIT}" != "0" ]; then
+            ARGS="$ARGS --limit ${LIMIT}"
+          fi
+          node scripts/inventory/collect-owner-units-to-drive.mjs $ARGS
+
+      - name: Upload report artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: owner-units-drive-report
+          path: |
+            owner-units-drive-report.json
+            owner-units-drive-report.csv
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Report outcome to ledger
+        if: always()
+        uses: ./.github/actions/report-outcome
+        with:
+          job: owner-units-drive-sync
+          result: ${{ job.status }}
+          cron_secret: ${{ secrets.CRON_SECRET }}

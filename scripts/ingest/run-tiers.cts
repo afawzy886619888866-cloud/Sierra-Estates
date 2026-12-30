@@ -21,16 +21,25 @@
  * Exits non-zero when the pipeline reports a failed tier or throws, so the
  * workflow is red for a real reason and the ledger row says which.
  */
-// The pipeline is imported by path, not by package name (2026-12-28). The
-// first version of this script used '@sierra-estates/inventory-pipeline' and the
-// 10:40Z run died before the first line of work:
-//   SyntaxError: The requested module '@sierra-estates/inventory-pipeline' does
-//   not provide an export named 'runIngestion'
-// The package's `main` is a .ts file, and from an ESM script tsx loads it as
-// CommonJS, whose named-export detection cannot read TypeScript. A direct path to
-// the source is the same module without that hop. The app's own imports are
-// unaffected: they are CommonJS and their named imports compile to require.
-import { runIngestion } from '../../packages/inventory-pipeline/src/index';
+// THIS FILE IS .cts ON PURPOSE (2026-12-29).
+//
+// Everything it imports is CommonJS TypeScript: the pipeline's sources have no
+// `type: module`, and so do the app's lib modules. From an ESM script tsx loads
+// those as CommonJS, and a named import cannot bind to a CommonJS TypeScript
+// module, because the named-export detection reads JavaScript and these files are
+// TypeScript. Three runs proved it, each with a different call site:
+//   10:40Z 28 Dec  SyntaxError: ... '@sierra-estates/inventory-pipeline' does not
+//                   provide an export named 'runIngestion'
+//   02:05Z 29 Dec  SyntaxError: ... '../../packages/inventory-pipeline/src/index'
+//                   does not provide an export named 'runIngestion'
+//   02:25Z 29 Dec  same, importing orchestrator.ts directly instead of index.ts
+// Changing the path never mattered: the module kind did.
+//
+// So the consumer is made explicit instead of the imports being worked around. A
+// .cts file is CommonJS, its imports compile to require, and require of a
+// CommonJS module has no export-detection step to fail. The package and the app
+// modules stay exactly as they are, because they are correct for what they are.
+import { runIngestion } from '../../packages/inventory-pipeline/src/orchestrator';
 import {
   createBrokerSource,
   createOwnerSource,
@@ -71,14 +80,14 @@ async function main() {
   };
   console.log(JSON.stringify(summary, null, 2));
 
+  if (report.warnings.length > 0) {
+    for (const w of report.warnings.slice(0, 20)) console.warn(`ingest-tiers warning: ${w}`);
+  }
   if (report.failed) {
     // R15: a tier that failed makes this a failed run, and the breakdown above
     // says which one. A 200 with written: 0 is the shape that hid four failures.
     console.error('ingest-tiers: a tier failed; the run reports failure');
     process.exit(1);
-  }
-  if (report.warnings.length > 0) {
-    for (const w of report.warnings.slice(0, 20)) console.warn(`ingest-tiers warning: ${w}`);
   }
 }
 

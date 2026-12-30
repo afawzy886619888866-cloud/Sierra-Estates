@@ -43,10 +43,9 @@ Keep this to one screen. A claim log nobody maintains is worse than none.
 
 | Area | Claimed by | Since | Doing |
 | --- | --- | --- | --- |
+| app: apps/sierra-estates-realty/app/(site)/careers, apps/sierra-estates-realty/app/site-styles/career.css, apps/sierra-estates-realty/components/client/CareerApplicationForm.tsx, apps/sierra-estates-realty/components/site/SiteFooter.tsx, apps/sierra-estates-realty/app/site-styles/quiet-system.css | Instinct (cloud) | 2026-12-30 | careers page: the founder's closing line, one shield on the page, copy pass |
 | app: apps/sierra-estates-realty/app/api/agents/openclaw/v1/chat/completions/route.ts, apps/sierra-estates-realty/lib/server/openclaw-privacy.ts, apps/sierra-estates-realty/lib/llm/agent-router.ts, apps/sierra-estates-realty/__tests__/openclaw-gateway-v1.test.ts | Anti-Gravity (local PC) | 2026-12-27 | fix Hermes compatibility on sierra-soul gateway (raise message cap, eliminate date/JID/agency-line privacy-lock false positives, support OpenAI tool calls) |
-| whatsapp-channel: apps/sierra-estates-realty/lib/server/whatsapp-queue.ts, apps/sierra-estates-realty/__tests__/whatsapp-queue.test.ts, supabase/migrations/20261224_139_atomic_whatsapp_sender_claim.sql | Instinct (cloud) | 2026-12-24 | replace sender quota read-modify-write with an atomic Postgres claim and add concurrency coverage |
-| whatsapp-channel: apps/agents/whatsapp-multi-session | Anti-Gravity (local PC) | 2026-12-22 | honor the selected platform in session-storage paths and fix cross-platform tests |
-| CI and deploy: .github/workflows/deploy-cloudflare.yml, scripts/ops/sierra/smoke_production.sh + smoke-allowlist.json | Instinct (cloud) | 2026-12-23 | record the deployment against the sha that was built, and allowlist five known-bad prices so the smoke gate stops drowning real failures |
+| Ops scripts + CI and deploy + Runner workflows + Local stack: scripts/inventory/collect-owner-units-to-drive.mjs, scripts/inventory/collect-owner-units-to-drive.test.mjs, workflows/11-number-verifier/verify.js, sierra_master.py, infra/cloudflare/whatsapp-workflow/src/index.ts, start-sierra.bat, scripts/windows-autostart/start-sierra-automation.ps1, scripts/*.gs, scripts/google-apps-script/apps-script-easy-listing.gs, tools/easy-listing/apps-script-easy-listing.gs | Anti-Gravity (local PC) | 2026-12-29 | consolidate all owner Drive folder sync + repoint remaining scripts/triggers to King Master (fix/consolidate-king-master) |
 
 
 Empty is the normal state. One filled line looks like this:

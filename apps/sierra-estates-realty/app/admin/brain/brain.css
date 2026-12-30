@@ -28,8 +28,12 @@
   line-height: 1.7;
 }
 
-@media (prefers-color-scheme: dark) {
-  .brn {
+/* Dark values exist for a visitor who picks the dark theme, and for nobody
+   else. This used to be @media (prefers-color-scheme: dark), so on a phone or
+   a machine set to dark the Brain screen rendered dark on first load, against
+   the owner's rule that light is always primary. */
+[data-theme='dark'] .brn,
+.brn[data-theme='dark'] {
     --brn-ink: #eef2f8;
     --brn-ink-soft: #a7b3c6;
     --brn-paper: #0b1220;
@@ -41,7 +45,6 @@
     --brn-red-soft: #331a16;
     --brn-blue: #9dbde8;
     --brn-blue-soft: #16243a;
-  }
 }
 
 .brn-hero,

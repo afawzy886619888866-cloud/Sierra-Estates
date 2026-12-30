@@ -36,6 +36,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: agent-run
@@ -116,39 +117,53 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Commit the report to main
-        if: steps.guard.outputs.noop == 'false'
+      - name: Open or update pull request with the report
+        if: steps.guard.outputs.noop == 'false' && inputs.open_pr != false
+        env:
+          GH_TOKEN: ${{ secrets.DISPATCH_TOKEN || secrets.GITHUB_TOKEN }}
+          HAS_PAT: ${{ secrets.DISPATCH_TOKEN != '' }}
+          AGENT_ID: ${{ inputs.agent }}
+          TASK_ID: ${{ inputs.task }}
+          WRITES_DIR: ${{ steps.guard.outputs.writes }}
         run: |
           set -euo pipefail
-          # Reports are markdown in the job's declared path, not code, and they
-          # carry no build: they land on main directly, as Ahmed ordered on
-          # 2026-12-20.
-          # What keeps that safe is the guard, not a pull request: the runner
-          # runs the lane guard before the job starts, and the step above refuses
-          # any change outside the agent's own paths. A report opened as a pull
-          # request could never go green anyway - a pull request created with
-          # GITHUB_TOKEN does not trigger CI.
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "${{ steps.guard.outputs.writes }}"
-          git commit -m "report(${{ inputs.agent }}): ${{ inputs.task }} from ${GITHUB_SHA:0:8}"
-          # main moves under this run: another agent merges while the job is
-          # finishing, and a bare push then fails non-fast-forward. The report is
-          # written, the execution row exists, and the run goes red for a reason
-          # that has nothing to do with the agent - run 50654070533 lost its
-          # report that way on 2026-12-20. Rebase onto whatever main is now and
-          # try again, three times, before saying it did not land.
-          for attempt in 1 2 3; do
-            if git push origin HEAD:main; then
-              echo "committed to main: $(git rev-parse HEAD)"
-              echo "### Report committed to main" >> "$GITHUB_STEP_SUMMARY"
-              echo "\`$(git rev-parse HEAD)\` — docs/kpi-reports" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-            echo "::warning::push attempt ${attempt} was rejected; rebasing onto origin/main and retrying"
-            git fetch origin main
-            git rebase origin/main
-            sleep $((attempt * 5))
-          done
-          echo "::error::the report could not be pushed to main after 3 attempts. It is in the run artifact, and agent_executions has the row; nothing was lost, but it is not on main."
-          exit 1
+          # Protected main refuses direct pushes (GH006). Push from a fresh
+          # clone using DISPATCH_TOKEN (same pattern as brain.yml) and open/update
+          # one PR carrying valid Lane/Owner headers so auto-merge.yml lands it.
+          BRANCH="report/${AGENT_ID}-${TASK_ID}"
+          if [ "${HAS_PAT}" != "true" ]; then
+            echo "::warning::DISPATCH_TOKEN is not set, so this push uses GITHUB_TOKEN and required checks may not attach."
+          fi
+          tmp=$(mktemp -d)
+          git clone --quiet --depth=1 \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$tmp/repo"
+          mkdir -p "$tmp/repo/${WRITES_DIR}"
+          cp -r "${WRITES_DIR}/." "$tmp/repo/${WRITES_DIR}/"
+          cd "$tmp/repo"
+          git checkout -B "${BRANCH}"
+          git add "${WRITES_DIR}"
+          if git diff --cached --quiet; then
+            echo "report unchanged; nothing to push"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "report(${AGENT_ID}): ${TASK_ID} from ${GITHUB_SHA:0:8}"
+          git push --force origin "HEAD:refs/heads/${BRANCH}"
+          cd - >/dev/null
+          if gh pr list --head "${BRANCH}" --state open --json number --jq '.[0].number' | grep -q .; then
+            echo "updated open report PR on ${BRANCH}"
+          else
+            body=$(printf 'Areas: docs\nLane: fleet\nOwner: %s\n\nAutomated report from `agents/run-agent.mjs --agent %s --task %s` at `%s`.' "${AGENT_ID}" "${AGENT_ID}" "${TASK_ID}" "${GITHUB_SHA:0:8}")
+            gh pr create --base main --head "${BRANCH}" \
+              --title "report(${AGENT_ID}): ${TASK_ID} from ${GITHUB_SHA:0:8}" \
+              --body "$body"
+          fi
+
+      - name: Report the outcome to the ledger
+        if: always()
+        uses: ./.github/actions/report-outcome
+        with:
+          job: agent-run
+          result: ${{ job.status }}
+          cron_secret: ${{ secrets.CRON_SECRET }}

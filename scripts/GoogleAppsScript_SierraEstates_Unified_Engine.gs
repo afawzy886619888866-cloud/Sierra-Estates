@@ -32,7 +32,7 @@ const CONFIG = {
   OUTREACH_SECRET:
     PropertiesService.getScriptProperties().getProperty("SIERRA_SECRET_KEY") ||
     "SE_OUTREACH_SECRET_2026_CAIRO",
-  TARGET_GID: 1127958606, // Original Owners-Rent GID
+  TARGET_GID: 1734301610, // King Master Master_Inventory GID
   DATE_COL_NAME: "تاريخ اخر تواصل",
   PRICE_RENT_MAX: 400000, // 400k EGP ceiling for Rent
   SUPABASE_URL: "https://tyubilswpgmyjiaiyogh.supabase.co",
