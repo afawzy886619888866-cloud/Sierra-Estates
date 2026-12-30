@@ -38,6 +38,9 @@
 
 const ARABIC_INDIC_RE = /[\u0660-\u0669]/g;
 const EXTENDED_ARABIC_RE = /[\u06f0-\u06f9]/g;
+const INVISIBLE_UNICODE_RE = /[\u200e\u200f\u202a-\u202e\u2066-\u2069\u00a0\ufeff]/g;
+const SCIENTIFIC_NOTATION_RE = /\d+(?:\.\d+)?[eE][+-]?\d+/;
+const GULF_INTL_RE = /^(971|966|965|974|973|968)\d{7,10}$/;
 
 /** The only shape this business sends to. */
 const CANONICAL_EGYPT_RE = /^201[0125]\d{8}$/;
@@ -45,6 +48,8 @@ const CANONICAL_EGYPT_RE = /^201[0125]\d{8}$/;
 /** Why a value is not a phone. Stable strings: they land in error_message. */
 const REASON = {
   EMPTY: 'empty',
+  SCIENTIFIC: 'scientific_notation',
+  PRICE_OR_SHORT: 'shifted_price_or_short',
   LID: 'whatsapp_lid_not_a_phone',
   GROUP: 'group_jid',
   NO_DIGITS: 'no_digits',
@@ -55,9 +60,10 @@ const REASON = {
   UNRECOGNIZED: 'unrecognized',
 };
 
-/** Convert Arabic-Indic and Persian digits to ASCII digits. */
+/** Strip invisible Unicode directional/spacing marks and convert Arabic-Indic/Persian digits to ASCII. */
 function toWesternDigits(value) {
   return String(value == null ? '' : value)
+    .replace(INVISIBLE_UNICODE_RE, '')
     .replace(ARABIC_INDIC_RE, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(EXTENDED_ARABIC_RE, (d) => String(d.charCodeAt(0) - 0x06f0));
 }
@@ -232,6 +238,61 @@ function toLocalPhone(raw) {
   return digitsOnly(raw);
 }
 
+/**
+ * Universal WhatsApp phone normalizer for WF-1 outreach, OpenWA send routes,
+ * and Master_Inventory sheet readers.
+ *
+ * Returns strict Baileys E.164 digits (no '+', no '@s.whatsapp.net'):
+ *   { valid: true,  e164: '2010...', region: 'eg' | 'intl', reason: '' }
+ *   { valid: false, e164: '',        region: '',            reason: '...' }
+ */
+function normalizeWhatsAppPhone(raw) {
+  const cleaned = toWesternDigits(raw).trim();
+  if (!cleaned) return { valid: false, e164: '', region: '', reason: REASON.EMPTY };
+  if (SCIENTIFIC_NOTATION_RE.test(cleaned)) {
+    return { valid: false, e164: '', region: '', reason: REASON.SCIENTIFIC };
+  }
+  if (isWhatsAppLid(cleaned)) {
+    return { valid: false, e164: '', region: '', reason: REASON.LID };
+  }
+  if (isGroupJid(cleaned)) {
+    return { valid: false, e164: '', region: '', reason: REASON.GROUP };
+  }
+
+  let d = cleaned.replace(/\D/g, '');
+  if (!d) return { valid: false, e164: '', region: '', reason: REASON.NO_DIGITS };
+
+  // Reject 7–8 digit shifted price rows (e.g. 8000000, 1850000, 41000000) or short numbers
+  if (d.length <= 8) {
+    return { valid: false, e164: '', region: '', reason: REASON.PRICE_OR_SHORT };
+  }
+
+  // Egyptian mobile normalization
+  if (d.startsWith('0020')) d = d.slice(2);
+  if (/^20201[0125]\d{8}$/.test(d)) d = d.slice(2);
+  else if (/^2201[0125]\d{8}$/.test(d)) d = d.slice(1);
+  else if (/^2001[0125]\d{8}$/.test(d)) d = '20' + d.slice(3);
+  else if (/^01[0125]\d{8}$/.test(d)) d = '20' + d.slice(1);
+  else if (/^1[0125]\d{8}$/.test(d)) d = '20' + d;
+
+  if (CANONICAL_EGYPT_RE.test(d)) {
+    return { valid: true, e164: d, region: 'eg', reason: '' };
+  }
+
+  // Gulf / Intl normalization
+  if (/^00(971|966|965|974|973|968)\d{7,10}$/.test(d)) {
+    return { valid: true, e164: d.slice(2), region: 'intl', reason: '' };
+  }
+  if (/^0(971|966)\d{8,9}$/.test(d)) {
+    return { valid: true, e164: d.slice(1), region: 'intl', reason: '' };
+  }
+  if (GULF_INTL_RE.test(d)) {
+    return { valid: true, e164: d, region: 'intl', reason: '' };
+  }
+
+  return { valid: false, e164: '', region: '', reason: classifyFailure(d) };
+}
+
 module.exports = {
   CANONICAL_EGYPT_RE,
   PHONE_REVIEW_REASON: REASON,
@@ -241,6 +302,7 @@ module.exports = {
   isGroupJid,
   normalizePhoneDetailed,
   normalizePhone,
+  normalizeWhatsAppPhone,
   normalizePhoneLoose,
   isCanonicalEgypt,
   reviewLabel,

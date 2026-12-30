@@ -51,10 +51,13 @@
 
 const fs = require('fs');
 const path = require('path');
+const { normalizeWhatsAppPhone } = require('../../../../workflows/lib/phone-utils');
 
 const AUTH_DIR_PREFIX = 'baileys-';
 const RECONNECT_BASE_MS = 2000;
 const RECONNECT_MAX_MS = 60000;
+const CONFLICT_RECONNECT_MIN_MS = 30000;
+const STABLE_CONNECTION_RESET_MS = 15000;
 const PAIRING_CODE_DIGITS = /^\d{8,15}$/;
 
 /** Statuses worker.js understands, mirrored here so the two cannot drift. */
@@ -198,13 +201,15 @@ function jidToNumber(jid) {
   return String(jid || '').split('@')[0].split(':')[0].replace(/\D/g, '');
 }
 
-/** `201012345678` / `201012345678@c.us` → `201012345678@s.whatsapp.net`. */
+/** `201012345678` / `01012345678` / `201012345678@c.us` → `201012345678@s.whatsapp.net`. */
 function toBaileysJid(input) {
   const raw = String(input || '').trim();
   if (!raw) return '';
   if (raw.endsWith('@g.us') || raw.endsWith('@s.whatsapp.net') || raw.endsWith('@lid') || raw.endsWith('@broadcast')) {
     return raw;
   }
+  const normalized = normalizeWhatsAppPhone(raw);
+  if (normalized.valid) return `${normalized.e164}@s.whatsapp.net`;
   let digits = jidToNumber(raw);
   while (digits.startsWith('00')) digits = digits.slice(2);
   if (!digits) return '';
@@ -292,6 +297,7 @@ class BaileysLine {
     this.closed = false;
     this.loggedOut = false;
     this.reconnectTimer = null;
+    this.openedAt = 0;
     this.pairingCodeRequested = false;
     this.messageHandlers = [];
     this.stateHandlers = [];
@@ -374,8 +380,8 @@ class BaileysLine {
     }
 
     if (connection === 'open') {
-      this.attempts = 0;
       this.qr = null;
+      this.openedAt = Date.now();
       this.me = this.sock && this.sock.user ? this.sock.user : null;
       this._setStatus(STATUS.READY);
       this.onLog('info', 'connected');
@@ -418,17 +424,35 @@ class BaileysLine {
     }
 
     if (this.closed) return;
+    const survivedMs = this.openedAt ? Date.now() - this.openedAt : 0;
+    if (survivedMs >= STABLE_CONNECTION_RESET_MS) {
+      this.attempts = 0;
+    }
+    this.openedAt = 0;
+
+    const isConflict =
+      statusCode === DisconnectReason.connectionReplaced ||
+      statusCode === 440 ||
+      Boolean(reason && /conflict/i.test(String(reason.message || '')));
 
     this._setStatus(STATUS.DISCONNECTED, statusCode ? `code:${statusCode}` : 'socket-closed');
-    if (reason && reason.message) this.onLog('warn', `socket closed: ${reason.message}`);
-    this._scheduleReconnect();
+    if (reason && reason.message) {
+      this.onLog(
+        'warn',
+        isConflict
+          ? `socket closed: ${reason.message} (another gateway/client is using this session; backing off)`
+          : `socket closed: ${reason.message}`,
+      );
+    }
+    this._scheduleReconnect({ minDelayMs: isConflict ? CONFLICT_RECONNECT_MIN_MS : 0 });
   }
 
-  /** Exponential backoff with jitter: 2s, 4s, 8s … capped at 60s. */
-  _scheduleReconnect() {
+  /** Exponential backoff with jitter: 2s, 4s, 8s … capped at 60s (min 30s on conflict). */
+  _scheduleReconnect({ minDelayMs = 0 } = {}) {
     if (this.closed || this.loggedOut) return;
     if (this.reconnectTimer) this.clearTimeoutFn(this.reconnectTimer);
-    const delay = Math.min(RECONNECT_BASE_MS * Math.pow(2, Math.min(this.attempts, 5)), RECONNECT_MAX_MS);
+    const baseDelay = Math.min(RECONNECT_BASE_MS * Math.pow(2, Math.min(this.attempts, 5)), RECONNECT_MAX_MS);
+    const delay = Math.min(Math.max(baseDelay, minDelayMs), RECONNECT_MAX_MS);
     const jittered = delay + Math.floor(Math.random() * 500);
     this.attempts += 1;
     this.onLog('info', `reconnecting in ${Math.round(jittered / 1000)}s (attempt ${this.attempts})`);
