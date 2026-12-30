@@ -175,6 +175,38 @@ period ends on **26 January 2027**, after which requests return **402** — the 
 402 the media hotlinks already answer, and the same failure mode
 `workflows/lib/egress-circuit-breaker.js` was written for.
 
+### 2.6c The egress is PostgREST, and the obvious "fix" is not a small change *(verified + one measured day)*
+
+One day with the chart tooltip open (29 December 2026) splits the cycle's egress:
+**PostgREST 287.369 MB (100.0%)**, Storage 72.394 KB (0.0%), Auth 4.269 KB (0.0%),
+Realtime 8.688 KB (0.0%). On a normal day the meter is PostgREST; the Storage share
+comes from the one-off R2 move (1.08 GB on 28 December) plus cached reads.
+
+`select('*')` appears 25 times. Heaviest first: `lib/server/training.ts` (8),
+`scripts/activate-agents.js` (3), `lib/services/ListingAvailabilitySyncService.ts`
+(2), `lib/inventory/photo-requests.ts` (2), `app/api/admin/leads/route.ts` (2), then
+one each in `workflows/lib/stage-approved-rent-unit.js`,
+`workflows/24-propertyfinder-ad-push/push.js`,
+`workflows/17-atlas-sync-guardian/atlas.js`, `packages/whatsapp-shared/src/supabase-service.js`,
+`packages/memory-engine/src/stores/supabase-store.ts`, `packages/db/lib/records.ts`,
+`apps/sierra-estates-realty/scripts/seed-admin.mjs`, and a dozen more app routes.
+
+**The tempting change — make `/api/inventory/v2` read KV — is not a small one, and
+this is why.** That route pages the whole publish-gated table with a keyset cursor
+(30,676 units) and applies the display filters per page; KV holds the *photographed
+surface* (181 units). Serving v2 from the snapshot would change what the endpoint
+means, and inflating a gzipped snapshot inside the Worker on every request spends
+exactly the CPU that is currently killing requests (§2.6). The honest options for
+this route are smaller and additive: drop unused columns from its `COLUMNS` list,
+raise its 300 s edge TTL, and stop paging the full table for a UI that only shows
+the photographed surface.
+
+**Unverified**: the "admin inventory unpaginated" item. No admin inventory list
+route in the app calls `range()`/`limit()` in the files inspected, and the admin
+inventory surface appears to be the Inventory OS grid reading through
+`/api/inventory/v2`. Locating the unpaginated read is the first step of task 4, not
+an assumption to build on.
+
 ### 2.6b The storage inventory can be built from object paths *(verified)*
 
 `storage.objects` in the production project, 30 December 2026:
