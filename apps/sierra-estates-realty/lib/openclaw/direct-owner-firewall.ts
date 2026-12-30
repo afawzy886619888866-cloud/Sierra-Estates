@@ -218,9 +218,9 @@ export function applyDirectOwnerFirewall(
   const base: FirewallProtectedUnit = {
     id: String(unit.id ?? ''),
     code: String(unit.code ?? unit.unit_code ?? unit.id ?? 'N/A'),
-    compound: String(unit.compound ?? unit.location ?? 'New Cairo'),
+    compound: String(unit.compound ?? unit.location ?? ''),
     dealType,
-    propertyType: String(unit.property_type ?? unit.propertyType ?? 'apartment'),
+    propertyType: String(unit.property_type ?? unit.propertyType ?? ''),
     price: Number(unit.price ?? 0) || 0,
     areaSqm: unit.area_sqm != null ? Number(unit.area_sqm) || null : unit.areaSqm != null ? Number(unit.areaSqm) || null : null,
     bedrooms: unit.bedrooms != null ? Number(unit.bedrooms) || null : null,

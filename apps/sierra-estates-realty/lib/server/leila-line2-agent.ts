@@ -250,9 +250,9 @@ export function sanitizePublicUnit(raw: Record<string, unknown>): LeilaInventory
   return {
     id: String(raw.id || ''),
     code: String(raw.code || raw.unit_code || raw.id || 'N/A'),
-    compound: String(raw.compound || raw.location || 'New Cairo'),
+    compound: String(raw.compound || raw.location || ''),
     dealType: String(raw.deal_type || 'sale').toLowerCase() === 'rent' ? 'rent' : 'sale',
-    propertyType: String(raw.property_type || 'apartment'),
+    propertyType: String(raw.property_type || ''),
     price: Number(raw.price || 0) || 0,
     areaSqm: raw.area_sqm != null ? Number(raw.area_sqm) || null : null,
     bedrooms: raw.bedrooms != null ? Number(raw.bedrooms) || null : null,
