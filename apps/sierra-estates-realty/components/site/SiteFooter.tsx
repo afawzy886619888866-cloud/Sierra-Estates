@@ -7,6 +7,7 @@ import { ArrowRight, Briefcase, ClipboardList, LogIn, MapPin, Mail, Phone, PlusC
 import { Facebook, Instagram, Linkedin, Twitter } from './SocialIcons';
 import { useSite } from '@/lib/site/SiteContext';
 import { SiteConfig } from '@/lib/config';
+import { SHIELD_TIGHT, SHIELD_TIGHT_SIZE } from '@/lib/brand';
 import { localizedHref, hasArabicRoute } from '@/lib/site/arabic-routes';
 
 export default function SiteFooter() {
@@ -41,7 +42,13 @@ export default function SiteFooter() {
             <Link href={localizedHref('/', isAr)} className="brand">
               <span className="mark logo">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/assets/sierra-shield-v2.png" alt="Sierra Estates" />
+                <img
+                  src={SHIELD_TIGHT}
+                  alt="Sierra Estates"
+                  width={SHIELD_TIGHT_SIZE.width}
+                  height={SHIELD_TIGHT_SIZE.height}
+                  style={{ objectFit: 'contain' }}
+                />
               </span>
               <span>
                 <b style={{ letterSpacing: '0.04em' }}>{isAr ? 'سييرا إيستيتس' : 'Sierra Estates'}</b>
