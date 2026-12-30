@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-30T01:47:40Z",
-  "generated_at_cairo": "30 Dec 2026, 03:47",
-  "commit": "5c3027e69",
+  "generated_at": "2026-12-30T02:15:45Z",
+  "generated_at_cairo": "30 Dec 2026, 04:15",
+  "commit": "351f36943",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
-    "queued_unclaimed": 0,
-    "finished_24h": 9,
+    "queued_unclaimed": 1,
+    "finished_24h": 8,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-28T06:45:56.704+00:00"
+      "detail": "29 jobs, window back to 2026-12-28T07:15:57.788+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2681,7 +2681,50 @@
       }
     ],
     "blocked": [],
-    "queued": [],
+    "queued": [
+      {
+        "id": "b9b12ea0-88f5-49a8-93e6-5956c6e625cd",
+        "source": "automation_runs",
+        "source_ref": "cron:inventory-snapshot",
+        "title": "inventory-snapshot",
+        "detail": "inventory-snapshot has not succeeded for 36.2 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-29T03:41:29.056+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52442796315\",\"reportedBy\":\"workflow\"}",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close",
+        "priority": 50,
+        "status": "queued",
+        "stop_reason": null,
+        "stop_note": null,
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 5,
+        "evidence": null,
+        "created_at": "2026-12-26T03:40:22.790926+00:00",
+        "updated_at": "2026-12-30T02:01:00.106595+00:00",
+        "closed_at": null,
+        "failure_count": 5,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "صورة المخزون",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-snapshot، وبعدين شغّل inventory-snapshot مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "شخص يجب أن يزودنا برسالة الخطأ الأخيرة من تشغيل الأتمتة، ثم يطبق الإصلاح ويُشغّل يدويًا مرة واحدة مهمة inventory‑snapshot.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close"
+      }
+    ],
     "finished": [
       {
         "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
@@ -2694,18 +2737,18 @@
         "priority": 50,
         "status": "done",
         "stop_reason": "finished",
-        "stop_note": "resolved after 99 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52622653567",
+        "stop_note": "resolved after 100 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52660221827",
         "waiting_on": null,
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
-        "attempts": 11,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52622653567",
+        "attempts": 12,
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52660221827",
         "created_at": "2026-12-22T13:37:55.391291+00:00",
-        "updated_at": "2026-12-29T21:59:15.831386+00:00",
-        "closed_at": "2026-12-29T21:59:15.831386+00:00",
-        "failure_count": 99,
+        "updated_at": "2026-12-30T02:08:34.635595+00:00",
+        "closed_at": "2026-12-30T02:08:34.635595+00:00",
+        "failure_count": 100,
         "last_failure": "no model answered: HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy one with USDC (x402) at https://enter.pollinations.ai/api/x402/keys. Fr",
         "last_failure_at": "2026-12-22T16:16:11.574254+00:00",
         "last_output": null,
@@ -3018,48 +3061,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last run of protection-check in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-28T08:15:59.711+00:00 (run e066e843-80f4-4c2f-b4f8-e88761817fbc) — protection-check has not succeeded for 66.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-27T13:06:48.994+. It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
-        "id": "9c7c2333-80e8-44f9-abbe-30e150bd3bee",
-        "source": "automation_runs",
-        "source_ref": "cron:protection-check",
-        "title": "protection-check",
-        "detail": "protection-check has not succeeded for 78.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-28T16:29:21.458+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52336992253\",\"reportedBy\":\"workflow\"}",
-        "lane": "automation",
-        "next_action": "Read the last run of cron:protection-check in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-28T20:16:09.538+00:00 (run 460220ef-661f-4e2e-9bdb-b15052b8be7b) — protection-check has not succeeded for 78.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-28T16:29:21.458+. It has not reported a success since, so the failure is not shown to be gone.",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 11 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52430500370",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 13,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52430500370",
-        "created_at": "2026-12-26T12:55:10.443922+00:00",
-        "updated_at": "2026-12-29T02:07:21.630951+00:00",
-        "closed_at": "2026-12-29T02:07:21.630951+00:00",
-        "failure_count": 11,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "فحص الحماية",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح protection-check، وبعدين شغّل protection-check مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "شخص يحتاج إلى (أ) جلب سجل الخطأ للـ run الفاشل الأخير (مثلاً `sierractl logs protection-check --last-failure`)، (ب) تطبيق الإصلاح المناسب بناءً على الخطأ، (ج) تنفيذ أمر الإرسال القسري (`sierractl run protection-check --force`)، (د) التأكد من ظهور صف نجاح جديد.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last run of cron:protection-check in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-28T20:16:09.538+00:00 (run 460220ef-661f-4e2e-9bdb-b15052b8be7b) — protection-check has not succeeded for 78.6 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-25T13:39:04.923+00:00; it has run since (newest row 2026-12-28T16:29:21.458+. It has not reported a success since, so the failure is not shown to be gone."
       }
     ],
     "malformed": [
@@ -3319,9 +3320,69 @@
   },
   "ledger": [
     {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-30T02:10:44.674+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-30T02:10:40.774+00:00",
+      "error": null
+    },
+    {
+      "job": "expire-photo-requests",
+      "status": "skipped",
+      "started_at": "2026-12-30T02:10:39.428+00:00",
+      "error": null
+    },
+    {
+      "job": "expire-reservations",
+      "status": "skipped",
+      "started_at": "2026-12-30T02:10:38.169+00:00",
+      "error": null
+    },
+    {
+      "job": "maintenance",
+      "status": "skipped",
+      "started_at": "2026-12-30T02:10:37.388+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-30T02:08:32.857+00:00",
+      "error": null
+    },
+    {
+      "job": "ingest-tiers",
+      "status": "success",
+      "started_at": "2026-12-30T02:07:48.248+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-30T01:46:07.802+00:00",
+      "started_at": "2026-12-30T02:01:01.241+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-snapshot",
+      "status": "failed",
+      "started_at": "2026-12-30T02:00:59.195+00:00",
+      "error": "inventory-snapshot has not succeeded for 36.2 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-29T03:41:29.056+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52442796315\",\"reportedBy\":\"workflow\"}"
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-30T02:00:58.146+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-30T02:00:56.042+00:00",
       "error": null
     },
     {
@@ -3331,39 +3392,9 @@
       "error": null
     },
     {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-30T01:46:02.022+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-30T01:45:56.946+00:00",
-      "error": null
-    },
-    {
       "job": "llm-catalog-refresh",
       "status": "skipped",
       "started_at": "2026-12-30T01:26:10.389+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-30T01:26:09.671+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-30T01:26:06.489+00:00",
-      "error": null
-    },
-    {
-      "job": "expire-photo-requests",
-      "status": "skipped",
-      "started_at": "2026-12-30T00:25:38.929+00:00",
       "error": null
     },
     {
@@ -3373,27 +3404,9 @@
       "error": null
     },
     {
-      "job": "expire-reservations",
-      "status": "skipped",
-      "started_at": "2026-12-30T00:11:05.945+00:00",
-      "error": null
-    },
-    {
-      "job": "maintenance",
-      "status": "skipped",
-      "started_at": "2026-12-30T00:11:05.723+00:00",
-      "error": null
-    },
-    {
       "job": "job-liveness",
       "status": "success",
       "started_at": "2026-12-29T23:26:38.149+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-29T22:19:59.374+00:00",
       "error": null
     },
     {
@@ -3439,12 +3452,6 @@
       "error": null
     },
     {
-      "job": "ingest-tiers",
-      "status": "success",
-      "started_at": "2026-12-29T10:42:13.513+00:00",
-      "error": null
-    },
-    {
       "job": "sync-leads",
       "status": "skipped",
       "started_at": "2026-12-29T10:10:37.266+00:00",
@@ -3467,12 +3474,6 @@
       "status": "success",
       "started_at": "2026-12-29T06:06:48.16+00:00",
       "error": null
-    },
-    {
-      "job": "inventory-snapshot",
-      "status": "failed",
-      "started_at": "2026-12-29T03:41:29.056+00:00",
-      "error": "the job reported failure with no cause"
     },
     {
       "job": "memory-consolidation",
