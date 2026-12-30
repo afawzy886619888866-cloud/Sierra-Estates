@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-30T22:17:26Z",
-  "generated_at_cairo": "31 Dec 2026, 00:17",
-  "commit": "37a224593",
+  "generated_at": "2026-12-30T22:35:46Z",
+  "generated_at_cairo": "31 Dec 2026, 00:35",
+  "commit": "153a26621",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-28T22:01:07.537+00:00"
+      "detail": "28 jobs, window back to 2026-12-28T22:53:35.302+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3069,43 +3069,49 @@
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-30T22:16:10.594+00:00",
+      "started_at": "2026-12-30T22:31:04.606+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-30T22:30:58.681+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-30T22:30:55.876+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "failed",
+      "started_at": "2026-12-30T22:28:52.651+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-30T22:28:27.73+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2026-12-30T22:27:32.045+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-30T22:26:02.917+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-30T22:16:07.261+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-30T22:16:01.625+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-30T22:15:56.973+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "failed",
-      "started_at": "2026-12-30T21:35:52.949+00:00",
-      "error": "the job reported failure with no cause"
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-30T21:35:27.508+00:00",
-      "error": null
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2026-12-30T21:26:28.883+00:00",
       "error": null
     },
     {
@@ -3118,12 +3124,6 @@
       "job": "research-sweep",
       "status": "skipped",
       "started_at": "2026-12-30T21:25:36.957+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-30T21:25:33.256+00:00",
       "error": null
     },
     {

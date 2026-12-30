@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 31 Dec 2026, 00:17 Cairo · commit `37a224593`. The open questions come from the queue;
+> Generated 31 Dec 2026, 00:35 Cairo · commit `153a26621`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
