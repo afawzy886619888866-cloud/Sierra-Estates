@@ -1,5 +1,11 @@
 import { selectTieredRoute, type TierRouteDecision } from '@/lib/llm/bedrock-tier-router';
-import { auditInventoryQuality, type InventoryAuditReport } from '@/lib/openclaw/coo-roles';
+import {
+  auditInventoryQuality,
+  handleArabicCeoCommand,
+  type ArabicCeoCommandInput,
+  type ArabicCeoCommandResult,
+  type InventoryAuditReport,
+} from '@/lib/openclaw/coo-roles';
 import type { FirewallListingInput } from '@/lib/openclaw/direct-owner-firewall';
 import type { OpenClawSkillManifest } from '@/lib/openclaw/skills/sierra-ops-watchdog';
 import { UnifiedMemoryAdapter } from '@/lib/openclaw/unified-memory-adapter';
@@ -10,7 +16,7 @@ export const SIERRA_CEO_ANALYST_MANIFEST: OpenClawSkillManifest = {
   role: 'ceo_analyst',
   modelTier: 'heavy',
   description:
-    'Generates heavy-tier executive KPI digests, inventory quality audits (King Master + Drive + R2), and persists briefings to unified_memory (ceo_briefings scope).',
+    'Generates heavy-tier executive KPI digests, handles Arabic CEO commands (تقرير نهاري / وحدات جديدة / عملاء جدد / معاينات اليوم / بحث), runs inventory quality audits, and persists briefings to unified_memory.',
   channel: 'line-2',
   ownerFirewallRequired: true,
 };
@@ -21,6 +27,12 @@ export interface CeoAnalystResult {
   inventoryAudit: InventoryAuditReport;
   executiveSummary: string;
   persistedToUnifiedMemory: boolean;
+}
+
+export interface CeoAnalystCommandSkillResult {
+  skillId: 'sierra-ceo-analyst';
+  route: TierRouteDecision;
+  commandResult: ArabicCeoCommandResult;
 }
 
 export async function runSierraCeoAnalystSkill(params: {
@@ -56,5 +68,17 @@ export async function runSierraCeoAnalystSkill(params: {
     inventoryAudit,
     executiveSummary,
     persistedToUnifiedMemory: writeRes.ok,
+  };
+}
+
+export async function runSierraCeoAnalystCommandSkill(
+  input: ArabicCeoCommandInput,
+): Promise<CeoAnalystCommandSkillResult> {
+  const route = selectTieredRoute('skill:sierra-ceo-analyst', { tier: SIERRA_CEO_ANALYST_MANIFEST.modelTier });
+  const commandResult = await handleArabicCeoCommand(input);
+  return {
+    skillId: 'sierra-ceo-analyst',
+    route,
+    commandResult,
   };
 }

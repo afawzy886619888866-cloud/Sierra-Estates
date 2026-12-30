@@ -17,6 +17,7 @@ import path from 'node:path';
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from '@sierra-estates/db';
 import {
   LEILA_ADVISOR_NAME,
+  LEILA_CLIENT_INTAKE_PROMPT_AR,
   LEILA_OBJECTION_PLAYBOOK,
   LEILA_PROMPT,
   LEILA_PUBLIC_PHONE,
@@ -56,8 +57,33 @@ export interface LeilaLeadPreferences {
   dealType?: 'rent' | 'sale';
   budgetMax?: number;
   bedrooms?: number;
+  furnishing?: 'U' | 'S' | 'K' | 'F';
   areaSqm?: number;
   clientName?: string;
+}
+
+/**
+ * Build a concise, structured Arabic client intake prompt asking only for
+ * missing qualification facets (or the full 5-point intake card on greeting).
+ */
+export function buildStructuredArabicIntakePrompt(prefs: LeilaLeadPreferences): string {
+  const missing: string[] = [];
+  if (!prefs.dealType) missing.push('شراء ولا إيجار');
+  if (!prefs.compound) missing.push('الكمبوند أو المنطقة المفضلة');
+  if (prefs.bedrooms == null) missing.push('عدد الغرف المطلوب');
+  if (!prefs.furnishing) missing.push('حالة الفرش (مفروش / نصف مفروش / بالمطبخ / غير مفروش)');
+  if (!prefs.budgetMax) missing.push('الميزانية التقريبية');
+
+  if (missing.length >= 4) {
+    return LEILA_CLIENT_INTAKE_PROMPT_AR;
+  }
+
+  return [
+    `أهلاً بحضرتك! استلمت تفاصيل طلبك المبدئية.`,
+    `ممكن بس تأكدلي النقاط الناقصة دي علشان أجهزلك أدق ترشيحات متاحة:`,
+    ...missing.map((item, idx) => `${idx + 1}) ${item}`),
+    `التواصل الرسمي عبر Sierra Estates (${LEILA_PUBLIC_PHONE_DISPLAY} — ${LEILA_PUBLIC_SITE}).`,
+  ].join('\n');
 }
 
 export interface LeilaClientMemory {
@@ -688,14 +714,12 @@ export async function handleLeilaLine2Message(
   } else if (hasSearchCriteria) {
     skillUsed = 'lead_qualification';
     stage = 'qualifying';
-    const savedNote = savedClientRequest ? ' وسجّلت طلبك عندنا في قائمة الطلبات' : '';
-    replyText =
-      `أهلاً بحضرتك! استلمت تفاصيل طلبك${savedNote}. ممكن بس تأكدلي ${!mergedPrefs.budgetMax ? 'الميزانية التقريبية' : 'عدد الغرف المطلوب'} وهنجهزلك أفضل اختيارات متاحة ونتواصل معاك من رقمنا الرسمي ${LEILA_PUBLIC_PHONE_DISPLAY} (${LEILA_PUBLIC_SITE}).`;
+    const savedNote = savedClientRequest ? ' (تم تسجيل طلبك في قائمة المتابعة)' : '';
+    replyText = `${buildStructuredArabicIntakePrompt(mergedPrefs)}${savedNote}`;
   } else {
     skillUsed = 'lead_qualification';
     stage = 'greeting';
-    replyText =
-      `أهلاً بحضرتك في Sierra Estates (${LEILA_PUBLIC_SITE})! أنا ليلى، تحت أمرك. بتدور على وحدة بيع ولا إيجار، وفي أنهي كمبوند في التجمع الخامس والميزانية التقريبية كام؟`;
+    replyText = LEILA_CLIENT_INTAKE_PROMPT_AR;
   }
 
   replyText = redactOwnerContactFromText(replyText, sensitivePhones, sensitiveNames);
@@ -724,4 +748,4 @@ export async function handleLeilaLine2Message(
   };
 }
 
-export { LEILA_PROMPT, ACTIVE_SUPABASE_REF, RETIRED_SUPABASE_REF };
+export { LEILA_PROMPT, LEILA_CLIENT_INTAKE_PROMPT_AR, ACTIVE_SUPABASE_REF, RETIRED_SUPABASE_REF };

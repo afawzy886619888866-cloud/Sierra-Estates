@@ -174,6 +174,257 @@ export async function runCeoWatchdogDigest(params: {
   };
 }
 
+// ── Role 1 Arabic CEO Command Router (`line-2` CEO Mode) ───────────────────
+
+export type ArabicCeoCommandKind =
+  | 'daily_report'
+  | 'new_units'
+  | 'new_clients'
+  | 'today_viewings'
+  | 'search';
+
+export interface ParsedArabicCeoCommand {
+  command: ArabicCeoCommandKind;
+  rawText: string;
+  keyword?: string;
+}
+
+export interface CeoClientLeadSnapshot {
+  id?: string;
+  clientName?: string;
+  compound?: string;
+  dealType?: string;
+  budgetMax?: number | null;
+  createdAt?: string;
+}
+
+export interface CeoViewingSnapshot {
+  id?: string;
+  unitCode?: string;
+  compound?: string;
+  clientName?: string;
+  scheduledAt?: string;
+  status?: string;
+}
+
+export interface ArabicCeoCommandInput {
+  message: string;
+  dateKey?: string;
+  inventory?: FirewallListingInput[];
+  newUnits?: FirewallListingInput[];
+  newClients?: CeoClientLeadSnapshot[];
+  todayViewings?: CeoViewingSnapshot[];
+  subsystems?: SubsystemProbeStatus[];
+  memoryAdapter?: UnifiedMemoryAdapter;
+}
+
+export interface ArabicCeoCommandResult {
+  matched: boolean;
+  command: ArabicCeoCommandKind | null;
+  keyword?: string;
+  channel: 'line-2';
+  mode: 'ceo_mode';
+  itemCount: number;
+  replyText: string;
+  persistedToUnifiedMemory: boolean;
+}
+
+/**
+ * Parse the 5 canonical Arabic CEO commands on `line-2`:
+ *   - `تقرير نهاري`
+ *   - `وحدات جديدة`
+ *   - `عملاء جدد`
+ *   - `معاينات اليوم`
+ *   - `بحث <keyword>`
+ */
+export function parseArabicCeoCommand(rawMessage: string): ParsedArabicCeoCommand | null {
+  const trimmed = String(rawMessage ?? '').trim().replace(/\s+/g, ' ');
+  if (!trimmed) return null;
+
+  if (/^تقرير\s+نهار[يی]$/.test(trimmed) || /^التقرير\s+النهار[يی]$/.test(trimmed)) {
+    return { command: 'daily_report', rawText: trimmed };
+  }
+  if (/^وحدات\s+جديد[ةه]$/.test(trimmed)) {
+    return { command: 'new_units', rawText: trimmed };
+  }
+  if (/^عملاء\s+جدد$/.test(trimmed)) {
+    return { command: 'new_clients', rawText: trimmed };
+  }
+  if (/^معاينات\s+اليوم$/.test(trimmed)) {
+    return { command: 'today_viewings', rawText: trimmed };
+  }
+
+  const searchMatch = trimmed.match(/^بحث\s+(.+)$/);
+  if (searchMatch && searchMatch[1].trim().length > 0) {
+    return {
+      command: 'search',
+      rawText: trimmed,
+      keyword: searchMatch[1].trim(),
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Execute one of the 5 Arabic CEO commands in OpenClaw Role 1 (`line-2` CEO Mode).
+ * Strictly zero fabricated numbers (R1/R17): reports exact counts from supplied data.
+ */
+export async function handleArabicCeoCommand(
+  input: ArabicCeoCommandInput,
+): Promise<ArabicCeoCommandResult> {
+  const parsed = parseArabicCeoCommand(input.message);
+  if (!parsed) {
+    return {
+      matched: false,
+      command: null,
+      channel: 'line-2',
+      mode: 'ceo_mode',
+      itemCount: 0,
+      replyText:
+        'الأوامر المتاحة في وضع الإدارة: تقرير نهاري | وحدات جديدة | عملاء جدد | معاينات اليوم | بحث <كلمة>.',
+      persistedToUnifiedMemory: false,
+    };
+  }
+
+  const dateKey = input.dateKey ?? new Date().toISOString().slice(0, 10);
+  const inventory = input.inventory ?? [];
+  const newUnits = input.newUnits ?? [];
+  const newClients = input.newClients ?? [];
+  const todayViewings = input.todayViewings ?? [];
+  const subsystems = input.subsystems ?? [];
+
+  let replyText = '';
+  let itemCount = 0;
+  let persisted = false;
+
+  if (parsed.command === 'daily_report') {
+    const audit = auditInventoryQuality(inventory);
+    itemCount = inventory.length + newUnits.length + newClients.length + todayViewings.length;
+    const subsystemLine =
+      subsystems.length > 0
+        ? `حالة الأنظمة: ${subsystems.map((s) => `${s.name}=${s.healthy ? 'سليم' : 'متأثر'}`).join(' | ')}`
+        : 'حالة الأنظمة: غير متاح';
+    replyText = [
+      `📊 التقرير النهاري — Sierra Estates (${dateKey})`,
+      `• إجمالي المخزون المفحوص: ${audit.scannedCount} (سليم: ${audit.cleanCount} | يحتاج مراجعة: ${audit.flaggedCount})`,
+      `• وحدات جديدة اليوم: ${newUnits.length}`,
+      `• عملاء جدد اليوم: ${newClients.length}`,
+      `• معاينات اليوم: ${todayViewings.length}`,
+      `• جودة البيانات: بدون صور=${audit.countsByKind.missing_photos} | شذوذ سعر=${audit.countsByKind.price_anomaly} | رقم غير صالح=${audit.countsByKind.invalid_phone} | قيد التحقق=${audit.countsByKind.pending_verification}`,
+      subsystemLine,
+    ].join('\n');
+
+    if (input.memoryAdapter) {
+      const writeRes = await input.memoryAdapter.writeCeoBriefing(
+        `daytime:${dateKey}`,
+        {
+          command: 'daily_report',
+          dateKey,
+          scannedCount: audit.scannedCount,
+          newUnitsCount: newUnits.length,
+          newClientsCount: newClients.length,
+          todayViewingsCount: todayViewings.length,
+          replyText,
+        },
+        'openclaw-ceo-command',
+      );
+      persisted = writeRes.ok;
+    }
+  } else if (parsed.command === 'new_units') {
+    itemCount = newUnits.length;
+    if (newUnits.length === 0) {
+      replyText = `🏡 وحدات جديدة (${dateKey}): لا توجد وحدات جديدة مسجّلة حتى الآن (0).`;
+    } else {
+      const lines = newUnits.slice(0, 10).map((u, idx) => {
+        const safe = applyDirectOwnerFirewall(u, { audience: 'public_client', requesterParty: 'client' });
+        const priceLabel = safe.price > 0 ? `${safe.price.toLocaleString('en-US')} جنيه` : 'السعر عند الطلب';
+        return `${idx + 1}) ${safe.code} — ${safe.compound || 'غير محدد'} (${safe.dealType === 'rent' ? 'إيجار' : 'بيع'}) — ${priceLabel}`;
+      });
+      replyText = [`🏡 وحدات جديدة (${newUnits.length}):`, ...lines].join('\n');
+    }
+  } else if (parsed.command === 'new_clients') {
+    itemCount = newClients.length;
+    if (newClients.length === 0) {
+      replyText = `👥 عملاء جدد (${dateKey}): لا يوجد عملاء جدد مسجّلين حتى الآن (0).`;
+    } else {
+      const lines = newClients.slice(0, 10).map((c, idx) => {
+        const budgetText = c.budgetMax ? `${c.budgetMax.toLocaleString('en-US')} جنيه` : 'غير محدد';
+        return `${idx + 1}) ${c.clientName || 'عميل جديد'} — ${c.compound || 'غير محدد'} (${c.dealType || 'غير محدد'}) — ميزانية: ${budgetText}`;
+      });
+      replyText = [`👥 عملاء جدد (${newClients.length}):`, ...lines].join('\n');
+    }
+  } else if (parsed.command === 'today_viewings') {
+    itemCount = todayViewings.length;
+    if (todayViewings.length === 0) {
+      replyText = `📅 معاينات اليوم (${dateKey}): لا توجد معاينات مجدولة اليوم (0).`;
+    } else {
+      const lines = todayViewings.slice(0, 10).map(
+        (v, idx) =>
+          `${idx + 1}) كود ${v.unitCode || 'غير محدد'} — ${v.compound || 'غير محدد'} | العميل: ${v.clientName || 'غير محدد'} | الموعد: ${v.scheduledAt || 'غير محدد'}`,
+      );
+      replyText = [`📅 معاينات اليوم (${todayViewings.length}):`, ...lines].join('\n');
+    }
+  } else if (parsed.command === 'search') {
+    const kw = (parsed.keyword ?? '').toLowerCase();
+    const pool = [...inventory, ...newUnits];
+    const seen = new Set<string>();
+    const matches = pool.filter((u) => {
+      const code = String(u.code ?? u.unit_code ?? u.id ?? '');
+      if (code && seen.has(code)) return false;
+      const haystack = [
+        code,
+        u.compound,
+        u.location,
+        u.property_type,
+        u.propertyType,
+        u.deal_type,
+        u.dealType,
+        typeof u.notes === 'string' ? u.notes : '',
+        typeof u.description === 'string' ? u.description : '',
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      const hit = haystack.includes(kw);
+      if (hit && code) seen.add(code);
+      return hit;
+    });
+
+    itemCount = matches.length;
+    if (matches.length === 0) {
+      replyText = `🔎 نتائج البحث عن "${parsed.keyword}": لا توجد وحدات مطابقة (0).`;
+    } else {
+      const sensitivePhones: string[] = [];
+      const sensitiveNames: string[] = [];
+      const lines = matches.slice(0, 10).map((u, idx) => {
+        const tokens = collectSensitiveOwnerTokens(u);
+        sensitivePhones.push(...tokens.phones);
+        sensitiveNames.push(...tokens.names);
+        const safe = applyDirectOwnerFirewall(u, { audience: 'public_client', requesterParty: 'client' });
+        const priceLabel = safe.price > 0 ? `${safe.price.toLocaleString('en-US')} جنيه` : 'السعر عند الطلب';
+        return `${idx + 1}) ${safe.code} — ${safe.compound || 'غير محدد'} (${safe.dealType === 'rent' ? 'إيجار' : 'بيع'}) — ${priceLabel}`;
+      });
+      replyText = redactOwnerContactFromText(
+        [`🔎 نتائج البحث عن "${parsed.keyword}" (${matches.length}):`, ...lines].join('\n'),
+        sensitivePhones,
+        sensitiveNames,
+      );
+    }
+  }
+
+  return {
+    matched: true,
+    command: parsed.command,
+    ...(parsed.keyword ? { keyword: parsed.keyword } : {}),
+    channel: 'line-2',
+    mode: 'ceo_mode',
+    itemCount,
+    replyText,
+    persistedToUnifiedMemory: persisted,
+  };
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Role 2 — Super-Broker Client Concierge (`line-2` alongside Leila)
 // ─────────────────────────────────────────────────────────────────────────────
