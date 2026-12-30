@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 30 Dec 2026, 23:15 Cairo · commit `36b857285` · read 2026-12-30T21:15:25Z.
+> Generated 31 Dec 2026, 00:05 Cairo · commit `11d7b4400` · read 2026-12-30T22:05:29Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -68,15 +68,15 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 8d 20h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 8d 20h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 8d 20h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| inventory-snapshot has failed twice in a row | A person must add the missing `INVENTORY_DB_URL` variable to the inventory‑snapshot job configuration and restart the scheduler so the next run can succeed. | data-core | 4d 17h | Open the last failed run of inventory-snapshot (2026-12-30T03:41:13.266+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
-| Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0 | A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code. | automation | 2d 20h | load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed |
-| /employees and /ar/employees render unstyled | A developer must apply these changes to the two files, run tests, and commit the updates to the repository. | automation | 2d 20h | import career.css - fix merged |
-| Intermittent 503 on /api/listings | a developer must apply | automation | 2d 20h | partly fixed; still about 1 in 30 |
-| The unit page answers 200 with a body that says not found | A developer must apply the code change to the repository, run tests, and deploy the updated service. | automation | 2d 20h | answer 503 instead of 200 when the unit cannot be served |
-| /explore and /cairo-plaza and their Arabic twins die on the error boundary when the device has no WebGL | A person must review and merge PR #452 for /cairo-plaza and deploy the updated code. | automation | 2d 20h | gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR |
-| /client is publicly reachable with no auth and serves an internal client-acquisition dashboard | an owner must review, approve, and apply the authentication changes to the codebase. | automation | 2d 20h | put it behind auth - not fixed, needs an owner decision |
-| Expired Black Friday banner and navbar pill are still live | A person must create the PR in the code repository, add the code deletions, and merge/deploy it. | automation | 2d 20h | removed in a PR, not yet deployed |
-| The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head | A person must merge PR #1544. | automation | 2d 20h | fixed in PR #1544 |
+| inventory-snapshot has failed twice in a row | A person must add the missing `INVENTORY_DB_URL` variable to the inventory‑snapshot job configuration and restart the scheduler so the next run can succeed. | data-core | 4d 18h | Open the last failed run of inventory-snapshot (2026-12-30T03:41:13.266+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
+| Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0 | A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code. | automation | 2d 21h | load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed |
+| /employees and /ar/employees render unstyled | A developer must apply these changes to the two files, run tests, and commit the updates to the repository. | automation | 2d 21h | import career.css - fix merged |
+| Intermittent 503 on /api/listings | a developer must apply | automation | 2d 21h | partly fixed; still about 1 in 30 |
+| The unit page answers 200 with a body that says not found | A developer must apply the code change to the repository, run tests, and deploy the updated service. | automation | 2d 21h | answer 503 instead of 200 when the unit cannot be served |
+| /explore and /cairo-plaza and their Arabic twins die on the error boundary when the device has no WebGL | A person must review and merge PR #452 for /cairo-plaza and deploy the updated code. | automation | 2d 21h | gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR |
+| /client is publicly reachable with no auth and serves an internal client-acquisition dashboard | an owner must review, approve, and apply the authentication changes to the codebase. | automation | 2d 21h | put it behind auth - not fixed, needs an owner decision |
+| Expired Black Friday banner and navbar pill are still live | A person must create the PR in the code repository, add the code deletions, and merge/deploy it. | automation | 2d 21h | removed in a PR, not yet deployed |
+| The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head | A person must merge PR #1544. | automation | 2d 21h | fixed in PR #1544 |
 
 ## 2. Blocked on a system
 
@@ -96,9 +96,9 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| llm-catalog-refresh has failed twice in a row | automation | 13h | The job's newest run succeeded at 2026-12-30T07:25:48.502+00:00 (run c36f011a-f45f-4dcf-8803-807720dda565), after the failure this row was opened for. Checked by the queue ingest at 2026-12-30T07:31:00.087Z. |
-| llm-catalog-refresh | automation | 13h | c36f011a-f45f-4dcf-8803-807720dda565 |
-| research-sweep | automation | 17h | success run |
+| llm-catalog-refresh has failed twice in a row | automation | 14h | The job's newest run succeeded at 2026-12-30T07:25:48.502+00:00 (run c36f011a-f45f-4dcf-8803-807720dda565), after the failure this row was opened for. Checked by the queue ingest at 2026-12-30T07:31:00.087Z. |
+| llm-catalog-refresh | automation | 14h | c36f011a-f45f-4dcf-8803-807720dda565 |
+| research-sweep | automation | 18h | success run |
 
 ## Malformed rows
 
@@ -118,32 +118,32 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 14m ago | skipped | — |
-| work-queue | 14m ago | skipped | — |
-| tasks-reminders | 14m ago | skipped | — |
-| job-liveness | 32m ago | failed | 1 scheduled job did not run inside the window its own registry promises: inventory-snapshot |
-| staleness-guard | 44m ago | success | — |
-| inventory-snapshot | 1h ago | failed | inventory-snapshot has not succeeded for 54.2 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-30T03:41:13.266+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52672865651","reportedBy":"workflow"} |
-| production-smoke | 1h ago | failed | the job reported failure with no cause |
-| lead-timers | 1h ago | skipped | — |
-| llm-catalog-refresh | 1h ago | success | — |
-| check-availability-sla | 1h ago | skipped | — |
-| expire-photo-requests | 2h ago | skipped | — |
-| research-sweep | 2h ago | success | workflow concluded success |
+| queue-executor | 4m ago | skipped | — |
+| work-queue | 5m ago | skipped | — |
+| tasks-reminders | 5m ago | skipped | — |
+| production-smoke | 30m ago | failed | the job reported failure with no cause |
+| lead-timers | 30m ago | skipped | — |
+| staleness-guard | 34m ago | success | — |
+| llm-catalog-refresh | 39m ago | success | — |
+| expire-photo-requests | 40m ago | skipped | — |
+| research-sweep | 40m ago | skipped | — |
+| check-availability-sla | 40m ago | skipped | — |
+| job-liveness | 1h ago | failed | 1 scheduled job did not run inside the window its own registry promises: inventory-snapshot |
+| inventory-snapshot | 2h ago | failed | inventory-snapshot has not succeeded for 54.2 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-30T03:41:13.266+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52672865651","reportedBy":"workflow"} |
 | client-followup | 4h ago | skipped | — |
 | whatsapp-dispatch | 4h ago | skipped | — |
-| stack-health | 6h ago | success | — |
-| agent-fleet | 6h ago | failed | the job reported failure with no cause |
+| stack-health | 7h ago | success | — |
+| agent-fleet | 7h ago | failed | the job reported failure with no cause |
 | protection-check | 7h ago | failed | the job reported failure with no cause |
-| mutation-log-guard | 7h ago | success | — |
-| docs-rag-eval | 9h ago | success | — |
-| ingest-tiers | 10h ago | success | — |
+| mutation-log-guard | 8h ago | success | — |
+| docs-rag-eval | 10h ago | success | — |
+| ingest-tiers | 11h ago | success | — |
 | sync-leads | 11h ago | skipped | — |
 | client-matches | 15h ago | success | — |
 | sync-listings | 15h ago | success | — |
 | brain-brief | 15h ago | success | — |
-| memory-consolidation | 17h ago | success | — |
-| inventory-sync | 17h ago | success | — |
+| memory-consolidation | 18h ago | success | — |
+| inventory-sync | 18h ago | success | — |
 | expire-reservations | 19h ago | skipped | — |
 | maintenance | 19h ago | skipped | — |
 
@@ -178,6 +178,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-28T20:31:03.586+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-28T21:45:59.682+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
