@@ -90,7 +90,38 @@ Supabase project that answers 402). `lib/media/media-source.ts` records that R2 
 not enabled on the account (error 10042). The switch exists; nothing has been moved
 through it. "Serve it from R2" is a plan, not a state.
 
-### 2.5 The WhatsApp gateway reports zero ready lines *(verified, meaning uncertain)*
+### 2.5 Owner outreach has not been dispatched since 18 December *(verified in the database)*
+
+Measured 30 December 2026 with read-only SQL against the production project:
+
+- **The `workflows` row for `owner-outreach` is `status: active`, `enabled: false`,
+  `runs: 8317`, `success_rate: 100`, `last_run_label: docker-runner:ok`,
+  `last_run_at: 2026-12-18T17:15:25Z`.** The status gate the recovery brief named
+  is passing. The row has not run in twelve days.
+- **No workflow row has been written since 18 December**: the maximum
+  `last_run_at` across all 38 rows is `2026-12-18T17:15:35Z`. Thirty rows are
+  `active` + `enabled: false`, seven are `active` + `enabled: true`, one is
+  `paused`.
+- **The fleet is not dead; this lane is not dispatched.** `automation_runs` is
+  live today (30 December: 59 `success`, 271 `skipped`, 24 `failed`; 29 December:
+  85 `success`, 378 `skipped`), and contains **zero** rows for any job matching
+  `%outreach%` in the last fourteen days.
+- **The send side stopped before the 20 December change.** `whatsapp_queue`
+  (22,139 rows) has no row after 21 December, and every row in the last fourteen
+  days has `sent_at` null: 21 Dec 4 `pending`, 20 Dec 50 `failed` + 27 `pending`,
+  19 Dec 53 `pending`, 18 Dec 430 `pending` + 6 `expired`, 17 Dec 155 `pending`,
+  16 Dec 105 `pending`. `owner_outreach_log` holds 1,277 rows and **none** in the
+  last fourteen days; `owner_outreach_claims` likewise none.
+- So the timeline is: last activity 18–21 December, queue's last row 21 December,
+  and the 20 December commits that moved the window and the cron landed on a lane
+  that had already stopped. "Silent since 20 December" is really "silent since 18
+  December, with the queue's last row on 21 December".
+- **What would restart it** is turning the lane on (`enabled`) and having a
+  scheduler that dispatches it. That is a configuration change that begins
+  sending WhatsApp messages to owners after a twelve-day gap, so it is a decision
+  for Ahmed, not a repair this programme takes on its own.
+
+### 2.5a The WhatsApp gateway reports zero ready lines *(verified, meaning uncertain)*
 
 `GET /api/health/deep` (30 Dec 2026, 08:57 UTC) reports
 `whatsappGateway: {status: healthy, configured: true, lines: 0, sessions: 2,
@@ -121,6 +152,46 @@ when none is — silently. *(unverified)* whether `lines: 0` is the same predica
   of counted CPU** against a documented **10 ms** cap on the Free plan, so the
   number Cloudflare bills and the number its docs describe are not the same
   quantity, and nobody has reconciled them.
+
+### 2.6a Egress is 186% of the plan and the grace period ends 26 January 2027 *(verified)*
+
+From the organisation's usage page on 30 December 2026:
+
+| meter | used | included | note |
+| --- | --- | --- | --- |
+| Egress | **9.293 GB** | 5 GB | **186%** — the meter that puts the org over quota |
+| Cached egress | 2.719 GB | 5 GB | billed separately from uncached egress |
+| Database size | 420.98 MB | 0.5 GB | 88% |
+| Storage size | 0.62 GB avg | 1 GB | 62% |
+
+The page states that egress "contains any outgoing traffic including Database,
+Storage, Realtime, Auth, API, Edge Functions, Pooler and Log Drains". The
+per-type breakdown exists only in the chart tooltip and could not be read from the
+DOM, so **the Database-versus-Storage split is still unmeasured** — that is the
+number task 4 needs, and it is one hover away for whoever opens the page next.
+
+The org is over quota now. The dashboard says projects continue until the grace
+period ends on **26 January 2027**, after which requests return **402** — the same
+402 the media hotlinks already answer, and the same failure mode
+`workflows/lib/egress-circuit-breaker.js` was written for.
+
+### 2.6b The storage inventory can be built from object paths *(verified)*
+
+`storage.objects` in the production project, 30 December 2026:
+
+| bucket | objects | bytes |
+| --- | --- | --- |
+| `property-media` | **2,466** | **1,185,138,006** (1.185 GB) |
+| `sales-kits` | 3 | 40,181,489 |
+| `inventory-snapshots` | 1 | 6,957,253 |
+
+Inside `property-media`, three prefixes: `migrated/` 2,099 objects (1.16 GB),
+`properties/` 258 (14.7 MB), `whatsapp-units/` 109 (10.4 MB). Object names carry
+the listing id as a path segment —
+`migrated/media/images/listing/01JMFXD63MAQEF8MW0QNXD96N8/<uuid>.png` — so
+object → listing is a path parse and listing → unit code is a single join to
+`listings.id`. A manifest mapping every object to a unit is therefore buildable
+from the database alone, without touching the objects themselves.
 
 **Consequence, and it is a rule for this programme: there is no code fix for this.**
 A timeout or backoff aimed at a budget nobody has measured would make the next
@@ -199,9 +270,9 @@ programme are gated on Ahmed's decisions and are deliberately absent.
 | --- | --- | --- | --- |
 | 2 | Catalogue 404 class | §2.1 — 181 advertised, ~30 serve | the builder selects `published_at`/`reconfirmed_at`, the catalogue count equals the number of unit URLs that answer 200, and the next 03:40 UTC run keeps that count |
 | 3 | Intermittent origin 503s | **diagnosed** — Workers Free-plan CPU kills, 472/2,944 invocations `exceededResources` on 29 Dec; Supabase ruled out by measurement (§2.6) | the kill rate falls to zero over a continuous probe window after the Workers Paid decision. **No code fix is expected**; a fix aimed at an unmeasured budget is a guess |
-| 4 | Postgres/API egress split | `select('*')` on 25+ paths, admin inventory unpaginated, catalogue reads that bypass KV | a measured before/after of egress per surface, and no public catalogue read reaching Supabase when KV holds the data |
-| 5 | Owner outreach silent since 20 Dec | §2.5; three gates exit 0 with only a console line | a stopped lane writes a failure row; a dry run and a canary batch prove the send path; a 10-day backlog cannot double-send |
-| 6 | Storage photo inventory | not yet measured | every object mapped to a unit, coverage reported, dead `Media_Status` references removed (there are none — §2.3) |
+| 4 | Postgres/API egress split | **186% of plan** (9.293 GB / 5 GB), DB 421 MB, storage 0.62 GB; per-type split still unread; `select('*')` on 25+ paths; `/api/inventory/v2` reads Supabase while `/api/listings/count` reads KV | a measured before/after of egress per surface, and no public catalogue read reaching Supabase when KV holds the data |
+| 5 | Owner outreach silent since 20 Dec | **measured**: row `active` but `enabled: false`, last run 2026-12-18T17:15Z, zero outreach rows in `automation_runs` for 14 days, queue's last row 21 Dec (§2.5) | a stopped lane writes a failure row; a dry run and a canary batch prove the send path; a 10-day backlog cannot double-send |
+| 6 | Storage photo inventory | **2,466 objects / 1.185 GB in `property-media`, listing id in every path** (§2.6b); `Media_Status` has zero references, so nothing to remove (§2.3) | every object mapped to a unit, coverage reported, dead `Media_Status` references removed (there are none — §2.3) |
 | 7 | Regression guards | absent | a snapshot assertion after 03:40 UTC, a 503 threshold alert, a daily egress burn-rate check, and a dead-man's switch on zero successful owner dispatches in 24 h |
 
 ---
