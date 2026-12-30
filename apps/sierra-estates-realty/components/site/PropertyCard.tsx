@@ -37,7 +37,7 @@ import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import { SiteConfig } from '@/lib/config';
 import { listingDateLabels } from '@/lib/inventory/freshness';
 import { migrateMediaUrl } from '@/lib/media/remote-media';
-import { isSupabaseStorageUrl } from '@/lib/media/r2-media';
+import { isSupabaseStorageUrl } from '@/lib/media/r2-url';
 
 // AI scores are optional on public inventory units (anti-fabrication rule 5:
 // hide rather than synthesize). Never dereference an undefined score — render
