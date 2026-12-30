@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 30 Dec 2026, 20:12 Cairo · commit `03e8e4ce5` · read 2026-12-30T18:12:04Z.
+> Generated 30 Dec 2026, 20:22 Cairo · commit `23323ef22` · read 2026-12-30T18:22:25Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -118,12 +118,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 11m ago | skipped | — |
-| work-queue | 11m ago | skipped | — |
-| tasks-reminders | 11m ago | skipped | — |
-| staleness-guard | 26m ago | success | — |
-| production-smoke | 32m ago | failed | the job reported failure with no cause |
-| lead-timers | 33m ago | skipped | — |
+| queue-executor | 6m ago | skipped | — |
+| work-queue | 6m ago | skipped | — |
+| tasks-reminders | 6m ago | skipped | — |
+| staleness-guard | 36m ago | success | — |
+| production-smoke | 43m ago | failed | the job reported failure with no cause |
+| lead-timers | 43m ago | skipped | — |
 | client-followup | 1h ago | skipped | — |
 | whatsapp-dispatch | 1h ago | skipped | — |
 | llm-catalog-refresh | 2h ago | success | — |
@@ -132,7 +132,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | check-availability-sla | 2h ago | skipped | — |
 | stack-health | 3h ago | success | — |
 | agent-fleet | 3h ago | failed | the job reported failure with no cause |
-| protection-check | 3h ago | failed | the job reported failure with no cause |
+| protection-check | 4h ago | failed | the job reported failure with no cause |
 | job-liveness | 4h ago | failed | 1 scheduled job did not run inside the window its own registry promises: inventory-snapshot |
 | mutation-log-guard | 4h ago | success | — |
 | inventory-snapshot | 4h ago | failed | inventory-snapshot has not succeeded for 48.2 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-30T03:41:13.266+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52672865651","reportedBy":"workflow"} |
@@ -178,6 +178,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-28T17:03:28.614+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-28T17:10:05.881+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
