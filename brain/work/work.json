@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-30T15:20:00Z",
-  "generated_at_cairo": "30 Dec 2026, 17:20",
-  "commit": "ef249c987",
+  "generated_at": "2026-12-30T16:56:26Z",
+  "generated_at_cairo": "30 Dec 2026, 18:56",
+  "commit": "3c80ccf43",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-28T15:25:29.338+00:00"
+      "detail": "28 jobs, window back to 2026-12-28T16:23:11.779+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3069,49 +3069,73 @@
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-30T15:16:10.071+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-30T15:15:59.736+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-30T15:15:56.028+00:00",
-      "error": null
-    },
-    {
-      "job": "client-followup",
-      "status": "skipped",
-      "started_at": "2026-12-30T15:10:39.378+00:00",
-      "error": null
-    },
-    {
-      "job": "whatsapp-dispatch",
-      "status": "skipped",
-      "started_at": "2026-12-30T15:10:35.617+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "failed",
-      "started_at": "2026-12-30T15:07:45.146+00:00",
-      "error": "the job reported failure with no cause"
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-30T15:07:37.76+00:00",
+      "started_at": "2026-12-30T16:46:10.408+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
-      "started_at": "2026-12-30T15:01:02.535+00:00",
+      "started_at": "2026-12-30T16:46:07.944+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-30T16:46:01.838+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-30T16:45:57.181+00:00",
+      "error": null
+    },
+    {
+      "job": "client-followup",
+      "status": "success",
+      "started_at": "2026-12-30T16:10:40.056+00:00",
+      "error": null
+    },
+    {
+      "job": "whatsapp-dispatch",
+      "status": "skipped",
+      "started_at": "2026-12-30T16:10:35.635+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "failed",
+      "started_at": "2026-12-30T15:40:47.358+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-30T15:40:39.977+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2026-12-30T15:27:00.191+00:00",
+      "error": null
+    },
+    {
+      "job": "expire-photo-requests",
+      "status": "skipped",
+      "started_at": "2026-12-30T15:25:44.448+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "skipped",
+      "started_at": "2026-12-30T15:25:42.347+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-30T15:25:37.179+00:00",
       "error": null
     },
     {
@@ -3149,30 +3173,6 @@
       "status": "failed",
       "started_at": "2026-12-30T14:01:07.037+00:00",
       "error": "inventory-snapshot has not succeeded for 48.2 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-30T03:41:13.266+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52672865651\",\"reportedBy\":\"workflow\"}"
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2026-12-30T12:26:32.59+00:00",
-      "error": null
-    },
-    {
-      "job": "expire-photo-requests",
-      "status": "skipped",
-      "started_at": "2026-12-30T12:25:44.867+00:00",
-      "error": null
-    },
-    {
-      "job": "research-sweep",
-      "status": "skipped",
-      "started_at": "2026-12-30T12:25:43.067+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-30T12:25:37.137+00:00",
-      "error": null
     },
     {
       "job": "docs-rag-eval",
