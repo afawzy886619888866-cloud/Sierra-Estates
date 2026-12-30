@@ -19,6 +19,7 @@
   ".github/workflows/media-mirror.yml",
   ".github/workflows/memory-consolidation.yml",
   ".github/workflows/mutation-log-guard.yml",
+  ".github/workflows/one-off-read-listing-flags.yml",
   ".github/workflows/ops-dedupe.yml",
   ".github/workflows/ops-hormuz-review.yml",
   ".github/workflows/owner-units-drive-sync.yml",
