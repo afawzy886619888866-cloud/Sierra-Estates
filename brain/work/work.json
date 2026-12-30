@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-30T09:38:07Z",
-  "generated_at_cairo": "30 Dec 2026, 11:38",
-  "commit": "6bd7dce1e",
+  "generated_at": "2026-12-30T09:52:33Z",
+  "generated_at_cairo": "30 Dec 2026, 11:52",
+  "commit": "b4bb8a4da",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-28T12:01:11.059+00:00"
+      "detail": "29 jobs, window back to 2026-12-28T12:10:36.49+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3277,27 +3277,39 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-30T09:49:54.798+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-30T09:49:34.053+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-30T09:31:01.176+00:00",
+      "started_at": "2026-12-30T09:46:07.155+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-30T09:46:00.921+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-30T09:45:57.784+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-30T09:31:00.232+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-30T09:30:58.052+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-30T09:30:55.753+00:00",
       "error": null
     },
     {
@@ -3322,18 +3334,6 @@
       "job": "check-availability-sla",
       "status": "skipped",
       "started_at": "2026-12-30T09:25:41.446+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-30T09:25:30.863+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-30T09:16:47.914+00:00",
       "error": null
     },
     {
