@@ -11,7 +11,7 @@ const { loadWorkflowEnv } = require('../lib/google-sheets');
 loadWorkflowEnv(path.join(__dirname, '..'));
 const { GatewayClient, requestJson } = require('../lib/gateway-client');
 const { getMergedOptOutDigits, loadSuppressedDigits, isSuppressedDigits } = require('../lib/opt-out-guard');
-const { toLocalPhone } = require('../lib/phone-utils');
+const { toLocalPhone, phoneGateDecision, maskPhone } = require('../lib/phone-utils');
 
 const SB_URL = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -88,6 +88,7 @@ async function run() {
     deferred: 0,
     skippedOptOut: 0,
     skippedSuppressed: 0,
+    skippedReview: 0,
     skippedHours: false,
     gatewayOffline: false,
     alertSent: false,
@@ -198,22 +199,40 @@ async function run() {
   summary.suppressedLoaded = suppressed.size;
 
   for (const job of jobs) {
-    const phone = String(job.recipient_phone || '');
-    const digits = phone.replace(/\D/g, '');
     const body = job.message_body;
 
-    // Strict safety check: Never dispatch to group JIDs or invalid numbers
-    if (phone.includes('@g.us') || phone.startsWith('120363') || digits.length > 15 || digits.length < 9) {
-      summary.failed++;
-      lastError = `rejected_group_recipient_safety_guard (job ${job.id})`;
-      console.warn(`[whatsapp-dispatch] 🛑 Safety guard: blocked dispatch to group/invalid number ${phone} (job ${job.id})`);
+    // ── The phone gate. One rule (workflows/lib/phone-utils.js), decided before
+    // anything else happens to the row. A value that is not a canonical
+    // Egyptian mobile (201[0125]xxxxxxxx) is moved to `needs_review` and never
+    // reaches the gateway.
+    //
+    // This replaces a length check that only pretended to be a gate: "at least
+    // 9 digits, at most 15" let a 10-digit Egyptian mobile through as +1…
+    // (4,306 rows in the master sheet) and a 14-digit WhatsApp LID through as
+    // +63… — WhatsApp answered "not on WhatsApp" for both, and the row was
+    // counted as a failed send instead of as bad data.
+    const phoneGate = phoneGateDecision(job.recipient_phone);
+    if (phoneGate.action !== 'send') {
+      summary.skippedReview++;
+      lastError = `recipient_phone_needs_review (job ${job.id})`;
+      console.warn(
+        `[whatsapp-dispatch] 🛑 Phone gate: ${maskPhone(job.recipient_phone)} is not a canonical Egyptian mobile ` +
+        `(${phoneGate.reason}) — job ${job.id} → needs_review, not sent`,
+      );
       await requestJson(`${SB_URL}/rest/v1/whatsapp_queue?id=eq.${job.id}`, {
         method: 'PATCH',
         headers: sbHeaders({ Prefer: 'return=minimal' }),
-        body: { status: 'failed', error_message: 'rejected_group_recipient_safety_guard', updated_at: new Date().toISOString() },
+        body: {
+          status: 'needs_review',
+          error_message: phoneGate.label,
+          updated_at: new Date().toISOString(),
+        },
       }).catch(() => null);
       continue;
     }
+
+    const phone = phoneGate.e164;
+    const digits = phone;
 
     if (digits && isSuppressedDigits(digits, suppressed)) {
       summary.skippedSuppressed++;
@@ -259,7 +278,10 @@ async function run() {
     await requestJson(`${SB_URL}/rest/v1/whatsapp_queue?id=eq.${job.id}`, {
       method: 'PATCH',
       headers: sbHeaders({ Prefer: 'return=minimal' }),
-      body: { status: 'sending', updated_at: new Date().toISOString() },
+      // recipient_phone is rewritten to the canonical value in the same update
+      // that claims the row, so what the next reader and the audit trail see is
+      // canonical and the migration's CHECK can hold it.
+      body: { status: 'sending', recipient_phone: phone, updated_at: new Date().toISOString() },
     });
 
     try {
@@ -315,7 +337,7 @@ async function run() {
     summary.alertSent = Boolean(alert.sent);
   }
 
-  console.log(`[whatsapp-dispatch] Finished. Sent: ${summary.sent}, Failed: ${summary.failed}, Deferred: ${summary.deferred}, OptedOut: ${summary.skippedOptOut}, AlertSent: ${summary.alertSent}`);
+  console.log(`[whatsapp-dispatch] Finished. Sent: ${summary.sent}, Failed: ${summary.failed}, Deferred: ${summary.deferred}, OptedOut: ${summary.skippedOptOut}, Review: ${summary.skippedReview}, AlertSent: ${summary.alertSent}`);
   console.log(`SUMMARY ${JSON.stringify(summary)}`);
   if (summary.failed > 0 && summary.sent === 0) {
     process.exit(1);

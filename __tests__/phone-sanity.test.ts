@@ -42,3 +42,35 @@ describe('phoneProblem', () => {
     expect(error).toBeInstanceOf(Error);
   });
 });
+
+describe('the send-path tables demand a canonical Egyptian mobile (2026-12-30)', () => {
+  it('refuses a 14-digit WhatsApp LID in the queue', () => {
+    expect(phoneProblem({ recipient_phone: '63063441043623', status: 'pending' }, { table: 'whatsapp_queue' })?.code).toBe('phone_looks_like_lid');
+  });
+
+  it('refuses a 10-digit Egyptian mobile whose country code is missing', () => {
+    expect(phoneProblem({ recipient_phone: '1004006170', status: 'queued' }, { table: 'whatsapp_queue' })?.code).toBe('phone_missing_country_code');
+  });
+
+  it('accepts a canonical number', () => {
+    expect(phoneProblem({ recipient_phone: '201004006170', status: 'pending' }, { table: 'whatsapp_queue' })).toBeNull();
+  });
+
+  it('leaves a row that is not going to be dialled alone, so the raw value survives as evidence', () => {
+    expect(phoneProblem({ recipient_phone: '63063441043623', status: 'needs_review' }, { table: 'whatsapp_queue' })).toBeNull();
+  });
+
+  it('covers properties, the table the queue is filled from', () => {
+    expect(phoneProblem({ owner_phone: '1004006170' }, { table: 'properties' })?.code).toBe('phone_missing_country_code');
+    expect(phoneProblem({ owner_phone: '201004006170' }, { table: 'properties' })).toBeNull();
+  });
+
+  it('polices the two tables now', () => {
+    expect(PHONE_TABLES.has('whatsapp_queue')).toBe(true);
+    expect(PHONE_TABLES.has('properties')).toBe(true);
+  });
+
+  it('keeps the narrow format-only check when no table is given', () => {
+    expect(phoneProblem({ phone: '+971501234567' })).toBeNull();
+  });
+});
