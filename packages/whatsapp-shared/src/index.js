@@ -21,7 +21,6 @@ module.exports = {
   brochureManager,
   propertyEvaluator,
   supabaseService,
-  firebaseService: supabaseService,
   emailService,
   propertyMatcher,
   memoryService,

@@ -176,3 +176,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 157 | 20261228_157_push_notifications.sql | #1548 | open |
 | 158 | 20261228_158_workflow_studio_dead_project_and_link.sql | #1605 | open |
 | 159 | 20261228_159_publish_gate_requires_bedrooms.sql | #1609 | open |
+| 160 | 20261230_160_system_state_and_client_memory.sql | - | open |

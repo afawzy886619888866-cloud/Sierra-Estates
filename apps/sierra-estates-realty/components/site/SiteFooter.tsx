@@ -4,11 +4,11 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Briefcase, ClipboardList, LogIn, MapPin, Mail, Phone, PlusCircle } from 'lucide-react';
-import { Facebook, Instagram, Linkedin, Twitter } from './SocialIcons';
+import { Facebook, Instagram } from './SocialIcons';
 import { useSite } from '@/lib/site/SiteContext';
 import { SiteConfig } from '@/lib/config';
 import { SHIELD_TIGHT, SHIELD_TIGHT_SIZE } from '@/lib/brand';
-import { localizedHref, hasArabicRoute } from '@/lib/site/arabic-routes';
+import { localizedHref } from '@/lib/site/arabic-routes';
 
 export default function SiteFooter() {
   const { t, lang } = useSite();
@@ -126,10 +126,10 @@ export default function SiteFooter() {
         <div className="foot-bottom">
           <span>{t('rights')}</span>
           <div className="socials">
-            <a href="#" aria-label="Facebook"><Facebook className="i" /></a>
-            <a href="#" aria-label="Instagram"><Instagram className="i" /></a>
-            <a href="#" aria-label="LinkedIn"><Linkedin className="i" /></a>
-            <a href="#" aria-label="Twitter"><Twitter className="i" /></a>
+            <a href={SiteConfig.branding.social.facebook} target="_blank" rel="noopener noreferrer" aria-label="Official Facebook Page"><Facebook className="i" /></a>
+            <a href={SiteConfig.branding.social.whatsappChannel} target="_blank" rel="noopener noreferrer" aria-label="Official WhatsApp Channel">WA Channel</a>
+            <a href={SiteConfig.branding.social.whatsappGroup} target="_blank" rel="noopener noreferrer" aria-label="Official WhatsApp Group">WA Group</a>
+            <a href="https://sierra-estates.net" aria-label="Sierra Estates Website"><Instagram className="i" /></a>
           </div>
         </div>
       </div>

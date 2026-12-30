@@ -20,24 +20,63 @@ import migrationMap from './media-migration-map.json';
  */
 const MEDIA_MIGRATION_MAP = migrationMap as Record<string, string>;
 
+const ACTIVE_SUPABASE_HOST = 'tyubilswpgmyjiaiyogh.supabase.co';
+const R2_PUBLIC_BASE = (
+  process.env.R2_PUBLIC_BASE_URL ||
+  process.env.NEXT_PUBLIC_MEDIA_BASE_URL ||
+  'https://media.sierra-estates.net'
+).replace(/\/+$/, '');
+
+function isNonCanonicalSupabaseHost(hostname: string): boolean {
+  const h = hostname.toLowerCase();
+  return h.endsWith('.supabase.co') && h !== ACTIVE_SUPABASE_HOST;
+}
+
+function isSupabaseStorageUrlLocal(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname.toLowerCase().endsWith('.supabase.co') && parsed.pathname.includes('/storage/');
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Translate one stored media URL to the host we control.
+ * Translate one stored media URL to the host we control (Cloudflare R2).
  *
- * Returns the input unchanged when it is not in the map, and `undefined` when
- * the input is not a usable string — callers treat that as "no image", which is
- * what they already did before this existed.
+ * - Mapped legacy CDN URLs resolve to `media.sierra-estates.net`.
+ * - Active Supabase Storage URLs rewrite directly to R2 (`media.sierra-estates.net/<key>`)
+ *   so 0 bytes of image traffic hit Supabase Storage.
+ * - Non-canonical (retired) `*.supabase.co` URLs return `undefined` (dead host).
  */
 export function migrateMediaUrl(url?: string | null): string | undefined {
   if (typeof url !== 'string' || url.length === 0) return undefined;
   const mapped = MEDIA_MIGRATION_MAP[url];
   if (mapped) return mapped;
   const bare = url.split('?')[0];
-  return MEDIA_MIGRATION_MAP[bare] ?? url;
+  if (MEDIA_MIGRATION_MAP[bare]) return MEDIA_MIGRATION_MAP[bare];
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
+    if (isNonCanonicalSupabaseHost(host)) return undefined;
+    if (isSupabaseStorageUrlLocal(url)) {
+      const m = /^\/storage\/v1\/object\/(?:public|sign)\/[^/]+\/(.+)$/.exec(parsed.pathname);
+      if (m && m[1]) {
+        return `${R2_PUBLIC_BASE}/${m[1].replace(/^\/+/, '')}`;
+      }
+      return undefined;
+    }
+  } catch {
+    return url;
+  }
+  return url;
 }
 
-/** Translate a list of media URLs, leaving unmapped entries untouched. */
+/** Translate a list of media URLs, dropping dead non-canonical Supabase URLs. */
 export function migrateMediaUrls(urls: readonly string[]): string[] {
-  return urls.map((url) => migrateMediaUrl(url) ?? url);
+  return urls
+    .map((url) => migrateMediaUrl(url))
+    .filter((u): u is string => typeof u === 'string' && u.length > 0);
 }
 
 /**
@@ -75,52 +114,32 @@ export function isNotAUnitPhoto(url?: string | null): boolean {
 
 export function isForeignMediaUrl(url?: string | null): boolean {
   if (typeof url !== 'string' || url.length === 0) return false;
-  return url.startsWith('https://static.shared.propertyfinder.eg/')
-    || url.includes('gaxfqcietzoonlmatiot.supabase.co');
+  if (url.startsWith('https://static.shared.propertyfinder.eg/')) return true;
+  try {
+    const parsed = new URL(url);
+    return isNonCanonicalSupabaseHost(parsed.hostname) || isSupabaseStorageUrlLocal(url);
+  } catch {
+    return false;
+  }
 }
 
 /**
- * Source URLs that could not be copied, verified 2026-12-24.
- *
- * Eight are photos of two WhatsApp-imported units that live only in the retired
- * Supabase project, which answers 402 to every request; the originals are in
- * the owner's own WhatsApp thread. One is a Property Finder file that answers
- * 403 and is the cover of three Eastown listings.
- *
- * They are listed here, not deleted from the database, so a render can tell
- * "this photo is known dead" apart from "this listing has no photo" and fall
- * back to a curated compound photo instead of serving a broken image.
+ * Known unrecoverable third-party URLs.
+ * Any non-canonical `*.supabase.co` host is automatically rejected by
+ * `isNonCanonicalSupabaseHost()` without storing retired project refs in code.
  */
 export const DEAD_MEDIA_URLS: readonly string[] = [
-  'https://gaxfqcietzoonlmatiot.supabase.co/storage/v1/object/public/property-media/whatsapp-units/ca64a2cede124989/IMG-20250515-WA0162.jpg',
-  'https://gaxfqcietzoonlmatiot.supabase.co/storage/v1/object/public/property-media/whatsapp-units/ca64a2cede124989/IMG-20250515-WA0164.jpg',
-  'https://gaxfqcietzoonlmatiot.supabase.co/storage/v1/object/public/property-media/whatsapp-units/ca64a2cede124989/IMG-20250515-WA0165.jpg',
-  'https://gaxfqcietzoonlmatiot.supabase.co/storage/v1/object/public/property-media/whatsapp-units/ca64a2cede124989/IMG-20250515-WA0166.jpg',
-  'https://gaxfqcietzoonlmatiot.supabase.co/storage/v1/object/public/property-media/whatsapp-units/e24cd26660337101/IMG-20250512-WA0163.jpg',
-  'https://gaxfqcietzoonlmatiot.supabase.co/storage/v1/object/public/property-media/whatsapp-units/e24cd26660337101/IMG-20250512-WA0164.jpg',
-  'https://gaxfqcietzoonlmatiot.supabase.co/storage/v1/object/public/property-media/whatsapp-units/e24cd26660337101/IMG-20250512-WA0165.jpg',
-  'https://gaxfqcietzoonlmatiot.supabase.co/storage/v1/object/public/property-media/whatsapp-units/e24cd26660337101/IMG-20250512-WA0166.jpg',
   'https://static.shared.propertyfinder.eg/media/images/listing/01JNT5G6WQ0X89RGT5KH5THTH9/da58296a-ed1e-11ef-9c46-0a0bf5daed27-bf30c487-1959-4b13-8ae8-67e42d7658c1.png',
 ];
 
 const DEAD_MEDIA = new Set(DEAD_MEDIA_URLS);
 
-/**
- * Hosts that are dead as a whole, not file by file.
- *
- * The retired project answers 402 to every request, so enumerating its files
- * was the wrong shape: the first list named the eight photos that appeared in
- * a page's HTML and missed the seventeen that only appear in a gallery. A host
- * that is gone is gone for every path under it.
- */
-const DEAD_MEDIA_HOSTS: readonly string[] = ['gaxfqcietzoonlmatiot.supabase.co'];
-
-/** True when this source URL is known to be unrecoverable. */
+/** True when this source URL is known to be unrecoverable or from a retired Supabase host. */
 export function isDeadMediaUrl(url?: string | null): boolean {
   if (typeof url !== 'string' || url.length === 0) return false;
   if (DEAD_MEDIA.has(url)) return true;
   try {
-    return DEAD_MEDIA_HOSTS.includes(new URL(url).hostname);
+    return isNonCanonicalSupabaseHost(new URL(url).hostname);
   } catch {
     return false;
   }

@@ -36,6 +36,8 @@ import { getEcoSmartTagMeta } from '@/lib/services/listing-normalize';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import { SiteConfig } from '@/lib/config';
 import { listingDateLabels } from '@/lib/inventory/freshness';
+import { migrateMediaUrl } from '@/lib/media/remote-media';
+import { isSupabaseStorageUrl } from '@/lib/media/r2-media';
 
 // AI scores are optional on public inventory units (anti-fabrication rule 5:
 // hide rather than synthesize). Never dereference an undefined score — render
@@ -118,18 +120,25 @@ export default function PropertyCard({
     </span>
   ) : null;
 
+  const sanitizeCardImg = (url?: string | null): string => {
+    const mapped = migrateMediaUrl(url);
+    if (!mapped || isSupabaseStorageUrl(mapped)) return '';
+    return mapped;
+  };
+  const safeHeroImg = sanitizeCardImg(p.img);
   const validImages = Array.isArray(p.images)
-    ? p.images.filter(
-        (x) =>
-          typeof x === 'string' &&
-          x.startsWith('http') &&
-          !isStockPhotoUrl(x) &&
-          !x.includes('placeholder') &&
-          !x.includes('stock')
-      )
+    ? p.images
+        .map((x) => (typeof x === 'string' ? sanitizeCardImg(x) : ''))
+        .filter(
+          (x) =>
+            x.startsWith('http') &&
+            !isStockPhotoUrl(x) &&
+            !x.includes('placeholder') &&
+            !x.includes('stock')
+        )
     : [];
-  const imageList = validImages.length > 0 ? validImages : [p.img];
-  const currentImg = imageList[activeImgIndex] || p.img;
+  const imageList = validImages.length > 0 ? validImages : [safeHeroImg].filter(Boolean);
+  const currentImg = imageList[activeImgIndex] || safeHeroImg;
 
   const handleNextImg = (e: React.MouseEvent) => {
     e.preventDefault();

@@ -34,13 +34,32 @@ export const SiteConfig = {
     // without authoritative evidence.
     name: "Sierra Estates",
     legalName: "Sierra Blu Realty & Sierra Estates Real Estate Investment",  // brand-ok: the legally registered entity name; changing it needs authoritative evidence
-    tagline: "Beyond Brokerage — Smarter Decisions, AI-Driven.",
+    tagline: "BEST DECISIONS, AI-DRIVEN.",
     foundedIn: "2026",
     palette: {
-      navy: "#0A1628",
-      gold: "#C9A84C",
-      ivory: "#F4F0E8",
-      sierraBlue: "#BFDAF7",
+      navy: "#0B192C",
+      gold: "#C49A45",
+      ivory: "#F7F8F9",
+      sierraBlue: "#00AEFF",
+      light: {
+        canvas: "#F7F8F9",
+        surface: "#FFFFFF",
+        primary: "#004274",
+        accent: "#00AEFF",
+        gold: "#C49A45",
+      },
+      dark: {
+        canvas: "#0B192C",
+        surface: "#13243A",
+        primary: "#1E4E79",
+        accent: "#38BDF8",
+        gold: "#D4AF5A",
+      },
+    },
+    social: {
+      facebook: "https://www.facebook.com/profile.php?id=61566075699031",
+      whatsappChannel: "https://whatsapp.com/channel/0029VbBLhcR2ER6bGJ2HXV41",
+      whatsappGroup: "https://chat.whatsapp.com/D6AExC2APpoArzhYkmns5i",
     },
     fonts: {
       headings: "Playfair Display, serif",

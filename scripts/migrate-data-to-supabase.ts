@@ -434,7 +434,8 @@ async function migrateAllData() {
       category: 'database',
       key: 'system.database.compat',
       value: {
-        adapter: '@sierra-estates/db/firebase-compat-supabase',
+        adapter: '@sierra-estates/db',
+
         supportedTables: [
           'listings', 'leads', 'profiles', 'compounds', 'unified_memory',
           'inquiries', 'whatsapp_queue', 'whatsapp_conversations', 'deals', 'activities'

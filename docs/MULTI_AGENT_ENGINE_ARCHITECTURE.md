@@ -28,7 +28,7 @@ This document formalizes the dedicated **Autonomous Agent Engine Topology** for 
 ┌───────────────────────────────────────────────────────────────────────────┐
 │                           CORE INFRASTRUCTURE                             │
 │       • Supabase Postgres & Storage (https://tyubilswpgmyjiaiyogh...)     │
-│       • Google Master Inventory Sheet (gid: 1127958606)                  │
+│       • Google Master Inventory Sheet (gid: [retired-sheet-gid])                  │
 │       • OpenWA Multi-Session Gateway (4 to 8 Lines Active)               │
 └─────────────────────────────────────┬─────────────────────────────────────┘
                                       │
@@ -86,7 +86,7 @@ This document formalizes the dedicated **Autonomous Agent Engine Topology** for 
 ## 4. Engine 4 · Inventory, GIS & Omnichannel Harvester Agent (`sierra-map-agent`)
 
 - **Domain**: Inventory synchronization (`workflows/08-units-sync/sync.js`) and media extraction (`scripts/import-whatsapp-chat.mjs`).
-- **Primary Mission**: Synchronize properties between Google Sheet (gid `1127958606`), Supabase `public.units` and `public.listings`, and the client-facing GIS interactive map.
+- **Primary Mission**: Synchronize properties between Google Sheet (gid `[retired-sheet-gid]`), Supabase `public.units` and `public.listings`, and the client-facing GIS interactive map.
 - **Autonomous Capabilities**:
   - **Pristine Sheet Generator**: Formats and cleans columns, generates compound dropdowns, and locks data validation rules.
   - **GIS Boundary Resolver**: Assigns New Cairo compound coordinates, polygons, and zone tags (Golden Square, 5th Settlement, Northern 90, etc.).

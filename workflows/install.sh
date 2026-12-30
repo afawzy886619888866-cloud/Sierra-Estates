@@ -46,10 +46,10 @@ WF_SLOT_DEADLINE_MS=1380000
 # (EC2 control-plane default). A second host (e.g. Windows bottom side)
 # sets RUNNER_WORKFLOWS=owner-outreach so nothing else double-dispatches.
 # RUNNER_WORKFLOWS=owner-outreach
-# Owner inventory sheet (public gviz read). gid 1127958606 = the owner
+# Owner inventory sheet (public gviz read). gid 1734301610 = the owner
 # inventory tab — do NOT use the broker-inbox gid here.
 UNITS_SHEET_ID=1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY
-UNITS_SHEET_GID=1127958606
+UNITS_SHEET_GID=1734301610
 # Sheet contact-date write-back (Apps Script web app):
 # WF_SHEET_WRITE_URL=https://script.google.com/macros/s/.../exec
 # WF_SHEET_WRITE_SECRET=__WRITE_SECRET__

@@ -16,7 +16,7 @@ This document is the **single source of truth** for all deployment, operations, 
 |---|---|---|---|---|
 | **Client Luxury Portal** | `https://sierra-estates.net` | `sierra-estates` (unified) | Next.js 16.4 (App Router) via OpenNext | Green CI `workflow_run` / manual dispatch → `deploy-cloudflare.yml` |
 | **Admin Intelligence OS** | `https://admin.sierra-estates.net` | `sierra-estates` (unified, host rewrite to `/admin` + Zero Trust Access) | Next.js 16.4 (App Router) via OpenNext | Same workflow — single worker, no separate deploy |
-| **Projects Agent (imported, not production-ready)** | `apps/projects-agent` — no production URL | Not configured; no additional worker | Next.js + Eve; auth/runtime still expects Vercel environment values | No deployment until adapted to the unified Cloudflare Worker |
+| **Projects Agent (retired)** | `apps/projects-agent` — removed | Removed (dead Vercel Eve template) | Retired | Deleted during legacy platform purge |
 | **Static Portal (Fallback)** | `deploy/` directory — the old static site. **Not deployed, and not in the production path**: the Worker serves the console from `app/admin` | none | none | Nothing deploys it; kept as history |
 | **Authoritative Database** | Supabase Postgres | `tyubilswpgmyjiaiyogh.supabase.co` | PostgreSQL 15 + pgvector | `.github/workflows/deploy-supabase.yml` applies the chain on a push touching `supabase/**`; `supabase/MIGRATION_NUMBERS.md` is the ledger |
 | **WhatsApp RAG Gateway** | OpenWA 8-Line Pool (`:2785`) | Container / Cloudflare Tunnel | Node.js OpenWA | `infra/docker-compose.rag-station.yml` |

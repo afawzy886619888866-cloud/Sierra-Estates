@@ -1,0 +1,127 @@
+{
+  "version": "3.0.0",
+  "name": "Sierra Estates",
+  "repo": "afawzy886619888866-cloud/Sierra-Estates",
+  "site": "https://sierra-estates.net",
+  "admin": "https://admin.sierra-estates.net",
+  "operator": {
+    "mode": "solo-operator",
+    "name": "Ahmed Fawzy",
+    "nameAr": "أحمد فوزي",
+    "publicPhone": "01133892192",
+    "publicPhoneE164": "+201133892192",
+    "publicPhoneDisplay": "+20 113 389 2192",
+    "domain": "sierra-estates.net",
+    "ownerPhoneVisibleOnlyIn": "/admin"
+  },
+  "sheet": {
+    "workbookTitle": "King Master",
+    "workbookId": "1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY",
+    "tabName": "Master_Inventory",
+    "tabGid": "1734301610",
+    "columnRange": "A:AH",
+    "columnCount": 34,
+    "statusColumns": {
+      "creativeStatus": "AG",
+      "socialStatus": "AH"
+    }
+  },
+  "supabase": {
+    "activeRef": "tyubilswpgmyjiaiyogh",
+    "activeUrl": "https://tyubilswpgmyjiaiyogh.supabase.co",
+    "role": "text_json_db_client_memory_system_state_only",
+    "zeroImagesInStorage": true,
+    "tables": {
+      "listings": "public.listings",
+      "clientMemory": "public.client_memory",
+      "systemState": "public.system_state",
+      "clientRequests": "public.client_requests",
+      "unifiedMemory": "public.unified_memory"
+    },
+    "migrationsWorkflow": ".github/workflows/deploy-supabase.yml"
+  },
+  "r2": {
+    "bucketName": "property-media",
+    "binding": "PROPERTY_MEDIA",
+    "publicBaseUrl": "https://media.sierra-estates.net",
+    "keyPattern": "units/<unit_code>/<index>.webp",
+    "thumbPattern": "units/<unit_code>/thumb-<index>.webp",
+    "creativePrefix": "units/<unit_code>/creative"
+  },
+  "channels": {
+    "line-2": {
+      "purpose": "live_clients",
+      "agents": ["leila", "openclaw"],
+      "failoverMode": "primary_fallback",
+      "sharedMemoryTable": "public.client_memory",
+      "publicPhone": "01133892192",
+      "coldOutreachAllowed": false
+    },
+    "line-6": {
+      "purpose": "owner_outreach",
+      "allowedWindowCairo": [12, 20],
+      "maxMessagesPerHour": 4,
+      "minMessagesPerHour": 3,
+      "jitterMinutes": [3, 7],
+      "skipStatuses": ["Conflicts", "Needs_Review", "REVIEW_REQUIRED"],
+      "mediaCollectionWindowHours": 24,
+      "liveClientsAllowed": false
+    },
+    "line-7": {
+      "purpose": "owner_outreach",
+      "allowedWindowCairo": [12, 20],
+      "maxMessagesPerHour": 4,
+      "minMessagesPerHour": 3,
+      "jitterMinutes": [3, 7],
+      "skipStatuses": ["Conflicts", "Needs_Review", "REVIEW_REQUIRED"],
+      "mediaCollectionWindowHours": 24,
+      "liveClientsAllowed": false
+    }
+  },
+  "brand": {
+    "version": "3.0",
+    "name": "Sierra Estates",
+    "nameAr": "سييرا إستيتس",
+    "slogan": "BEST DECISIONS, AI-DRIVEN.",
+    "forbidLeadingThe": true,
+    "logos": {
+      "dark": "Dark Logo.jpg",
+      "lightWithSlogan": "Light Olgo with slogan.png",
+      "luxury": "Luxuaru use logo .png",
+      "webShieldTight": "/assets/brand/sierra-shield-tight.png",
+      "webShieldClearsafe": "/assets/brand/sierra-shield-clearsafe.png"
+    },
+    "palette": {
+      "light": {
+        "canvas": "#F7F8F9",
+        "surface": "#FFFFFF",
+        "primary": "#004274",
+        "accent": "#00AEFF",
+        "gold": "#C49A45"
+      },
+      "dark": {
+        "canvas": "#0B192C",
+        "surface": "#13243A",
+        "primary": "#1E4E79",
+        "accent": "#38BDF8",
+        "gold": "#D4AF5A"
+      }
+    },
+    "officialLinks": {
+      "facebook": "https://www.facebook.com/profile.php?id=61566075699031",
+      "whatsappChannel": "https://whatsapp.com/channel/0029VbBLhcR2ER6bGJ2HXV41",
+      "whatsappGroup": "https://chat.whatsapp.com/D6AExC2APpoArzhYkmns5i"
+    }
+  },
+  "security": {
+    "allowedSupabaseRefs": ["tyubilswpgmyjiaiyogh"],
+    "bannedPlatforms": ["firebase", "firestore", "vercel"],
+    "bannedLegacyRefSha256": {
+      "closedSupabaseRef": "81c930f6f001c867cbed8f7e52392c7a131fb361582fe117081f494e8b74c435",
+      "retiredSheetGidPrimary": "0ca89c96c823a5f395342104f40bfed209c20c8816d189da404748ded6fa5bc9",
+      "retiredArchiveWorkbookId": "e6cc07fbba61959abc6e82fe1b5ab6a2d2d463bb7a3020342ad2eb62cc11f6da",
+      "retiredSheetGidAlt1": "0f9ba48065ea520461e2c59ad79fe6696eb79fd795426aebef73b645127f42d5",
+      "retiredSheetGidAlt2": "ed7d61daff807a918629e5b9f5b25b8b3676f95a58d2ab0419965a5ea98905c0"
+    }
+  }
+}

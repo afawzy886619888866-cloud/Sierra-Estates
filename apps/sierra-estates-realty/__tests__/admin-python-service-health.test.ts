@@ -24,7 +24,7 @@ describe('GET /api/admin/python-service/health', () => {
     verifyAdminRequest.mockResolvedValueOnce({
       authenticated: true,
       uid: 'test-admin-uid',
-      method: 'firebase',
+      method: 'supabase',
     });
 
     const { GET } = require('@/app/api/admin/python-service/health/route');
@@ -52,7 +52,7 @@ describe('GET /api/admin/python-service/health', () => {
     verifyAdminRequest.mockResolvedValueOnce({
       authenticated: true,
       uid: 'test-admin-uid',
-      method: 'firebase',
+      method: 'supabase',
     });
 
     const { GET } = require('@/app/api/admin/python-service/health/route');

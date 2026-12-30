@@ -1225,6 +1225,15 @@
         "worker"
       ],
       "note": "Pollinations key; the provider works keyless, so this is optional."
+    },
+    {
+      "name": "R2_SECRET_ACCESS_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "S3-compatible secret key for Cloudflare R2 media uploads (zero Supabase Storage egress)."
     }
   ],
   "variables": [

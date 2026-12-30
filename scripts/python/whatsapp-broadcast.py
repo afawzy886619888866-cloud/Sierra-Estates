@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Send templated WhatsApp broadcast messages from CSV or Firestore leads."""
+"""Send templated WhatsApp broadcast messages from CSV or Supabase leads."""
 
 from __future__ import annotations
 
@@ -48,16 +48,6 @@ def _read_csv_leads(input_path: Path) -> list[dict[str, Any]]:
     with input_path.open('r', encoding='utf-8', newline='') as handle:
         return list(csv.DictReader(handle))
 
-
-def _read_firestore_leads(project_id: str | None, collection_name: str) -> list[dict[str, Any]]:
-    """Read leads from Firestore (legacy fallback — deprecated).
-
-    Supabase is the only supported source since 2026-09-20. This stub remains
-    so old CLI invocations fail with a clear message instead of crashing.
-    """
-    raise RuntimeError(
-        'Firestore source is no longer supported. Re-run with --source=supabase (the default).'
-    )
 
 
 def _score_value(lead: dict[str, Any]) -> int:
@@ -116,7 +106,7 @@ def parse_args() -> argparse.Namespace:
     """Parse CLI arguments."""
     parser = argparse.ArgumentParser(description='Broadcast templated WhatsApp messages to Sierra Estates leads.')
     parser.add_argument('--template', required=True, help='Message template, e.g. "Hi {name}".')
-    parser.add_argument('--source', choices=('csv', 'firestore', 'supabase'), default='supabase', help='Lead source to read from (default: supabase).')
+    parser.add_argument('--source', choices=('csv', 'supabase'), default='supabase', help='Lead source to read from (default: supabase).')
     parser.add_argument('--dry-run', action='store_true', help='Preview messages without sending them.')
     parser.add_argument('--min-score', type=int, default=0, help='Only send to leads at or above this score.')
     parser.add_argument('--input', default='leads.csv', help='CSV input path when --source=csv.')

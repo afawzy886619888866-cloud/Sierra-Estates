@@ -14,7 +14,7 @@ async function checkGid(gid) {
 }
 
 async function main() {
-  const gids = ['0', '1', '1127958606', '341562911', '123456'];
+  const gids = ['0', '1', '1734301610', '123456'];
   for (const g of gids) {
     const r = await checkGid(g);
     if (r.ok) {

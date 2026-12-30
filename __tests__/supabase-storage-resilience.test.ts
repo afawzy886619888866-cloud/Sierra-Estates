@@ -1,69 +1,40 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { StorageService } from "../apps/sierra-estates-realty/lib/services/StorageService";
+import {
+  buildR2UnitKey,
+  buildR2UnitThumbKey,
+  isSupabaseStorageUrl,
+  rewriteToR2PublicUrl,
+} from "../apps/sierra-estates-realty/lib/media/r2-media";
 
-describe("Supabase Storage & Vercel Resilience Suite", () => {
+describe("Cloudflare R2 & Media Storage Resilience Suite", () => {
   beforeAll(() => {
     process.env.NEXT_PUBLIC_SUPABASE_URL =
       process.env.NEXT_PUBLIC_SUPABASE_URL ||
-      "https://gaxfqcietzoonlmatiot.supabase.co";
-    // SECURITY FIX (2026-10-12): this file previously hard-coded a LIVE
-    // service_role JWT as a fallback — a full RLS-bypassing credential
-    // committed to the repository (confirmed active via a read-only probe).
-    // The credential is removed here and MUST BE ROTATED in the Supabase
-    // dashboard (project gaxfqcietzoonlmatiot). Tests that need the service
-    // key must inject it via the environment; without it this suite skips
-    // live storage calls rather than using an embedded secret.
-    // (The anon keys used elsewhere in the repo are public-by-design.)
-    process.env.SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-    process.env.SUPABASE_PROPERTY_MEDIA_BUCKET = "property-media";
+      "https://tyubilswpgmyjiaiyogh.supabase.co";
+    process.env.R2_PUBLIC_BASE_URL = "https://media.sierra-estates.net";
+    process.env.R2_BUCKET_NAME = "property-media";
   });
 
-  it("StorageService uploads base64 asset and returns public URL", async () => {
-    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      console.warn("Skipping live StorageService upload test: SUPABASE_SERVICE_ROLE_KEY not configured.");
-      return;
-    }
-    // Generate a 1x1 pixel base64 test image
-    const sampleBase64 =
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
-    const publicUrl = await StorageService.uploadPropertyMedia(
-      "unit-test-101",
-      sampleBase64,
-      "image/png",
-      "test-pixel.png",
-    );
-
-    expect(publicUrl).toBeDefined();
-    expect(publicUrl).toContain(
-      "https://gaxfqcietzoonlmatiot.supabase.co/storage/v1/object/public/property-media/",
-    );
-    expect(publicUrl).toContain("properties/unit-test-101/");
+  it("builds deterministic Cloudflare R2 keys for full and thumbnail WebP photos", () => {
+    expect(buildR2UnitKey("SE-MIV-001", 0)).toBe("units/SE-MIV-001/0.webp");
+    expect(buildR2UnitThumbKey("SE-MIV-001", 0)).toBe("units/SE-MIV-001/thumb-0.webp");
+    expect(buildR2UnitKey(" nc miv 002 ", 3)).toBe("units/NC-MIV-002/3.webp");
   });
 
-  it("StorageService handles base64 with data URI prefix and uploads successfully", async () => {
-    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      console.warn("Skipping live StorageService upload test: SUPABASE_SERVICE_ROLE_KEY not configured.");
-      return;
-    }
-    const dataUri =
-      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
-    const publicUrl = await StorageService.uploadPropertyMedia(
-      "unit-test-101",
-      dataUri,
-      "image/png",
-      "test-data-uri.png",
+  it("detects and rewrites Supabase Storage URLs onto Cloudflare R2 public base", () => {
+    const sbUrl =
+      "https://tyubilswpgmyjiaiyogh.supabase.co/storage/v1/object/public/property-media/units/SE-1/0.webp";
+    expect(isSupabaseStorageUrl(sbUrl)).toBe(true);
+    expect(rewriteToR2PublicUrl(sbUrl)).toBe(
+      "https://media.sierra-estates.net/units/SE-1/0.webp",
     );
-
-    expect(publicUrl).toBeDefined();
-    expect(publicUrl).toContain(
-      "https://gaxfqcietzoonlmatiot.supabase.co/storage/v1/object/public/property-media/",
-    );
-    expect(publicUrl).toContain("properties/unit-test-101/");
+    expect(
+      isSupabaseStorageUrl("https://media.sierra-estates.net/units/SE-1/0.webp"),
+    ).toBe(false);
   });
 
-  it("verifies public Supabase storage bucket configuration", () => {
-    const bucket =
-      process.env.SUPABASE_PROPERTY_MEDIA_BUCKET || "property-media";
-    expect(bucket).toBe("property-media");
+  it("verifies Cloudflare R2 bucket configuration with zero Supabase image egress", () => {
+    expect(process.env.R2_BUCKET_NAME).toBe("property-media");
+    expect(process.env.R2_PUBLIC_BASE_URL).toBe("https://media.sierra-estates.net");
   });
 });
