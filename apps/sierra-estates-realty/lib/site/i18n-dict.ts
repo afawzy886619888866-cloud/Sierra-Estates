@@ -5,8 +5,8 @@ export const I18N = {
     en: {
       dir: 'ltr',
       brandName: 'SIERRA ESTATES',
-      brandSub: 'THE BEST DECISIONS, AI-DRIVEN.',
-      brandSubOfficial: 'THE BEST DECISIONS, AI-DRIVEN.',
+      brandSub: 'BEST DECISIONS, AI-DRIVEN.',
+      brandSubOfficial: 'BEST DECISIONS, AI-DRIVEN.',
       navHome: 'Home', navProps: 'Properties', navCpds: 'Compounds & Map', navBest: 'Best Listings', navCareer: 'Career', navAgents: 'Agents', navContact: 'Contact', navAI: 'AI Tools', navProjects: 'Important Projects',
       signIn: 'Sign In', langBtn: 'العربية',
       themeLight: 'Light', themeDark: 'Dark',
