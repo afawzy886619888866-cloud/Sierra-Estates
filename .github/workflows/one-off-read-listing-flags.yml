@@ -1,0 +1,73 @@
+name: One-off read - listing flags
+
+# TEMPORARY (2026-12-30). One read-only diagnostic, added so a single unit's
+# flags can be inspected without a database console and without printing a row:
+# id, code, status, publish_status, publish_to_client, whether a photo is
+# stored, and two timestamps. Plus aggregate counts by source and by flag.
+#
+# It exists because production-smoke has been failing on /property/2e54c2d6-...
+# and the only public reads available are filtered by the very flags in
+# question. It reads; it writes nothing. Delete it once the answer is recorded.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    name: Read the flags
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - name: The unit, flags only
+        run: |
+          set -euo pipefail
+          curl -sS --fail-with-body --max-time 30 \
+            -H "apikey: ${SUPABASE_SECRET_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+            "${SUPABASE_URL}/rest/v1/listings?select=id,code,status,publish_status,publish_to_client,img,images,updated_at,last_sync_at&or=(code.eq.NC-S-2455,id.eq.2e54c2d6-75f6-47bc-94a7-30510bce7837)" \
+            | jq -c '.[] | {id, code, status, publish_status, publish_to_client, has_img: (.img != null), n_images: ((.images // []) | length), updated_at, last_sync_at}'
+          echo "done"
+
+      - name: Counts, publish-gated set by flag and by source
+        run: |
+          set -euo pipefail
+          count() {
+            curl -sS -I --max-time 30 \
+              -H "apikey: ${SUPABASE_SECRET_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+              -H "Prefer: count=exact" \
+              -H "Range-Unit: items" \
+              -H "Range: 0-0" \
+              "${SUPABASE_URL}/rest/v1/listings?select=id&$1" \
+              | tr -d '\r' | awk 'tolower($1)=="content-range:"{print $2}' | sed 's#.*/##'
+          }
+          BASE='status=in.(active,available)&publish_status=eq.PUBLISHABLE'
+          echo "gated total                $(count "$BASE")"
+          echo "gated client=false         $(count "$BASE&publish_to_client=is.false")"
+          echo "gated client=true          $(count "$BASE&publish_to_client=is.true")"
+          echo "gated from master sheet    $(count "$BASE&sync_source=eq.master-owner-sheet")"
+          echo "gated sheet + client=false $(count "$BASE&sync_source=eq.master-owner-sheet&publish_to_client=is.false")"
+          echo "publishable any status     $(count 'publish_status=eq.PUBLISHABLE')"
+          echo "review_required            $(count 'publish_status=eq.REVIEW_REQUIRED')"
+
+      - name: Counts, status values
+        run: |
+          set -euo pipefail
+          count() {
+            curl -sS -I --max-time 30 \
+              -H "apikey: ${SUPABASE_SECRET_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+              -H "Prefer: count=exact" \
+              -H "Range-Unit: items" \
+              -H "Range: 0-0" \
+              "${SUPABASE_URL}/rest/v1/listings?select=id&$1" \
+              | tr -d '\r' | awk 'tolower($1)=="content-range:"{print $2}' | sed 's#.*/##'
+          }
+          for st in active available pending published draft reserved rented off_market expired; do
+            echo "status=${st} $(count "status=eq.${st}")"
+          done
