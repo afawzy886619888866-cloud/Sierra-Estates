@@ -33,6 +33,7 @@ on:
           - thin_rows
           - photo_gap
           - whatsapp_queue
+          - listings_phone
 
 permissions:
   contents: read
@@ -159,6 +160,21 @@ jobs:
               count api_predicate_with_pin "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null"
               count api_predicate_with_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&photo_count=gt.0"
               count api_predicate_with_pin_and_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null&photo_count=gt.0"
+              ;;
+            listings_phone)
+              # 2026-12-30: packages/db/lib/phone-sanity.ts now treats `listings`
+              # as a strict table, so a listings write whose phone is not a
+              # canonical Egyptian mobile is refused at the door. These counts
+              # say how many rows already carry such a value, per column, so the
+              # blast radius of that rule is a number and not a worry.
+              # A count of ERROR means the column does not exist on listings.
+              count_in listings phone_not_201 "phone=not.is.null&phone=not.like.201*"
+              count_in listings contact_phone_not_201 "contact_phone=not.is.null&contact_phone=not.like.201*"
+              count_in listings owner_phone_not_201 "owner_phone=not.is.null&owner_phone=not.like.201*"
+              count_in listings broker_phone_not_201 "broker_phone=not.is.null&broker_phone=not.like.201*"
+              count_in listings sender_phone_not_201 "sender_phone=not.is.null&sender_phone=not.like.201*"
+              count_in listings phone_normalized_not_201 "phone_normalized=not.is.null&phone_normalized=not.like.201*"
+              count_in listings phone_present "phone=not.is.null"
               ;;
             whatsapp_queue)
               # 2026-12-30. The WhatsApp queue is drained by a cron in hours
