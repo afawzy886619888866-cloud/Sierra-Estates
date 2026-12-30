@@ -622,11 +622,23 @@ async function runWorkflow(slug, trigger = 'cron') {
       (combined.match(/^BLOCKED: (.+)$/m) || [])[1] ||
       (combined.split('\n').filter(Boolean).pop() || '').slice(0, 300);
 
+    // A workflow that decided not to act says so, and it is not 'ok' (2026-12-30).
+    // Exit 4 plus a 'SKIPPED: <reason>' line is the contract: the label carries
+    // the reason, so a lane that has stopped sending shows as
+    // '<runner>:skipped:no_ready_line' instead of a green run.
+    //
+    // Exit 3 is deliberately NOT used: propertyfinder-ad-push already exits 3 for
+    // 'unconfigured', which is a fault. Reading it as a skip would hide a broken
+    // workflow behind an honest-looking label.
+    const skipReason = (combined.match(/^SKIPPED: ([a-z0-9_]+)/m) || [])[1] || null;
+
     let exitKind = 'error';
     if (exit.signal || exit.code === -1) {
       exitKind = 'timeout';
     } else if (exit.code === 2) {
       exitKind = 'unconfigured';
+    } else if (exit.code === 4) {
+      exitKind = 'skipped';
     } else if (exit.code === 0) {
       const hasFailedSummary = /"sent":\s*0\b/.test(summaryLine) && /"failed":\s*[1-9]\d*/.test(summaryLine);
       const isExplicitFail = /\bFAILED:/i.test(summaryLine) || /^FAILED\b/i.test(summaryLine);
@@ -640,6 +652,7 @@ async function runWorkflow(slug, trigger = 'cron') {
     const entry = {
       at: new Date().toISOString(),
       exit: exitKind,
+      ...(skipReason ? { skipReason } : {}),
       ms: durationMs,
       trigger,
       summary: summaryLine.slice(0, 300),
@@ -664,7 +677,7 @@ async function runWorkflow(slug, trigger = 'cron') {
         lastRunMs: durationMs,
         successRate: st?.successRate ?? undefined,
         runsBump: runsNow,
-        label: `${RUNNER_LABEL}:${exitKind}`,
+        label: `${RUNNER_LABEL}:${exitKind}${skipReason ? `:${skipReason}` : ''}`,
       });
     } catch (e) {
       log(`${slug}: telemetry patch failed: ${e.message}`);
