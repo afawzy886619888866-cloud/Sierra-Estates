@@ -1153,6 +1153,78 @@
       "where": [
         "worker"
       ]
+    },
+    {
+      "name": "FREELLMAPI_UPSTREAM_URL",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "self-hosted freellmapi gateway base URL; the router substitutes it into the freellmapi-upstream provider row. Empty disables that row."
+    },
+    {
+      "name": "FREELLMAPI_UPSTREAM_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "optional bearer for the self-hosted freellmapi gateway; empty means no Authorization header."
+    },
+    {
+      "name": "CLOUDFLARE_AI_API_TOKEN",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "Workers AI key for the cloudflare-workers-ai provider row; empty records that provider unhealthy."
+    },
+    {
+      "name": "ZHIPU_API_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "Zhipu GLM key for the zhipu-glm provider row; empty records that provider unhealthy."
+    },
+    {
+      "name": "ZAI_API_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "alias for the Zhipu global endpoint key; the router tries the names in order."
+    },
+    {
+      "name": "Z_AI_API_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "alias for the Zhipu global endpoint key; the router tries the names in order."
+    },
+    {
+      "name": "MODELSCOPE_API_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "ModelScope key for the modelscope provider row; empty records that provider unhealthy."
+    },
+    {
+      "name": "POLLINATIONS_API_KEY",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "Pollinations key; the provider works keyless, so this is optional."
     }
   ],
   "variables": [
