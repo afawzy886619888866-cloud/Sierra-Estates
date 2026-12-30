@@ -15,7 +15,7 @@
  *   3. the snapshot is recent enough to be today's catalogue.
  *
  * Run: node scripts/ops/catalogue-integrity.mjs [--base https://sierra-estates.net]
- *      [--max-age-hours 30] [--concurrency 6] [--json]
+ *      [--max-age-hours 30] [--concurrency 2] [--json]
  * Exit: 0 clean · 1 a broken invariant · 2 could not check (network/site down).
  *
  * It reads only public endpoints. It changes nothing.
@@ -28,7 +28,7 @@ const argOf = (name, fallback) => {
 };
 const BASE = argOf('--base', 'https://sierra-estates.net').replace(/\/+$/, '');
 const MAX_AGE_HOURS = Number(argOf('--max-age-hours', '30'));
-const CONCURRENCY = Math.max(1, Number(argOf('--concurrency', '6')));
+const CONCURRENCY = Math.max(1, Number(argOf('--concurrency', '2')));
 const AS_JSON = args.includes('--json');
 
 const log = (msg) => { if (!AS_JSON) console.log(`[catalogue-integrity] ${msg}`); };
