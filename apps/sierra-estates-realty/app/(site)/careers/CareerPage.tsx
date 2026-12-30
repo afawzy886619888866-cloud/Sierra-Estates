@@ -38,48 +38,50 @@ const COPY = {
     kicker: 'باب التوظيف مفتوح · التجمع الخامس',
     titleA: 'العقار بيتقرر بالبيانات.',
     titleB: 'واللي بيقرره ناس بتحب الشغل.',
-    sub: 'دقيقتين فيديو: مين إحنا، بنعمل إيه، والأربع أدوار المفتوحة دلوقتي.',
+    sub: 'مين إحنا، بنعمل إيه، والأربع أدوار المفتوحة دلوقتي.',
     ctaRoles: 'شوف الأدوار',
     ctaWhats: 'كلّم التوظيف',
     videoTitle: 'فيديو التوظيف',
     videoPending: 'فيديو التوظيف هينزل هنا.',
     videoPendingNote: 'لحد ما ينزل، الأدوار تحت دي هي الصورة الحقيقية للشغل.',
-    metricLabel: 'وحدة ضمن انتشارنا خلال 3 سنوات',
-    metricNote: 'إجمالي الوحدات اللي وصلت لها المنظومة واتتبعت واتحللت في السوق خلال آخر 3 سنوات، بغض النظر عن إتاحتها دلوقتي.',
+    metricLabel: 'وحدة ضمن انتشارنا خلال ٣ سنوات',
+    metricNote: 'إجمالي الوحدات اللي وصلت لها المنظومة، واتتبعت واتحللت في السوق، خلال آخر ٣ سنوات، بغض النظر عن إتاحتها دلوقتي.',
     rolesLabel: '٠١ · الأدوار المفتوحة',
     rolesTitle: 'أربع أدوار.',
-    rolesSub: 'اختار دور، والفورم هيفتح تحته وهو مختار.',
+    rolesSub: 'اختار دور، والفورم هيفتح وفيه الدور مختار.',
     apply: 'قدّم للدور ده',
     formLabel: '٠٢ · التقديم',
     formTitle: 'دقيقتين.',
     formLead: 'بنقرا كل طلب، وبنرد في خلال ٤٨ ساعة.',
-    quoteAr: 'شغل بشغف… أو متعملهوش.',
-    quoteEn: 'Do it with passion or not at all.',
+    quoteAr: 'الفرخة اللي مش بتتبيع… ابتدت تبيض.',
+    quoteEn: 'The hen nobody would buy started laying eggs.',
+    quoteAttr: 'من مكتب المؤسس',
   },
   en: {
     langLabel: 'بالعربية',
     langHref: '/ar/careers',
     kicker: 'Hiring now · Fifth Settlement, New Cairo',
     titleA: 'Property, decided by data.',
-    titleB: 'Built by people who like the work.',
-    sub: 'Two minutes of video: who we are, what we do, and the four roles open right now.',
+    titleB: 'Built by people who love the work.',
+    sub: 'Who we are, what we do, and the four roles open right now.',
     ctaRoles: 'See the roles',
     ctaWhats: 'Talk to hiring',
     videoTitle: 'Recruitment film',
     videoPending: 'The recruitment film lands here.',
     videoPendingNote: 'Until it does, the four roles below are the real picture of the work.',
-    metricLabel: 'Units Tracked Across 3 Years',
+    metricLabel: 'Units tracked across three years',
     metricNote:
-      'Units reached, tracked and analysed across the market in the last three years, whatever their availability today.',
+      'Every unit the system has reached, tracked and analysed in the market over the last three years, whatever its availability today.',
     rolesLabel: '01 · Open roles',
     rolesTitle: 'Four roles.',
-    rolesSub: 'Pick one and the form opens with it selected.',
+    rolesSub: 'Pick a role and the form opens with it already selected.',
     apply: 'Apply for this role',
     formLabel: '02 · Apply',
     formTitle: 'Two minutes.',
     formLead: 'We read every application and answer within 48 hours.',
-    quoteAr: 'شغل بشغف… أو متعملهوش.',
-    quoteEn: 'Do it with passion or not at all.',
+    quoteAr: 'الفرخة اللي مش بتتبيع… ابتدت تبيض.',
+    quoteEn: 'The hen nobody would buy started laying eggs.',
+    quoteAttr: "From the founder's desk",
   },
 } as const;
 
@@ -224,7 +226,7 @@ export default function CareerPage() {
           <div className="cr-wrap">
             <p className="cr-quote-en">{c.quoteEn}</p>
             <p className="cr-quote-ar">{c.quoteAr}</p>
-            <span className="cr-quote-attr">Zig Ziglar</span>
+            <span className="cr-quote-attr">{c.quoteAttr}</span>
           </div>
         </footer>
       </div>

@@ -97,12 +97,12 @@ export default function CareerApplicationForm({
         <p className="cr-fine">
           {state.delivery?.sheet && state.delivery?.telegram
             ? L(
-                'الطلب محفوظ ومسلّم لفريق التوظيف. متبعتوش تاني.',
-                'Saved and delivered to the hiring desk. Please do not submit it again.'
+                'الطلب محفوظ ومسلّم لفريق التوظيف. مش محتاج تقدّم تاني.',
+                'Saved and delivered to the hiring desk. There is no need to apply again.'
               )
             : L(
-                'الطلب محفوظ. بعض خطوات التسليم الداخلي لسه، ومتبعتوش تاني.',
-                'Your application is saved. Some internal delivery steps are still pending. Please do not submit it again.'
+                'الطلب محفوظ. بعض خطوات التسليم الداخلي لسه شغّالة، ومش محتاج تقدّم تاني.',
+                'Your application is saved. Some internal delivery steps are still pending. There is no need to apply again.'
               )}
         </p>
       </div>

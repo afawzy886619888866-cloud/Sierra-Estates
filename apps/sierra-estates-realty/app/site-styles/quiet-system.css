@@ -22,8 +22,13 @@
 .se-site .btn,.se-site .req-now-btn,.se-site .add-listing-btn{min-height:44px;border-radius:8px}
 .se-site .nav,.se-site .nav.scrolled{background:#0b1724;border-bottom:1px solid #304352;box-shadow:none;backdrop-filter:none}
 .se-site .nav .wrap{height:72px;gap:24px}
-.se-site .nav .brand .mark.logo{width:40px!important;height:43px!important;border:0;background:transparent!important;border-radius:0;overflow:visible;box-shadow:none}
-.se-site .nav .brand .mark.logo img{width:40px!important;height:43px!important;max-width:40px;object-fit:contain!important;filter:none!important;transform:none!important}
+/* The shield is 589x801 artwork: a 0.735 box keeps it undistorted. It used to
+   sit in a 40x43 slot, so contain drew a 31.6px mark inside a 40px chip and the
+   white showed as a gutter either side. The white ground is here rather than in
+   base44-theme.css because that file only reaches the English tree: on /ar the
+   mark was drawn straight onto the navy bar and read as a smudge. */
+.se-site .nav .brand .mark.logo{width:32px!important;height:43px!important;border:0;background:#FFFFFF!important;border-radius:0;overflow:visible;box-shadow:none}
+.se-site .nav .brand .mark.logo img{width:32px!important;height:43px!important;max-width:32px;object-fit:contain!important;filter:none!important;transform:none!important}
 .se-site .brand b{font-size:18px;font-weight:700;letter-spacing:0!important}
 .se-site .brand small{font-family:var(--font);font-size:10px;font-weight:400;letter-spacing:0!important;text-transform:none;color:#F4D03F}
 .se-site .nav .req-now-btn{background:#F4D03F;color:#0b1724!important;border:1px solid #F4D03F;padding:10px 16px}
@@ -62,7 +67,7 @@
 .se-site .se-careers-label{font-size:13px;font-weight:600;color:var(--pri)}
 .se-site .se-careers-panel li{margin:12px 0;line-height:1.7}
 [dir="rtl"] .se-site h1,[dir="rtl"] .se-site h2,[dir="rtl"] .se-site button{letter-spacing:0!important}
-@media(max-width:760px){.se-site .nav .wrap{height:64px;gap:12px}.se-site .brand b{font-size:15px}.se-site .nav .brand .mark.logo,.se-site .nav .brand .mark.logo img{width:32px!important;height:35px!important}.se-site .hero{min-height:620px;padding:64px 0 112px}.se-site .hero .wrap{padding-inline:24px}.se-site .hero h1{font-size:34px;line-height:1.25}.se-site .hero .sub{font-size:16px}.se-site .btn-hero-cinematic,.se-site .btn-hero-secondary{width:100%;font-size:15px;padding:12px 16px}.se-site .hero .map-cta{display:none}.se-site .hero .laser-badge-text{font-size:11px}.se-site .se-careers{padding:44px 20px 72px}.se-site .se-careers-grid{grid-template-columns:1fr}.se-site .se-careers-panel{padding:24px}.se-site .brand small{max-width:150px;white-space:normal}}
+@media(max-width:760px){.se-site .nav .wrap{height:64px;gap:12px}.se-site .brand b{font-size:15px}.se-site .nav .brand .mark.logo,.se-site .nav .brand .mark.logo img{width:26px!important;height:35px!important}.se-site .hero{min-height:620px;padding:64px 0 112px}.se-site .hero .wrap{padding-inline:24px}.se-site .hero h1{font-size:34px;line-height:1.25}.se-site .hero .sub{font-size:16px}.se-site .btn-hero-cinematic,.se-site .btn-hero-secondary{width:100%;font-size:15px;padding:12px 16px}.se-site .hero .map-cta{display:none}.se-site .hero .laser-badge-text{font-size:11px}.se-site .se-careers{padding:44px 20px 72px}.se-site .se-careers-grid{grid-template-columns:1fr}.se-site .se-careers-panel{padding:24px}.se-site .brand small{max-width:150px;white-space:normal}}
 @media(prefers-reduced-motion:reduce){.se-site *,.se-site *::before,.se-site *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.se-site .page-laser-beam{opacity:.4;top:50%}}
 /* Expressive, photographic motion. Content remains visible at every frame. */
 @keyframes se-photo-drift{from{scale:1.015}to{scale:1.075}}
