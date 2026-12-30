@@ -25,7 +25,7 @@
  *   1. `phoneProblem()` — every policed table. Refuses text, and refuses
  *      anything that is not 8-15 digits. Unchanged behaviour, wider coverage.
  *
- *   2. `phoneProblem(..., { table: 'whatsapp_queue' | 'properties' })` — the
+ *   2. `phoneProblem(..., { table: 'whatsapp_queue' | 'listings' })` — the
  *      tables that feed the WhatsApp send path. A sendable row must already
  *      carry a CANONICAL Egyptian mobile (201[0125] + 8 digits). A 10-digit
  *      value missing its country code, a 13+ digit LID-shaped value, and a
@@ -46,16 +46,22 @@ export const PHONE_TABLES = new Set([
   'listings',
   'broker_listings',
   'inquiries',
-  // Added 2026-12-30: the queue that gets dialled, and the table it is filled from.
+  // Added 2026-12-30: the queue that gets dialled. `properties` and `units` are
+  // passthrough VIEWS over listings (migration 041), so the check belongs on the
+  // base table, not on the view — policing the view would check the same row
+  // twice and miss writes that go straight to listings.
   'whatsapp_queue',
-  'properties',
 ]);
 
 /** A canonical Egyptian mobile: country code 20, mobile prefix 1[0125], 8 digits. */
 export const EGYPT_CANONICAL_RE = /^201[0125][0-9]{8}$/;
 
-/** Tables where a stored phone must already be canonical — they feed the send path. */
-export const CANONICAL_PHONE_TABLES = new Set(['whatsapp_queue', 'properties']);
+/**
+ * Tables where a stored phone must already be canonical — they feed the send
+ * path. `listings` is the base table behind properties/units; `whatsapp_queue`
+ * is the queue the dispatcher drains.
+ */
+export const CANONICAL_PHONE_TABLES = new Set(['whatsapp_queue', 'listings']);
 
 /** Queue statuses that are going to be dialled. Everything else is not. */
 export const SENDABLE_STATUSES = new Set(['pending', 'queued', 'processing', 'sending']);
@@ -96,7 +102,8 @@ export function phoneProblem(row: Record<string, unknown>, options: PhoneCheckOp
     }
     if (!strict) continue;
 
-    // The send-path tables: only a canonical Egyptian mobile may be stored.
+    // The send-path tables (whatsapp_queue, listings): only a canonical Egyptian
+    // mobile may be stored.
     if (digits.length > 12) {
       // 13-15 digits: a WhatsApp LID (63063441043623) or a concatenated value.
       return {
