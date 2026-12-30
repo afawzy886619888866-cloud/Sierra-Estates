@@ -172,9 +172,21 @@ jobs:
               count_in whatsapp_queue sent "status=eq.sent"
               count_in whatsapp_queue failed "status=eq.failed"
               count_in whatsapp_queue expired "status=eq.expired"
-              count_in whatsapp_queue sent_since_1657 "status=eq.sent&sentAt=gte.2026-12-30T16:57:00Z"
-              count_in whatsapp_queue failed_since_1657 "status=eq.failed&updatedAt=gte.2026-12-30T16:57:00Z"
-              count_in whatsapp_queue queued_due_now "status=eq.queued&scheduledFor=lte.$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              # Column names are snake_case in the table even though the JS
+              # layer writes camelCase; the camelCase attempt returned ERROR on
+              # 2026-12-30 and these are the real names.
+              count_in whatsapp_queue sent_since_1657 "status=eq.sent&sent_at=gte.2026-12-30T16:57:00Z"
+              count_in whatsapp_queue failed_since_1657 "status=eq.failed&updated_at=gte.2026-12-30T16:57:00Z"
+              count_in whatsapp_queue pending_moved_since_1657 "status=eq.pending&updated_at=gte.2026-12-30T16:57:00Z"
+              count_in whatsapp_queue queued_due_now "status=eq.queued&scheduled_for=lte.$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              # When did any row last move at all? One row, two fields, no
+              # recipient: a timestamp is not personal data.
+              echo -n "last_row_touched="
+              curl -sS --max-time 30 \
+                "${SUPABASE_URL}/rest/v1/whatsapp_queue?select=status,updated_at&order=updated_at.desc&limit=1" \
+                -H "apikey: ${SUPABASE_SECRET_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" || echo "unavailable"
+              echo
               ;;
             triggers)
               # PostgREST cannot read pg_trigger. This asks the same question the
