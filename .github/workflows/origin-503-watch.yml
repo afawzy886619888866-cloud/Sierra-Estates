@@ -1,0 +1,54 @@
+name: Origin 503 watch
+
+# WHY (2026-12-30). The origin answers 503 on a fraction of requests - serialised
+# probes a second apart gave 503,200,200,503,200,503 - and the same unit page
+# answers 200 now and non-200 four minutes later with no deploy in between.
+# Without a fixed series over a continuous window nobody can tell a fix from a
+# lucky minute, so this is the measurement that any fix has to move.
+#
+# It reads public endpoints only and changes nothing. A red run is the alert.
+
+on:
+  schedule:
+    # Every 30 minutes from 06:00 to 20:00 UTC (08:00-22:00 Cairo), the hours a
+    # visitor is most likely to hit the origin. 30 runs a day, 15 requests each.
+    - cron: '*/30 6-20 * * *'
+  workflow_dispatch:
+    inputs:
+      requests:
+        description: 'Number of probe rounds'
+        required: false
+        default: '15'
+      threshold_pct:
+        description: 'Fail at or above this 5xx percentage'
+        required: false
+        default: '0'
+
+concurrency:
+  group: origin-503-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Probe a continuous window
+        run: |
+          node scripts/ops/origin-503-watch.mjs \
+            --url /api/health --url /properties --url / \
+            --requests "${{ inputs.requests || '15' }}" \
+            --interval-ms 2000 \
+            --threshold-pct "${{ inputs.threshold_pct || '0' }}" \
+            --json | tee origin-503-watch.json
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: origin-503-watch
+          path: origin-503-watch.json
+          retention-days: 14
