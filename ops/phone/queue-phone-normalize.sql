@@ -110,5 +110,8 @@ ORDER BY 2 DESC;
 --   AND regexp_replace(COALESCE(recipient_phone, ''), '[^0-9]', '', 'g')
 --       !~ '^201[0125][0-9]{8}$';
 --
--- 3c. Only after 3a and 3b have both run and the review count is what you expect:
--- ALTER TABLE public.whatsapp_queue VALIDATE CONSTRAINT whatsapp_queue_sendable_is_egyptian_mobile;
+-- 3c. Validating the constraint is a schema change, so it does not live here:
+-- it belongs to a migration. The constraint is
+-- public.whatsapp_queue.whatsapp_queue_sendable_is_egyptian_mobile (migration
+-- 20261230_161). Run the validation as the last step, after 3a and 3b, from the
+-- SQL editor, as a statement of its own.
