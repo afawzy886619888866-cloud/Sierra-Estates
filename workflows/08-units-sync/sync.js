@@ -65,8 +65,14 @@ const { evaluatePriceSanity, buildGateHistoryEntry, priceGateAction } = require(
  * Exit: 0 ok · 2 unconfigured · 1 error
  */
 const crypto = require('crypto');
+const path = require('path');
 const { requestJson } = require('../lib/gateway-client'); // Supabase REST calls
 const { MASTER, supabase } = require('../../config/sierra-config.cjs');
+const egressBreaker = require('../lib/egress-circuit-breaker');
+
+const STATE_DIR = process.env.WF_STATE_DIR || path.join(__dirname, '..', '.state');
+const HASH_CACHE_FILE = path.join(STATE_DIR, 'units-sync-hashes.json');
+const DELTA_FORCE_FULL = process.argv.includes('--force-full') || process.env.UNITS_SYNC_FORCE_FULL === '1';
 
 // Workbook and tab come from config/sierra.config.json (config/sierra-config.cjs);
 // UNITS_SHEET_ID / UNITS_SHEET_GID still override them. Before 2026-12-26 this
@@ -86,7 +92,8 @@ const PRICE_GATE_SWEEP_EXISTING = process.env.PRICE_GATE_SWEEP_EXISTING === '1';
 const PRICE_GATE_SAMPLE = 20;
 
 const summary = {
-  rows: 0, validUnits: 0, upserted: 0, skippedNoCode: 0, errors: 0,
+  rows: 0, validUnits: 0, upserted: 0, skippedNoCode: 0, skippedUnchanged: 0,
+  circuitOpen: false, deltaMode: !DELTA_FORCE_FULL, errors: 0,
   availability: {}, dealTypes: {},
   priceParsed: 0, priceNoCurrency: 0, priceQuarantined: 0,
 };
@@ -450,7 +457,12 @@ async function syncChunk(listings) {
     `${SB_URL}/rest/v1/listings?select=id,code,dupe_check_hash,status,price,publish_status,status_history&or=(code.in.(${encodeURIComponent(codes)}),dupe_check_hash.in.(${encodeURIComponent(hashes)}))`,
     { headers: sbHeaders(), timeoutMs: 20000 }
   );
-  if (!probe.ok) throw new Error(`existing read HTTP ${probe.status}: ${JSON.stringify(probe.data).slice(0, 200)}`);
+  if (!probe.ok) {
+    const err = new Error(`existing read HTTP ${probe.status}: ${JSON.stringify(probe.data).slice(0, 200)}`);
+    err.httpStatus = probe.status;
+    err.responseBody = probe.data;
+    throw err;
+  }
 
   const existingMap = new Map();
   for (const r of (probe.data || [])) {
@@ -529,7 +541,12 @@ async function syncChunk(listings) {
       `${SB_URL}/rest/v1/listings?id=eq.${existing.id}`,
       { method: 'PATCH', headers: sbHeaders({ Prefer: 'return=minimal' }), body: updatePayload, timeoutMs: 20000 }
     );
-    if (!p.ok) throw new Error(`update HTTP ${p.status}: ${JSON.stringify(p.data).slice(0, 200)}`);
+    if (!p.ok) {
+      const err = new Error(`update HTTP ${p.status}: ${JSON.stringify(p.data).slice(0, 200)}`);
+      err.httpStatus = p.status;
+      err.responseBody = p.data;
+      throw err;
+    }
     updated++;
   }
   if (fresh.length) {
@@ -539,7 +556,12 @@ async function syncChunk(listings) {
       `${SB_URL}/rest/v1/listings`,
       { method: 'POST', headers: sbHeaders({ Prefer: 'return=minimal' }), body: insertBody, timeoutMs: 20000 }
     );
-    if (!ins.ok) throw new Error(`insert HTTP ${ins.status}: ${JSON.stringify(ins.data).slice(0, 200)}`);
+    if (!ins.ok) {
+      const err = new Error(`insert HTTP ${ins.status}: ${JSON.stringify(ins.data).slice(0, 200)}`);
+      err.httpStatus = ins.status;
+      err.responseBody = ins.data;
+      throw err;
+    }
     inserted = fresh.length;
   }
   return { inserted, updated };
@@ -547,22 +569,57 @@ async function syncChunk(listings) {
 
 async function main() {
   assertConfigured();
-  console.log(`units-sync: starting → sheet ${SHEET_ID} gid ${SHEET_GID}`);
+
+  // Egress circuit breaker gate: if Supabase recently returned 402/429/exceed_egress_quota,
+  // pause sync cleanly without making any Supabase requests.
+  const circuit = egressBreaker.getCircuitState(STATE_DIR);
+  if (circuit.open) {
+    summary.circuitOpen = true;
+    console.warn(`units-sync: PAUSED — Supabase egress circuit open until ${circuit.until} (${circuit.reason})`);
+    console.log(`SUMMARY ${JSON.stringify(summary)}`);
+    process.exit(0);
+  }
+
+  console.log(`units-sync: starting → sheet ${SHEET_ID} gid ${SHEET_GID} (delta=${!DELTA_FORCE_FULL})`);
 
   const { headers, rows } = await fetchSheetRows();
   summary.rows = rows.length;
   console.log(`units-sync: fetched ${rows.length} rows (${headers.length} cols)`);
 
+  const hashCache = egressBreaker.loadSyncHashCache(HASH_CACHE_FILE);
+  const nextRowHashes = { ...(hashCache.rows || {}) };
   const listings = [];
+  const rowHashByCode = new Map();
   for (const row of rows) {
     const l = rowToListing(row);
     if (!l) { summary.skippedNoCode++; continue; }
+    const syncHash = egressBreaker.computeDeltaRowHash(l);
+    const cacheKey = l.code || l.dupe_check_hash;
+    rowHashByCode.set(cacheKey, syncHash);
+    if (!DELTA_FORCE_FULL && hashCache.rows && hashCache.rows[cacheKey] === syncHash) {
+      summary.skippedUnchanged++;
+      continue;
+    }
     listings.push(l);
   }
-  summary.validUnits = listings.length;
-  console.log(`units-sync: ${listings.length} valid units (${summary.skippedNoCode} rows without Code skipped)`);
+  summary.validUnits = listings.length + summary.skippedUnchanged;
+  console.log(
+    `units-sync: ${summary.validUnits} valid units (${listings.length} changed, ${summary.skippedUnchanged} unchanged skipped via sync_hash, ${summary.skippedNoCode} without Code)`,
+  );
+
+  if (listings.length === 0 && summary.validUnits > 0) {
+    egressBreaker.saveSyncHashCache(HASH_CACHE_FILE, {
+      updatedAt: new Date().toISOString(),
+      sheetHash: egressBreaker.computeSheetDigest(rows),
+      rows: nextRowHashes,
+    });
+    console.log(`SUMMARY ${JSON.stringify(summary)}`);
+    console.log('units-sync: delta clean — 0 rows changed, 0 Supabase calls');
+    process.exit(0);
+  }
 
   const CHUNK = 100;
+  let circuitTripped = false;
   for (let i = 0; i < listings.length; i += CHUNK) {
     const chunk = listings.slice(i, i + CHUNK);
     try {
@@ -570,14 +627,49 @@ async function main() {
       summary.inserted = (summary.inserted || 0) + inserted;
       summary.updated = (summary.updated || 0) + updated;
       summary.upserted = summary.inserted + summary.updated;
+      for (const l of chunk) {
+        const k = l.code || l.dupe_check_hash;
+        if (rowHashByCode.has(k)) nextRowHashes[k] = rowHashByCode.get(k);
+      }
+      egressBreaker.saveSyncHashCache(HASH_CACHE_FILE, {
+        updatedAt: new Date().toISOString(),
+        sheetHash: hashCache.sheetHash,
+        rows: nextRowHashes,
+      });
     } catch (err) {
+      const quotaCheck = egressBreaker.detectEgressQuotaError(err.httpStatus, err.responseBody || err.message);
+      if (quotaCheck.tripped) {
+        circuitTripped = true;
+        summary.circuitOpen = true;
+        console.error(`units-sync: EGRESS QUOTA CIRCUIT TRIPPED — ${quotaCheck.reason}`);
+        await egressBreaker.tripCircuit({
+          source: 'units-sync',
+          status: err.httpStatus || 402,
+          detail: err.responseBody || err.message,
+          stateDir: STATE_DIR,
+        });
+        break;
+      }
       summary.errors += chunk.length;
       console.error(`units-sync: chunk ${Math.floor(i / CHUNK)} failed: ${err.message}`);
       if (err.httpStatus === 401 || err.httpStatus === 403) break; // key problem — stop
     }
   }
 
+  if (!circuitTripped && summary.errors === 0) {
+    egressBreaker.saveSyncHashCache(HASH_CACHE_FILE, {
+      updatedAt: new Date().toISOString(),
+      sheetHash: egressBreaker.computeSheetDigest(rows),
+      rows: nextRowHashes,
+    });
+  }
+
   console.log(`SUMMARY ${JSON.stringify(summary)}`);
+
+  if (circuitTripped) {
+    console.warn('units-sync: paused cleanly after tripping Supabase egress circuit breaker');
+    process.exit(0);
+  }
 
   // Honest exit semantics (execution order H4 — no false successful-sync
   // count when the downstream system rejected rows): ANY chunk error fails

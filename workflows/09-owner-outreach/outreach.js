@@ -84,6 +84,78 @@ const { loadFeedbackExcludeSet } = require('../lib/owner-feedback-registry');
 const { loadAllClaimedPhones, readLocalLedgers, claimOutreachPhone, releaseOutreachClaim, isClaimableOwnerRow } = require('../lib/outreach-dedupe');
 
 const HARD_EXCLUDED_OUTREACH_LINES = new Set(['line-2']); // Flagship concierge line (+201133892192) — NEVER used for cold outreach
+const META_SAFE_ALLOWED_OUTREACH_LINES = new Set(['line-6', 'line-7']); // Dedicated owner outreach lines only
+const META_SAFE_MIN_PER_HOUR = 3;
+const META_SAFE_MAX_PER_HOUR = 4;
+const META_SAFE_MIN_JITTER_MS = 3 * 60 * 1000; // 3 minutes
+const META_SAFE_MAX_JITTER_MS = 7 * 60 * 1000; // 7 minutes
+
+function nextMetaSafeJitterMs(rng = Math.random) {
+  const r = Math.min(1, Math.max(0, Number(rng())));
+  return Math.round(META_SAFE_MIN_JITTER_MS + r * (META_SAFE_MAX_JITTER_MS - META_SAFE_MIN_JITTER_MS));
+}
+
+function isSkippedConflictOrReviewRow(row) {
+  if (!row || typeof row !== 'object') return false;
+  const fields = [
+    row.tab,
+    row.source_tab,
+    row.sheet_tab,
+    row.status,
+    row.publish_status,
+    row.availability,
+    row.Availablty,
+    row.Listing_Status,
+    row.Contact_Status,
+    row.review_status,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return /\bconflicts?\b|needs_review|needs\s+review|review_required/i.test(fields);
+}
+
+function evaluateMetaSafeRateLimit({
+  sessionName,
+  sentTimestampsMs = [],
+  nowMs = Date.now(),
+  maxPerHour = META_SAFE_MAX_PER_HOUR,
+  activeHours = [12, 20],
+  rng = Math.random,
+} = {}) {
+  const line = String(sessionName || '').trim().toLowerCase();
+  if (HARD_EXCLUDED_OUTREACH_LINES.has(line)) {
+    return { allowed: false, reason: 'line_2_hard_excluded', sentLastHour: 0, maxPerHour, nextJitterMs: 0 };
+  }
+  if (!META_SAFE_ALLOWED_OUTREACH_LINES.has(line)) {
+    return { allowed: false, reason: `line_not_in_meta_safe_outreach_pool:${line || 'unset'}`, sentLastHour: 0, maxPerHour, nextJitterMs: 0 };
+  }
+  const hour = cairoHourOf(new Date(nowMs));
+  const [startH, endH] = activeHours;
+  if (hour < startH || hour >= endH) {
+    return { allowed: false, reason: `outside_cairo_window:${hour}:00`, sentLastHour: 0, maxPerHour, nextJitterMs: 0 };
+  }
+  const oneHourAgo = nowMs - 60 * 60 * 1000;
+  const recent = (Array.isArray(sentTimestampsMs) ? sentTimestampsMs : []).filter(
+    (ts) => Number.isFinite(ts) && ts > oneHourAgo && ts <= nowMs,
+  );
+  const effectiveMax = Math.max(META_SAFE_MIN_PER_HOUR, Math.min(META_SAFE_MAX_PER_HOUR, Number(maxPerHour) || META_SAFE_MAX_PER_HOUR));
+  if (recent.length >= effectiveMax) {
+    return {
+      allowed: false,
+      reason: `hourly_cap_reached:${recent.length}/${effectiveMax}`,
+      sentLastHour: recent.length,
+      maxPerHour: effectiveMax,
+      nextJitterMs: nextMetaSafeJitterMs(rng),
+    };
+  }
+  return {
+    allowed: true,
+    reason: 'ok',
+    sentLastHour: recent.length,
+    maxPerHour: effectiveMax,
+    nextJitterMs: nextMetaSafeJitterMs(rng),
+  };
+}
 
 function cairoHourOf(d = new Date()) {
   try {
@@ -1388,8 +1460,16 @@ module.exports = {
   toWesternDigits,
   selectNextRotatedLane,
   validateOutreachDispatch,
+  evaluateMetaSafeRateLimit,
+  nextMetaSafeJitterMs,
+  isSkippedConflictOrReviewRow,
   computeNextFollowupDate,
   HARD_EXCLUDED_OUTREACH_LINES,
+  META_SAFE_ALLOWED_OUTREACH_LINES,
+  META_SAFE_MIN_PER_HOUR,
+  META_SAFE_MAX_PER_HOUR,
+  META_SAFE_MIN_JITTER_MS,
+  META_SAFE_MAX_JITTER_MS,
   BATCH_CAP,
   ACTIVE_HOURS,
   ROTATE_SINGLE_LINE,

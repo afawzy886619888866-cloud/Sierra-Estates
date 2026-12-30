@@ -893,6 +893,19 @@ async function schedulerTick() {
         }
       }
     }
+
+    // Daily 8:00 PM Africa/Cairo E2E Health Report to Telegram
+    if (cairoHrNow === 20 && global.__lastDailyHealthReportDate !== cairoDateToday) {
+      global.__lastDailyHealthReportDate = cairoDateToday;
+      try {
+        const { sendDailyE2EHealthReport } = require('./lib/daily-e2e-health-report');
+        sendDailyE2EHealthReport({ targetDate: cairoDateToday, stateDir: state.STATE_DIR })
+          .then((res) => log(`Daily 20:00 Cairo E2E Health Report dispatched (telegram.sent=${Boolean(res?.telegram?.sent)})`))
+          .catch((e) => log(`Daily 20:00 Cairo E2E Health Report error: ${e.message}`));
+      } catch (healthErr) {
+        log(`Daily 20:00 Cairo E2E Health Report load error: ${healthErr.message}`);
+      }
+    }
   } catch (postErr) {
     log(`post-outreach / due-rented check error: ${postErr.message}`);
   }
@@ -1547,9 +1560,9 @@ async function main() {
       slug: 'units-sync',
       name: 'Units Sheet Sync',
       name_ar: 'مزامنة وحدات شيت الجرد',
-      description: 'Reads the owner inventory Google Sheet (public gviz CSV) and upserts every unit into Supabase listings by unit Code — availability, price, owner contact. Runs every 2 hours.',
+      description: 'Reads the owner inventory Google Sheet and delta-syncs changed units (via sync_hash) into Supabase listings every 4 hours with egress quota circuit breaker.',
       status: 'active',
-      schedule: '23 */2 * * *',
+      schedule: '15 */4 * * *',
       category: 'ingestion',
       trigger_type: 'cron',
       source_path: 'workflows/08-units-sync/sync.js',
@@ -1618,9 +1631,9 @@ async function main() {
       slug: 'sheets-supabase-sync',
       name: 'Sheets ↔ Supabase Two-Way Sync',
       name_ar: 'المزامنة ثنائية الاتجاه بين الشيت وقاعدة البيانات',
-      description: '[RETIRED — canonical single writer is scripts/inventory/sync-master-sheet.mjs via .github/workflows/inventory-sync.yml (PROJECT.md)] Legacy local sheet sync.',
+      description: '[DELTA 4H — canonical single writer is scripts/inventory/sync-master-sheet.mjs] Delta sync via sync_hash every 4 hours with egress quota circuit breaker.',
       status: 'paused',
-      schedule: '0 * * * *',
+      schedule: '30 */4 * * *',
       category: 'ingestion',
       trigger_type: 'cron',
       source_path: 'workflows/14-sheets-supabase-sync/sync.js',

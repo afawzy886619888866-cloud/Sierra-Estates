@@ -60,6 +60,10 @@ loadWorkflowEnv(path.join(__dirname, '..'));
 
 const validation = require('../lib/listing-validation');
 const { dedupKey } = require('../lib/dedup-index');
+const egressBreaker = require('../lib/egress-circuit-breaker');
+
+const DELTA_INTERVAL_MS = parseInt(process.env.SHEETS_SYNC_MIN_INTERVAL_MS || String(4 * 60 * 60 * 1000), 10);
+const DELTA_FORCE_FULL = process.argv.includes('--force-full') || process.env.SHEETS_SYNC_FORCE_FULL === '1';
 
 // Unset means DRY now. It used to mean live: WF_DRY_RUN unset fell through to
 // '0', '0' matched the not-dry list, and a run that had a credential cleared the
@@ -84,6 +88,7 @@ const summary = {
   dbRows: 0, sheetRows: 0, sheetToDb: 0, dbToSheet: 0,
   localMirrorRows: 0, sheetWriteOk: null, sheetWriteError: null, appsScriptStatus: null,
   realAvailable: 0, unpublished: 0, reset: 0, tier2SearchOnly: 0,
+  skippedDelta: false, circuitOpen: false,
   versionConflicts: 0, appsScriptFallback: false, errors: 0,
 };
 
@@ -99,7 +104,12 @@ async function withBackoff(fn, label, attempts = 5) {
       return await fn();
     } catch (e) {
       lastErr = e;
-      const retriable = !e.status || e.status >= 500 || e.status === 429;
+      const quota = egressBreaker.detectEgressQuotaError(e.status || e.httpStatus, e.message || e);
+      if (quota.tripped) {
+        e.egressQuotaTripped = true;
+        throw e; // Never retry quota/restriction errors — trip circuit immediately
+      }
+      const retriable = !e.status || e.status >= 500;
       if (i === attempts || !retriable) break;
       const waitMs = Math.min(30000, 500 * 2 ** (i - 1)) * (1 + Math.random() * 0.3);
       log(`${label} attempt ${i} failed (${e.message}) — backing off ${Math.round(waitMs / 1000)}s`);
@@ -695,11 +705,55 @@ async function main() {
   }
 
   log(`sync start${DRY_RUN ? ' (DRY-RUN)' : ''}${useAppsScript ? ' (AppsScript-fallback)' : ctx ? '' : ' (local-mirror-fallback)'} — master=${MASTER_TAB} real=${REAL_TAB} batch=${BATCH_SIZE}`);
+
+  // Egress circuit breaker gate: pause immediately if Supabase quota circuit is open.
+  const circuit = egressBreaker.getCircuitState(STATE_DIR);
+  if (circuit.open) {
+    summary.circuitOpen = true;
+    log(`PAUSED — Supabase egress circuit open until ${circuit.until} (${circuit.reason})`);
+    console.log(`SUMMARY ${JSON.stringify(summary)}`);
+    process.exit(0);
+  }
+
+  // Delta sync gate (sync_hash + 4h interval): read sheet first, skip full Supabase pull if unchanged within 4h.
+  const hashCacheFile = path.join(STATE_DIR, 'sheets-supabase-sync-hashes.json');
+  const prevCache = egressBreaker.loadSyncHashCache(hashCacheFile);
+  const sheetRaw = ctx ? await readTab(ctx, MASTER_TAB) : await readPublicSheetCsv();
+  const sheetDigest = egressBreaker.computeSheetDigest(sheetRaw);
+  const lastSyncMs = prevCache.updatedAt ? Date.parse(prevCache.updatedAt) : 0;
+  const withinInterval = lastSyncMs > 0 && (Date.now() - lastSyncMs) < DELTA_INTERVAL_MS;
+  if (!DELTA_FORCE_FULL && prevCache.sheetHash && prevCache.sheetHash === sheetDigest && withinInterval) {
+    summary.skippedDelta = true;
+    summary.sheetRows = Math.max(0, sheetRaw.length - 1);
+    log(`delta clean — sheet sync_hash unchanged within ${Math.round(DELTA_INTERVAL_MS / 3600000)}h window; skipping full Supabase pull`);
+    console.log(`SUMMARY ${JSON.stringify(summary)}`);
+    process.exit(0);
+  }
+
   if (ctx && !DRY_RUN) await ensureTabs(ctx);
 
-  // 1. Load both sides.
-  const dbRows = client ? await withBackoff(() => loadDbListings(client), 'db-load') : [];
-  const sheetRaw = ctx ? await readTab(ctx, MASTER_TAB) : await readPublicSheetCsv();
+  // 1. Load DB side with egress quota protection.
+  let dbRows = [];
+  if (client) {
+    try {
+      dbRows = await withBackoff(() => loadDbListings(client), 'db-load');
+    } catch (e) {
+      const quota = egressBreaker.detectEgressQuotaError(e.status || e.httpStatus, e.message || e);
+      if (quota.tripped || e.egressQuotaTripped) {
+        summary.circuitOpen = true;
+        log(`EGRESS QUOTA CIRCUIT TRIPPED during db-load — ${quota.reason || e.message}`);
+        await egressBreaker.tripCircuit({
+          source: 'sheets-supabase-sync',
+          status: e.status || e.httpStatus || 402,
+          detail: e.message || String(e),
+          stateDir: STATE_DIR,
+        });
+        console.log(`SUMMARY ${JSON.stringify(summary)}`);
+        process.exit(0);
+      }
+      throw e;
+    }
+  }
   summary.dbRows = dbRows.length;
   const header = sheetRaw[0] || MASTER_HEADERS;
   const sheetRecs = sheetRaw.slice(1).map((r) => sheetRowToRecord(header, r));
@@ -967,6 +1021,19 @@ async function main() {
         signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined,
       }).catch(() => {});
     } catch (_) {}
+  }
+
+  if (summary.errors === 0) {
+    const rowHashes = {};
+    for (const rec of sheetRecs) {
+      const c = codeOf(rec);
+      if (c) rowHashes[c] = egressBreaker.computeDeltaRowHash(rec);
+    }
+    egressBreaker.saveSyncHashCache(hashCacheFile, {
+      updatedAt: new Date().toISOString(),
+      sheetHash: sheetDigest,
+      rows: rowHashes,
+    });
   }
 
   log(`sync done: ${JSON.stringify(summary)}`);

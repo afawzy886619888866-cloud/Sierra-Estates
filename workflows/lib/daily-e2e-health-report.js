@@ -1,0 +1,149 @@
+'use strict';
+/**
+ * daily-e2e-health-report.js — Daily 8:00 PM Africa/Cairo E2E Health Report to Telegram.
+ *
+ * Reports:
+ *   - WhatsApp Gateway readyCount / total lines
+ *   - Supabase sync status (egress circuit breaker + last delta sync timestamps)
+ *   - Owner Outreach sent / replied today
+ *   - Leila (line-2) client replies today
+ *   - Active errors count & top error summaries
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const { sendTelegram } = require('./alert');
+const egressBreaker = require('./egress-circuit-breaker');
+const { generateDailyOutreachReport, getCairoDate } = require('./daily-outreach-report');
+
+const ROOT_DIR = path.resolve(__dirname, '..', '..');
+const DEFAULT_STATE_DIR = process.env.WF_STATE_DIR || path.join(ROOT_DIR, 'workflows', '.state');
+
+async function fetchGatewayReadyStats({ gatewayUrl, token, fetchImpl } = {}) {
+  const base = (gatewayUrl || process.env.WHATSAPP_API_URL || 'http://127.0.0.1:3005').replace(/\/+$/, '');
+  const fn = fetchImpl || globalThis.fetch;
+  if (typeof fn !== 'function') return { readyCount: 0, totalLines: 0, ok: false, error: 'fetch_unavailable' };
+  try {
+    const headers = token || process.env.WHATSAPP_API_TOKEN
+      ? { Authorization: `Bearer ${token || process.env.WHATSAPP_API_TOKEN}` }
+      : {};
+    const res = await fn(`${base}/sessions`, {
+      headers,
+      signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined,
+    });
+    if (!res.ok) return { readyCount: 0, totalLines: 0, ok: false, error: `HTTP ${res.status}` };
+    const data = await res.json();
+    const list = Array.isArray(data) ? data : (Array.isArray(data?.sessions) ? data.sessions : []);
+    const readyCount = list.filter((s) => /ready|connected|open/i.test(String(s?.status || s?.state || ''))).length;
+    return { readyCount, totalLines: list.length, ok: true, error: null };
+  } catch (err) {
+    return { readyCount: 0, totalLines: 0, ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+function readLeilaRepliesToday(targetDate, stateDir = DEFAULT_STATE_DIR) {
+  const inboxPath = path.join(stateDir, 'inbox.jsonl');
+  if (!fs.existsSync(inboxPath)) return 0;
+  let count = 0;
+  try {
+    const lines = fs.readFileSync(inboxPath, 'utf8').split(/\r?\n/).filter(Boolean);
+    for (const line of lines) {
+      try {
+        const entry = JSON.parse(line);
+        const day = String(entry.at || entry.timestamp || '').slice(0, 10);
+        const isLine2 = String(entry.session || entry.sessionId || '').toLowerCase() === 'line-2';
+        const isLeila = /leila|layla/i.test(String(entry.agent || entry.handledBy || ''));
+        if (day === targetDate && (isLine2 || isLeila)) count++;
+      } catch {
+        // skip malformed line
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return count;
+}
+
+function readSyncStatus(stateDir = DEFAULT_STATE_DIR) {
+  const circuit = egressBreaker.getCircuitState(stateDir);
+  const unitsCache = egressBreaker.loadSyncHashCache(path.join(stateDir, 'units-sync-hashes.json'));
+  const sheetsCache = egressBreaker.loadSyncHashCache(path.join(stateDir, 'sheets-supabase-sync-hashes.json'));
+  return {
+    circuitOpen: circuit.open,
+    circuitUntil: circuit.until,
+    circuitReason: circuit.reason,
+    unitsSyncLastAt: unitsCache.updatedAt || 'never',
+    sheetsSyncLastAt: sheetsCache.updatedAt || 'never',
+  };
+}
+
+function collectRecentErrors(stateDir = DEFAULT_STATE_DIR) {
+  const errors = [];
+  const circuit = egressBreaker.getCircuitState(stateDir);
+  if (circuit.open) errors.push(`Supabase egress circuit OPEN: ${circuit.reason}`);
+  const errFile = path.join(stateDir, 'runner-errors.json');
+  if (fs.existsSync(errFile)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(errFile, 'utf8'));
+      const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.errors) ? parsed.errors : []);
+      for (const e of arr.slice(-5)) {
+        errors.push(typeof e === 'string' ? e : `${e.slug || 'runner'}: ${e.message || e.error || 'error'}`);
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return errors;
+}
+
+async function buildDailyE2EHealthReport({
+  targetDate = getCairoDate(),
+  stateDir = DEFAULT_STATE_DIR,
+  fetchImpl,
+  gatewayStatsOverride,
+  outreachReportOverride,
+  leilaRepliesOverride,
+} = {}) {
+  const gateway = gatewayStatsOverride || (await fetchGatewayReadyStats({ fetchImpl }));
+  const sync = readSyncStatus(stateDir);
+  const outreach = outreachReportOverride || generateDailyOutreachReport(targetDate);
+  const leilaReplies = typeof leilaRepliesOverride === 'number'
+    ? leilaRepliesOverride
+    : readLeilaRepliesToday(targetDate, stateDir);
+  const errors = collectRecentErrors(stateDir);
+  if (!gateway.ok && gateway.error) errors.unshift(`Gateway check failed: ${gateway.error}`);
+
+  const outreachSent = outreach?.sentToday ?? outreach?.totalContacted ?? 0;
+  const outreachReplied = outreach?.repliesToday ?? outreach?.totalReplies ?? 0;
+
+  const html = [
+    `📊 <b>Sierra Estates — Daily 8:00 PM Cairo E2E Health Report (${targetDate})</b>`,
+    `• <b>WhatsApp Gateway:</b> readyCount=${gateway.readyCount}/${gateway.totalLines} (${gateway.ok ? 'OK' : 'DEGRADED'})`,
+    `• <b>Supabase Sync:</b> ${sync.circuitOpen ? `PAUSED (circuit open until ${sync.circuitUntil})` : 'HEALTHY (delta 4h)'} | units=${sync.unitsSyncLastAt} | sheets=${sync.sheetsSyncLastAt}`,
+    `• <b>Owner Outreach (line-6/line-7):</b> sent=${outreachSent} | replied=${outreachReplied}`,
+    `• <b>Leila (line-2):</b> replies=${leilaReplies}`,
+    `• <b>Errors (${errors.length}):</b> ${errors.length ? errors.slice(0, 3).join(' ; ').replace(/[<>&]/g, '') : 'None ✅'}`,
+  ].join('\n');
+
+  return {
+    date: targetDate,
+    gateway,
+    sync,
+    outreach: { sent: outreachSent, replied: outreachReplied },
+    leilaReplies,
+    errors,
+    html,
+  };
+}
+
+async function sendDailyE2EHealthReport(opts = {}) {
+  const report = await buildDailyE2EHealthReport(opts);
+  const telegram = await sendTelegram(report.html, { fetchImpl: opts.fetchImpl });
+  return { report, telegram };
+}
+
+module.exports = {
+  buildDailyE2EHealthReport,
+  sendDailyE2EHealthReport,
+  fetchGatewayReadyStats,
+  readSyncStatus,
+};
