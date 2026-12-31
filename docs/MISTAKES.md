@@ -235,3 +235,218 @@ The three below are the agent's mistakes, not the product's. They are here becau
 **Rule:** An explanation is a claim like any other: read the source before offering a cause.
 **Check:** No check yet: no test fails on a wrong explanation. #1234 fixed the key mismatch and the probe that should have surfaced it.
 **Fix:** #1234
+
+## Build, deploy and CI
+
+The six below are the failure that earned R52 to R61. Five were found by a failing workflow or a check somebody wrote; one was found by reading a pull request. Every check named here is also listed, with its state, in `docs/RULES-ENFORCEMENT.md`.
+
+### 26. The nightly snapshot refused to publish and would not say why
+
+**Date:** 2026-12-29 to 2026-12-31
+**What happened:** The inventory snapshot job failed every night for three nights. It read the whole publish-gated table, then refused to publish because the photographed pool counted 75 units against a floor of 100. The only line a person saw was `only 75 units have a photo (< 100) - refusing to publish a storefront that thin`. The site kept serving the 28 Dec snapshot, 181 units, the whole time.
+**Found by:** The failing run, and a person reading it who could not answer "which rule emptied the catalogue" from the sentence.
+**Root cause:** `scripts/inventory/snapshot-to-kv.mts` threw the refusal at line 512 and printed the breakdown - rows read, units without a photo, `droppedByRule`, `undatedServed` - at line 519. The failing path never reached the line that explains the failure.
+**Rule:** R52. A gate that refuses prints the numbers it compared, on the failing path.
+**Check:** `scripts/guards/r52-refusal-shows-its-numbers.mjs`. It was red on the code as it stood: the refusal did not name `droppedByRule`, and the breakdown printed after the throw. Both fixed here, and the guard is green on the fixed file.
+**Fix:** this commit. The breakdown prints before the gate, and the refusal carries the count, the floor, the number without a photo and the per-rule drops.
+
+### 27. The photo test could not be asked about our own media host
+
+**Date:** 2026-12-28 to 2026-12-31
+**What happened:** The catalogue fell from 302 units on 18 Dec to 181 on 28 Dec to 75 on 29 Dec, across the move of all photography to `media.sierra-estates.net` (R2, live 28 Dec 12:00Z). Whether the photo test recognised that host was the first question anyone asked, and no single file answered it: the media map says where images are served from, and the photo test is a list of hosts a photo is not.
+**Found by:** Reading `lib/media/remote-media.ts` against `lib/media/media-migration-map.json`.
+**Root cause:** The photo test is a deny list (`NOT_A_UNIT_PHOTO_HOSTS`, plus a second stock list in `hasPendingPhoto`). A host the site depends on is accepted only because it is absent from two lists and happens to parse as https, so "does the test recognise our host" is a question about two files agreeing, and nothing compared them.
+**Rule:** R53. A photo test names the hosts the site serves from; it is not a list of hosts it is not.
+**Check:** `scripts/guards/r53-photo-hosts-agree.mjs`, written here. Green today, because the test does accept the R2 host; red when that host is added to a deny list, which is the mistake it exists to catch.
+**Fix:** none needed in code. The count of 75 is still being explained in the snapshot lane, and this entry does not claim to explain it.
+
+### 28. One stale input turned two smoke checks red
+
+**Date:** 2026-12-31, runs 1843, 1845 and 1847 on `main`
+**What happened:** The production smoke test failed 2 of its 17 checks: the stale snapshot (R52) and a unit page answering 404. Both are the same stale input - the site was serving a snapshot from before the publish gate - and the 404 was a listing the detail read refuses and the catalogue still carried.
+**Found by:** The failing workflow, then the run's own numbers.
+**Root cause:** Two checks reading one stale artifact. The snapshot could not be replaced because its gate refused (R52), and the catalogue could not be corrected because the freshness rule had no dates to read (R54). Neither failure could fix the other.
+**Rule:** R52 and R55.
+**Check:** `production-smoke.yml` (exists, red on 31 Dec) and `scripts/ops/catalogue-integrity.mjs` (written 31 Dec).
+**Fix:** R52's fix; the smoke checks go green when the snapshot publishes again.
+
+### 29. Two new workflows pinned actions the repository forbids
+
+**Date:** 2026-12-30
+**What happened:** Two workflows written that night - `catalogue-integrity.yml` and `origin-503-watch.yml` - used `actions/checkout@v4` and `actions/setup-node@v4`. The repository has a test that forbids both, because Node 20 is retired.
+**Found by:** The test, on the pull requests.
+**Root cause:** The workflow was written from memory of how workflows look, not from the repository's own test. The rule existed, was enforced, and was not read.
+**Rule:** R59. A workflow pins the action versions the repository's own test allows.
+**Check:** `__tests__/actions-and-workflows.test.ts:35-38` (exists, red on the two commits' parents).
+**Fix:** `7d222a3` and `6707974`.
+
+### 30. A pull request carrying three ideas and 214 files
+
+**Date:** 2026-12-30, still open on 31 Dec
+**What happened:** `#1749`, branch `feat/sierra-unified-r2-guardian`: 214 files, +12,421 and -19,000 lines, 5 commits, three unrelated ideas in one branch, and conflicted against `main`.
+**Found by:** Reading the pull request.
+**Root cause:** The branch grew by addition. Nothing in the repository counts the changes inside one lane, so a branch can become unreviewable while every check it runs is green.
+**Rule:** R60. One pull request carries one change.
+**Check:** Partial. `lane-guard.yml` enforces one lane and one owner; nothing counts changes inside a lane.
+**Fix:** None yet. Splitting it belongs to the lane that owns it.
+
+### 31. Two branches claimed migration 161
+
+**Date:** 2026-12-30
+**What happened:** `20261230_161_phone_canonical_gate.sql` landed with `8448189` (#1766) while a second branch had written its own 161. The collision was resolved by hand during a merge and the second file landed as `20261230_162_agent_jobs.sql` in `cf05856` (#1775).
+**Found by:** The ledger, which now carries one row per number and the pull request that claimed it.
+**Root cause:** The number was picked from the highest filename the branch could see, and a branch cannot see an open pull request's file. The renumber was then done by hand, which is exactly the step that leaves a ledger row and a file disagreeing.
+**Rule:** R61. A migration number comes from the ledger, and a renumber moves the ledger row with it.
+**Check:** `scripts/queue/migration-numbers.mjs`, run at `.github/workflows/ci.yml:102` (exists; it fails on a duplicate, a missing row and a row with no file).
+**Fix:** `8448189` and `cf05856`.
+
+## Repo hygiene
+
+### 32. Two pairing QR screenshots sat in a public repository
+
+**Date:** found and removed 2026-12-31
+**What happened:** Two WhatsApp Web pairing screenshots were tracked in a public repository: `apps/agents/whatsapp-multi-session/logs/line-1/1797781959657/1797781969835.jpg` and `.../line-4/1797806744324/1797806948131.jpg`. Four more were tracked as site assets - `apps/agents/whatsapp-bot/qr.png`, `public/whatsapp_qr.png`, `public/whatsapp_qr_active.png` and `public/admin/sierra-whatsapp-qr.png` - and the last one decoded to a WhatsApp device-linking payload that the live domain served. A pairing QR is a live credential for the phone that scans it.
+**Found by:** A repository visibility audit, then the files themselves.
+**Root cause:** The WhatsApp app writes session material into its own `logs/` directory, that directory was not ignored, and the push helper staged everything (entry 34). Three separate decisions, none of which looked at the tree.
+**Rule:** R56. Session material is never tracked.
+**Check:** `scripts/guards/r56-no-session-material.mjs`, written here; red on a force-added `logs/line-9/qr_1.png`. `.gitignore` carries the patterns, and the guard reads the tracked tree so an already-tracked ignored file still fails.
+**Fix:** `81509fc` (#1784) removed both files and ignored the directory; `3f769c0` (#1786) stopped the panel publishing a live pairing code at all.
+
+### 33. The harvester mirrored a live pairing code into the web root
+
+**Date:** 2026-11 to 2026-12-31
+**What happened:** `infra/whatsapp-scraper/src/owners-harvester.js` wrote a fresh WhatsApp pairing code into `apps/sierra-estates-realty/public`, which the live domain serves. Anyone who opened that page could scan a live device-linking code; the file sat there from November until 31 Dec.
+**Found by:** Reading the scraper after the committed QR assets turned up in the visibility audit.
+**Root cause:** The scraper's output directory defaulted to a path inside the site, so its working file was a served page. Nothing in the repository said which files under `public/` are shipped on purpose, so an extra one was invisible.
+**Rule:** R58. A working directory is not a web root.
+**Check:** None. A blanket check would be red on purpose: the scripts that write into `public/` today include the Excel inventory, three CSV exports and the brochure builds. What would hold it is a check on the harvester's output, not on `public/`.
+**Fix:** `3f769c0` (#1786): the code stays in `OUTPUT_DIR` on the box that runs the scraper, with the reason beside the constant.
+
+### 34. The push helper staged the whole tree
+
+**Date:** fixed 2026-12-31
+**What happened:** `git-push-all.bat` ran `git add -A`, committed with one fixed message and pushed to `main`. Anything on disk went up, which is how entry 32 reached a public repository.
+**Found by:** Reading the file after the QR removal.
+**Root cause:** A convenience script whose staging step was "everything", and a repository with no check that reads a `.bat`.
+**Rule:** R57. The helper that pushes stages named paths, and its block list is the ignore list.
+**Check:** `scripts/guards/r57-push-helper-blocklist.mjs`, written here; red when a pattern or the refusal is deleted.
+**Fix:** the prune step, the `findstr` block list and `exit /b 1`.
+
+### 35. Five GitHub tokens for one repository, one of them scoped
+
+**Date:** 2026-12-31
+**What happened:** The vault holds five GitHub credentials for this repository. One names its scope (contents, pull requests, workflows, this repository only). The others are a general token, a cleanup token, a full-access token and a token named only for the account and repository. Nothing records which job each is for, so none can be revoked with confidence.
+**Found by:** Listing the vault while looking for a token that could write to this repository.
+**Root cause:** A token was created each time one was needed, and the narrow one was created last.
+**Rule:** R62. A credential is created for one job, and its scope is written beside it.
+**Check:** None possible from the tree: scopes live in GitHub's settings. `scripts/check-secrets-presence.mjs` proves a name exists, never what it may do.
+**Fix:** none in code; the owner narrows or revokes.
+
+## Site and catalogue
+
+### 36. The sitemap listed pages that answered 404
+
+**Date:** 2026-12-30, measured 2026-12-31
+**What happened:** 152 unit pages were in the sitemap and returned 404 (the same class, measured again on 31 Dec: 181 in the sitemap, 36 answered 200, 145 answered 404).
+**Found by:** Requesting the sitemap's URLs one at a time.
+**Root cause:** `scripts/inventory/snapshot-to-kv.mts` never selected `published_at` or `reconfirmed_at`, so every unit reached `isListingExpired` with a null date, and that rule fails open on an undated row by design. The catalogue kept every unit the detail read refuses. The count and the sitemap agreed with each other because they read the same broken list.
+**Rule:** R54 and R55.
+**Check:** `scripts/guards/r54-column-contract.mjs` (written here; red when a date column leaves the select list) and `scripts/ops/catalogue-integrity.mjs` with `.github/workflows/catalogue-integrity.yml` (`945dee0`, #1750).
+**Fix:** `77dcdaa` (#1748).
+
+### 37. A review queue with no approver on any row
+
+**Date:** 2026-12-31
+**What happened:** 108 units sit in `REVIEW_REQUIRED`; 101 of them have no phone number; `verified_by` is null on every row, so nothing records who approved anything. The state holds 18,802 rows in total.
+**Found by:** Counting the queue and its columns.
+**Root cause:** `verified_by` was added with the column set (`supabase/migrations/011_inventory_os_v2.sql:63`), `025` demoted every unverified row into `REVIEW_REQUIRED`, and no write path ever set the approver. `20261007_026_units_sync_provenance_repair.sql:12` already recorded it as `100% NULL` and the state stayed.
+**Rule:** R63. A review state records who approved it.
+**Check:** None. `supabase/tests/` is where the assertion belongs, next to the RLS tests; it is not written.
+**Fix:** none yet.
+
+### 38. Units disappeared overnight
+
+**Date:** 2026-12-22, reported again 2026-12-31
+**What happened:** Units were lost from the inventory overnight on 22 December. No commit records the loss and the recovery is not documented.
+**Found by:** Comparing one day's inventory with the next.
+**Root cause:** Not established. The nearest recorded mechanism of the same shape is `351f369` (#1737, entry 40's sibling): a sync wrote an empty cell over a value it did not own. Whether the 22 Dec loss was a deleted row or an overwritten column was never proved, and this entry does not pretend it was.
+**Rule:** R64. A sync writes only the fields it owns.
+**Check:** `scripts/inventory/sync-master-sheet.test.mjs` (`351f369`) holds the empty-cell case. Nothing holds row deletion beyond R44's mutation-log guard.
+**Fix:** none recorded for 22 Dec.
+
+## Property Finder
+
+### 39. Twenty-five answers owed on twenty-four listings
+
+**Date:** 2026-12-31
+**What happened:** 24 listings carried 25 pending actions: size mismatches, price mismatches, rejected images, and one price flagged as too low.
+**Found by:** Reading the approval queue.
+**Root cause:** The queue is grouped by listing, so one listing with two problems shows one row and owes two answers. Nothing counts actions, so an action can be answered twice or not at all.
+**Rule:** R65. A queue is counted per action, and a flag carries its own reason.
+**Check:** None. `apps/sierra-estates-realty/app/api/admin/pf-approval/route.ts` returns the queue; nothing asserts actions equal answers owed.
+**Fix:** none yet; the queue is being worked in its own lane.
+
+### 40. One group of rejected images, four different faults
+
+**Date:** 2026-12-31
+**What happened:** The rejected images on those listings were treated as one fault. They were four: a camera date stamp burnt into the picture, people in the frame, animals, and a marketing caption burnt into the sky. A fix written for the first would have left the other three in place.
+**Found by:** Looking at each image instead of the flag.
+**Root cause:** A shared flag ("rejected image") was read as a shared cause. Nothing records a reason per image, so the only way to tell them apart was to open them.
+**Rule:** R65. A flag carries its own reason, per row.
+**Check:** None. `27b29e5` (#1732) tightened what may be uploaded to a unit's folder and has a test, but nothing records why an image was rejected.
+**Fix:** none yet.
+
+### 41. A listing the portal will not save, silently
+
+**Date:** 2026-12-31
+**What happened:** One listing cannot be saved at all. The portal reports an issue under Core details, the category and offering fields are locked, and `Update` returns success while discarding the edit.
+**Found by:** Trying to save it, repeatedly, and comparing what came back with what was sent.
+**Root cause:** A locked field on the portal side, with no error surface for it. The API's success is the form's success, not the record's.
+**Rule:** R66. A refused save says so, and a locked field is named.
+**Check:** None.
+**Fix:** none; the workaround is a person in the portal.
+
+### 42. The photos re-ordered themselves and the drag did not take
+
+**Date:** 2026-12-31
+**What happened:** After re-uploading photos to a listing, the order shifted, and dragging to reorder did not persist.
+**Found by:** Re-uploading, then re-reading the listing.
+**Root cause:** The order is implied by what the upload wrote rather than stored as a position, so a re-upload renumbers everything and a drag has nothing to write to.
+**Rule:** R67. A stored order survives an upload.
+**Check:** None.
+**Fix:** none yet.
+
+### 43. Seventy credits expired while a document said 2,444
+
+**Date:** 2026-12-30 00:04
+**What happened:** 70 Property Finder credits expired at 00:04 and the balance is now zero. `docs/MASTER-BOOK.md:587` still states "The 2,444 Property Finder credits" as a live figure, while `docs/MASTER-BOOK.md:685` says the balance is outside what could be reached. Relisting a taken-down listing spends credits; editing a live one is free.
+**Found by:** Reading the balance after a relist failed.
+**Root cause:** A metered balance was written into a document as a fact without the date it was read, and nothing re-reads it. The distinction that decides whether an operation costs money (relist versus edit) was not written anywhere either.
+**Rule:** R68. A metered balance is a reading with a date, and a relist is not an edit.
+**Check:** None. Nothing reads a vendor balance, so nothing fails when it is quoted stale.
+**Fix:** none. The figure in `MASTER-BOOK.md` is the owner's to replace with a dated reading or mark unknown.
+
+## Our own reporting, 31 December
+
+Two more of ours, in the same spirit as entries 23 to 25: the record is worth keeping only if it includes the times a person was told something before it was true.
+
+### 44. An R2 error reported without checking it
+
+**Date:** 2026-12-31
+**What happened:** An R2 error was reported to Ahmed as fact and had to be corrected flatly in the same conversation.
+**Found by:** Ahmed's reply, which is not a check.
+**Root cause:** The claim came from an inference about the migration rather than from the storage host's own answer.
+**Rule:** R69. A claim about a system is read from that system before it is said.
+**Check:** None, and none claimed.
+**Fix:** the correction in the conversation.
+
+### 45. 404s blamed on the night's deploy before the deploy was read
+
+**Date:** 2026-12-31
+**What happened:** A batch of unit-page 404s was connected to that night's deploy and reported as its effect, then corrected. The 404s were expired listings the catalogue kept because the snapshot never selected the dates the freshness rule reads (entry 36); the deploy had nothing to do with it.
+**Found by:** Reading the deploy's commit list and the freshness rule afterwards, which is what should have come first.
+**Root cause:** Two events close in time were read as cause and effect. A correlation with a recent change is the cheapest explanation available and the one least likely to be checked.
+**Rule:** R69. A correlation with a recent change is a hypothesis, not a diagnosis.
+**Check:** None. R17's guard fails on a figure that was never read from a source; nothing fails on a cause that was never read from one.
+**Fix:** the correction in the conversation; `77dcdaa` fixed the actual cause.
+

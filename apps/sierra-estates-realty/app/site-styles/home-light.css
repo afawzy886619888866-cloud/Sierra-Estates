@@ -2,7 +2,24 @@
    and motion (default/demo35): looping hero video with scroll parallax, fade-in-up copy, bobbing chevron.
    Applies only when data-theme="light". Dark edition lives in home-gold.css and is untouched.
    Animations only ever move or fade content in; nothing starts hidden without a CSS fallback to visible. */
+/* The tokens this file consumes have to exist. quiet-system.css defines
+   --sierra-navy, --sierra-ink and --sierra-muted and deliberately leaves
+   --sierra-bg, --sierra-surface, --sierra-border and the golds undefined, so
+   every declaration below that reads one of them was invalid: the .block bands
+   kept whatever background they had (navy) while the headings took
+   --sierra-navy, and the home page rendered navy text on navy bands at 1.11 to
+   1.15. Defining them here, on the homepage scope that already reads them,
+   changes nothing anywhere else and uses the identity v2.0 palette. */
 [data-theme="light"] .se-site:has(#interactive-map){
+  --sierra-bg:var(--bg-canvas,#F7F8F9);
+  --sierra-surface:var(--bg-surface,#FFFFFF);
+  --sierra-navy:var(--brand-navy,#004274);
+  --sierra-ink:var(--text-primary,#1E293B);
+  --sierra-muted:var(--text-muted,#64748B);
+  --sierra-border:var(--border-subtle,#E2E8F0);
+  --sierra-gold:var(--brand-gold,#C49A45);
+  --sierra-gold-light:var(--brand-gold,#C49A45);
+  --sierra-gold-dark:var(--brand-gold-text,#9A7B3E);
   --bg:var(--sierra-bg);--surface:var(--sierra-surface);--surface-2:#ffffff;--ink:var(--sierra-navy);--text:var(--sierra-ink);--muted:var(--sierra-muted);--line:var(--sierra-border);
   --pri:var(--sierra-gold);--pri-d:var(--sierra-gold-dark);--gold:var(--sierra-gold);--accent:var(--sierra-gold);--navy:var(--sierra-navy);--royal-navy:var(--sierra-navy);--display:var(--font);
   background:var(--sierra-bg);color:var(--sierra-navy);

@@ -1,26 +1,27 @@
 /* Sierra Estates × Houzez portal — shared styles (light default + dark remix) */
 :root{
-  --royal-navy:#002b4b;
-  /* Was #C9A84C: a second gold, a different hue from the admin's. The one colour
-     source is app/tokens/colors.css (imported by app/layout.tsx). --gold-lt is the
-     muted gold the owner showed on 18 Dec, so the site and the admin read as one. */
-  --gold:var(--gold-lt,#E9C176);
-  --gold-accent:#C9A84C;
-  --ivory:#F8F9FA;
-  --pri:#00aeff;
-  --pri-d:#0098e0;
-  --pri-soft:#e9f8ff;
-  --navy:#002b4b;
-  --ink:#0d2136;
-  --text:#5f7183;
-  --muted:#616d79;
-  --line:#e7ebee;
-  --line-2:#dce0e0;
-  --bg:#f6f8fa;
-  --surface:#ffffff;
-  --surface-2:#fafbfc;
-  --topbar:#002b4b;
-  --footer:#001f38;
+  --royal-navy:var(--brand-navy,#004274);
+  /* The one colour source is app/tokens/colors.css (imported by app/layout.tsx).
+     These are the site's aliases onto the v2.0 identity tokens; they carry the
+     same values, so a class that reads --pri and a rule that reads --brand-navy
+     can no longer drift apart. */
+  --gold:var(--brand-gold,#C49A45);
+  --gold-accent:var(--brand-gold,#C49A45);
+  --ivory:var(--bg-canvas,#F7F8F9);
+  --pri:var(--brand-azure,#00AEFF);
+  --pri-d:#0098E0;
+  --pri-soft:#E6F7FF;
+  --navy:var(--brand-navy,#004274);
+  --ink:var(--text-primary,#1E293B);
+  --text:var(--text-muted,#64748B);
+  --muted:var(--text-muted,#64748B);
+  --line:var(--border-subtle,#E2E8F0);
+  --line-2:#CBD5E1;
+  --bg:var(--bg-canvas,#F7F8F9);
+  --surface:var(--bg-surface,#FFFFFF);
+  --surface-2:var(--bg-canvas,#F7F8F9);
+  --topbar:var(--brand-navy,#004274);
+  --footer:var(--brand-navy-hover,#00335A);
   --green:#28a745;
   --red:#e63946;
   --white:#fff;
@@ -28,12 +29,12 @@
   --r-card:10px;
   --r-chip:6px;
   /* base44 parity: navy-tinted shadow scale (8% / 18% on 8px / 18px blur). */
-  --shadow-s:0 2px 8px rgba(8,20,38,.08);
-  --shadow-m:0 6px 18px rgba(8,20,38,.18);
-  --font:var(--font-jakarta,'Plus Jakarta Sans'),var(--font-cairo,'Cairo'),system-ui,sans-serif;
+  --shadow-s:0 2px 8px rgba(0,66,116,.08);
+  --shadow-m:0 6px 18px rgba(0,66,116,.18);
+  --font:var(--font-jakarta,'Plus Jakarta Sans'),var(--font-inter,'Inter'),var(--font-cairo,'Cairo'),system-ui,sans-serif;
   --mono:var(--font-mono,'JetBrains Mono'),ui-monospace,monospace;
-  --display:var(--font-playfair,'Playfair Display'),var(--font-cairo,'Cairo'),Georgia,serif;
-  --accent:#00aeff;
+  --display:var(--font-jakarta,'Plus Jakarta Sans'),var(--font-cairo,'Cairo'),system-ui,sans-serif;
+  --accent:var(--brand-azure,#00AEFF);
   --silk:cubic-bezier(.16,1,.3,1);
   --ease-out:cubic-bezier(.23,1,.32,1);
   --ease-in-out:cubic-bezier(.77,0,.175,1);
@@ -677,6 +678,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   .se-site .mobile-footer-action{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 12px;border:1px solid #cfe3ee;border-radius:10px;background:#f7fbfe;color:#174e68;font-size:13px;font-weight:700;text-align:center;transition:transform 180ms cubic-bezier(.16,1,.3,1),box-shadow 180ms ease,background-color 180ms ease}
   .se-site .mobile-footer-action:active{transform:scale(.97)}
   .se-site .mobile-footer-action svg{width:17px;height:17px;flex:none;color:#168bbb}
+  /* The footer's global span colour (white at 62%) reached these links and
+     left them at 1.02:1 on #f7fbfe. The link's own colour is the right one. */
+  .se-site .mobile-footer-action span{color:inherit}
   .se-site .mobile-footer-action-primary{background:linear-gradient(115deg,#ad2d3e,#9b6b10);border-color:#aa7330;color:#fff;box-shadow:0 6px 16px rgba(144,48,54,.18)}
   .se-site .mobile-footer-action-primary svg{color:#fff}
   [data-theme="dark"] .se-site .mobile-footer-action{background:#172b3b;border-color:#304352;color:#e3edf3}

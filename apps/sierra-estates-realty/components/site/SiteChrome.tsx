@@ -24,6 +24,7 @@ import {
 import { useSite } from '@/lib/site/SiteContext';
 import { SiteConfig } from '@/lib/config';
 import { localizedHref, hasArabicRoute } from '@/lib/site/arabic-routes';
+import { SHIELD_TIGHT } from '@/lib/brand';
 
 export type ActiveNav = 'home' | 'cpds' | 'best' | 'net' | 'properties' | 'contact' | 'projects' | 'career' | 'vision' | null;
 
@@ -60,7 +61,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
           <Link href={localizedHref('/', isAr)} className="brand" aria-label="Sierra Estates Homepage">
             <span className="mark logo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/assets/sierra-shield-v2.png" width={40} height={43} alt="Sierra Estates" />
+              <img src={SHIELD_TIGHT} width={40} height={43} alt="Sierra Estates" />
             </span>
             <span>
               <b style={{ letterSpacing: '0.04em' }}>{isAr ? 'سييرا إيستيتس' : 'Sierra Estates'}</b>
@@ -178,7 +179,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
             <div className="mobile-drawer-header">
               <div className="drawer-brand" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/assets/sierra-shield-v2.png" width={40} height={43} alt="Sierra Estates" style={{ width: 34, height: 34, objectFit: 'contain' }} />
+                <img src={SHIELD_TIGHT} width={40} height={43} alt="Sierra Estates" style={{ width: 34, height: 34, objectFit: 'contain' }} />
                 <div>
                   <b style={{ color: '#ffffff', fontSize: 16, display: 'block', letterSpacing: '0.04em' }}>
                     {isAr ? 'سييرا إيستيتس' : 'Sierra Estates'}
@@ -281,6 +282,18 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
               >
                 <Phone className="i" style={{ width: 18, height: 18, color: '#10b981' }} />
                 <span>{isAr ? `واتساب بزنس (${SiteConfig.contact.whatsappDisplay})` : `WhatsApp Business (${SiteConfig.contact.whatsappDisplay})`}</span>
+              </a>
+              {/* Tap to dial (2026-12-31): the header shows the number in this
+                  drawer, so the dial link sits next to it. Secondary to the
+                  WhatsApp entry above and styled with the drawer's own link and
+                  icon colours, not a new one. */}
+              <a
+                href={`tel:${SiteConfig.contact.whatsappE164}`}
+                className="mobile-drawer-link"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <Phone className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
+                <span>{isAr ? `اتصل بنا (${SiteConfig.contact.whatsappDisplay})` : `Call us (${SiteConfig.contact.whatsappDisplay})`}</span>
               </a>
               <Link href={localizedHref('/request', isAr)} className={`mobile-drawer-link${active === 'contact' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
                 <Phone className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />

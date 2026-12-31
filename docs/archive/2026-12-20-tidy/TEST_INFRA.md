@@ -45,7 +45,7 @@ Verifies each feature independently against its functional contract:
   - Feature 8: PropertyCard badges (AI Valuation, GEM badge >15% below compound avg, Net ROI, Luxury Index, Freshness Score, Direct Owner, Old Contract).
 - **Pillar 2 (R2 - Supply Engine & Smart Coding)**:
   - Feature 9: OpenWA 240 msgs/day scheduler (30 msgs/2h between 12:00–20:00 Cairo time, 45–55s typing delay, line-2 exclusion).
-  - Feature 10: Verified Owners Sheet ingestion (GID 1127958606).
+  - Feature 10: Verified Owners Sheet ingestion (GID [retired-sheet-gid]).
   - Feature 11: Cold outreach queue staging and 1-click Human-in-the-Loop Admin approval gate.
   - Feature 12: Scraper & broker group webhook ingestion hooks.
   - Feature 13: Easy Listing dual codes: BMM source code (`[O/B][CompoundInitial][AgentInitials]-[ID]`) and Sierra attribute code (`[CompoundCode]-[Rooms][Furnishing]-[Price][K/$]+[Features]`).

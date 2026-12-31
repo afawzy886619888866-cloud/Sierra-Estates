@@ -29,10 +29,12 @@ const MEDIA_DIR = path.join(OUTPUT_DIR, "Owners_Media");
 const INVENTORY_FILE = path.join(OUTPUT_DIR, "Owners_Inventory.json");
 const QR_PNG_PATH = path.join(OUTPUT_DIR, "whatsapp_qr.png");
 const QR_HTML_PATH = path.join(OUTPUT_DIR, "whatsapp_qr.html");
-const PUBLIC_QR_PNG = path.resolve(
-  __dirname,
-  "../../../apps/sierra-estates-realty/public/whatsapp_qr.png",
-);
+// The pairing code stays on this machine, in OUTPUT_DIR. It is deliberately
+// NOT mirrored into the site: apps/sierra-estates-realty/public is served by
+// the live domain, and a fresh QR sitting there is a session anyone can take
+// by scanning it (2026-12-31: a November code was still committed there and
+// still rendered by the admin sidebar). The operator reads the code from
+// OUTPUT_DIR/whatsapp_qr.html, on the box that runs the scraper.
 
 if (!fs.existsSync(MEDIA_DIR)) {
   fs.mkdirSync(MEDIA_DIR, { recursive: true });
@@ -42,9 +44,6 @@ async function renderQRPage(qr) {
   try {
     const dataUrl = await QRCode.toDataURL(qr, { width: 400, margin: 2 });
     await QRCode.toFile(QR_PNG_PATH, qr, { width: 400, margin: 2 });
-    try {
-      await QRCode.toFile(PUBLIC_QR_PNG, qr, { width: 400, margin: 2 });
-    } catch (_) {}
 
     const htmlContent = `<!DOCTYPE html>
 <html lang="en">

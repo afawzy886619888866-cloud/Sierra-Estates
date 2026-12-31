@@ -29,7 +29,11 @@ and does not restate their contents.
 
 1. [How to work](#1-how-to-work)
 2. [Data: in, stored, out](#2-data-in-stored-out)
+<<<<<<< HEAD
 3. [The rules](#3-the-rules) — R1 to R49
+=======
+3. [The rules](#3-the-rules) — R1 to R69
+>>>>>>> 5d1566aea795fd22005d55583e3e0d0c156d906c
 4. [Secrets and variables](#4-secrets-and-variables)
 5. [What this file replaced](#5-what-this-file-replaced)
 
@@ -155,8 +159,8 @@ seen to fail, because those are different claims.
 
 ### R9 — One canonical backend, named in one place
 - **Rule.** One Supabase project ref. A second ref is a declared exception with a reason, or it does not exist.
-- **Failure.** 2026-12-19 · scheduled jobs pointed at `tyubilswpgmyjiaiyogh` while the app and `.env.example` named `gaxfqcietzoonlmatiot`, so work landed in a project nobody was reading (`cf6b3aba7`, PR #432).
-- **Fix.** 2026-12-20: **`tyubilswpgmyjiaiyogh` is the live project taking writes** (established by Ahmed). The guard's canonical ref is now that one, `.env.example` already named it, `.github/env-contract.json` declares it, and every mention of `gaxfqcietzoonlmatiot` is a declared exception with a reason. Every occurrence in the repo is classified in `docs/SUPABASE_PROJECT_REFS.md`: 17 stale documents corrected, 4 measured-state documents noted and kept as records, historical records untouched.
+- **Failure.** 2026-12-19 · scheduled jobs pointed at `tyubilswpgmyjiaiyogh` while the app and `.env.example` named `[retired-supabase-ref]`, so work landed in a project nobody was reading (`cf6b3aba7`, PR #432).
+- **Fix.** 2026-12-20: **`tyubilswpgmyjiaiyogh` is the live project taking writes** (established by Ahmed). The guard's canonical ref is now that one, `.env.example` already named it, `.github/env-contract.json` declares it, and every mention of `[retired-supabase-ref]` is a declared exception with a reason. Every occurrence in the repo is classified in `docs/SUPABASE_PROJECT_REFS.md`: 17 stale documents corrected, 4 measured-state documents noted and kept as records, historical records untouched.
 - **Check.** `scripts/guards/r09-single-backend.mjs`. Red: `FAIL r09 — owner-privacy.ts:17 undeclared Supabase project abcdefghijklmnopqrst`.
 - **OPEN:** the live code paths still defaulting to the old ref — operator scripts under `scripts/`, the Apps Script engines under `tools/` and `scripts/google-apps-script/`, `packages/memory-engine`'s seeded memory fact, the SQL function body in migration `012_workflow_studio.sql`, `supabase/tests/run-rls-tests.sh` and `.agents/mcp_config.json`. Each is listed with its lines in `docs/SUPABASE_PROJECT_REFS.md`. Retargeting them is deploy-affecting and needs Ahmed's word, so none was changed.
 
@@ -893,6 +897,7 @@ seen to fail, because those are different claims.
 - **Why a list and not "every workflow".** The repository retires its temporary workflows by switching them off, and seven workflows outside this list were switched off when the rule was written. A check that failed on those would be red on purpose every week and would be ignored within a month, which is the failure R13's skip rule exists to avoid.
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 ### Rules that are held by an existing check, not by a guard
 - **No owner phone on a public surface** — `__tests__/data-paths.test.ts` and `lib/server/owner-privacy.ts`.
 - **The canonical backend policy** — `pnpm check:backend` (`scripts/check-backend-policy.mjs`).
@@ -992,6 +997,137 @@ Found stated twice, and which version was kept:
 
 ## Numbering
 =======
+=======
+### R52 - A gate that refuses prints the numbers it compared, on the failing path
+
+- **Rule.** A check that refuses to publish says three things in the message a person will read: the count it compared, the floor it compared against, and what the count is made of. A breakdown that prints only on the success path is not a breakdown: the run that needed it never reaches it.
+- **Failure.** 2026-12-29 to 2026-12-31, nightly. `scripts/inventory/snapshot-to-kv.mts:512` threw `only 75 units have a photo (< 100) - refusing to publish a storefront that thin` and the line carrying `droppedByRule`, `hiddenWithoutPhoto` and `undatedServed` sat at line 519, after the throw. The job failed every night with one sentence, and the sentence could not tell a catalogue that had collapsed from a photo test that had stopped recognising our own media host. The live site kept serving the 28 Dec snapshot (181 units) the whole time.
+- **Fix.** The breakdown line now prints before the floor gate, and the refusal itself carries the number of units without a photo and `droppedByRule`. Same run, same counts, and the failing output names what emptied the catalogue.
+- **Check.** `scripts/guards/r52-refusal-shows-its-numbers.mjs`. Red on the code as it stood before this rule: `scripts/inventory/snapshot-to-kv.mts:512 the refusal names the count and the floor but not what the count is made of (droppedByRule)` and `:519 the breakdown line prints only after the gate has already thrown`. Green after the fix.
+- **What it does not do.** It does not say why the photographed pool fell. That is the next rule's question, and the answer is not in this file yet.
+
+### R53 - A photo test names the hosts the site serves from; it is not a list of hosts it is not
+
+- **Rule.** "Is this a photo of the unit?" is answered by what the site serves from, not only by a deny list of stock libraries and dead hosts. Every host the media map rewrites a URL to must be a host the photo test accepts, and that comparison is a check, not a reading.
+- **Failure.** 2026-12-28 12:00Z to 2026-12-31. The site's photography moved to `media.sierra-estates.net` (R2): all 2,491 entries of `lib/media/media-migration-map.json` now point there. The photo test is a deny list (`NOT_A_UNIT_PHOTO_HOSTS` in `lib/media/remote-media.ts`, plus a second stock list in `hasPendingPhoto`, `lib/inventory/normalize.ts:229`), so the host that every migrated image now uses was never named anywhere that accepts a photo. Nobody could answer "does the test recognise our own host" from one file, and the count that gates the publish fell from 181 on 28 Dec to 75 by 29 Dec. The cause of the fall is still being proved in the snapshot lane; what is recorded here is that the question could not be answered from the code.
+- **Fix.** None needed in code today: the test accepts the R2 host (https, real hostname, not on a deny list). What was missing was the comparison, and that is the check below.
+- **Check.** `scripts/guards/r53-photo-hosts-agree.mjs` reads the media map and both deny lists and fails when a host the site serves from is also denied, and when a second host list appears in the file that composes the photo test. Red on a deliberate break: adding `media.sierra-estates.net` to `NOT_A_UNIT_PHOTO_HOSTS` gives `every migrated image counts as "no real photo"`.
+- **What it does not do.** It does not count rows. A host that passes can still be a dead file, and a dead file is `isDeadMediaUrl`'s job.
+
+### R54 - A column a rule reads is in the query that feeds it
+
+- **Rule.** A filter's contract includes its columns. When a rule reads a column, the select list that feeds the rule names it, and a guard holds the two together, because an unselected column in PostgREST is not an error: it is an absent field, and a rule written to fail open will fail open on every row.
+- **Failure.** 2026-12-30. `scripts/inventory/snapshot-to-kv.mts` never selected `published_at` or `reconfirmed_at`, so the mapper set `listedAt` to null on every unit and `isListingExpired` treated every unit as undated. The catalogue kept every unit the detail read refuses: `/api/listings/count` said 181, the sitemap listed those 181, and requesting them one at a time gave 36 that answered 200 and 145 that answered 404. Fixed in `77dcdaa` (#1748), which also added `undatedServed` to the run metadata so the rows the rule cannot date stop hiding inside "not expired".
+- **Fix.** `77dcdaa` (#1748): both dates are selected, the freshness call receives both shapes plus `createdAt`, and undated rows are counted instead of absorbed.
+- **Check.** `scripts/guards/r54-column-contract.mjs` reads `const COLUMNS` and fails when either date is missing, and when the freshness rule stops being called there without this guard being updated with it. Red on a deliberate break: removing `reconfirmed_at` from the list gives `an unselected column is null, and a null date fails open`.
+
+### R55 - The catalogue count and the pages that exist are one set
+
+- **Rule.** The number a catalogue reports and the unit pages that answer 200 are the same set, measured against each other, not inferred from one another. A count is a claim about the site; only a request to the site settles it.
+- **Failure.** 2026-12-30. `/api/listings/count` said 181 and the sitemap listed the same 181, so the two agreed with each other and both were wrong: 145 of the 181 answered 404. Nothing compared the catalogue to the pages until the smoke run started failing.
+- **Fix.** `945dee0` (#1750) added `scripts/ops/catalogue-integrity.mjs` and `.github/workflows/catalogue-integrity.yml`.
+- **Check.** That script and workflow, which request the unit URLs the catalogue claims and fail on a divergence. Written on 2026-12-31 and not yet watched failing on a real divergence; the first run that catches one is its proof.
+
+### R56 - Session material is never tracked
+
+- **Rule.** A pairing QR, a WhatsApp auth directory and a runtime log are credentials and machine output. They are ignored before they exist, and the tracked tree is what the check reads, because an ignored path that is already tracked stays tracked.
+- **Failure.** 2026-12-31. Two WhatsApp Web pairing screenshots were tracked in a public repository: `apps/agents/whatsapp-multi-session/logs/line-1/1797781959657/1797781969835.jpg` and `.../line-4/1797806744324/1797806948131.jpg`. Removed in `81509fc` (#1784). Four more pairing codes were tracked as site assets: `apps/agents/whatsapp-bot/qr.png`, `apps/sierra-estates-realty/public/whatsapp_qr.png`, `public/whatsapp_qr_active.png` and `public/admin/sierra-whatsapp-qr.png`; decoded, the last one carried a WhatsApp device-linking payload (`wa.me/settings/linked_devices#2@...`) and the live domain served it. Removed in `3f769c0` (#1786), which also stopped the panel rendering a stored code as if it were a live one. Anyone holding one of these holds a session for that phone.
+- **Fix.** `81509fc` and `3f769c0`.
+- **Check.** `scripts/guards/r56-no-session-material.mjs`, which reads `git ls-files` and fails on a QR image, a `whatsapp-auth/` directory, an image or log under `logs/`, or any `*.log`. Red on a deliberate break: a force-added `logs/line-9/qr_1.png` gives `a pairing code is a live credential for a phone, not a screenshot`.
+
+### R57 - The helper that pushes stages named paths, and its block list is the ignore list
+
+- **Rule.** A script whose whole job is to commit and push stages paths it names, refuses to commit when a blocked path is staged, and carries the same session-material patterns as `.gitignore`. A blind `git add -A` in a helper is a decision that everything in the working tree belongs in the repository.
+- **Failure.** 2026-12-31, `git-push-all.bat`. It ran `git add -A`, committed with one fixed message and pushed to `main`, so whatever was in the tree went up: that is how the two pairing screenshots in R56 and a `logs/` directory reached a public repository. The file now prunes a list and refuses, and the file is a `.bat` that nothing compiles and no test read.
+- **Fix.** The prune step (`git reset -q --` over logs, QR images, `whatsapp-auth`, env files and keys), the `findstr` check over the staged paths, and `exit /b 1` when a blocked path survives.
+- **Check.** `scripts/guards/r57-push-helper-blocklist.mjs` reads the `.bat` and fails on a missing prune step, a missing pattern, or a missing refusal. Red on a deliberate break: deleting the `whatsapp-auth` pattern gives `missing "git reset -q --": the prune step that unstages session material before the commit`.
+- **What it does not do.** It does not run the batch file, and it cannot see what an operator has on disk. It holds the file's shape, not the tree it runs in.
+
+### R58 - A working directory is not a web root
+
+- **Rule.** The machine that produces session material keeps it on that machine. Nothing it writes is mirrored into a directory a web server serves, and a file under `public/` is there because a person put it there for the site, not because a script needed somewhere to write.
+- **Failure.** 2026-11 to 2026-12-31. `infra/whatsapp-scraper/src/owners-harvester.js` mirrored a fresh WhatsApp pairing code into `apps/sierra-estates-realty/public`, which the live domain serves: the operator's working file became a public page carrying a device-linking payload. The four committed QR assets in R56 are the same material reaching the tree by the other route. Fixed in `3f769c0` (#1786): the code stays in `OUTPUT_DIR` on the box that runs the scraper, with the reason written beside the constant.
+- **Fix.** `3f769c0` (#1786).
+- **Check.** None, and a blanket one would be wrong: the scripts that write into `public/` today include the Excel inventory, three CSV exports and the brochure builds, so "no writes under public/" is red on purpose. What would hold it is a check on the harvester's own output - that a file it writes outside `OUTPUT_DIR` fails - and `apps/sierra-estates-realty/__tests__/whatsapp-qr-panel.test.ts` covers only how the panel renders a payload, not what a script writes to disk.
+
+### R59 - A workflow pins the action versions the repository's own test allows
+
+- **Rule.** Before a workflow is written, the test that governs action versions is read: `__tests__/actions-and-workflows.test.ts`. Node 20 is retired, and `actions/checkout@v4`, `actions/setup-node@v4`, `pnpm/action-setup@v4` and `actions/dependency-review-action@v4` are forbidden there. The repository already knew; the agent writing the workflow did not ask.
+- **Failure.** 2026-12-30, two new workflows (`.github/workflows/catalogue-integrity.yml`, `.github/workflows/origin-503-watch.yml`) were written with `actions/checkout@v4` and `actions/setup-node@v4` while `__tests__/actions-and-workflows.test.ts:35-38` forbids both. Fixed in `7d222a3` and `6707974`, both titled `ci: use Node 24-compatible action versions in the new workflow`.
+- **Fix.** `7d222a3` and `6707974`.
+- **Check.** `__tests__/actions-and-workflows.test.ts`, which walks every workflow under `.github/workflows/` and fails on a forbidden pin. It runs in `pnpm test:root`, which `ci.yml` runs. It did fail on the two commits' parents; the fix is what turned it green.
+
+### R60 - One pull request carries one change
+
+- **Rule.** A branch answers one question and one lane owns it. A pull request that carries three unrelated ideas cannot be reviewed, cannot be reverted alone, and cannot be checked by a guard that expects one intention. When a branch has grown into several changes, it is split before review, not after it conflicts.
+- **Failure.** 2026-12-30, `#1749`, branch `feat/sierra-unified-r2-guardian`: 214 files, +12,421 and -19,000 lines, 5 commits, and three separate ideas (WF-1 workflow, unified architecture, R2 plus a GitHub guardian) in one branch. It was still open and conflicted against `main` on 31 Dec, so nothing in it can merge and nothing in it can be reviewed in parts.
+- **Fix.** None yet: the branch still exists as one pull request. Splitting it is the owner of that lane's call.
+- **Check.** Partial. `.github/workflows/lane-guard.yml` enforces one lane and one owner per pull request, so it fails when two lanes are mixed. Nothing counts the changes inside a lane: 214 files in one lane passes every check the repository has.
+
+### R61 - A migration number comes from the ledger, and a renumber moves the ledger row with it
+
+- **Rule.** A migration number is taken from `supabase/MIGRATION_NUMBERS.md`, never from the highest filename a branch can see, because a branch cannot see an open pull request's file. A number changed by hand during a merge changes the ledger row in the same commit, or the next run of the ledger check is red.
+- **Failure.** 2026-12-30. Two branches wrote migration 161: `20261230_161_phone_canonical_gate.sql` landed with `8448189` (#1766), and the agent-jobs migration was written while that pull request was still open. The collision was resolved by hand in a merge and the second file landed as `20261230_162_agent_jobs.sql` in `cf05856` (#1775). Both rows are in the ledger now; the hand renumber is why the ledger, not the filename, is the number's home.
+- **Fix.** `8448189` and `cf05856`.
+- **Check.** `scripts/queue/migration-numbers.mjs`, run by `.github/workflows/ci.yml:102`. It fails when a file has no ledger row, when a row names no file, when two files claim one number without `historical`, and when the app mirror and the root disagree. It is also the script that prints the next free number, which is the only number anyone should pick.
+
+### R62 - A credential is created for one job, and its scope is written beside it
+
+- **Rule.** Every token is issued for one job, with the narrowest scope that job needs, and the job it is for is written down where the token is kept. A broader token that happens to work is not a substitute, because nobody can later tell what it is safe to revoke.
+- **Failure.** 2026-12-31. The vault holds five GitHub credentials for this repository - `GitHub Sierra-Estates token`, `GitHub token afawzy886619888866-cloud/Sierra-Estates`, `Sierra Estates GitHub cleanup token`, `Sierra Estates GitHub full-access token`, and one fine-grained token scoped to this repository's contents, pull requests and workflows. Only the last one states its scope in its name. Nothing in the repository records which job each of the others is for, so revoking one is a guess and keeping one is a wider door than any job here needs.
+- **Fix.** None in code. The narrow token is the one this work used; the others are the owner's to narrow or revoke.
+- **Check.** None, and none is possible from the tree: a token's scopes live in GitHub's settings, not in a file. `scripts/check-secrets-presence.mjs` proves a name exists in the store, never what the value may do.
+
+### R63 - A review state records who approved it
+
+- **Rule.** A row in a review state carries the person who reviewed it and the moment they did. A queue that holds rows with no approver cannot tell "nobody has looked" from "somebody looked and kept it", and a count of that queue is not a backlog, it is an unowned pile.
+- **Failure.** 2026-12-31, reported against the live database and read here in the schema: `publish_status` carries `REVIEW_REQUIRED` (`supabase/migrations/20260929_013_master_inventory_activation.sql:23`), `025` demoted every unverified row into it, and `verified_by` (`supabase/migrations/011_inventory_os_v2.sql:63`) is null on every row - `20261007_026_units_sync_provenance_repair.sql:12` already recorded it as `100% NULL`. Reported counts: 18,802 rows in `REVIEW_REQUIRED`, 108 units among them, 101 of those with no phone number.
+- **Fix.** None yet.
+- **Check.** None in the repository. The file that would hold it is `supabase/tests/`, next to the RLS tests: an assertion that no row leaves `REVIEW_REQUIRED` without `verified_by`, and that the count of rows in it with no phone is reported rather than discovered. Not written here, because a SQL file nothing runs is a document.
+
+### R64 - A sync writes only the fields it owns
+
+- **Rule.** A sync writes the columns it is the source of and leaves every other column alone, including when its own input is empty. An empty cell in a sheet is not a value to copy over a photo, a phone number or a price.
+- **Failure.** 2026-12-30. `scripts/inventory/sync-master-sheet.mjs` wrote an empty cell over a unit's photo, so a sync from a sheet that had not caught up deleted photographs the site was serving. Fixed in `351f369` (#1737), "a sync no longer wipes a photo with an empty cell".
+- **Fix.** `351f369`, with `scripts/inventory/sync-master-sheet.test.mjs` beside it.
+- **Check.** That test file. It is the check this rule stands on, and it fails if the empty-cell path writes again.
+
+### R65 - A queue is counted per action, and a flag carries its own reason
+
+- **Rule.** A pending-action queue counts actions, not listings: one listing with two problems is two answers owed, and a screen that shows 24 rows for 25 actions is a screen that will lose one. Every flag records the reason it was raised, per row, and a group of similar-looking flags is not one cause.
+- **Failure.** 2026-12-31, reported from the Property Finder queue: 24 listings carried 25 pending actions (size mismatches, price mismatches, rejected images, one price flagged too low), and the rejected images turned out to be four different faults - a burnt-in camera date stamp, people in the frame, animals, and a marketing caption burnt into the sky. Treating them as one cause was wrong and would have "fixed" three of the four.
+- **Fix.** None yet; the queue is being worked in its own lane.
+- **Check.** None. `apps/sierra-estates-realty/app/api/admin/pf-approval/route.ts` returns the queue, and nothing asserts that the count of actions equals the count of answers owed, or that a rejection carries its reason.
+
+### R66 - A refused save says so, and a locked field is named
+
+- **Rule.** A write the portal will not make is reported as a refusal, with the field it refused. An update that is accepted by the form and discarded by the portal is the worst of the three states: the person believes it saved.
+- **Failure.** 2026-12-31, one Property Finder listing. The portal reports an issue under Core details, the category and offering fields are locked, and `Update` returns success while discarding the edit. There is no error to read and no field named.
+- **Fix.** None. The listing is unsaveable through the API until the portal names the field, and the workaround is a person in the portal.
+- **Check.** None.
+
+### R67 - A stored order survives an upload
+
+- **Rule.** The order of a listing's photos is a stored position, not the order a folder listing happened to return. A re-upload adds to the order; it does not renumber it, and a drag that is accepted is a drag that is persisted.
+- **Failure.** 2026-12-31, one Property Finder listing. After the photos were re-uploaded the order shifted, and dragging to reorder did not take, so the cover photo a client sees is whichever file the upload wrote first.
+- **Fix.** None yet.
+- **Check.** None.
+
+### R68 - A metered balance is a reading with a date, and a relist is not an edit
+
+- **Rule.** A balance that a vendor meters - credits, allowances, minutes - is quoted with the date it was read and the operation that spends it. An edit to a live listing and a relist of a taken-down one are different operations with different costs, and a document that states the balance without either is stale the moment it is written.
+- **Failure.** 2026-12-30 00:04, Property Finder. 70 credits expired and the balance is now zero, while `docs/MASTER-BOOK.md:587` still states "The 2,444 Property Finder credits" as a live figure, and `docs/MASTER-BOOK.md:685` says the state of the balance is outside what could be reached. Relisting a taken-down listing spends credits; editing a live one is free, so the same "update" request costs nothing or costs the last credit depending on which one it is.
+- **Fix.** None. The number in `MASTER-BOOK.md` is the owner's to replace with a dated reading, or to mark unknown.
+- **Check.** None. Nothing reads a vendor balance, so nothing can fail when it is quoted stale.
+
+### R69 - A claim about a system is read from that system before it is said
+
+- **Rule.** A statement about what a system did or why it did it is a claim like any other: it is read from the system that holds the answer before it reaches a person. A correlation with a recent change is a hypothesis, not a diagnosis, and it is said as one or not at all.
+- **Failure.** Two, both ours, both on 2026-12-31. (1) An R2 error was reported to Ahmed without checking it, and had to be corrected flatly in the conversation. (2) A batch of 404s was connected to that night's deploy before the deploy's own commit list was read, and had to be corrected; the 404s were expired listings that the catalogue kept because the snapshot never selected the dates the freshness rule reads (R54).
+- **Fix.** None in code. Both were corrections in the conversation.
+- **Check.** None, and none claimed: no test fails on a wrong sentence. The nearest thing that exists is R17's guard, which fails on a figure that was never read from a source, and R46's, which fails when a green run does not name what it changed. Neither covers a cause offered without reading it.
+
+>>>>>>> 5d1566aea795fd22005d55583e3e0d0c156d906c
 ### Numbering
 >>>>>>> 6b0b76619699634f0da8862d4adba16b28779307
 

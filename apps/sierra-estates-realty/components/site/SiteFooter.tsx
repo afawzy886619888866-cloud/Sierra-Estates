@@ -4,10 +4,11 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Briefcase, ClipboardList, LogIn, MapPin, Mail, Phone, PlusCircle } from 'lucide-react';
-import { Facebook, Instagram, Linkedin, Twitter } from './SocialIcons';
+import { Facebook, Instagram } from './SocialIcons';
 import { useSite } from '@/lib/site/SiteContext';
 import { SiteConfig } from '@/lib/config';
-import { localizedHref, hasArabicRoute } from '@/lib/site/arabic-routes';
+import { SHIELD_TIGHT, SHIELD_TIGHT_SIZE } from '@/lib/brand';
+import { localizedHref } from '@/lib/site/arabic-routes';
 
 export default function SiteFooter() {
   const { t, lang } = useSite();
@@ -41,7 +42,13 @@ export default function SiteFooter() {
             <Link href={localizedHref('/', isAr)} className="brand">
               <span className="mark logo">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/assets/sierra-shield-v2.png" alt="Sierra Estates" />
+                <img
+                  src={SHIELD_TIGHT}
+                  alt="Sierra Estates"
+                  width={SHIELD_TIGHT_SIZE.width}
+                  height={SHIELD_TIGHT_SIZE.height}
+                  style={{ objectFit: 'contain' }}
+                />
               </span>
               <span>
                 <b style={{ letterSpacing: '0.04em' }}>{isAr ? 'سييرا إيستيتس' : 'Sierra Estates'}</b>
@@ -103,7 +110,17 @@ export default function SiteFooter() {
             <div className="contact-line">
               <Phone className="i" style={{ color: '#10b981' }} />
               <a href={`https://wa.me/${SiteConfig.contact.whatsapp}`} target="_blank" rel="noopener noreferrer" style={{ color: '#10b981', fontWeight: 600 }}>
-                {`+2 ${SiteConfig.contact.whatsappLocal}`} (WhatsApp Business)
+                {SiteConfig.contact.whatsappDisplay} (WhatsApp Business)
+              </a>
+            </div>
+            {/* Tap to dial (2026-12-31). The WhatsApp line above is the primary
+                action and stays first; this is the plain call link a visitor on a
+                phone can tap. The number comes from SiteConfig, never a country
+                code concatenated onto the local form. */}
+            <div className="contact-line">
+              <Phone className="i" />
+              <a href={`tel:${SiteConfig.contact.whatsappE164}`}>
+                {isAr ? 'اتصل بنا' : 'Call us'}: {SiteConfig.contact.whatsappDisplay}
               </a>
             </div>
             <div className="contact-line">
@@ -119,10 +136,10 @@ export default function SiteFooter() {
         <div className="foot-bottom">
           <span>{t('rights')}</span>
           <div className="socials">
-            <a href="#" aria-label="Facebook"><Facebook className="i" /></a>
-            <a href="#" aria-label="Instagram"><Instagram className="i" /></a>
-            <a href="#" aria-label="LinkedIn"><Linkedin className="i" /></a>
-            <a href="#" aria-label="Twitter"><Twitter className="i" /></a>
+            <a href={SiteConfig.branding.social.facebook} target="_blank" rel="noopener noreferrer" aria-label="Official Facebook Page"><Facebook className="i" /></a>
+            <a href={SiteConfig.branding.social.whatsappChannel} target="_blank" rel="noopener noreferrer" aria-label="Official WhatsApp Channel">WA Channel</a>
+            <a href={SiteConfig.branding.social.whatsappGroup} target="_blank" rel="noopener noreferrer" aria-label="Official WhatsApp Group">WA Group</a>
+            <a href="https://sierra-estates.net" aria-label="Sierra Estates Website"><Instagram className="i" /></a>
           </div>
         </div>
       </div>

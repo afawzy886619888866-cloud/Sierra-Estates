@@ -81,7 +81,7 @@ export const JOBS_BY_CRON: Record<string, CronJob> = {
         // opened a queue row, and tripped job-liveness for a job that never ran.
         // A check that cries wolf every fifteen minutes is worse than no check.
         jobs: ['tasks-reminders', 'work-queue', 'queue-executor'],
-        description: 'every 15 minutes: staff task reminders, the work queue pump, then the deploy staleness check',
+        description: 'every 15 minutes: staff task reminders, the work queue pump, and the queue executor (plus hourly job-liveness at :00)',
     },
     // Hourly inside the WhatsApp send window: 12:00-20:00 Cairo is 10:00-18:00 UTC.
     // 2026-12-20: the daily client follow-up plan rides the first fire of the day
@@ -489,7 +489,26 @@ export function dispatchJobLiveness(
                     error: `${detail.slice(0, 300)}${alertNote}`,
                 };
             }
-            return { cron, ok: true, job: LIVENESS_JOB, status: res.status };
+            // Recovery needs the same delivery as failure (2026-12-29). The
+            // alarm was dispatched only on a 503, so the issue it opened could
+            // never be closed by the system that opened it: on 29 December
+            // ingest-tiers started succeeding at 10:40Z and issue #1574 stayed
+            // open with a stale body, because a healthy fire asked nobody for
+            // anything. The alert workflow's closing branch was correct and
+            // never reached. So a healthy fire asks for it too: it re-asks this
+            // route, gets 200, comments that it is clear and closes the issue.
+            // One extra dispatch an hour, and the alarm now has an ending.
+            const clear = await dispatchWorkflow('silent-job-alert.yml', cron, env, fetchImpl);
+            // A dispatch that fails here is not a silent job and must not turn
+            // this fire red: the question this job answers was answered. It is
+            // named in the result so the ledger shows the alarm path's state.
+            return {
+                cron,
+                ok: true,
+                job: LIVENESS_JOB,
+                status: res.status,
+                ...(clear.ok ? {} : { skipped: `alert dispatch failed: ${clear.skipped ?? clear.error ?? clear.status ?? 'unknown'}` }),
+            };
         } catch (err) {
             return { cron, ok: false, job: LIVENESS_JOB, error: err instanceof Error ? err.message : String(err) };
         }

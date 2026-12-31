@@ -212,7 +212,7 @@ export class WhatsAppParserService {
           } catch {}
         }
 
-        // Autonomous Bridge: Push parsed unit to live Google Sheet (tab 341562911)
+        // Autonomous Bridge: Push parsed unit to live Google Sheet (Master_Inventory gid 1734301610)
         if (extractedData.isListing && !duplicateId) {
           GoogleSheetBridge.pushUnitToSheet({
             code: extractedData.sierraCode,

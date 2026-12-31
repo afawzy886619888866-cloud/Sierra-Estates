@@ -1,0 +1,88 @@
+name: Origin 503 watch
+
+# WHY (2026-12-30). The origin answers 503 on a fraction of requests - serialised
+# probes a second apart gave 503,200,200,503,200,503 - and the same unit page
+# answers 200 now and non-200 four minutes later with no deploy in between.
+# Without a fixed series over a continuous window nobody can tell a fix from a
+# lucky minute, so this is the measurement that any fix has to move.
+#
+# It reads public endpoints only and changes nothing. A red run is the alert.
+#
+# The layer behind the 503s is known (Cloudflare `exceededResources` kills on
+# the Workers Free plan, 2026-12-29), so read this as the before/after rate
+# meter for the plan change, with the threshold kept at 0%.
+#
+# A GUARD THAT CANNOT FAIL IS A COMMENT (2026-12-31). The first version piped
+# the script into `tee` under the default shell, which has no pipefail, so the
+# step's exit code was tee's: a failing rate printed in the log and the run
+# read green. Run steps use `shell: bash` (pipefail on), and the inputs reach
+# the script through env, never interpolated into the command.
+
+on:
+  schedule:
+    # Every 30 minutes from 06:00 to 20:00 UTC (08:00-22:00 Cairo), the hours a
+    # visitor is most likely to hit the origin. 30 runs a day, 15 requests each.
+    - cron: '*/30 6-20 * * *'
+  workflow_dispatch:
+    inputs:
+      requests:
+        description: 'Number of probe rounds'
+        required: false
+        default: '15'
+      threshold_pct:
+        description: 'Fail at or above this 5xx percentage'
+        required: false
+        default: '0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: origin-503-watch
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Probe a continuous window
+        env:
+          REQUESTS: ${{ inputs.requests || '15' }}
+          THRESHOLD_PCT: ${{ inputs.threshold_pct || '0' }}
+        run: |
+          set -o pipefail
+          node scripts/ops/origin-503-watch.mjs \
+            --url /api/health --url /properties --url / \
+            --requests "$REQUESTS" \
+            --interval-ms 2000 \
+            --threshold-pct "$THRESHOLD_PCT" \
+            --json | tee origin-503-watch.json
+      # A scheduled job that writes nothing to the ledger is invisible to the
+      # product (sierra-scheduled-automation): the outcome goes to automation_runs
+      # like every other scheduled workflow.
+      - name: Report the outcome
+        if: always()
+        uses: ./.github/actions/report-outcome
+        with:
+          job: origin-503-watch
+          result: ${{ job.status }}
+          cron_secret: ${{ secrets.CRON_SECRET }}
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: origin-503-watch
+          path: origin-503-watch.json
+          retention-days: 14
+          if-no-files-found: warn

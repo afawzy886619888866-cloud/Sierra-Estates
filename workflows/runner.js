@@ -108,6 +108,8 @@ const SLUGS = [
   'ops-watchdog',
   'contact-partitioner',
   'daily-outreach-report',
+  'daily-e2e-health-report',
+  'instinct-3x3-publisher',
   'broker-sync',
   'usb-phone-harvester',
   'whatsapp-station',
@@ -115,7 +117,6 @@ const SLUGS = [
   'gemini-property-classifier',
   'media-harvester',
   'paced-outreach',
-  '13-paced-outreach',
   'number-verifier',
   'owner-feedback-registry',
   'archived-groups-harvest',
@@ -167,6 +168,8 @@ const SCRIPTS = {
   'ops-watchdog': '19-ops-watchdog/watchdog.js',
   'contact-partitioner': '09-owner-outreach/contact-partitioner.js',
   'daily-outreach-report': 'lib/daily-outreach-report.js',
+  'daily-e2e-health-report': 'lib/daily-e2e-health-report.js',
+  'instinct-3x3-publisher': '25-instinct-3x3-publisher/publish.js',
   'broker-sync': '20-broker-sync/sync.js',
   'usb-phone-harvester': '21-usb-phone-harvester/index.js',
   'whatsapp-station': '22-whatsapp-station/index.js',
@@ -287,7 +290,6 @@ function sendJson(res, code, obj) {
   });
   res.end(body);
 }
-const json = sendJson;
 
 /** Uniform 401/429 denial for protected routes (fail-closed + abuse guard). */
 function deny(res, req) {
@@ -624,11 +626,23 @@ async function runWorkflow(slug, trigger = 'cron') {
       (combined.match(/^BLOCKED: (.+)$/m) || [])[1] ||
       (combined.split('\n').filter(Boolean).pop() || '').slice(0, 300);
 
+    // A workflow that decided not to act says so, and it is not 'ok' (2026-12-30).
+    // Exit 4 plus a 'SKIPPED: <reason>' line is the contract: the label carries
+    // the reason, so a lane that has stopped sending shows as
+    // '<runner>:skipped:no_ready_line' instead of a green run.
+    //
+    // Exit 3 is deliberately NOT used: propertyfinder-ad-push already exits 3 for
+    // 'unconfigured', which is a fault. Reading it as a skip would hide a broken
+    // workflow behind an honest-looking label.
+    const skipReason = (combined.match(/^SKIPPED: ([a-z0-9_]+)/m) || [])[1] || null;
+
     let exitKind = 'error';
     if (exit.signal || exit.code === -1) {
       exitKind = 'timeout';
     } else if (exit.code === 2) {
       exitKind = 'unconfigured';
+    } else if (exit.code === 4) {
+      exitKind = 'skipped';
     } else if (exit.code === 0) {
       const hasFailedSummary = /"sent":\s*0\b/.test(summaryLine) && /"failed":\s*[1-9]\d*/.test(summaryLine);
       const isExplicitFail = /\bFAILED:/i.test(summaryLine) || /^FAILED\b/i.test(summaryLine);
@@ -642,6 +656,7 @@ async function runWorkflow(slug, trigger = 'cron') {
     const entry = {
       at: new Date().toISOString(),
       exit: exitKind,
+      ...(skipReason ? { skipReason } : {}),
       ms: durationMs,
       trigger,
       summary: summaryLine.slice(0, 300),
@@ -666,7 +681,7 @@ async function runWorkflow(slug, trigger = 'cron') {
         lastRunMs: durationMs,
         successRate: st?.successRate ?? undefined,
         runsBump: runsNow,
-        label: `${RUNNER_LABEL}:${exitKind}`,
+        label: `${RUNNER_LABEL}:${exitKind}${skipReason ? `:${skipReason}` : ''}`,
       });
     } catch (e) {
       log(`${slug}: telemetry patch failed: ${e.message}`);
@@ -838,6 +853,20 @@ async function schedulerTick() {
       log(`2-hour executive digest due: Cairo hour ${cairoHour} (${twoHourKey}, stale=${reportStale}) — queueing outreach-2h-digest`);
       lastFiredTwoHour.set('outreach-2h-digest', twoHourKey);
       manualQueue.set('outreach-2h-digest', '2h-digest-slot');
+    }
+
+    // ── Daily 8:00 PM Africa/Cairo E2E Health Report -> Telegram ──
+    const healthKey = `${cairoDate}-20:00`;
+    if (
+      DISPATCH_SLUGS.includes('daily-e2e-health-report') &&
+      cairoHour === 20 &&
+      !running.has('daily-e2e-health-report') &&
+      !manualQueue.has('daily-e2e-health-report') &&
+      lastFiredHour.get('daily-e2e-health-report') !== healthKey
+    ) {
+      log(`Daily 20:00 Cairo E2E health report due (${healthKey}) — queueing daily-e2e-health-report`);
+      lastFiredHour.set('daily-e2e-health-report', healthKey);
+      manualQueue.set('daily-e2e-health-report', 'cron');
     }
   } catch (err) {
     log(`outreach / 2h-digest scheduler error: ${err.message}`);
@@ -1545,9 +1574,9 @@ async function main() {
       slug: 'units-sync',
       name: 'Units Sheet Sync',
       name_ar: 'مزامنة وحدات شيت الجرد',
-      description: 'Reads the owner inventory Google Sheet (public gviz CSV) and upserts every unit into Supabase listings by unit Code — availability, price, owner contact. Runs every 2 hours.',
+      description: 'Reads King Master Master_Inventory and performs 4-hour delta sync (sync_hash + immediate egress circuit breaker) into Supabase listings.',
       status: 'active',
-      schedule: '23 */2 * * *',
+      schedule: '15 */4 * * *',
       category: 'ingestion',
       trigger_type: 'cron',
       source_path: 'workflows/08-units-sync/sync.js',
@@ -1581,8 +1610,8 @@ async function main() {
       slug: 'whatsapp-dispatch',
       name: 'WhatsApp Outbox Dispatch',
       name_ar: 'إرسال رسائل واتساب الصادرة',
-      description: 'Every 15 minutes — dispatches queued WhatsApp outbox messages from Supabase via the local OpenWA multi-session gateway.',
-      status: 'active',
+      description: '[RETIRED — canonical schedule on Cloudflare Cron 10 10-17 * * *] Dispatches queued WhatsApp outbox messages from Supabase via the local OpenWA multi-session gateway.',
+      status: 'paused',
       schedule: '*/15 * * * *',
       category: 'outreach',
       trigger_type: 'cron',
@@ -1616,9 +1645,9 @@ async function main() {
       slug: 'sheets-supabase-sync',
       name: 'Sheets ↔ Supabase Two-Way Sync',
       name_ar: 'المزامنة ثنائية الاتجاه بين الشيت وقاعدة البيانات',
-      description: 'Mission 3 (2026-11-01): hourly incremental sync (6h full refresh) between the Master Google Sheet (Master_Inventory 23-col ledger + Real_Available_Units live view) and public.listings. Batched API calls with exponential backoff, strict validation (no-phone-reject, no blank cells, 400k rent gate, canonical compounds, smart coding), upsert-in-place, external-feed unpublish on dead units. Bulk reset: POST /api/workflows/sheets-supabase-sync/run with {"resetOutreach":true} or run `node 14-sheets-supabase-sync/sync.js --reset-outreach` (/reset_outreach_status).',
-      status: 'active',
-      schedule: '0 * * * *',
+      description: '4-hour delta sync (sync_hash + immediate egress circuit breaker) between King Master Master_Inventory and Supabase listings.',
+      status: 'paused',
+      schedule: '30 */4 * * *',
       category: 'ingestion',
       trigger_type: 'cron',
       source_path: 'workflows/14-sheets-supabase-sync/sync.js',
@@ -1746,7 +1775,8 @@ async function main() {
       slug: 'idle-self-improve',
       name: 'Daily $0 Idle Self-Improvement & RAG Audit',
       name_ar: 'التحسين الذاتي اليومي المجاني ومراجعة البحث',
-      description: 'Daily 03:30 Cairo ($0): runs RAG + DeepSeek benchmarks with free quota failover and persists diagnostic recommendations to Unified Brain.',
+      description: '[RETIRED — replaced by RULES.md R16 research-sweep.yml on GitHub Actions] Legacy local self-improve audit.',
+      status: 'paused',
       schedule: '30 3 * * *',
       category: 'intelligence',
     },
@@ -1770,7 +1800,8 @@ async function main() {
       slug: 'cron-night',
       name: 'Night Automation Window (Docker fallback)',
       name_ar: 'نافذة الأتمتة الليلية (بديل دوكر)',
-      description: 'Daily 04:10 Cairo (02:10 UTC): executes portfolio maintenance, reservation expiration, lead timers, and availability SLA monitors via /api/cron/dispatch/night.',
+      description: '[RETIRED — canonical schedule on Cloudflare Cron Triggers (wrangler.jsonc)] Legacy Docker fallback for /api/cron/dispatch/night.',
+      status: 'paused',
       schedule: '10 2 * * *',
       category: 'operations',
     },
@@ -1778,7 +1809,8 @@ async function main() {
       slug: 'cron-morning',
       name: 'Morning Automation Window (Docker fallback)',
       name_ar: 'نافذة الأتمتة الصباحية (بديل دوكر)',
-      description: 'Daily 08:10 Cairo (06:10 UTC): executes listings sync, master sheet sync, sheet ingestion, and CRM leads sync via /api/cron/dispatch/morning.',
+      description: '[RETIRED — canonical schedule on Cloudflare Cron Triggers (wrangler.jsonc)] Legacy Docker fallback for /api/cron/dispatch/morning.',
+      status: 'paused',
       schedule: '10 6 * * *',
       category: 'operations',
     },
@@ -1786,7 +1818,8 @@ async function main() {
       slug: 'cron-lead-timers',
       name: '3-Hourly Lead Timers & SLA Monitor (Docker fallback)',
       name_ar: 'مؤقتات العملاء ومراقبة مستوى الخدمة كل 3 ساعات (بديل دوكر)',
-      description: 'Every 3 hours at :25: executes lead timers, availability SLA checks, and catalog refresh via /api/cron/dispatch/lead-timers,check-availability-sla,llm-catalog-refresh.',
+      description: '[RETIRED — canonical schedule on Cloudflare Cron Triggers (wrangler.jsonc)] Legacy Docker fallback for 3-hourly lead timers.',
+      status: 'paused',
       schedule: '25 */3 * * *',
       category: 'operations',
     },
@@ -1794,7 +1827,8 @@ async function main() {
       slug: 'cron-sync-leads',
       name: 'Daily 12:10 Cairo Leads Sync (Docker fallback)',
       name_ar: 'مزامنة العملاء اليومية الساعة 12:10 ظهراً (بديل دوكر)',
-      description: 'Daily 12:10 Cairo (10:10 UTC): executes lead sources synchronization and CRM alignment via /api/cron/dispatch/sync-leads.',
+      description: '[RETIRED — canonical schedule on Cloudflare Cron Triggers (wrangler.jsonc)] Legacy Docker fallback for /api/cron/dispatch/sync-leads.',
+      status: 'paused',
       schedule: '10 10 * * *',
       category: 'operations',
     },
@@ -1802,7 +1836,8 @@ async function main() {
       slug: 'cron-price-index',
       name: 'Monthly Price Index Snapshot (Docker fallback)',
       name_ar: 'لقطة مؤشر الأسعار الشهرية (بديل دوكر)',
-      description: 'Monthly on 1st at 06:15 Cairo (04:15 UTC): generates market price index snapshot via /api/cron/dispatch/price-index.',
+      description: '[RETIRED — canonical schedule on Cloudflare Cron Triggers (wrangler.jsonc)] Legacy Docker fallback for /api/cron/dispatch/price-index.',
+      status: 'paused',
       schedule: '15 4 1 * *',
       category: 'operations',
     },
@@ -1818,7 +1853,7 @@ async function main() {
         name: g.name,
         name_ar: g.name_ar,
         description: g.description,
-        status: 'active',
+        status: g.status || 'active',
         schedule: g.schedule,
         category: g.category,
         trigger_type: 'cron',

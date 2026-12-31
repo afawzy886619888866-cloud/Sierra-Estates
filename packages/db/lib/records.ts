@@ -166,7 +166,7 @@ interface PostgrestFilter<Q> {
 /** Refuse a contact write whose phone cannot be a phone (RULES.md R35). */
 function assertPhoneSane(table: string, values: RecordData): void {
     if (!PHONE_TABLES.has(table)) return;
-    const problem = phoneProblem(values);
+    const problem = phoneProblem(values, { table });
     if (problem) throw new PhoneSanityError(problem);
 }
 
@@ -189,7 +189,7 @@ function partitionPhoneSane(table: string, rows: RecordData[]): { ok: RecordData
     const ok: RecordData[] = [];
     const rejected: PhoneRejection[] = [];
     for (const row of rows) {
-        const problem = phoneProblem(row);
+        const problem = phoneProblem(row, { table });
         if (problem) rejected.push({ ...problem, row });
         else ok.push(row);
     }

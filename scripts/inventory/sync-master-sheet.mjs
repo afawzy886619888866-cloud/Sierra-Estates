@@ -246,6 +246,63 @@ export function parsePhotos(raw) {
     .filter((s, i, arr) => arr.indexOf(s) === i);
 }
 
+/**
+ * Is this cell value a photo the site would actually show? (2026-12-30)
+ *
+ * Mirrors the public predicate — apps/sierra-estates-realty/lib/inventory/
+ * photo-links.ts (listingPhotoLinks), lib/inventory/normalize.ts
+ * (hasPendingPhoto) and lib/media/remote-media.ts (isDeadMediaUrl,
+ * isNotAUnitPhoto) — so "the sheet has a photo" and "the site can show it"
+ * cannot mean two different things. Plain JS because this script runs without
+ * the Next build; the test file pins the agreement.
+ *
+ * WHY IT MATTERS: the row payload used to carry `images: photos` on every row,
+ * and PostgREST merges duplicates by column, so an empty cell wrote [] over
+ * whatever photo the row already had. 712 owner rows marked "active (supabase)"
+ * have an empty photo cell, which means every nightly run erased them.
+ */
+const STOCK_PHOTO_PATTERNS = [
+  'unsplash.com',
+  'placeholder',
+  'stock',
+  'pexels.com',
+  'pixabay.com',
+  'images.pexels',
+  'via.placeholder',
+  'dummyimage',
+  'lorempixel',
+];
+const NOT_A_UNIT_PHOTO_HOSTS = new Set([
+  'images.unsplash.com',
+  'drive.google.com',
+  'drive.usercontent.google.com',
+  'docs.google.com',
+]);
+const ACTIVE_SUPABASE_HOST = 'tyubilswpgmyjiaiyogh.supabase.co';
+const isNonCanonicalSupabaseHost = (host) =>
+  host.endsWith('.supabase.co') && host !== ACTIVE_SUPABASE_HOST;
+
+export function isUsableSheetPhoto(value) {
+  if (typeof value !== 'string') return false;
+  const raw = value.trim();
+  if (!raw || /\s/.test(raw)) return false;
+  let url;
+  try {
+    url = new URL(raw);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:') return false;
+  if (!url.hostname.includes('.')) return false;
+  const lower = raw.toLowerCase();
+  if (STOCK_PHOTO_PATTERNS.some((p) => lower.includes(p))) return false;
+  const host = url.hostname.toLowerCase();
+  if (NOT_A_UNIT_PHOTO_HOSTS.has(host)) return false;
+  if (isNonCanonicalSupabaseHost(host)) return false;
+  if (host.endsWith('.supabase.co') && url.pathname.includes('/storage/')) return false;
+  return true;
+}
+
 export function normalizePhone(raw) {
   const digits = convertArabicNumerals(raw).replace(/[^0-9]/g, '');
   if (!digits) return '';
@@ -342,6 +399,8 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
   // bedroom count. Held since 2026-12-28 and named here in Arabic, because the
   // person who can fix one is looking at the sheet, not at this log.
   const heldForSpecs = [];
+  // Rows whose photo cell carried nothing the site can show (2026-12-30).
+  const photoCellEmpty = [];
   // The owner's header row is his own; never require him to rename a column for
   // this script. If the "Unit Code" header is absent (it was blanked on the
   // 16-11-2026 master sheet), fall back to column A -- the column every row's
@@ -391,6 +450,10 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
       });
     }
     const photos = parsePhotos(at('photos'));
+    // Only a cell that carries a URL the site would show counts as "the sheet
+    // has a photo". A stock picture, a bare "https://" or the words "No
+    // Photos" are not new information about this unit.
+    const usablePhotos = photos.filter(isUsableSheetPhoto);
     const pin = pinFor(compound);
     // A row on the quarantine list is not publishable no matter what the sheet
     // says. The sheet itself is never edited: this is the override, and taking
@@ -456,9 +519,15 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
       owner_type: /broker|وسيط/.test(at('advertiser').toLowerCase()) ? 'broker' : 'owner',
       owner_phone: normalizePhone(at('ownerPhone')) || null,
       description: at('description') || null,
-      images: photos,
-      img: photos[0] || null,
-      photo_count: photos.length,
+      // PHOTOS ARE ONLY WRITTEN WHEN THE SHEET HAS SOME (2026-12-30).
+      // PostgREST merges duplicates column by column, so a key that is present
+      // is a write and a key that is absent is untouched. An empty or unusable
+      // cell therefore leaves the row's stored photo alone instead of erasing
+      // it; a cell with a real photo replaces it. Rows split into two shapes
+      // here and groupByKeySignature keeps them in separate batches.
+      ...(usablePhotos.length
+        ? { images: usablePhotos, img: usablePhotos[0], photo_count: usablePhotos.length }
+        : {}),
       latitude: pin ? pin.lat : null,
       longitude: pin ? pin.lng : null,
       location_coords: pin ? { type: 'Point', coordinates: [pin.lng, pin.lat] } : null,
@@ -479,6 +548,10 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
       outOfRangeNumeric,
     };
     rows.push(row);
+    // Every row whose cell gave the sync nothing usable. Its stored photo is
+    // left exactly as it is; this list is what the run reports so the gap is
+    // visible instead of looking like a deletion.
+    if (usablePhotos.length === 0) photoCellEmpty.push({ code, compound, cell: at('photos').slice(0, 80) });
   }
   return {
     rows,
@@ -491,6 +564,7 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
       impossiblePrice,
       emptyRows,
       heldForSpecs,
+      photoCellEmpty,
     },
   };
 }
@@ -808,13 +882,13 @@ export async function sync(options = {}) {
     parsed: rows.length,
     withCoordinates: rows.filter((r) => r.latitude != null).length,
     withoutCoordinates: rows.filter((r) => r.latitude == null).length,
-    withPhotos: rows.filter((r) => r.images.length > 0).length,
+    withPhotos: rows.filter((r) => (r.images || []).length > 0).length,
     publishable: rows.filter((r) => r.publish_status === 'PUBLISHABLE').length,
     // One number instead of five. A unit the public feed can defend is one the
     // API is allowed to serve AND that has a pin AND a photo — the three
     // conditions together, not each counted on its own.
     publishableWithPinAndPhoto: rows.filter(
-      (r) => r.publish_status === 'PUBLISHABLE' && r.latitude != null && r.images.length > 0,
+      (r) => r.publish_status === 'PUBLISHABLE' && r.latitude != null && (r.images || []).length > 0,
     ).length,
     // 2026-12-20: a number, not a log line. A cell whose digits exceed what a
     // numeric(15,2) column can hold is clamped to 0 by parsePrice/toFloat, and
@@ -845,6 +919,15 @@ export async function sync(options = {}) {
     heldForBedrooms: {
       count: (stats.heldForSpecs || []).length,
       rows: (stats.heldForSpecs || []).slice(0, 200),
+    },
+    // THE PHOTO CELL THAT SAID NOTHING (2026-12-30). An empty cell, a stock
+    // picture or the words "No Photos" is not an instruction to delete a photo:
+    // those rows keep whatever the database already holds. Counted and listed
+    // so the operator can see how much of the sheet has no photography instead
+    // of reading it as rows the sync dropped.
+    photoCellEmpty: {
+      count: (stats.photoCellEmpty || []).length,
+      rows: (stats.photoCellEmpty || []).slice(0, 200),
     },
     // Already live before the condition existed, and still incomplete. Kept on
     // the site on purpose, and listed here so the gap is worked off rather than
@@ -940,7 +1023,7 @@ export async function sync(options = {}) {
     price: r.price,
     lat: r.latitude,
     lng: r.longitude,
-    photos: r.images.length,
+    photos: (r.images || []).length,
   }));
   return report;
 }

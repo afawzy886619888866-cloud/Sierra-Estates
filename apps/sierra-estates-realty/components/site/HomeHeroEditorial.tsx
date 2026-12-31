@@ -14,6 +14,7 @@ import { useSite } from '@/lib/site/SiteContext';
 import { HZDATA } from '@/lib/site/data';
 import { usePublicListings } from '@/lib/site/usePublicListings';
 import '../../app/site-styles/hero-editorial.css';
+import { SHIELD_TIGHT } from '@/lib/brand';
 
 interface Slide {
   pre: string;
@@ -92,7 +93,7 @@ export default function HomeHeroEditorial({ compoundCount }: { compoundCount: nu
             <span className="laser-badge-text">
               {isAr
                 ? (s.badgeAr || 'سييرا إيستيتس · أفضل القرارات، مدعومة بالذكاء الاصطناعي')
-                : (s.badge || 'SIERRA ESTATES · THE BEST DECISIONS, AI-DRIVEN')}
+                : (s.badge || 'SIERRA ESTATES · BEST DECISIONS, AI-DRIVEN.')}
             </span>
           </div>
 
@@ -162,7 +163,7 @@ export default function HomeHeroEditorial({ compoundCount }: { compoundCount: nu
           )}
           <div className="hx-chip">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/assets/logo-mark-96.png" alt="" width={34} height={34} />
+            <img src={SHIELD_TIGHT} alt="" width={34} height={34} />
             <span>
               <b>Sierra Estates</b>
               <small>{isAr ? 'التجمع الخامس فقط' : 'Fifth Settlement only'}</small>

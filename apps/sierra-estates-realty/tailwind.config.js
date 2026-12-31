@@ -54,14 +54,20 @@ module.exports = {
         // #F4D03F as its light step, borders #E2E8F0. The same values live as
         // CSS custom properties in app/site-styles/sierra-light-tokens.css, so
         // Tailwind classes and the site's own semantic vars stay in step.
+        // Sierra Estates identity v2.0 (owner handover, 2026-12-29). Same
+        // values as the CSS custom properties in app/tokens/colors.css, so a
+        // utility class and a var() can never point at two different golds.
         sierra: {
-          bg: '#FFFFFF',
-          surface: '#F8FAFC',
-          navy: '#0A192F',
+          canvas: '#F7F8F9',
+          bg: '#F7F8F9',
+          surface: '#FFFFFF',
+          navy: '#004274',
+          navyHover: '#00335A',
+          azure: '#00AEFF',
+          gold: '#C49A45',
+          goldText: '#9A7B3E',
           ink: '#1E293B',
           muted: '#64748B',
-          gold: '#D4AF37',
-          goldLight: '#F4D03F',
           border: '#E2E8F0',
         },
         // Sierra Estates Official Palette V3.0 — Dark Theme + Blue Accents
@@ -172,9 +178,21 @@ module.exports = {
         },
       },
       fontFamily: {
-        serif: ['Playfair Display', 'Georgia', 'serif'],
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'Courier New', 'monospace'],
+        // v2.0 typography. English UI and numbers are Inter (Plus Jakarta Sans
+        // is the display face); Arabic headings are Cairo 600/700 with Noto
+        // Kufi Arabic behind it; Arabic body is Tajawal 400/500 with Noto Sans
+        // Arabic behind it. The families are self-hosted by next/font in
+        // app/layout.tsx, which is what the --font-* variables resolve to.
+        sans: ['var(--font-inter, Inter)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-jakarta, "Plus Jakarta Sans")', 'var(--font-inter, Inter)', 'system-ui', 'sans-serif'],
+        serif: ['var(--font-playfair, "Playfair Display")', 'Georgia', 'serif'],
+        mono: ['var(--font-mono, "JetBrains Mono")', 'ui-monospace', 'monospace'],
+        ar: ['var(--font-cairo, Cairo)', 'var(--font-kufi, "Noto Kufi Arabic")', 'system-ui', 'sans-serif'],
+        'ar-heading': ['var(--font-cairo, Cairo)', 'var(--font-kufi, "Noto Kufi Arabic")', 'system-ui', 'sans-serif'],
+        'ar-body': ['var(--font-tajawal, Tajawal)', 'var(--font-noto-arabic, "Noto Sans Arabic")', 'system-ui', 'sans-serif'],
+      },
+      fontVariantNumeric: {
+        tabular: 'tabular-nums',
       },
       fontSize: {
         'display-lg': ['4rem', { lineHeight: '1.1', fontWeight: '300' }],

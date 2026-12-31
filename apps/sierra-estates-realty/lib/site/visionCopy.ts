@@ -27,7 +27,7 @@ export const VISION_COPY = {
       ['02', 'Advisors verify', 'A human advisor confirms availability, price per m² and the payment plan before anything reaches you.'],
       ['03', 'You decide', 'You receive a shortlist of the best-value units, not a list of ads. Then we negotiate.'],
     ],
-    closing: 'The best decisions, AI-driven.',
+    closing: 'Best decisions, AI-driven.',
   },
   ar: {
     eyebrow: 'رؤيتنا · ٢٠٢٦',

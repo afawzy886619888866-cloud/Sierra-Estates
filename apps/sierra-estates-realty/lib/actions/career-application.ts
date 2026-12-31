@@ -35,6 +35,7 @@ import {
   formatCareerApplicantMessage,
 } from '@/lib/services/TelegramNotifier';
 import { logger } from '@/lib/logger';
+import { putRawObjectToR2 } from '@/lib/media/r2-media';
 import type { CareerFormState } from './career-form-state';
 
 const AREA_LABELS: Record<string, string> = {
@@ -133,28 +134,23 @@ async function uploadCvToStorage(
   }
 
   try {
-    const { getSupabaseAdmin } = await import('@sierra-estates/db');
-    const supabase = getSupabaseAdmin();
     const safeName = applicantName
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '')
       .slice(0, 40) || 'applicant';
     const ext = (file.name.split('.').pop() ?? 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const path = `cv/${safeName}-${Date.now()}.${ext}`;
+    const key = `careers/cv/${safeName}-${Date.now()}.${ext}`;
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const { error } = await supabase.storage
-      .from('career-applications')
-      .upload(path, buffer, { contentType: file.type || 'application/pdf', upsert: false });
-    if (error) {
-      logger.error(`[careers/apply] CV upload failed: ${error.message}`);
-      return { ok: false, error: 'CV upload failed — please try again or paste a CV link instead.' };
-    }
-    const { data } = supabase.storage.from('career-applications').getPublicUrl(path);
-    return { ok: true, path, publicUrl: data.publicUrl };
+    const uploaded = await putRawObjectToR2({
+      key,
+      body: new Uint8Array(buffer),
+      contentType: file.type || 'application/pdf',
+    });
+    return { ok: true, path: uploaded.key, publicUrl: uploaded.url };
   } catch (err) {
-    logger.error(`[careers/apply] CV upload error: ${err instanceof Error ? err.message : err}`);
+    logger.error(`[careers/apply] CV R2 upload error: ${err instanceof Error ? err.message : err}`);
     return { ok: false, error: 'CV upload failed — please try again or paste a CV link instead.' };
   }
 }
@@ -173,28 +169,23 @@ async function uploadPhotoToStorage(
   }
 
   try {
-    const { getSupabaseAdmin } = await import('@sierra-estates/db');
-    const supabase = getSupabaseAdmin();
     const safeName = applicantName
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '')
       .slice(0, 40) || 'applicant';
     const ext = (file.name.split('.').pop() ?? 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const path = `photo/${safeName}-${Date.now()}.${ext}`;
+    const key = `careers/photo/${safeName}-${Date.now()}.${ext}`;
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const { error } = await supabase.storage
-      .from('career-applications')
-      .upload(path, buffer, { contentType: file.type || 'image/jpeg', upsert: false });
-    if (error) {
-      logger.error(`[careers/apply] Photo upload failed: ${error.message}`);
-      return { ok: false, error: 'Photo upload failed — please try again or send it on WhatsApp.' };
-    }
-    const { data } = supabase.storage.from('career-applications').getPublicUrl(path);
-    return { ok: true, path, publicUrl: data.publicUrl };
+    const uploaded = await putRawObjectToR2({
+      key,
+      body: new Uint8Array(buffer),
+      contentType: file.type || 'image/jpeg',
+    });
+    return { ok: true, path: uploaded.key, publicUrl: uploaded.url };
   } catch (err) {
-    logger.error(`[careers/apply] Photo upload error: ${err instanceof Error ? err.message : err}`);
+    logger.error(`[careers/apply] Photo R2 upload error: ${err instanceof Error ? err.message : err}`);
     return { ok: false, error: 'Photo upload failed — please try again or send it on WhatsApp.' };
   }
 }

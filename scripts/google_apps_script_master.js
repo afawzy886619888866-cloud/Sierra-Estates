@@ -1,5 +1,5 @@
 /**
- * Google Apps Script for Sierra Estates Master Online Sheet (LIVE master tab gid 1127958606)
+ * Google Apps Script for Sierra Estates Master Online Sheet (LIVE master tab gid 1734301610)
  *
  * v3 (2026-10-29) — Smart Dropdowns, Schema Organizer & Normalization Edition:
  *   • Data Validation Dropdowns for "Location " (Compounds) with known compounds + "Other / To Be Added" + "Ask Owner"
@@ -142,7 +142,7 @@ const FURNISH_OPTIONS = [
 
 function getOrCreateMasterSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheets().find(s => s.getSheetId() === 1127958606)
+  let sheet = ss.getSheets().find(s => s.getSheetId() === 1734301610)
            || ss.getSheetByName(MASTER_TAB_NAME)
            || ss.getActiveSheet();
   return sheet;

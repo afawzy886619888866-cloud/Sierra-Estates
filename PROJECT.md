@@ -9,7 +9,7 @@ surfaces:
 repo: afawzy886619888866-cloud/Sierra-Estates
 runtime: one Cloudflare Worker named sierra-estates (Next.js through @opennextjs/cloudflare)
 source_of_truth: Supabase Postgres, project ref tyubilswpgmyjiaiyogh
-dead_supabase: gaxfqcietzoonlmatiot
+dead_supabase: [retired-supabase-ref]
 mirrors: [Google Sheets "King Master", Property Finder, the public pages, the KV inventory snapshot]
 unit_table: public.listings
 unit_identity: dupe_check_hash (fingerprint), then code / unit_code / se_code
@@ -18,7 +18,7 @@ owner_test: apps/sierra-estates-realty/lib/inventory/party.ts
 master_sheet: 1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY (tab Master_Inventory)
 sheet_to_db_writer: scripts/inventory/sync-master-sheet.mjs, dispatched by .github/workflows/inventory-sync.yml
 docs_precedence: [RULES.md, PROJECT.md, README.md, AGENTS.md, BRAIN.md, docs/OPERATIONS.md, docs/MASTER-BOOK.md]
-brand: Sierra Estates ("THE BEST DECISIONS, AI-DRIVEN.")
+brand: Sierra Estates ("BEST DECISIONS, AI-DRIVEN.")
 updated: 2026-12-28
 ---
 
@@ -44,14 +44,18 @@ updated: 2026-12-28
 - **Repo:** `github.com/afawzy886619888866-cloud/Sierra-Estates` (`main`)
 - **Site & hosting:** `https://sierra-estates.net` (`www` redirects to apex) and `https://admin.sierra-estates.net` (protected by Cloudflare Zero Trust Access) on Cloudflare via a single Worker named `sierra-estates` (account `22804b3ba513993444a33357d7bca953`, zone `sierra-estates.net` / `e2263fa4159f29a08a8d589d08e9ce8e`), built with `@opennextjs/cloudflare`, deployed only by `.github/workflows/deploy-cloudflare.yml`. Vercel was removed on 2026-11-20 — zero Vercel references or deployments.
 - **Database:** Supabase live project ref is ONLY `tyubilswpgmyjiaiyogh`
-- **Closed database:** `gaxfqcietzoonlmatiot` is closed — strictly forbidden to write or point to it (its storage answers 402)
+- **Closed database:** `[retired-supabase-ref]` is closed — strictly forbidden to write or point to it (its storage answers 402)
 - **Migrations:** `supabase/migrations/`, applied ONLY via the `Deploy Supabase` GitHub Actions workflow (`.github/workflows/deploy-supabase.yml`). Manual SQL execution is strictly forbidden.
-- **Master sheet:** `King Master` (`1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY`), tab `Master_Inventory` (gid `1734301610`), 27 columns `A:AA` — sole sheet data source
+- **Master sheet:** `King Master` (`1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY`), tab `Master_Inventory` (gid `1734301610`), 34 columns `A:AH` — sole sheet data source
 - **The one sheet writer:** `scripts/inventory/sync-master-sheet.mjs`, dispatched by `.github/workflows/inventory-sync.yml`
 - **WhatsApp transport:** OpenWA station on the owner's PC, port `2785`, via Cloudflare Tunnel — no other sending path
 - **Scheduler:** the Worker's `/api/cron/*` routes; GitHub Actions workflows are the manual door to the same jobs
+<<<<<<< HEAD
 - **Brand:** Sierra Estates ONLY (`"THE BEST DECISIONS, AI-DRIVEN."`)
 >>>>>>> 6b0b76619699634f0da8862d4adba16b28779307
+=======
+- **Brand:** Sierra Estates ONLY (`"BEST DECISIONS, AI-DRIVEN."`)
+>>>>>>> 5d1566aea795fd22005d55583e3e0d0c156d906c
 - **Retired, not to be reintroduced:** Vercel (removed 2026-11-20), Firebase, AWS EC2, GCP schedulers
 
 <!-- CANONICAL:END -->
@@ -94,7 +98,7 @@ Finder كلهم مرايا بتقرأ منها. الشيت له استثناء �
 بيكتبها في `listings.owner_type` كل يوم.
 
 **مشروعين Supabase وواحد بس شغّال:** الشغّال `tyubilswpgmyjiaiyogh`، والميت
-`gaxfqcietzoonlmatiot`. الاسم في الداشبورد مغلوط، امشي بالـref مش بالاسم.
+`[retired-supabase-ref]`. الاسم في الداشبورد مغلوط، امشي بالـref مش بالاسم.
 
 **القواعد اللي مش بتتفاوض:** مفيش رقم تليفون على الموقع العام، مفيش رقم مخترع، مفيش
 حذف، مفيش push على `main`، وكل كتابة على البرودكشن بموافقة صريحة.
@@ -230,7 +234,7 @@ answer for most units.
 | --- | --- |
 | Cloudflare Worker `sierra-estates` (site + console) | Live. Deployed by `deploy-cloudflare.yml` when `main`'s head is green. |
 | Supabase `tyubilswpgmyjiaiyogh` | Live. Postgres, Auth, Storage, pgvector. |
-| Supabase `gaxfqcietzoonlmatiot` | **Dead.** Storage returns 402 `exceed_egress_quota`. Do not point anything new at it. |
+| Supabase `[retired-supabase-ref]` | **Dead.** Storage returns 402 `exceed_egress_quota`. Do not point anything new at it. |
 | Admin console behind Cloudflare Access | Live. Its own login gates every route. |
 | OpenWA WhatsApp gateway (operator PC) | Live when the PC and its tunnel are up. When it is down, `/api/health` says `omnichannel degraded` and nothing goes out. |
 | Property Finder | Live both ways: listings out, leads in. Metered in credits. |
@@ -265,7 +269,7 @@ the ref, never the name. Acting on the label is how the wrong database gets edit
 7. **One owner per path.** `.github/agents/roster.yml` says who may commit where.
    Every pull request states its `Areas:`, `Lane:` and, for the fleet, `Owner:`.
 8. **The dead project stays dead.** Nothing reads from or writes to
-   `gaxfqcietzoonlmatiot`. It is retired, not a backup.
+   `[retired-supabase-ref]`. It is retired, not a backup.
 9. **One host, one database, one sheet.** No second hosting provider, no second
    Worker, no second Supabase project, no second master sheet or tab. A sheet with the
    same name is still the wrong sheet.

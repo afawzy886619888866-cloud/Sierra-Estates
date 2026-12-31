@@ -58,6 +58,36 @@ describe('runner.js — scheduler safety contract (P0-9)', () => {
     expect(outreachSource).toContain('BATCH_CAP');
     expect(outreachSource).toMatch(/if \(summary\.sent >= BATCH_CAP\)/);
   });
+
+  it('5. removes duplicate 13-paced-outreach from SLUGS and seeds retired cloud duplicates as paused', () => {
+    const slugsBlock = runnerSource.slice(
+      runnerSource.indexOf('const SLUGS = ['),
+      runnerSource.indexOf('];', runnerSource.indexOf('const SLUGS = [')),
+    );
+    expect(slugsBlock).toContain("'paced-outreach'");
+    expect(slugsBlock).not.toContain("'13-paced-outreach'");
+
+    for (const retiredSlug of [
+      'whatsapp-dispatch',
+      'sheets-supabase-sync',
+      'idle-self-improve',
+      'cron-night',
+      'cron-morning',
+      'cron-lead-timers',
+      'cron-sync-leads',
+      'cron-price-index',
+    ]) {
+      const idx = runnerSource.indexOf(`slug: '${retiredSlug}'`);
+      expect(idx, `expected seeding block for ${retiredSlug}`).toBeGreaterThan(-1);
+      const block = runnerSource.slice(idx, idx + 450);
+      expect(block, `${retiredSlug} must seed paused, not active`).toContain("status: 'paused'");
+    }
+  });
+
+  it('6. state.js parses UTF-8 BOM-prefixed JSON state files cleanly', () => {
+    const stateMod = require('../lib/state');
+    expect(stateMod.parseJsonBomSafe('\uFEFF{"ok":true,"count":3}')).toEqual({ ok: true, count: 3 });
+  });
 });
 
 describe('08-units-sync — sheet sync cannot promote a record (P0 §4)', () => {

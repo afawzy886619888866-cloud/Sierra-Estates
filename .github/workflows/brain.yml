@@ -15,10 +15,10 @@ name: Brain
 #                  biggest consumer of Actions runs on this repository, and every
 #                  rebuild is a pull request, a full CI run and a Cloudflare
 #                  deploy because the app imports BRAIN.md at build time.
-#   dispatch       still there, with dry_run and open_pr, for a person asking
+#   dispatch       still there, with dry_run, for a person asking
 #
-# A rebuild whose output is identical commits nothing (the no-op guard), so the
-# schedule leaves no trail in history.
+# A rebuild whose content is identical commits nothing (content-only --check
+# no-op guard), so the schedule leaves no trail in history.
 #
 # THREE GUARDS, because this job has write access to main:
 #   1. PATH GUARD - the commit may touch only the generated artefacts (BRAIN.md
@@ -41,16 +41,15 @@ name: Brain
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'BRAIN.md'
+      - 'brain/work/**'
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
         description: 'Build and upload BRAIN.md without committing it'
-        type: boolean
-        default: false
-      open_pr:
-        description: 'Open a pull request instead of committing'
         type: boolean
         default: false
 
@@ -87,14 +86,26 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set +e
-          node scripts/brain/build.mjs
-          echo "brain_exit=$?" >> "$GITHUB_OUTPUT"
-          # The work folder is generated from the same clock and the same
-          # database, in the same run (2026-12-24). It is a second artefact of
-          # one build, not a second job: two jobs would drift apart, and the
-          # first thing to drift would be the date.
-          node scripts/brain/build-work.mjs
-          echo "work_exit=$?" >> "$GITHUB_OUTPUT"
+          node scripts/brain/build.mjs --check
+          brain_check=$?
+          node scripts/brain/build-work.mjs --check
+          work_check=$?
+          if [ "$brain_check" = "0" ] && [ "$work_check" = "0" ]; then
+            echo "content_noop=true" >> "$GITHUB_OUTPUT"
+            echo "brain_exit=0" >> "$GITHUB_OUTPUT"
+            echo "work_exit=0" >> "$GITHUB_OUTPUT"
+            echo "brain: content unchanged (no-op)"
+          else
+            echo "content_noop=false" >> "$GITHUB_OUTPUT"
+            node scripts/brain/build.mjs
+            echo "brain_exit=$?" >> "$GITHUB_OUTPUT"
+            # The work folder is generated from the same clock and the same
+            # database, in the same run (2026-12-24). It is a second artefact of
+            # one build, not a second job: two jobs would drift apart, and the
+            # first thing to drift would be the date.
+            node scripts/brain/build-work.mjs
+            echo "work_exit=$?" >> "$GITHUB_OUTPUT"
+          fi
           # The build writes its files even when a source is unreadable; the
           # exit codes are carried to the last step so the run is red without
           # losing the honest artefact.
@@ -104,6 +115,7 @@ jobs:
       # the same queue a bot pulls from. It runs after the build so the folder
       # and the queue describe the same commit.
       - name: Push the defects and the open decisions into the queue
+        id: push
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           SITE_URL: https://sierra-estates.net
@@ -115,7 +127,7 @@ jobs:
           # A missing CRON_SECRET is a configuration fact and exits 0. A refused
           # batch is a real break: work exists and the queue did not get it.
           if [ "$code" != "0" ]; then
-            echo "::warning::the queue did not receive the defects and open decisions - see the line above"
+            echo "::error::the queue did not receive the defects and open decisions - see the line above"
           fi
 
       - name: Path guard - only the generated files may change
@@ -172,7 +184,7 @@ jobs:
       # run is red only when neither worked.
       - name: Commit
         id: commit
-        if: steps.guard.outputs.noop == 'false' && inputs.dry_run != true
+        if: steps.build.outputs.content_noop != 'true' && steps.guard.outputs.noop == 'false' && inputs.dry_run != true
         # Both values were step-local to the pull-request step this one absorbed
         # (2026-12-24), and neither came with the code: the first run after that
         # merge died on `GH_TOKEN: unbound variable` at line 14, before it
@@ -240,12 +252,17 @@ jobs:
         run: |
           code="${{ steps.build.outputs.brain_exit }}"
           work="${{ steps.build.outputs.work_exit }}"
-          echo "build exit: ${code:-unknown} · work folder exit: ${work:-unknown}"
+          push="${{ steps.push.outputs.push_exit }}"
+          echo "build exit: ${code:-unknown} · work folder exit: ${work:-unknown} · push exit: ${push:-unknown}"
           if [ "${code:-1}" != "0" ]; then
             echo "::error::at least one brain source could not be read - see the UNREADABLE sections in BRAIN.md"
             exit 1
           fi
           if [ "${work:-1}" != "0" ]; then
             echo "::error::the work folder could not be built honestly - see the UNREADABLE table or the malformed rows in brain/work/README.md"
+            exit 1
+          fi
+          if [ -n "$push" ] && [ "$push" != "0" ]; then
+            echo "::error::the queue did not receive the defects and open decisions (exit ${push})"
             exit 1
           fi

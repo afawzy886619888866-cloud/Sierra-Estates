@@ -230,7 +230,11 @@
 .cr-form-row{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
 @media(max-width:680px){.cr-form-row{grid-template-columns:1fr;}}
 .cr-form-group{margin-bottom:20px;}
-.cr-form-group label{display:block;font-size:12.5px;font-weight:700;color:var(--cr-ink);margin-bottom:8px;}
+/* The two controls below are <label> elements inside a .cr-form-group, so the
+   plain label rule above was also matching them: it forced display:block and
+   the 12.5px/700 label type, which collapsed the segmented car selector and the
+   two file drop zones into a stack and left the icon sitting on the word. */
+.cr-form-group label:not(.cr-seg):not(.cr-file-drop){display:block;font-size:12.5px;font-weight:700;color:var(--cr-ink);margin-bottom:8px;}
 .cr-form-group input,.cr-form-group select,.cr-form-group textarea{
   width:100%;padding:13px 15px;border:1px solid var(--cr-line);border-radius:10px;
   font-family:var(--font);font-size:14.5px;color:var(--cr-ink);background:var(--cr-bg);
@@ -282,15 +286,24 @@
 .cr-contact-item:hover{color:var(--cr-gold-text);}
 .cr-contact-icon{width:16px;height:16px;color:var(--cr-gold-text);}
 
-/* ── closing ─────────────────────────────────────────────────────── */
+/* ── closing line ────────────────────────────────────────────────────
+   The founder's own line, dressed as a house line: a gold hairline, the
+   sentence at display size, the Arabic underneath in gold, and one small
+   line saying where it came from. It replaces the Zig Ziglar quote the page
+   carried before (owner, 30 Dec 2026). */
 .cr-closing{background:var(--cr-ink);padding:86px 0 78px;text-align:center;}
 [data-theme="dark"] .cr-closing{background:#0A1628;border-top:1px solid var(--cr-line);}
+.cr-closing .cr-wrap::before{
+  content:"";display:block;width:52px;height:2px;border-radius:2px;
+  background:var(--cr-gold);opacity:.85;margin:0 auto 34px;
+}
 .cr-quote-en{
   direction:ltr;unicode-bidi:isolate;font-family:var(--display);font-size:clamp(28px,4.4vw,50px);line-height:1.2;font-weight:700;
   color:#F8F9FA;margin:0 0 14px;letter-spacing:-.01em;
 }
 .cr-quote-ar{font-size:clamp(18px,2.4vw,26px);line-height:1.5;font-weight:700;color:var(--cr-gold-text);margin:0 0 18px;}
 .cr-quote-attr{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:rgba(246,242,232,.55);}
+[dir="rtl"] .cr-quote-attr{letter-spacing:0;text-transform:none;font-size:13px;}
 
 
 /* ── video slot ──────────────────────────────────────────────────────

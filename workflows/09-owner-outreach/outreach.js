@@ -68,7 +68,7 @@
  *      (1380000 = 23 min),
  *      WF_OWNER_CONTACT_DAILY_CAP (40 per line), WF_DRY_RUN,
  *      WF_OUTREACH_AVAILABILITIES, WF_OUTREACH_ACTIVE_HOURS (12-20)
- * Exit: 0 ok · 2 unconfigured · 1 error
+ * Exit: 0 ok · 2 unconfigured · 4 deliberately skipped (reason on the SKIPPED line) · 1 error
  */
 const fs = require('fs');
 const path = require('path');
@@ -81,7 +81,95 @@ const { getMergedOptOutDigits, isOptedOutDigits } = require('../lib/opt-out-guar
 const { alertFailure } = require('../lib/alert');
 const { MASTER, ownerLane } = require('../../config/sierra-config.cjs');
 const { loadFeedbackExcludeSet } = require('../lib/owner-feedback-registry');
-const { loadAllClaimedPhones, readLocalLedgers, claimOutreachPhone, releaseOutreachClaim } = require('../lib/outreach-dedupe');
+const { loadAllClaimedPhones, readLocalLedgers, claimOutreachPhone, releaseOutreachClaim, isClaimableOwnerRow } = require('../lib/outreach-dedupe');
+
+const HARD_EXCLUDED_OUTREACH_LINES = new Set(['line-2']); // Live clients ONLY (Leila + OpenClaw)
+const META_SAFE_ALLOWED_OUTREACH_LINES = new Set(['line-6', 'line-7']); // Dedicated owner outreach lines ONLY
+const META_SAFE_MIN_PER_HOUR = 3;
+const META_SAFE_MAX_PER_HOUR = 4;
+const META_SAFE_MIN_JITTER_MS = 3 * 60 * 1000;
+const META_SAFE_MAX_JITTER_MS = 7 * 60 * 1000;
+
+function nextMetaSafeJitterMs(rng = Math.random) {
+  const r = Math.min(1, Math.max(0, Number(rng())));
+  return Math.round(META_SAFE_MIN_JITTER_MS + r * (META_SAFE_MAX_JITTER_MS - META_SAFE_MIN_JITTER_MS));
+}
+
+function isSkippedConflictOrReviewRow(row) {
+  if (!row || typeof row !== 'object') return false;
+  const fields = [
+    row.tab,
+    row.source_tab,
+    row.sheet_tab,
+    row.status,
+    row.publish_status,
+    row.availability,
+    row.Availablty,
+    row.Listing_Status,
+    row.Contact_Status,
+    row.review_status,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return /\bconflicts?\b|needs_review|needs\s+review|review_required/i.test(fields);
+}
+
+function cairoHourOf(d = new Date()) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Africa/Cairo',
+      hour: '2-digit',
+      hour12: false,
+    }).formatToParts(d);
+    const val = parseInt((parts.find((p) => p.type === 'hour') || {}).value || '0', 10);
+    return Number.isFinite(val) ? val % 24 : d.getUTCHours();
+  } catch {
+    return (d.getUTCHours() + 2) % 24;
+  }
+}
+
+function evaluateMetaSafeRateLimit({
+  sessionName,
+  sentTimestampsMs = [],
+  nowMs = Date.now(),
+  maxPerHour = META_SAFE_MAX_PER_HOUR,
+  activeHours = [12, 20],
+  rng = Math.random,
+} = {}) {
+  const line = String(sessionName || '').trim().toLowerCase();
+  if (HARD_EXCLUDED_OUTREACH_LINES.has(line)) {
+    return { allowed: false, reason: 'line_2_hard_excluded', sentLastHour: 0, maxPerHour, nextJitterMs: 0 };
+  }
+  if (!META_SAFE_ALLOWED_OUTREACH_LINES.has(line)) {
+    return { allowed: false, reason: `line_not_in_meta_safe_outreach_pool:${line || 'unset'}`, sentLastHour: 0, maxPerHour, nextJitterMs: 0 };
+  }
+  const hour = cairoHourOf(new Date(nowMs));
+  const [startH, endH] = activeHours;
+  if (hour < startH || hour >= endH) {
+    return { allowed: false, reason: `outside_cairo_window:${hour}:00`, sentLastHour: 0, maxPerHour, nextJitterMs: 0 };
+  }
+  const oneHourAgo = nowMs - 60 * 60 * 1000;
+  const recent = (Array.isArray(sentTimestampsMs) ? sentTimestampsMs : []).filter(
+    (ts) => Number.isFinite(ts) && ts > oneHourAgo && ts <= nowMs,
+  );
+  const effectiveMax = Math.max(META_SAFE_MIN_PER_HOUR, Math.min(META_SAFE_MAX_PER_HOUR, Number(maxPerHour) || META_SAFE_MAX_PER_HOUR));
+  if (recent.length >= effectiveMax) {
+    return {
+      allowed: false,
+      reason: `hourly_cap_reached:${recent.length}/${effectiveMax}`,
+      sentLastHour: recent.length,
+      maxPerHour: effectiveMax,
+      nextJitterMs: nextMetaSafeJitterMs(rng),
+    };
+  }
+  return {
+    allowed: true,
+    reason: 'ok',
+    sentLastHour: recent.length,
+    maxPerHour: effectiveMax,
+    nextJitterMs: nextMetaSafeJitterMs(rng),
+  };
+}
 
 const WRITE_URL = process.env.WF_SHEET_WRITE_URL;
 const WRITE_SECRET = process.env.WF_SHEET_WRITE_SECRET;
@@ -743,9 +831,22 @@ async function main() {
   const hr = cairoNow().getHours();
   if (hr < ACTIVE_HOURS[0] || hr >= ACTIVE_HOURS[1]) {
     summary.skippedHours = true;
+    summary.skipped = true;
+    summary.reason = 'outside_active_hours';
     console.log(`outside active hours (${hr}:00 Cairo, window ${ACTIVE_HOURS[0]}:00-${ACTIVE_HOURS[1]}:00) — nothing sent`);
+    // A DELIBERATE SKIP IS NOT A SUCCESS (2026-12-30). This used to exit 0 with
+    // nothing but a console line, so the runner recorded a green run and a lane
+    // that had sent nothing for ten days looked healthy on every dashboard. The
+    // skip is now announced with a marker the runner reads and exits 4, which the
+    // runner labels 'skipped:<reason>' instead of 'ok'.
+    //
+    // WHY 4 AND NOT 3: workflows/24-propertyfinder-ad-push/push.js already exits
+    // 3 for 'unconfigured' (missing Supabase env), and that is a fault, not a
+    // decision. Reusing 3 here would have relabelled a broken workflow as a
+    // deliberate skip - the same class of lie this change is fixing.
+    console.log(`SKIPPED: outside_active_hours — ${hr}:00 Cairo, window ${ACTIVE_HOURS[0]}:00-${ACTIVE_HOURS[1]}:00`);
     console.log(`SUMMARY ${JSON.stringify(summary)}`);
-    process.exit(0);
+    process.exit(4);
   }
 
   // Gateway pre-flight — resolve the pool, keep only READY lines for this slot.
@@ -773,16 +874,22 @@ async function main() {
       }
     }
     if (!readyEntries.length && !DRY_RUN) {
-      console.log('no pool session ready — retry at next cron tick');
+      summary.skipped = true;
+      summary.reason = 'no_ready_line';
+      console.log(`no pool session ready (${poolEntries.length} configured, 0 ready) — retry at next cron tick`);
+      console.log(`SKIPPED: no_ready_line — ${poolEntries.length} session(s) configured, none ready`);
       console.log(`SUMMARY ${JSON.stringify(summary)}`);
-      process.exit(0);
+      process.exit(4);
     }
   } else {
     const st = await gw.status().catch(() => ({ status: 'offline' }));
     if (st.status !== 'ready' && !DRY_RUN) {
+      summary.skipped = true;
+      summary.reason = 'gateway_not_ready';
       console.log(`gateway session not ready (${st.status}) — retry at next cron tick`);
+      console.log(`SKIPPED: gateway_not_ready — session status ${st.status}`);
       console.log(`SUMMARY ${JSON.stringify(summary)}`);
-      process.exit(0);
+      process.exit(4);
     }
   }
   console.log(`gateway: ${poolEntries.length ? `${readyEntries.length}/${poolEntries.length} pool line(s) ready` : 'single-session mode'} | cap ${DAILY_CAP}/day | ${HOST_SIDE} walk`);
@@ -1334,4 +1441,12 @@ module.exports = {
   ROTATE_SINGLE_LINE,
   mergeSupabaseOwners,
   classifyAndHandleOwnerReply,
+  evaluateMetaSafeRateLimit,
+  nextMetaSafeJitterMs,
+  isSkippedConflictOrReviewRow,
+  isClaimableOwnerRow,
+  META_SAFE_ALLOWED_OUTREACH_LINES,
+  META_SAFE_MIN_JITTER_MS,
+  META_SAFE_MAX_JITTER_MS,
+  META_SAFE_MAX_PER_HOUR,
 };

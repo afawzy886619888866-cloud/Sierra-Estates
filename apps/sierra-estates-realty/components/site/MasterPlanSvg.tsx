@@ -11,6 +11,7 @@ import { HZDATA } from '@/lib/site/data';
 import { GOOGLE_CHECKED_COMPOUNDS } from '@/lib/site/map-verified';
 import { OSM_ROADS, OSM_RESIDENTIAL, OSM_GOLF, OSM_ATTRIBUTION, OSM_ROAD_LABELS, OSM_PLACE_LABELS } from '@/lib/site/osm-roads';
 import { useSite } from '@/lib/site/SiteContext';
+import { SHIELD_TIGHT } from '@/lib/brand';
 
 type Look = { theme: 'light' | 'dark'; lang: 'en' | 'ar' };
 
@@ -216,7 +217,7 @@ export default function MasterPlanSvg() {
           <text x={km(5)} y={-12} textAnchor="end">{ar ? '٥ كم' : '5 KM'}</text>
         </g>
         <g transform={`translate(${W - 180} ${H - 76})`} fontFamily="Inter, sans-serif">
-          <image href="/assets/logo-mark-96.png" x={0} y={0} width={46} height={46} />
+          <image href={SHIELD_TIGHT} x={0} y={0} width={46} height={46} />
           <text x={58} y={20} fontSize={19} fontWeight={800} letterSpacing={2} fill={p.ink}>SIERRA</text>
           <text x={58} y={38} fontSize={11} letterSpacing={4} fill={p.sub}>ESTATES</text>
         </g>

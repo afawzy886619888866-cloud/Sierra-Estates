@@ -27,15 +27,18 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 
 function main(argv) {
+  const allFlag = argv.includes('--all');
   const index = argv.indexOf('--agent');
   const agentId = index >= 0 ? argv[index + 1] : null;
-  if (!agentId) {
+  if (!allFlag && !agentId) {
     console.error('usage: node agents/read-brain.mjs --agent <agent id from agents/fleet.json>');
+    console.error('       node agents/read-brain.mjs --all');
     return 2;
   }
 
   const fleet = JSON.parse(fs.readFileSync(path.join(ROOT, 'agents', 'fleet.json'), 'utf8'));
-  if (!(fleet.agents ?? []).some((agent) => agent.id === agentId)) {
+  const targetIds = allFlag ? (fleet.agents ?? []).map((a) => a.id) : [agentId];
+  if (!allFlag && !(fleet.agents ?? []).some((agent) => agent.id === agentId)) {
     console.error(`"${agentId}" is not an agent in agents/fleet.json, so it has nothing to read it for.`);
     return 2;
   }
@@ -48,26 +51,34 @@ function main(argv) {
     return match ? match[1].trim() : null;
   };
 
-  const ack = {
-    agent: agentId,
-    brain_file: BRAIN_FILE,
-    brain_sha: brainSha(ROOT),
-    brain_rebuilt: meta('Rebuilt'),
-    brain_commit: meta('Commit'),
-    sections: brainSections(ROOT),
-    section_count: brainSections(ROOT).length,
-    read_at: new Date().toISOString(),
-    by: os.userInfo().username,
-    host: os.hostname(),
-  };
+  const sha = brainSha(ROOT);
+  const sections = brainSections(ROOT);
+  const rebuilt = meta('Rebuilt');
+  const commit = meta('Commit');
+  const readAt = new Date().toISOString();
+  const by = os.userInfo().username;
+  const host = os.hostname();
 
-  const target = ackPath(agentId, ROOT);
   fs.mkdirSync(path.join(ROOT, ACK_DIR), { recursive: true });
-  fs.writeFileSync(target, `${JSON.stringify(ack, null, 2)}\n`);
+  for (const id of targetIds) {
+    const ack = {
+      agent: id,
+      brain_file: BRAIN_FILE,
+      brain_sha: sha,
+      brain_rebuilt: rebuilt,
+      brain_commit: commit,
+      sections,
+      section_count: sections.length,
+      read_at: readAt,
+      by,
+      host,
+    };
+    fs.writeFileSync(ackPath(id, ROOT), `${JSON.stringify(ack, null, 2)}\n`);
+  }
 
   console.log(`\n---`);
-  console.log(`read ${BRAIN_FILE} at ${ack.brain_sha.slice(0, 8)}: ${ack.section_count} sections.`);
-  console.log(`recorded for ${agentId} in ${ACK_DIR}/${agentId}.json at ${ack.read_at}.`);
+  console.log(`read ${BRAIN_FILE} at ${sha.slice(0, 8)}: ${sections.length} sections.`);
+  console.log(`recorded for ${targetIds.join(', ')} in ${ACK_DIR}/ at ${readAt}.`);
   console.log(
     `an agent with no record does not run; a record goes stale when the Brain gains or loses a section, or after a week.`,
   );

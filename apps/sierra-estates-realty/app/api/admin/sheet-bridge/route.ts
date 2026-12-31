@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
       price: 45000,
       bedrooms: 3,
       space: 185,
-      mediaUrls: ['https://tyubilswpgmyjiaiyogh.supabase.co/storage/v1/object/public/property-media/sample.jpg'],
+      mediaUrls: ['https://media.sierra-estates.net/units/TEST-0001/0.webp'],
       notes: 'Test ping from Sierra Admin Bridge',
     };
 

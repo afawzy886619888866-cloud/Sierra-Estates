@@ -4,7 +4,7 @@ import { publicDescription, scrubOwnerContactText } from '@/lib/server/owner-pri
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { isPriceRefused } from '@/lib/server/price-sanity';
 import { isClientPublished, isPublishableCode } from '@/lib/inventory/public-surface';
-import { isListingExpired } from '@/lib/inventory/freshness';
+import { isListingGone } from '@/lib/inventory/freshness';
 import { getCuratedListingImage } from '@/lib/site/luxury-images';
 import { migrateMediaUrl } from '@/lib/media/remote-media';
 
@@ -15,12 +15,29 @@ import { migrateMediaUrl } from '@/lib/media/remote-media';
 // the API, the not-found state on the page) rather than nothing.
 const READ_TIMEOUT_MS = 4000;
 
-function withTimeout<T>(work: PromiseLike<T>, ms: number, what: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${what} timed out after ${ms}ms`)), ms);
-  });
-  return Promise.race([Promise.resolve(work), deadline]).finally(() => { if (timer) clearTimeout(timer); });
+/**
+ * THE DEADLINE HAS TO CANCEL THE READ, NOT ONLY STOP WAITING FOR IT (2026-12-29).
+ *
+ * This used to be a Promise.race against a rejecting timer: when the deadline
+ * won, the caller got its error but the PostgREST request behind it kept
+ * running, holding a subrequest open on an isolate that had already answered.
+ * The read is handed an AbortSignal and the same timer aborts it, so the
+ * deadline ends the request it is measuring. The rejection message is kept
+ * exactly as before, so callers and logs read the same.
+ */
+function withDeadline<T>(
+  work: (signal: AbortSignal) => PromiseLike<T>,
+  ms: number,
+  what: string,
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return Promise.resolve(work(controller.signal))
+    .catch((error) => {
+      if (controller.signal.aborted) throw new Error(`${what} timed out after ${ms}ms`);
+      throw error;
+    })
+    .finally(() => clearTimeout(timer));
 }
 
 // Public-safe columns only. Never read owner contacts or raw_data on this path.
@@ -40,9 +57,10 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
   if (key.includes('+')) keys.push(key.replace(/\+/g, ' '));
   if (key.includes(' ')) keys.push(key.replace(/ /g, '+'));
   for (const candidate of keys) for (const column of columns) {
-    const { data, error } = await withTimeout(
-      supabase.from('listings').select(PUBLIC_COLUMNS)
-        .eq('publish_status', 'PUBLISHABLE').in('status', ['active', 'available']).eq(column, candidate).limit(1),
+    const { data, error } = await withDeadline(
+      (signal) => supabase.from('listings').select(PUBLIC_COLUMNS)
+        .eq('publish_status', 'PUBLISHABLE').in('status', ['active', 'available']).eq(column, candidate)
+        .abortSignal(signal).limit(1),
       READ_TIMEOUT_MS,
       'public listing read',
     );
@@ -80,13 +98,12 @@ export async function readPublicListing(identifier: string): Promise<Record<stri
     // decision not to show this row to a client. The column was stored and read
     // by nothing, so three live pages served rows that had been switched off.
     if (!isClientPublished(row)) return null;
-    // THE 30-DAY CLOCK (2026-12-25). A listing stops being served 30 days
-    // after the later of "went live" and "a person last confirmed it is still
-    // available" — see lib/inventory/freshness.ts for why those two dates and
-    // no other. An expired unit answers exactly like a missing one: 404, no
-    // page. Nothing is deleted and the row is not touched; the next
-    // re-confirmation puts it back on the site.
-    if (isListingExpired(row)) return null;
+    // GONE, NOT OLD (owner ruling, 2026-12-30). "A unit stays available until
+    // the owner tells me it is rented." So the page refuses a row whose own
+    // status says the unit is sold, rented or withdrawn — and it no longer
+    // refuses a row because its ad is older than 30 days. The date is still
+    // printed; it just does not take the page down.
+    if (isListingGone(row)) return null;
     const images = listingPhotoLinks(row.img, row.images);
     // THE PHOTO RULE, APPLIED AFTER THE FALLBACK (2026-12-24). The rule is that
     // a listing is served with a real photo. It used to be checked on the raw

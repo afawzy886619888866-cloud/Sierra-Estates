@@ -303,22 +303,22 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
     return (
       <div className={styles.formCard} style={{ maxWidth: 640, margin: '0 auto', textAlign: 'center', padding: '48px 32px' }}>
         <CheckCircle2 style={{ width: 56, height: 56, color: '#10b981', marginBottom: 16 }} />
-        <h2 style={{ margin: '0 0 10px', color: '#fff', fontSize: 24 }}>
+        <h2 style={{ margin: '0 0 10px', color: 'var(--ink, #0f1b28)', fontSize: 24 }}>
           {success.action === 'merged'
             ? (isAr ? 'تم تحديث إعلان قائم' : 'Existing Listing Updated')
             : (isAr ? 'تم استلام الإعلان بنجاح!' : 'Listing Submitted!')}
         </h2>
-        <p style={{ color: 'rgba(255,255,255,.7)', fontSize: 14, lineHeight: 1.7, margin: '0 0 20px' }}>{success.message}</p>
+        <p style={{ color: 'var(--muted, #718096)', fontSize: 14, lineHeight: 1.7, margin: '0 0 20px' }}>{success.message}</p>
         <div
           style={{
             display: 'inline-block', padding: '12px 26px', borderRadius: 12,
             border: '1px solid #c9a86a', background: 'rgba(201,168,106,.08)',
-            fontFamily: 'monospace', fontWeight: 800, fontSize: 18, color: '#fde047',
+            fontFamily: 'monospace', fontWeight: 800, fontSize: 18, color: 'var(--gold, #c8961a)',
           }}
         >
           {success.unitCode}
         </div>
-        <p style={{ color: 'rgba(255,255,255,.5)', fontSize: 12, marginTop: 18 }}>
+        <p style={{ color: 'var(--muted, #718096)', fontSize: 12, marginTop: 18 }}>
           {isAr
             ? 'كود الوحدة الرسمي وفق قواعد الترميز المعتمدة — ستتم مراجعة الإعلان ونشره خلال 24 ساعة.'
             : 'The official Sierra Estates unit code — our team verifies and publishes within 24 hours.'}
@@ -330,8 +330,8 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
   return (
     <form onSubmit={handleSubmit} className={styles.formCard} style={{ maxWidth: 880, margin: '0 auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 28 }}>
-        <Home style={{ width: 22, height: 22, color: '#c9a86a' }} />
-        <h2 style={{ margin: 0, color: '#fff', fontSize: 20, fontWeight: 800 }}>
+        <Home style={{ width: 22, height: 22, color: 'var(--gold, #c8961a)' }} />
+        <h2 style={{ margin: 0, color: 'var(--ink, #0f1b28)', fontSize: 20, fontWeight: 800 }}>
           {isAr ? 'أضف وحدتك — ملاك وبروكر' : 'Add Your Listing — Owners & Brokers'}
         </h2>
       </div>
@@ -346,13 +346,13 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
               onClick={() => setSubmitterRole(r.id)}
               style={{
                 padding: '14px 16px', borderRadius: 12, cursor: 'pointer', textAlign: 'left',
-                border: submitterRole === r.id ? '1.5px solid #c9a86a' : '1.5px solid rgba(255,255,255,.12)',
-                background: submitterRole === r.id ? 'rgba(201,168,106,.1)' : 'rgba(255,255,255,.03)',
-                color: '#fff', transition: 'all .2s',
+                border: submitterRole === r.id ? '1.5px solid #c9a86a' : '1.5px solid var(--line-strong, rgba(15,27,40,.16))',
+                background: submitterRole === r.id ? 'rgba(201,168,106,.1)' : 'var(--surface-2, #f7f6f2)',
+                color: 'var(--ink, #0f1b28)', transition: 'all .2s',
               }}
             >
               <div style={{ fontSize: 14, fontWeight: 700 }}>{r.icon} {r.id}</div>
-              <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,.55)', marginTop: 4 }}>{r.desc}</div>
+              <div style={{ fontSize: 11.5, color: 'var(--muted, #718096)', marginTop: 4 }}>{r.desc}</div>
             </button>
           ))}
         </div>
@@ -382,9 +382,9 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
                 onClick={() => setTransaction(t)}
                 style={{
                   flex: 1, padding: '11px 0', borderRadius: 10, cursor: 'pointer', fontWeight: 700, fontSize: 13.5,
-                  border: transaction === t ? '1.5px solid #c9a86a' : '1.5px solid rgba(255,255,255,.12)',
-                  background: transaction === t ? 'rgba(201,168,106,.12)' : 'rgba(255,255,255,.03)',
-                  color: transaction === t ? '#fde047' : 'rgba(255,255,255,.7)',
+                  border: transaction === t ? '1.5px solid #c9a86a' : '1.5px solid var(--line-strong, rgba(15,27,40,.16))',
+                  background: transaction === t ? 'rgba(201,168,106,.12)' : 'var(--surface-2, #f7f6f2)',
+                  color: transaction === t ? 'var(--gold, #c8961a)' : 'var(--muted, #718096)',
                 }}
               >
                 {t === 'Sale' ? (isAr ? 'بيع' : 'Sale') : (isAr ? 'إيجار' : 'Rent')}
@@ -417,7 +417,7 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
           ) : (
             <input className={styles.input} value={zone} onChange={(e) => setZone(e.target.value)} placeholder={isAr ? 'الحي / المنطقة' : 'Neighborhood / zone'} />
           )}
-          <div style={{ marginTop: 6, fontSize: 11, color: 'rgba(255,255,255,.4)', display: 'flex', alignItems: 'center', gap: 5 }}>
+          <div style={{ marginTop: 6, fontSize: 11, color: 'var(--muted, #718096)', display: 'flex', alignItems: 'center', gap: 5 }}>
             <MapPin style={{ width: 11, height: 11 }} />
             {isAr ? 'يُستخدم للتوسيم على المسقط الافتتاحي (هايد بارك / أي سيتي)' : 'Used for the SVG masterplan pin tagging (Hyde Park / iCity)'}
           </div>
@@ -454,9 +454,9 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
               onClick={() => setFinishing(f)}
               style={{
                 padding: '9px 18px', borderRadius: 999, cursor: 'pointer', fontSize: 12.5, fontWeight: 600,
-                border: finishing === f ? '1.5px solid #c9a86a' : '1.5px solid rgba(255,255,255,.12)',
-                background: finishing === f ? 'rgba(201,168,106,.12)' : 'rgba(255,255,255,.03)',
-                color: finishing === f ? '#fde047' : 'rgba(255,255,255,.7)',
+                border: finishing === f ? '1.5px solid #c9a86a' : '1.5px solid var(--line-strong, rgba(15,27,40,.16))',
+                background: finishing === f ? 'rgba(201,168,106,.12)' : 'var(--surface-2, #f7f6f2)',
+                color: finishing === f ? 'var(--gold, #c8961a)' : 'var(--muted, #718096)',
               }}
             >
               {f}
@@ -494,20 +494,20 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
         {/* The asterisk is the rule, said where the field is: a unit does not
             enter on its specs alone any more than on its photos alone
             (owner decision, 2026-12-28). */}
-        <p style={{ margin: '0 0 10px', fontSize: 12, color: 'rgba(255,255,255,.55)', lineHeight: 1.6 }} dir="auto">
+        <p style={{ margin: '0 0 10px', fontSize: 12, color: 'var(--muted, #718096)', lineHeight: 1.6 }} dir="auto">
           صورة واحدة على الأقل — من غير صور الوحدة مش هتتحفظ.
         </p>
         <label
           htmlFor="pal-photos"
           style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-            padding: '22px', border: '1.5px dashed rgba(255,255,255,.18)', borderRadius: 12,
-            cursor: 'pointer', color: 'rgba(255,255,255,.55)', fontSize: 13,
+            padding: '22px', border: '1.5px dashed var(--line-strong, rgba(15,27,40,.16))', borderRadius: 12,
+            cursor: 'pointer', color: 'var(--muted, #718096)', fontSize: 13,
           }}
         >
           {uploading
             ? <Loader2 style={{ width: 18, height: 18, animation: 'palSpin 1s linear infinite' }} />
-            : <UploadCloud style={{ width: 18, height: 18, color: '#c9a86a' }} />}
+            : <UploadCloud style={{ width: 18, height: 18, color: 'var(--gold, #c8961a)' }} />}
           {isAr ? 'اسحب الصور أو اضغط للاختيار — يتم ضغطها تلقائياً' : 'Drop images or click to choose — auto-compressed client-side'}
         </label>
         <input
@@ -522,7 +522,7 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
         {photos.length > 0 && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 10, marginTop: 14 }}>
             {photos.map((p) => (
-              <div key={p.id} style={{ position: 'relative', borderRadius: 10, overflow: 'hidden', border: '1px solid rgba(255,255,255,.12)' }}>
+              <div key={p.id} style={{ position: 'relative', borderRadius: 10, overflow: 'hidden', border: '1px solid var(--line-strong, rgba(15,27,40,.16))' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.dataUrl} alt={p.name} style={{ width: '100%', height: 84, objectFit: 'cover', display: 'block' }} />
                 <button
@@ -530,7 +530,7 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
                   onClick={() => setPhotos((cur) => cur.filter((x) => x.id !== p.id))}
                   style={{
                     position: 'absolute', top: 4, right: 4, width: 22, height: 22, borderRadius: '50%',
-                    border: 'none', background: 'rgba(0,0,0,.65)', color: '#fff', cursor: 'pointer',
+                    border: 'none', background: 'rgba(0,0,0,.65)', color: 'var(--ink, #0f1b28)', cursor: 'pointer',
                     display: 'grid', placeItems: 'center',
                   }}
                   aria-label="Remove photo"
@@ -592,7 +592,7 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
         )}
       </button>
 
-      <p style={{ textAlign: 'center', color: 'rgba(255,255,255,.45)', fontSize: 11.5, marginTop: 14, lineHeight: 1.6 }}>
+      <p style={{ textAlign: 'center', color: 'var(--muted, #718096)', fontSize: 11.5, marginTop: 14, lineHeight: 1.6 }}>
         {isAr
           ? 'يتم فحص التكرار (هاتف + كمبوند + مساحة)، وتوليد كود الوحدة الرسمي، والحفظ في قاعدة البيانات + شيتات جوجل، وإرسال تنبيه فوري للإدارة.'
           : 'We dedupe (phone + compound + area), mint the official unit code, dual-write to our database + Google Sheets, and alert the team instantly.'}
@@ -606,7 +606,7 @@ export default function PublicAddListingForm({ isAr = false }: { isAr?: boolean 
 function FieldGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: 18 }}>
-      <label style={{ display: 'block', fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,.55)', marginBottom: 8 }}>
+      <label style={{ display: 'block', fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--muted, #718096)', marginBottom: 8 }}>
         {label}
       </label>
       {children}

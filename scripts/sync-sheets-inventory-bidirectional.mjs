@@ -3,7 +3,7 @@
  * sync-sheets-inventory-bidirectional.mjs
  * ─────────────────────────────────────────────────────────────────────────────
  * Unifies the 4 inventory & automation surfaces end-to-end:
- *   1. Google Sheets Master Inventory (`UNITS_SHEET_ID` gid `1127958606`)
+ *   1. Google Sheets Master Inventory (`UNITS_SHEET_ID` gid `1734301610`)
  *      ──▶ Supabase `public.listings` via Workflow `08-units-sync`
  *          (preserves Phase 6 `REVIEW_REQUIRED` & zero provenance fabrication).
  *   2. Lifecycle & Surface Parity Reconciliation in `public.listings`:

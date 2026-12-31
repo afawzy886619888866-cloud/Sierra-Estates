@@ -22,8 +22,13 @@
 .se-site .btn,.se-site .req-now-btn,.se-site .add-listing-btn{min-height:44px;border-radius:8px}
 .se-site .nav,.se-site .nav.scrolled{background:#0b1724;border-bottom:1px solid #304352;box-shadow:none;backdrop-filter:none}
 .se-site .nav .wrap{height:72px;gap:24px}
-.se-site .nav .brand .mark.logo{width:40px!important;height:43px!important;border:0;background:transparent!important;border-radius:0;overflow:visible;box-shadow:none}
-.se-site .nav .brand .mark.logo img{width:40px!important;height:43px!important;max-width:40px;object-fit:contain!important;filter:none!important;transform:none!important}
+/* The shield is 589x801 artwork: a 0.735 box keeps it undistorted. It used to
+   sit in a 40x43 slot, so contain drew a 31.6px mark inside a 40px chip and the
+   white showed as a gutter either side. The white ground is here rather than in
+   base44-theme.css because that file only reaches the English tree: on /ar the
+   mark was drawn straight onto the navy bar and read as a smudge. */
+.se-site .nav .brand .mark.logo{width:32px!important;height:43px!important;border:0;background:#FFFFFF!important;border-radius:0;overflow:visible;box-shadow:none}
+.se-site .nav .brand .mark.logo img{width:32px!important;height:43px!important;max-width:32px;object-fit:contain!important;filter:none!important;transform:none!important}
 .se-site .brand b{font-size:18px;font-weight:700;letter-spacing:0!important}
 .se-site .brand small{font-family:var(--font);font-size:10px;font-weight:400;letter-spacing:0!important;text-transform:none;color:#F4D03F}
 .se-site .nav .req-now-btn{background:#F4D03F;color:#0b1724!important;border:1px solid #F4D03F;padding:10px 16px}
@@ -62,7 +67,7 @@
 .se-site .se-careers-label{font-size:13px;font-weight:600;color:var(--pri)}
 .se-site .se-careers-panel li{margin:12px 0;line-height:1.7}
 [dir="rtl"] .se-site h1,[dir="rtl"] .se-site h2,[dir="rtl"] .se-site button{letter-spacing:0!important}
-@media(max-width:760px){.se-site .nav .wrap{height:64px;gap:12px}.se-site .brand b{font-size:15px}.se-site .nav .brand .mark.logo,.se-site .nav .brand .mark.logo img{width:32px!important;height:35px!important}.se-site .hero{min-height:620px;padding:64px 0 112px}.se-site .hero .wrap{padding-inline:24px}.se-site .hero h1{font-size:34px;line-height:1.25}.se-site .hero .sub{font-size:16px}.se-site .btn-hero-cinematic,.se-site .btn-hero-secondary{width:100%;font-size:15px;padding:12px 16px}.se-site .hero .map-cta{display:none}.se-site .hero .laser-badge-text{font-size:11px}.se-site .se-careers{padding:44px 20px 72px}.se-site .se-careers-grid{grid-template-columns:1fr}.se-site .se-careers-panel{padding:24px}.se-site .brand small{max-width:150px;white-space:normal}}
+@media(max-width:760px){.se-site .nav .wrap{height:64px;gap:12px}.se-site .brand b{font-size:15px}.se-site .nav .brand .mark.logo,.se-site .nav .brand .mark.logo img{width:26px!important;height:35px!important}.se-site .hero{min-height:620px;padding:64px 0 112px}.se-site .hero .wrap{padding-inline:24px}.se-site .hero h1{font-size:34px;line-height:1.25}.se-site .hero .sub{font-size:16px}.se-site .btn-hero-cinematic,.se-site .btn-hero-secondary{width:100%;font-size:15px;padding:12px 16px}.se-site .hero .map-cta{display:none}.se-site .hero .laser-badge-text{font-size:11px}.se-site .se-careers{padding:44px 20px 72px}.se-site .se-careers-grid{grid-template-columns:1fr}.se-site .se-careers-panel{padding:24px}.se-site .brand small{max-width:150px;white-space:normal}}
 @media(prefers-reduced-motion:reduce){.se-site *,.se-site *::before,.se-site *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.se-site .page-laser-beam{opacity:.4;top:50%}}
 /* Expressive, photographic motion. Content remains visible at every frame. */
 @keyframes se-photo-drift{from{scale:1.015}to{scale:1.075}}
@@ -97,9 +102,9 @@
 .se-site .searchbar{margin-top:0!important;padding-top:28px;padding-bottom:28px}.se-site .search-card .search-fields,.se-site .search-card .sf-wrap,.se-site .search-card .field{opacity:1!important;visibility:visible!important;transform:none!important}.se-site .search-card{color:var(--ink)!important}.se-site .search-card input,.se-site .search-card select,.se-site .search-card label{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important;opacity:1!important;visibility:visible!important}.se-site .search-card .field.searchbtn button{color:#0b1724!important}.se-site .search-card .search-tabs button{color:#17232e!important}.se-site .hero .dots button::before,.se-site .hero .dots button::after{display:none!important}
 .se-site .search-card .search-fields button{color:#17232e!important;background:#FFFFFF!important;border-color:#c4cdd3!important}.se-site .search-card .search-fields button svg{color:#D4AF37!important}.se-site .search-card .search-fields button[aria-expanded="true"]{background:#e8dfc6!important}.se-site .search-card .search-fields [role="listbox"]{background:#fff!important;color:#17232e!important}
 
-/* Houzez-inspired Sierra palette: clean alabaster, airy blue, and restrained gold. */
-.se-site{--pri:#168bbb;--pri-d:#0e6f98;--gold:#d7b05d;--gold-accent:#d7b05d;--accent:#168bbb;--bg:#f4faff;--surface:#fff;--surface-2:#edf7fc;--ink:#12324a;--text:#506a7e;--muted:#60798c;--line:#dbeaf3;--display:var(--font-playfair,'Playfair Display'),var(--font-cairo,'Cairo'),serif}
-[data-theme="dark"] .se-site{--pri:#8ecdea;--pri-d:#b5e3f5;--bg:#0b1724;--surface:#122231;--surface-2:#172b3b;--ink:#FFFFFF;--text:#c4cdd3;--muted:#b4c0c9;--line:#304352;--display:var(--font-playfair,'Playfair Display'),var(--font-cairo,'Cairo'),serif}
+/* Brand Identity v3.0: Light (#F7F8F9/#FFFFFF/#004274/#00AEFF/#C49A45) & Dark (#0B192C/#13243A/#1E4E79/#38BDF8/#D4AF5A). */
+.se-site{--pri:var(--brand-azure,#00AEFF);--pri-d:#0098E0;--gold:var(--brand-gold,#C49A45);--gold-accent:var(--brand-gold,#C49A45);--accent:var(--brand-azure,#00AEFF);--navy:#004274;--royal-navy:#004274;--bg:var(--bg-canvas,#F7F8F9);--surface:var(--bg-surface,#FFFFFF);--surface-2:var(--bg-canvas,#F7F8F9);--ink:var(--text-primary,#1E293B);--text:var(--text-muted,#64748B);--muted:var(--text-muted,#64748B);--line:var(--border-subtle,#E2E8F0);--display:var(--font-jakarta,'Plus Jakarta Sans'),var(--font-cairo,'Cairo'),system-ui,sans-serif}
+[data-theme="dark"] .se-site{--pri:#38BDF8;--pri-d:#38BDF8;--gold:#D4AF5A;--gold-accent:#D4AF5A;--accent:#38BDF8;--navy:#0B192C;--bg:#0B192C;--surface:#13243A;--surface-2:#1E4E79;--ink:#FFFFFF;--text:#CBD5E1;--muted:#94A3B8;--line:#1E4E79;--display:var(--font-playfair,'Playfair Display'),var(--font-cairo,'Cairo'),serif}
 .se-site h1,.se-site h2,.se-site h3{font-family:var(--display)}
 [dir="rtl"] .se-site h1,[dir="rtl"] .se-site h2,[dir="rtl"] .se-site h3{font-family:var(--display-ar,'Alexandria','IBM Plex Sans Arabic',sans-serif)}
 .se-site nav.nav,.se-site nav.nav.scrolled{background:#0b1724!important;border-color:#304352!important;box-shadow:0 10px 30px rgba(4,12,24,.32)!important}
@@ -156,5 +161,12 @@
    their headings navy-on-navy. Keep those few children light. Specificity is
    raised with .se-site so these win wherever the original rules load from. */
 .se-site .net-banner .nb-left h3,
+.se-site .net-banner .nb-left p,
 .se-site .net-banner .nb-stat b,
-.se-site .perfect .pf-left h2{color:#ffffff}
+.se-site .net-banner .nb-stat span,
+.se-site .perfect .pf-left h2{color:#ffffff !important}
+/* !important because a page-level heading repaint wins on specificity:
+   [data-theme="light"] .se-site:has(#interactive-map) h1,h2,h3,h4 sets
+   var(--sierra-navy) at id-level specificity, so on the home page it turned
+   these headings navy on the navy band no matter what this rule said. A band
+   that paints itself navy owns its text colour; nothing else should win. */

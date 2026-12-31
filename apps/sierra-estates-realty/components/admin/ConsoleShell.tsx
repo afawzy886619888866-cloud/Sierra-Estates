@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { SIX_SECTIONS, PLATFORM_LINKS, sectionForPath } from './console-six';
 import SierraMark from '@/components/brand/SierraMark';
 
@@ -134,7 +134,8 @@ export default function ConsoleShell({
                 </>
               ) : null}
             </div>
-            <div className="iq-six-bar-right">
+            <div className="iq-six-bar-right" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <UnitCodeQuickSearch lang={lang} />
               <ShellClock lang={lang} />
             </div>
           </div>
@@ -142,6 +143,61 @@ export default function ConsoleShell({
         </main>
       </div>
     </div>
+  );
+}
+
+function UnitCodeQuickSearch({ lang }: { lang: 'en' | 'ar' }) {
+  const router = useRouter();
+  const [query, setQuery] = React.useState('');
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    router.push(`/admin/properties?q=${encodeURIComponent(trimmed)}`);
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      role="search"
+      aria-label="بحث بكود الوحدة · Search by unit code"
+      style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+    >
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={lang === 'ar' ? 'كود الوحدة · Unit code…' : 'Unit code · كود الوحدة…'}
+        aria-label="كود الوحدة · Unit code"
+        style={{
+          height: 30,
+          width: 190,
+          padding: '0 10px',
+          borderRadius: 6,
+          border: '1px solid #1E4E79',
+          background: '#13243A',
+          color: '#FFFFFF',
+          fontSize: 12,
+        }}
+      />
+      <button
+        type="submit"
+        style={{
+          height: 30,
+          padding: '0 10px',
+          borderRadius: 6,
+          border: '1px solid #D4AF5A',
+          background: 'transparent',
+          color: '#D4AF5A',
+          fontSize: 11,
+          fontWeight: 600,
+          cursor: 'pointer',
+        }}
+      >
+        {lang === 'ar' ? 'بحث · Go' : 'Go · بحث'}
+      </button>
+    </form>
   );
 }
 

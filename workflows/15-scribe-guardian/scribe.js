@@ -21,6 +21,7 @@
 const { supabase, withBackoff, runGuardian } = require('../lib/guardian-kit');
 const { resolveCanonicalCompound } = require('../lib/compound-canonical');
 const { enqueueGate } = require('../lib/opt-out-guard');
+const { phoneGateDecision, maskPhone } = require('../lib/phone-utils');
 
 const GEM_DISCOUNT_THRESHOLD = 0.15; // ≥ 15 % below compound average
 const PHOTO_REQUEST_TIMEOUT_H = 12;
@@ -146,10 +147,15 @@ async function scribeGuardian(ctx) {
       // unsendable (archived 2026-12-22, migration 097). A unit with no real
       // number is skipped and counted, never queued.
       const recipientDigits = String(unit.owner_phone || '').replace(/[^0-9]/g, '');
-      if (recipientDigits.length < 10) {
+      // One rule decides what a sendable recipient is (workflows/lib/phone-utils.js):
+      // a canonical Egyptian mobile, or nothing. A 10-digit value missing its
+      // country code, a foreign number and a WhatsApp LID all land here and are
+      // skipped and counted — never written into the send queue.
+      const recipientGate = phoneGateDecision(unit.owner_phone);
+      if (recipientDigits.length < 10 || recipientGate.action !== 'send') {
         stats.photoRequestsSkippedNoNumber = (stats.photoRequestsSkippedNoNumber || 0) + 1;
         if (unit.owner_phone) {
-          ctx.log(`photo request skipped for ${unit.code || unit.id}: "${unit.owner_phone}" is not a phone number`);
+          ctx.log(`photo request skipped for ${unit.code || unit.id}: ${maskPhone(unit.owner_phone)} is not a phone number (${recipientGate.reason})`);
         }
         continue;
       }
@@ -179,7 +185,7 @@ async function scribeGuardian(ctx) {
       }
 
       toInsert.push({
-        recipient_phone: unit.owner_phone,
+        recipient_phone: recipientGate.e164,
         message_body: [
           `مساء الخير 🌟 معك فريق Sierra Estates.`,
           `بخصوص وحدتكم ${resolveCanonicalCompound(unit.compound)}${unit.code ? ` (كود ${unit.code})` : ''} —`,

@@ -113,7 +113,7 @@ function colLetter(idx) { // 0-based → 'A'..'Z','AA'..
 }
 
 async function fetchSheetRows() {
-  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${SHEET_GID}`;
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${SHEET_GID}&headers=1`;
   const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`sheet fetch HTTP ${res.status}`);
   const parsed = parseCsv(await res.text());
