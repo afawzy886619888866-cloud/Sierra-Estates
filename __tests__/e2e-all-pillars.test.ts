@@ -122,9 +122,9 @@ describe('Sierra Estates: E2E All-Pillars Comprehensive Test Suite (Features 1â€
         expect(totalTwoBots).toBe(240);
       });
 
-      it('Feature 10: Verified Owners Sheet Ingestion loads from Google Owners Sheet GID 1127958606', () => {
-        const GID = '1127958606';
-        expect(GID).toBe('1127958606');
+      it('Feature 10: Verified Owners Sheet Ingestion loads from King Master Master_Inventory GID 1734301610', () => {
+        const GID = '1734301610';
+        expect(GID).toBe('1734301610');
       });
 
       it('Feature 11: Cold Outreach Queue contracts with 1-click Human-in-the-Loop approval gate', () => {

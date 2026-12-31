@@ -1,6 +1,6 @@
 # LIVE ENVIRONMENT GATE — Phase B & Interim Verification
 
-> **Superseded 2026-12-20.** The live project taking writes is `tyubilswpgmyjiaiyogh`. Everything below that names `gaxfqcietzoonlmatiot` records what was measured on the date it says, against that project. See `docs/SUPABASE_PROJECT_REFS.md` for the full inventory.
+> **Superseded 2026-12-20.** The live project taking writes is `tyubilswpgmyjiaiyogh`. Everything below that names `[retired-supabase-ref]` records what was measured on the date it says, against that project. See `docs/SUPABASE_PROJECT_REFS.md` for the full inventory.
 
 ```text
 PHASE:   B — Live Environment Gate & Interim Verification
@@ -18,7 +18,7 @@ UNKNOWN                = cannot be determined without external input
 ```
 
 Probes were executed against the live production deployment
-(`https://sierra-estates.net`), Supabase PostgreSQL (`gaxfqcietzoonlmatiot.supabase.co`),
+(`https://sierra-estates.net`), Supabase PostgreSQL (`[retired-supabase-ref].supabase.co`),
 and automation runners. No credentials are revealed anywhere in this document.
 
 ---
@@ -27,7 +27,7 @@ and automation runners. No credentials are revealed anywhere in this document.
 
 | Check | Verdict | Evidence |
 |---|---|---|
-| Service reachability | **CONNECTED** | `https://gaxfqcietzoonlmatiot.supabase.co` responds; live `/api/health`: "Connected to Supabase PostgreSQL", latency 277 ms. |
+| Service reachability | **CONNECTED** | `https://[retired-supabase-ref].supabase.co` responds; live `/api/health`: "Connected to Supabase PostgreSQL", latency 277 ms. |
 | Real data flows through it | **CONNECTED** | Public endpoints query `public.listings` (15,994 total rows; gated to 0 PUBLISHABLE, 15,994 REVIEW_REQUIRED; honest empty set served). |
 | URL / publishable (anon) key | **CONNECTED** | Tested against PostgREST & app: HTTP 200, 0 unverified rows visible under RLS Policy 020. |
 | Service-role key | **CONNECTED** | Active in environment; used to audit provenance, execute 025 repairs, demote unverified inventory, and test probe rows. |
@@ -38,7 +38,7 @@ and automation runners. No credentials are revealed anywhere in this document.
 
 - **Baseline count**: 15,754 listings on 2026-09-28.
 - **Session growth**: Observed at 15,932 (+177) during Phase 2 mid-run, completed at 15,994 (+240 net additions).
-- **Ingestion process**: Workflow 08 (`workflows/08-units-sync/sync.js`) executed at `2026-10-04T15:07:29.211Z` to `15:07:32.068Z`. It fetched 324 rows from Google Sheets tab `gid=1127958606` via gviz CSV export, upserting 240 valid units into `public.listings`.
+- **Ingestion process**: Workflow 08 (`workflows/08-units-sync/sync.js`) executed at `2026-10-04T15:07:29.211Z` to `15:07:32.068Z`. It fetched 324 rows from Google Sheets tab `gid=[retired-sheet-gid]` via gviz CSV export, upserting 240 valid units into `public.listings`.
 - **Row fingerprint**: All 240 rows share `sync_source: 'sheets-units'`, `source_channel: 'sheets'`, `ref_id: null`, sheet SBR codes (e.g. `OGM739`, `ORH278`, `RH-3F-53K`, `MAD-FR-2166`).
 - **Preventive patch**: Patched in commit `871299e87` — `listing.publish_status = 'REVIEW_REQUIRED'` is now hardcoded. All 240 rows are held in `REVIEW_REQUIRED` (0 PUBLISHABLE).
 
@@ -88,7 +88,7 @@ and automation runners. No credentials are revealed anywhere in this document.
 | `GOOGLE_CALENDAR_ID` | **CONFIGURED (SET)** | Present in environment. |
 | `GOOGLE_SERVICE_ACCOUNT_KEY` | **CONFIGURED (SET)** | Present in environment. |
 | `GOOGLE_CALENDAR_CREDENTIALS`| **NOT SET** | Key string parsed directly via `GOOGLE_SERVICE_ACCOUNT_KEY`. |
-| Sheets synchronization | **CONNECTED** | Workflow 08 (`workflows/08-units-sync/sync.js`) connects to Google Sheets (gid=1127958606); patched to land units as `REVIEW_REQUIRED`. |
+| Sheets synchronization | **CONNECTED** | Workflow 08 (`workflows/08-units-sync/sync.js`) connects to Google Sheets (gid=[retired-sheet-gid]); patched to land units as `REVIEW_REQUIRED`. |
 
 **Gate verdict: Google Calendar = CONFIGURED (Service Account Key SET); Sheets sync = CONNECTED.**
 

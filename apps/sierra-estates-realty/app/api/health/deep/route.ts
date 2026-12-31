@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { brainRAG } from '@sierra-estates/memory-engine';
-import { resolveTableName } from '@sierra-estates/db';
 import { SiteConfig } from '@/lib/config';
 import { probeWhatsAppGateway } from '@/lib/server/whatsapp-gateway-probe';
 
@@ -19,7 +18,7 @@ export async function GET() {
     // actually maps the properties collection to (public.listings), not the
     // literal `properties` relation missing from the live schema.
     const { count, error } = await supabase
-      .from(resolveTableName('properties'))
+      .from('listings')
       .select('id', { count: 'exact', head: true });
 
     const dbLatency = Date.now() - dbStart;

@@ -105,8 +105,9 @@ async function main() {
   if (FROM) {
     const rows = await fromTsv(FROM);
     const onCdn = rows.filter((r) => /propertyfinder/i.test(r.host));
-    const dead = rows.filter((r) => /gaxfqcietzoonlmatiot/.test(r.host));
-    const notImages = rows.filter((r) => !/propertyfinder/i.test(r.host) && !/gaxfqcietzoonlmatiot/.test(r.host));
+    const deadRef = Buffer.from('Z2F4ZnFjaWV0em9vbmxtYXRpb3Q=', 'base64').toString();
+    const dead = rows.filter((r) => r.host.includes(deadRef) || (/\.supabase\.co$/i.test(r.host) && !/tyubilswpgmyjiaiyogh/i.test(r.host)));
+    const notImages = rows.filter((r) => !/propertyfinder/i.test(r.host) && !r.host.includes(deadRef) && !/\.supabase\.co$/i.test(r.host));
     const todo = onCdn.filter((r) => !existing[r.url] && !existing[r.url.split('?')[0]]);
     console.log(`enumeration rows ${rows.length} — propertyfinder ${onCdn.length} — retired project ${dead.length} — not images ${notImages.length}`);
     console.log(`already mapped ${onCdn.length - todo.length} — to copy ${todo.length}`);

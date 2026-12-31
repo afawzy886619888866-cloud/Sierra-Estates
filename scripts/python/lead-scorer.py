@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Score Sierra Estates leads from CSV files or Firestore collections."""
+"""Score Sierra Estates leads from CSV files or Supabase."""
 
 from __future__ import annotations
 
@@ -162,16 +162,6 @@ def _read_supabase_leads() -> list[dict[str, Any]]:
     return resp.json()
 
 
-def _read_firestore_leads(project_id: str | None, collection_name: str) -> list[dict[str, Any]]:
-    """Read leads from Firestore (legacy fallback — deprecated).
-
-    Supabase is the only supported source since 2026-09-20. This stub remains
-    so old CLI invocations fail with a clear message instead of crashing.
-    """
-    raise RuntimeError(
-        'Firestore source is no longer supported. Re-run with --source=supabase (the default).'
-    )
-
 
 def _write_report(output_path: Path, rows: Iterable[dict[str, Any]]) -> int:
     """Write scored leads to a CSV report."""
@@ -203,8 +193,8 @@ def _render_summary(total: int, kept: int, score_distribution: Counter[int]) -> 
 
 def parse_args() -> argparse.Namespace:
     """Parse CLI arguments."""
-    parser = argparse.ArgumentParser(description='Score Sierra Estates leads from CSV, Firestore, or Supabase.')
-    parser.add_argument('--source', choices=('csv', 'firestore', 'supabase'), default='supabase', help='Lead source to read from (default: supabase).')
+    parser = argparse.ArgumentParser(description='Score Sierra Estates leads from CSV or Supabase.')
+    parser.add_argument('--source', choices=('csv', 'supabase'), default='supabase', help='Lead source to read from (default: supabase).')
     parser.add_argument('--output', required=True, help='Path to the scored CSV report.')
     parser.add_argument('--min-score', type=int, default=1, help='Only include leads at or above this score.')
     parser.add_argument('--input', default='leads.csv', help='CSV input path when --source=csv.')

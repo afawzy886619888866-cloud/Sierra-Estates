@@ -246,7 +246,7 @@ describe('classifyLedger — the allowlist is a decision, not a hole', () => {
   it('the shipped allowlist names exactly the four reviewed files', () => {
     const listed = fs
       .readFileSync(path.join(MIGRATIONS, '.ledger-drift-accepted'), 'utf8')
-      .split('\n')
+      .split(/\r?\n/)
       .map((l) => l.replace(/#.*$/, '').trim())
       .filter(Boolean);
     expect(listed.sort()).toEqual([

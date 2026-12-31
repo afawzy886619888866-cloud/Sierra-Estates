@@ -786,7 +786,7 @@ export default function LoginForm() {
               fontFamily: "'Inter', system-ui, sans-serif",
             }}
           >
-            BEST DECISIONS, AI-DRIVEN
+            BEST DECISIONS, AI-DRIVEN.
           </div>
         </div>
 

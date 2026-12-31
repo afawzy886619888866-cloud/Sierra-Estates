@@ -58,10 +58,20 @@ export const EGYPT_CANONICAL_RE = /^201[0125][0-9]{8}$/;
 
 /**
  * Tables where a stored phone must already be canonical — they feed the send
- * path. `listings` is the base table behind properties/units; `whatsapp_queue`
- * is the queue the dispatcher drains.
+ * path. `whatsapp_queue` is the queue the dispatcher drains.
+ *
+ * `listings` was in this set for one evening (2026-12-30) and is deliberately
+ * out of it. The rule was right about the value and wrong about the table: the
+ * listings rows are fed from the master sheet, which carries 4,306 ten-digit
+ * Egyptian mobiles whose leading 0 a numeric cell ate, so a strict rule here
+ * refuses the sync's own writes instead of the send it was meant to protect.
+ * Nothing dials a listings row - the send path reads whatsapp_queue - so the
+ * refusal bought no safety there and cost the pipeline. `listings` is still in
+ * PHONE_TABLES, so the narrow check (text, fewer than eight digits) applies to
+ * it exactly as before. Normalising the sheet's numbers is the fix; refusing
+ * the write is not.
  */
-export const CANONICAL_PHONE_TABLES = new Set(['whatsapp_queue', 'listings']);
+export const CANONICAL_PHONE_TABLES = new Set(['whatsapp_queue']);
 
 /** Queue statuses that are going to be dialled. Everything else is not. */
 export const SENDABLE_STATUSES = new Set(['pending', 'queued', 'processing', 'sending']);

@@ -3,7 +3,7 @@ import { getSupabase } from '@sierra-estates/db';
 import { isPriceRefused } from '@/lib/server/price-sanity';
 import { readSnapshotJson } from '@/lib/server/inventory-snapshot';
 import { hasPublicPhoto, isClientPublished, isPublishableCode } from '@/lib/inventory/public-surface';
-import { isListingExpired } from '@/lib/inventory/freshness';
+import { isListingGone } from '@/lib/inventory/freshness';
 
 const SITE_URL = process.env.NEXT_PUBLIC_CLIENT_URL || 'https://sierra-estates.net';
 
@@ -137,7 +137,7 @@ export async function listableUnitsFromDatabase(): Promise<MetadataRoute.Sitemap
       // a URL the site would 404 must not be advertised to a crawler. The
       // sitemap used to list 364 pages of which 22 answered 404, and that is the
       // defect this line prevents recurring.
-      if (isListingExpired(row)) continue;
+      if (isListingGone(row)) continue;
       if (isPriceRefused({ price: row.price, areaSqm: row.area_sqm, currency: row.price_currency, dealType: row.deal_type })) continue;
       seen.add(code);
       urls.push({

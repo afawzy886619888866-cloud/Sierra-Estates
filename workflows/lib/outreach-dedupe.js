@@ -122,10 +122,29 @@ async function releaseOutreachClaim(sb, phone) {
   } catch (_) { /* best-effort */ }
 }
 
+function isClaimableOwnerRow(row) {
+  if (!row || typeof row !== 'object') return false;
+  const fields = [
+    row.tab,
+    row.source_tab,
+    row.sheet_tab,
+    row.status,
+    row.publish_status,
+    row.availability,
+    row.Listing_Status,
+    row.Contact_Status,
+    row.review_status,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return !/\bconflicts?\b|needs_review|needs\s+review|review_required/i.test(fields);
+}
+
 module.exports = {
   fetchAllPhonesFromTable,
   readLocalLedgers,
   loadAllClaimedPhones,
   claimOutreachPhone,
   releaseOutreachClaim,
+  isClaimableOwnerRow,
 };

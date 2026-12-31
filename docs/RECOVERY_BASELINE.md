@@ -307,6 +307,30 @@ programme are gated on Ahmed's decisions and are deliberately absent.
 | 6 | Storage photo inventory | **2,466 objects / 1.185 GB in `property-media`, listing id in every path** (§2.6b); `Media_Status` has zero references, so nothing to remove (§2.3) | every object mapped to a unit, coverage reported, dead `Media_Status` references removed (there are none — §2.3) |
 | 7 | Regression guards | absent | a snapshot assertion after 03:40 UTC, a 503 threshold alert, a daily egress burn-rate check, and a dead-man's switch on zero successful owner dispatches in 24 h |
 
+### 4a. Two decisions recorded on 31 December 2026
+
+**The snapshot floor was right, and the instinct to relax it was wrong.** The
+nightly `inventory-snapshot` failed from 29 December because only 86 units had a
+real photo against a floor of 100. The first proposal was to turn the refusal
+into a warning so the catalogue could refresh. Measurement said otherwise: the
+photographed inventory really was 86, and the reason was upstream - the 03:21
+sync wrote `owner_phone` unconditionally (an empty cell erased a backfilled
+number, the gate demoted the unit, the storefront lost it) and read only the
+`Owner_Phone` column while `Phone` carried the number on 4,995 of 7,206 rows.
+Fixing the sync took the catalogue to 139 units and the floor passed on its own.
+A guard that fires on a real regression is doing its job; the fix belonged in the
+pipeline, not in the guard. PR #1809 (warning-only floor) was opened, measured
+against, and closed unmerged for this reason.
+
+**A photo-rule change arrived inside a sync patch.** The same patch replaced the
+sheet photo test's rule - it had rejected every non-active `supabase.co` host,
+and now rejects one named dead host - so Supabase Storage URLs on the active
+project count as photos where they did not before. The direction is right and the
+change is live, but it is a change to the public photo rule that was not the
+subject of the patch and was not separately decided. Recorded here so it is a
+decision on the record rather than a drift: if the photo rule changes again, it
+changes in its own pull request with its own before/after count.
+
 ---
 
 ## 5. Rules of engagement
