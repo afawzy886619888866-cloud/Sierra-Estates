@@ -61,6 +61,8 @@
 [data-theme="dark"] .se-site:has(#interactive-map) .stats{background:#121213;border-top:1px solid #2c2b27;border-bottom:1px solid #2c2b27}
 [data-theme="dark"] .se-site:has(#interactive-map) .cta,[data-theme="dark"] .se-site:has(#interactive-map) .cp-cta-inner{background:#F4D03F;color:#0d0d0e}
 [data-theme="dark"] .se-site:has(#interactive-map) .cta h2,[data-theme="dark"] .se-site:has(#interactive-map) .cta p{color:#0d0d0e}
+[data-theme="dark"] .se-site:has(#interactive-map) .cta .btn:not(.btn-pri){background:rgba(255,255,255,0.92);color:#0d0d0e;border-color:#0d0d0e}
+[data-theme="dark"] .se-site:has(#interactive-map) .cta a[href^="mailto:"]{color:#0d0d0e !important}
 
 /* Map: tint tiles only so markers keep full colour */
 [data-theme="dark"] .home-area-map{filter:none!important;background:#1b1b1d}

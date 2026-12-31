@@ -492,9 +492,9 @@
 .hz .explore-controls .seg button{position:relative;padding:9px 20px;font-size:13px;font-weight:700;
   border:0;background:transparent;color:var(--text);cursor:pointer;font-family:var(--hz-font);
   transition:color .25s ease;border-radius:calc(var(--r-btn) - 3px);}
-.hz .explore-controls .seg button.on{color:#fff;}
+.hz .explore-controls .seg button.on{background:#004274 !important;color:#fff !important;}
 .hz .explore-controls .seg button:not(.on):hover{color:var(--pri);}
-.hz .explore-controls .seg .seg-pill{position:absolute;inset:0;background:var(--ink);
+.hz .explore-controls .seg .seg-pill{position:absolute;inset:0;background:transparent;
   border-radius:calc(var(--r-btn) - 3px);z-index:0;}
 .hz .explore-controls .seg .seg-lbl{position:relative;z-index:1;}
 

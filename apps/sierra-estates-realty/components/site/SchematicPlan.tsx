@@ -55,7 +55,7 @@ export default function SchematicPlan() {
   return (
     <section className="mx-auto" style={{ maxWidth: 1180, padding: '8px 24px 28px' }} dir={ar ? 'rtl' : 'ltr'} aria-label={t.title}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
-        <h2 style={{ fontFamily: 'var(--display)', fontSize: 22, margin: 0, marginInlineEnd: 12, color: '#1b2f4b' }}>{t.title}</h2>
+        <h2 style={{ fontFamily: 'var(--display)', fontSize: 22, margin: 0, marginInlineEnd: 12, color: 'var(--ink, #1b2f4b)' }}>{t.title}</h2>
         <button style={btn(!dk)} onClick={() => { setQ(true); setLook((l) => ({ ...l, theme: 'light' })); }}>{ar ? 'فاتح' : 'Light'}</button>
         <button style={btn(dk)} onClick={() => { setQ(true); setLook((l) => ({ ...l, theme: 'dark' })); }}>{ar ? 'داكن' : 'Dark'}</button>
         <button style={btn(!ar)} onClick={() => { setQ(true); setLook((l) => ({ ...l, lang: 'en' })); }}>English</button>

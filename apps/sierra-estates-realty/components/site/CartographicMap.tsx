@@ -1615,7 +1615,7 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                         fontSize: 9.5,
                         fontFamily: "monospace",
                         fontWeight: 800,
-                        color: "#38bdf8",
+                        color: activeDarkMode ? "#38bdf8" : "#0066aa",
                       }}
                     >
                       sierra-estates.net
@@ -1627,7 +1627,7 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                       fontFamily: "monospace",
                       textTransform: "uppercase",
                       letterSpacing: "0.12em",
-                      color: "#eab308",
+                      color: activeDarkMode ? "#fbbf24" : "#854d0e",
                       fontWeight: 800,
                     }}
                   >

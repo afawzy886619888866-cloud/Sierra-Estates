@@ -747,8 +747,8 @@ export default function HomePage({ initialListingCount = null }: { initialListin
                         fontWeight: 700,
                         cursor: 'pointer',
                         border: `1px solid ${featuredFilter === opt.id ? 'var(--pri)' : 'var(--line)'}`,
-                        background: featuredFilter === opt.id ? 'var(--pri-soft)' : 'var(--surface)',
-                        color: featuredFilter === opt.id ? 'var(--pri-d)' : 'var(--ink)',
+                        background: featuredFilter === opt.id ? 'var(--pri)' : 'var(--surface)',
+                        color: featuredFilter === opt.id ? '#0A192F' : 'var(--ink)',
                         transition: 'background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 120ms ease',
                       }}
                     >

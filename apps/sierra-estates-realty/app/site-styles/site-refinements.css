@@ -203,7 +203,22 @@
   box-shadow: 0 0 18px rgba(201, 148, 54, 0.28);
 }
 
-[data-theme="dark"] .nav .menu a {
+[data-theme="light"] .se-site .nav .brand b {
+  color: #004274 !important;
+}
+[data-theme="light"] .se-site .cta {
+  background-color: #004274 !important;
+  color: #ffffff !important;
+}
+.leaflet-control-attribution a {
+  color: #004274 !important;
+}
+.banner-showcase-dark h1,
+.banner-showcase-dark h2,
+.banner-showcase-dark h3,
+.banner-showcase-dark h4 {
+  color: #ffffff !important;
+}
   color: rgba(240, 237, 229, 0.9) !important;
 }
 
@@ -1406,8 +1421,8 @@ section.block:has(.cta){background:linear-gradient(180deg,var(--white) 0%,var(--
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #25d366;
-  color: #fff;
+  background: #15803d;
+  color: #ffffff;
   border: none;
   padding: 8px 14px;
   border-radius: 999px;
@@ -3146,12 +3161,12 @@ textarea:focus-visible {
     letter-spacing: -0.02em !important;
     line-height: 1.2 !important;
     margin-bottom: 6px !important;
-    color: #1d1d1f !important;
+    color: var(--ink, #1d1d1f) !important;
   }
   .sec-head p {
     font-size: 13.5px !important;
     line-height: 1.55 !important;
-    color: #86868b !important;
+    color: var(--muted, #64748b) !important;
     max-width: 44ch !important;
   }
 
@@ -3178,8 +3193,8 @@ textarea:focus-visible {
     scroll-snap-align: start !important;
     padding: 20px 16px !important;
     border-radius: 20px !important;
-    background: #ffffff !important;
-    border: 1px solid rgba(0, 0, 0, 0.08) !important;
+    background: var(--surface, #ffffff) !important;
+    border: 1px solid var(--line, rgba(0, 0, 0, 0.08)) !important;
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.03) !important;
     transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease !important;
   }
@@ -3228,19 +3243,19 @@ textarea:focus-visible {
   .feat {
     padding: 16px 14px !important;
     border-radius: 16px !important;
-    background: #ffffff !important;
-    border: 1px solid rgba(0, 0, 0, 0.06) !important;
+    background: var(--surface, #ffffff) !important;
+    border: 1px solid var(--line, rgba(0, 0, 0, 0.06)) !important;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02) !important;
   }
   .feat h4 {
     font-size: 13.5px !important;
     margin: 8px 0 4px !important;
-    color: #1d1d1f !important;
+    color: var(--ink, #1d1d1f) !important;
   }
   .feat p {
     font-size: 11.5px !important;
     line-height: 1.45 !important;
-    color: #86868b !important;
+    color: var(--muted, #64748b) !important;
   }
 
   /* Testimonials: Horizontal Snap Track */
@@ -3295,11 +3310,11 @@ textarea:focus-visible {
   }
   .stat b {
     font-size: clamp(26px, 7vw, 36px) !important;
-    color: #1d1d1f !important;
+    color: var(--ink, #1d1d1f) !important;
   }
   .stat span {
     font-size: 11.5px !important;
-    color: #86868b !important;
+    color: var(--muted, #64748b) !important;
   }
 
   /* Tactile Feedback on Buttons & Cards */
