@@ -325,6 +325,10 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
                     ? 'bg-cyan-600 text-white font-bold shadow-xs'
                     : 'text-stone-700 dark:text-stone-300 hover:text-stone-900'
                 }`}
+                style={{
+                  backgroundColor: activePurpose === p ? '#0e7490' : 'transparent',
+                  color: activePurpose === p ? '#ffffff' : (isDarkMode ? '#e7e5e4' : '#1c1917'),
+                }}
               >
                 {p === 'All' ? (isAr ? 'الكل (إيجار وبيع)' : 'All (Rent & Resale)') : p === 'Resale' ? (isAr ? 'إعادة بيع فقط' : 'Resale Only') : (isAr ? 'إيجار فقط' : 'Rent Only')}
               </button>
@@ -844,6 +848,7 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
                         <button
                           onClick={() => onSelectUnit(unit)}
                           className="px-2 py-1 rounded-sm bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold cursor-pointer transition-colors shadow-xs"
+                          style={{ backgroundColor: '#047857', color: '#ffffff' }}
                           title="Inspect Unit Specs"
                         >
                           {isAr ? 'المواصفات' : 'Inspect'}

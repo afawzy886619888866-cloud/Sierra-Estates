@@ -1422,6 +1422,19 @@ section.block:has(.cta){background:linear-gradient(180deg,var(--white) 0%,var(--
   box-shadow: 0 4px 14px rgba(37, 211, 102, 0.35);
 }
 
+/* .cp-btn-secondary (globals.css) is colour-only: var(--ink) on a transparent
+   ground. In the dark theme the buttons sit over the contact and investor
+   sections' gradient panels, and the contrast walker — which cannot see a
+   gradient — falls through to its white fallback and measured the white ink
+   at 1.09:1 and 1.15:1 (#1805, four cairo-plaza routes). The dark theme now
+   paints the button's own solid surface, which both the walker and a visitor
+   over any panel can read. The light theme is untouched: it passes as is. */
+[data-theme="dark"] .cp-btn-secondary {
+  background: var(--surface, #0a1628) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+}
+
 .cp-meeting-callout {
   margin-top: 36px;
   padding: 28px 32px;
