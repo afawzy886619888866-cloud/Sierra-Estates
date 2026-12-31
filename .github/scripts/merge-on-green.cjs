@@ -45,13 +45,21 @@ const REQUIRED = [
  * a route change through by naming the old path.
  */
 const CUSTOMER_SURFACE = [
-  // the routes a visitor opens
+  // the routes a visitor opens. Not just the (site) group: /explore, /atlas,
+  // /cairo-plaza, /client and /careers-media are public pages that live at the
+  // top of the tree, and the first version of this list missed them - a gate
+  // with holes is worse than no gate, because it reads as one.
   'apps/sierra-estates-realty/app/(en)/(site)/',
+  'apps/sierra-estates-realty/app/(en)/explore/',
+  'apps/sierra-estates-realty/app/(en)/atlas/',
+  'apps/sierra-estates-realty/app/(en)/cairo-plaza/',
+  'apps/sierra-estates-realty/app/(en)/client/',
+  'apps/sierra-estates-realty/app/(en)/careers-media/',
+  'apps/sierra-estates-realty/app/(en)/u/',
   'apps/sierra-estates-realty/app/(ar)/',
   'apps/sierra-estates-realty/app/(site)/',
   'apps/sierra-estates-realty/app/ar/',
   'apps/sierra-estates-realty/app/u/',
-  'apps/sierra-estates-realty/app/(en)/u/',
   // the components those routes render
   'apps/sierra-estates-realty/components/site/',
   'apps/sierra-estates-realty/components/client/',
