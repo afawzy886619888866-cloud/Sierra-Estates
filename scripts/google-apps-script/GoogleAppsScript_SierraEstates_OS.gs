@@ -381,7 +381,12 @@ function handleUpsertUnits(data) {
   // snake_case columns landed on top of the owner's 27 human-named columns, so
   // every value sat under the wrong heading and the run still reported success.
   // A write that cannot prove where its columns go now refuses instead.
-  const expected = Array.isArray(data.headers) ? data.headers.map(String) : [];
+  // When the caller declares its columns, the tab has to host every one of them
+  // by name. A caller that declares nothing is writing in the tab's own order
+  // (the Python gateway and the older intake paths do), so the tab's header is
+  // the order - the values still land in the column their heading names.
+  const declared = Array.isArray(data.headers) ? data.headers.map(String) : [];
+  const expected = declared.length ? declared : hdr.map(String);
   const sheetIndex = {};
   for (let c = 0; c < hdr.length; c++) {
     const key = normalizeHeaderName(hdr[c]);
