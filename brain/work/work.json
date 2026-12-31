@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-31T17:58:53Z",
-  "generated_at_cairo": "31 Dec 2026, 19:58",
-  "commit": "99c871c25",
+  "generated_at": "2026-12-31T18:13:30Z",
+  "generated_at_cairo": "31 Dec 2026, 20:13",
+  "commit": "e7710f0c0",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-30T03:25:49.61+00:00"
+      "detail": "30 jobs, window back to 2026-12-30T03:31:08.211+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3111,13 +3111,31 @@
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2026-12-31T17:56:51.898+00:00",
+      "started_at": "2026-12-31T18:09:33.334+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-31T17:56:42.064+00:00",
+      "started_at": "2026-12-31T18:08:58.338+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-31T18:01:07.827+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-31T18:01:02.092+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-31T18:00:58.653+00:00",
       "error": null
     },
     {
@@ -3127,27 +3145,9 @@
       "error": null
     },
     {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-31T17:46:00.314+00:00",
-      "error": null
-    },
-    {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-31T17:45:59.491+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-31T17:45:58.364+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-31T17:45:56.833+00:00",
       "error": null
     },
     {
