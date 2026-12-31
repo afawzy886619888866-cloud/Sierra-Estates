@@ -66,10 +66,13 @@ COMMENT ON COLUMN public.work_queue.result_met IS
 COMMENT ON COLUMN public.work_queue.result_checked_by IS
   'The worker that judged the result (the claim holder), so a review can ask who decided it was right.';
 
--- The two redefined constraints below are the UNION of every reason the queue
--- already accepts, plus failed_after_retries. 'merged' is included because
--- migration 144 added it (a row whose cron-prefixed duplicate was merged), and a
--- constraint that forgets it would refuse rows production already holds.
+-- The two redefined constraints below are the UNION of every reason and every
+-- status branch the chain already accepts, plus failed_after_retries. Two were
+-- easy to lose and both would have failed this migration on the rows production
+-- already holds: 'merged' (migration 144, a cron-prefixed duplicate that was
+-- merged) and the whole status='failed' branch with its reason 'job_failed'
+-- (migration 133, a PC job that ran and came back non-zero). A constraint is not
+-- a place to tidy a vocabulary.
 --
 -- ───────────────────────────────────────────────────────────────────────────
 -- 2. The fourth legitimate stop.
@@ -94,6 +97,7 @@ ALTER TABLE public.work_queue ADD CONSTRAINT work_queue_reason_known CHECK (
     'model_malformed',
     'recovery_unverified',
     'merged',
+    'job_failed',
     'failed_after_retries',
     'finished',
     'closed_unverified'
@@ -114,6 +118,10 @@ ALTER TABLE public.work_queue ADD CONSTRAINT work_queue_stop_needs_a_reason CHEC
   OR
   (status = 'done'
     AND stop_reason IN ('finished', 'closed_unverified', 'merged')
+    AND stop_note IS NOT NULL AND length(btrim(stop_note)) > 0)
+  OR
+  (status = 'failed'
+    AND stop_reason = 'job_failed'
     AND stop_note IS NOT NULL AND length(btrim(stop_note)) > 0)
 );
 

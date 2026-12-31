@@ -137,6 +137,70 @@ describe('the stop vocabulary', () => {
   });
 });
 
+describe('the migration against the chain it lands on', () => {
+  const MIGRATIONS = path.join(ROOT, 'supabase/migrations');
+
+  /** Every definition of a constraint, anywhere in the chain, in number order. */
+  function chainConstraint(name) {
+    const files = fs
+      .readdirSync(MIGRATIONS)
+      .filter((f) => f.endsWith('.sql') && !f.includes('_167_'))
+      .sort();
+    const blocks = [];
+    for (const file of files) {
+      const text = fs.readFileSync(path.join(MIGRATIONS, file), 'utf8');
+      const pattern = new RegExp(`CONSTRAINT\\s+${name}\\s+CHECK\\s*\\(([\\s\\S]*?)\\n\\s*\\);`, 'g');
+      for (const match of text.matchAll(pattern)) blocks.push({ file, body: match[1] });
+    }
+    return blocks;
+  }
+
+  const mine = (name) => {
+    const pattern = new RegExp(`CONSTRAINT\\s+${name}\\s+CHECK\\s*\\(([\\s\\S]*?)\\n\\);`);
+    return pattern.exec(sql)?.[1] ?? '';
+  };
+
+  it('keeps every stop reason the chain ever allowed, and adds exactly one', () => {
+    const STATUSES = new Set(['queued', 'claimed', 'waiting', 'done', 'failed', 'requeue']);
+    const chain = chainConstraint('work_queue_reason_known');
+    expect(chain.length).toBeGreaterThan(3);
+    const allowed = new Set();
+    for (const block of chain) {
+      for (const match of block.body.matchAll(/'([a-z][a-z_]{2,40})'/g)) {
+        if (!STATUSES.has(match[1])) allowed.add(match[1]);
+      }
+    }
+    const inMine = new Set([...mine('work_queue_reason_known').matchAll(/'([a-z][a-z_]{2,40})'/g)].map((m) => m[1]));
+    // The property that matters: a reason production can already hold must not
+    // become illegal because this migration redefined the constraint.
+    for (const reason of allowed) expect(inMine, `${reason} is in the chain but not in 167`).toContain(reason);
+    expect([...inMine].filter((r) => !allowed.has(r))).toEqual(['failed_after_retries']);
+  });
+
+  it('keeps every status branch the chain ever allowed', () => {
+    const chain = chainConstraint('work_queue_stop_needs_a_reason');
+    const statuses = new Set();
+    for (const block of chain) {
+      for (const match of block.body.matchAll(/status\s+IN\s*\(([^)]*)\)/g)) {
+        for (const s of match[1].matchAll(/'([a-z_]+)'/g)) statuses.add(s[1]);
+      }
+      for (const match of block.body.matchAll(/status\s*=\s*'([a-z_]+)'/g)) statuses.add(match[1]);
+    }
+    expect(statuses.size).toBeGreaterThan(1);
+    const body = mine('work_queue_stop_needs_a_reason');
+    for (const status of statuses) {
+      expect(body, `the ${status} branch is in the chain but not in 167`).toMatch(new RegExp(`'${status}'`));
+    }
+  });
+
+  it('is the same file in both migration directories, and in the ledger', () => {
+    const mirror = path.join(ROOT, 'apps/sierra-estates-realty/supabase/migrations/20261231_167_work_queue_result_and_abandonment.sql');
+    expect(fs.readFileSync(mirror, 'utf8')).toBe(sql);
+    const ledger = fs.readFileSync(path.join(ROOT, 'supabase/MIGRATION_NUMBERS.md'), 'utf8');
+    expect(ledger).toContain('| 167 | 20261231_167_work_queue_result_and_abandonment.sql |');
+  });
+});
+
 describe('the one line', () => {
   const day = new Date('2026-12-31T12:00:00.000Z');
   const today = '2026-12-31T09:00:00.000Z';
