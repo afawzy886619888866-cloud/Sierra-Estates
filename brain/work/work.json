@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-31T02:19:22Z",
-  "generated_at_cairo": "31 Dec 2026, 04:19",
-  "commit": "945dee057",
+  "generated_at": "2026-12-31T02:29:21Z",
+  "generated_at_cairo": "31 Dec 2026, 04:29",
+  "commit": "b84be9c65",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-29T03:07:06.928+00:00"
+      "detail": "28 jobs, window back to 2026-12-29T03:07:27.096+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3067,6 +3067,18 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "failed",
+      "started_at": "2026-12-31T02:28:35.87+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-31T02:28:14.841+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "skipped",
       "started_at": "2026-12-31T02:16:15.514+00:00",
@@ -3088,12 +3100,6 @@
       "job": "check-availability-sla",
       "status": "skipped",
       "started_at": "2026-12-31T02:10:42.703+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-31T02:10:38.452+00:00",
       "error": null
     },
     {
@@ -3143,12 +3149,6 @@
       "status": "success",
       "started_at": "2026-12-31T01:27:33.526+00:00",
       "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "failed",
-      "started_at": "2026-12-31T00:56:23.11+00:00",
-      "error": "the job reported failure with no cause"
     },
     {
       "job": "research-sweep",
