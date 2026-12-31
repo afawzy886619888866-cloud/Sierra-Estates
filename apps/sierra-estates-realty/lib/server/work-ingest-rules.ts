@@ -182,3 +182,94 @@ export function buildLedgerItems(rows: LedgerRow[]): QueueItemInput[] {
     }
     return items;
 }
+
+
+/**
+ * What the pump may write on a row whose job reported no longer failing but has
+ * not been verified recovered.
+ *
+ * WHY THIS IS A FUNCTION AND NOT INLINE IN work-ingest.ts (2026-12-31). It was
+ * inline, and it had two defects that only a reader could see:
+ *
+ *   1. It updated the row by id with no status filter, so it could take a row a
+ *      worker was holding: status -> 'waiting', claim_token -> NULL, attempts +1.
+ *      "claimed 1" could drop to 0 without anyone finishing anything, and the
+ *      first person to read that as throughput would be wrong. The guard is now
+ *      part of the decision (a claimed row is not touched at all) and the write
+ *      filters on status as well, so a race cannot get between the two.
+ *
+ *   2. Its comment said "an ingest read is not an attempt" and its next line
+ *      incremented anyway, for every pass. A row parked on recovery_unverified
+ *      for a week climbed to a death sentence for the crime of being read.
+ *
+ * The rule now: attempts counts PARKS, not reads.
+ *   · a row already parked as needs_a_person is never counted again;
+ *   · a row sitting on recovery_unverified with the same sentence is not written
+ *     at all — no evidence refresh, no increment;
+ *   · a row entering the park for the first time takes one and parks as
+ *     recovery_unverified;
+ *   · a row whose second, DIFFERENT read still does not settle it takes one more
+ *     and escalates to needs_a_person. After that it stops climbing.
+ *
+ * No database in here, on purpose: this file is testable without a client.
+ */
+export interface KeepOpenRow {
+    status: string;
+    stop_reason: string | null;
+    evidence: string | null;
+    attempts: number | null;
+}
+
+export type KeepOpenDecision =
+    | { write: false; why: 'claimed' | 'done' | 'unchanged' }
+    | {
+          write: true;
+          stopReason: 'recovery_unverified' | 'needs_a_person';
+          stopNote: string;
+          nextAction: string;
+          attempts: number;
+      };
+
+export function keepOpenDecision(row: KeepOpenRow, sourceRef: string, sentenceNow: string): KeepOpenDecision {
+    // A row a worker holds is not the ingest's to touch. Not even its counter.
+    if (row.status === 'claimed') return { write: false, why: 'claimed' };
+    if (row.status === 'done') return { write: false, why: 'done' };
+
+    const prior = row.attempts ?? 0;
+    const unchanged = row.evidence === sentenceNow;
+    const nextAction = `Read the last run of ${sourceRef} in automation_runs and decide whether the failure is gone. The ingest last saw: ${sentenceNow}`;
+
+    if (row.stop_reason === 'needs_a_person') {
+        // Already escalated. A new sentence keeps the row readable; the count is finished.
+        if (unchanged) return { write: false, why: 'unchanged' };
+        return {
+            write: true,
+            stopReason: 'needs_a_person',
+            stopNote: `Reported no longer failing, not verified, and two reads have not settled it. ${sentenceNow}`,
+            nextAction,
+            attempts: prior,
+        };
+    }
+
+    if (row.stop_reason === 'recovery_unverified') {
+        // Same sentence: nothing happened since the last read, so there is
+        // nothing to say and nothing to count.
+        if (unchanged) return { write: false, why: 'unchanged' };
+        return {
+            write: true,
+            stopReason: 'needs_a_person',
+            stopNote: `Reported no longer failing, not verified, and two reads have not settled it. ${sentenceNow}`,
+            nextAction,
+            attempts: prior + 1,
+        };
+    }
+
+    // First park: one attempt, and it parks unverified rather than as a person's job.
+    return {
+        write: true,
+        stopReason: 'recovery_unverified',
+        stopNote: `Reported no longer failing, not verified. ${sentenceNow}`,
+        nextAction,
+        attempts: prior + 1,
+    };
+}
