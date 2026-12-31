@@ -195,12 +195,25 @@ function parsePhotos(raw) {
     });
 }
 
+/**
+ * THE phone rule, mirrored from workflows/lib/phone-utils.js (Apps Script cannot
+ * require a Node module). Keep the two in step: a value this returns '' for is a
+ * value the send queue must never hold.
+ *
+ * 2026-12-30: this used to return whatever digits arrived, in local form. The
+ * writeback then stored a 14-digit WhatsApp LID and 10-digit mobiles whose 0 a
+ * numeric cell ate, and the dispatcher dialled them as +63… and +1….
+ */
 function normalizePhone(raw) {
-  var digits = convertArabicNumerals(raw).replace(/[^0-9]/g, '');
-  if (!digits) return '';
-  if (digits.length === 10 && digits.charAt(0) === '1') return '0' + digits;
-  if (digits.length === 12 && digits.substring(0, 2) === '20') return '0' + digits.substring(2);
-  return digits;
+  var d = convertArabicNumerals(raw).replace(/[^0-9]/g, '');
+  if (!d) return '';
+  if (d.indexOf('0020') === 0) d = d.substring(2);
+  if (/^20201[0125][0-9]{8}$/.test(d)) d = d.substring(2);
+  else if (/^2201[0125][0-9]{8}$/.test(d)) d = d.substring(1);
+  else if (/^2001[0125][0-9]{8}$/.test(d)) d = '20' + d.substring(3);
+  else if (/^01[0125][0-9]{8}$/.test(d)) d = '20' + d.substring(1);
+  else if (/^1[0125][0-9]{8}$/.test(d)) d = '20' + d;
+  return /^201[0125][0-9]{8}$/.test(d) ? d : '';
 }
 
 function toInt(raw) {

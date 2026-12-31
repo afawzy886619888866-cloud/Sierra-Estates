@@ -88,10 +88,30 @@
 
 /* ── DARK theme — only when the visitor chooses it, never on first load ── */
 [data-theme="dark"] {
-  --bg:       #0B1A2E;   /* page background — deep navy */
-  --bg-d:     #081526;   /* deepest — footer, well */
-  --bg-e:     #102238;   /* elevated surface — cards */
-  --bg-e2:    #152C48;   /* highest surface — map canvas, popovers */
+  /* ── v3.0 palette (owner decision, 2026-12-30) ─────────────────────────────
+     The brief names five dark values in this order: ground #0B192C, surface
+     #13243A, navy #1E4E79, cyan #38BDF8, gold #D4AF5A. They map onto the
+     variables below in that order — ground to the page, surface to cards, navy
+     to the highest surface (map canvas, popovers), cyan and gold to the two
+     accents. The light block already carried the v3.0 light values exactly
+     (#F7F8F9, #FFFFFF, #004274, #00AEFF, #C49A45), which is why nothing above
+     changes.
+
+     WHAT IS NOT MAPPED: --bg-d (the deepest well), --surf-s and the overlay
+     stops have no v3.0 counterpart in the brief, so they keep their values and
+     are listed as unmapped in docs/THEME_AND_TYPE_AUDIT.md rather than guessed
+     at. The gold border and gold shadow are re-pointed at the v3.0 gold so the
+     dark theme does not carry two golds. */
+  --bg:       #0B192C;   /* ground — v3.0 */
+  --bg-d:     #081526;   /* deepest — footer, well (no v3.0 counterpart) */
+  --bg-e:     #13243A;   /* surface — cards, v3.0 */
+  --bg-e2:    #1E4E79;   /* navy — highest surface, map canvas, popovers, v3.0 */
+  /* The two accents, overridden for the dark theme only: the light theme keeps
+     --brand-gold #C49A45 and --brand-azure #00AEFF. */
+  --brand-gold:  #D4AF5A;
+  --brand-azure: #38BDF8;
+  --gold-lt:     #D4AF5A;   /* static fallback; color-mix refines it below */
+  --gold-sh:     #D4AF5A;
   --surf:     rgba(255,255,255,.065);  /* translucent fill on dark */
   --surf-2:   rgba(255,255,255,.04);
   --surf-s:   #0F2035;   /* solid surface */
@@ -103,13 +123,13 @@
 
   --bd:       rgba(255,255,255,.09);   /* hairline border */
   --bd-s:     rgba(255,255,255,.18);   /* stronger border */
-  --bd-gold:  rgba(200,150,26,.34);    /* gold-tinted border */
+  --bd-gold:  rgba(212,175,90,.34);    /* gold-tinted border — v3.0 gold */
 
-  --nav:      rgba(11,26,46,.88);      /* glass nav (top of page) */
-  --nav-s:    rgba(11,26,46,.97);      /* glass nav (scrolled) */
+  --nav:      rgba(11,25,44,.88);      /* glass nav (top of page) — v3.0 ground */
+  --nav-s:    rgba(11,25,44,.97);      /* glass nav (scrolled) — v3.0 ground */
 
   --shd:      0 24px 64px rgba(0,0,0,.38);      /* card / floating shadow */
-  --shd-gold: 0 20px 56px rgba(200,150,26,.14); /* gold lift shadow */
+  --shd-gold: 0 20px 56px rgba(212,175,90,.14); /* gold lift shadow — v3.0 gold */
 
   /* overlay stops for image protection gradients (top-to-bottom) */
   --ov-a:     rgba(8,21,38,.28);

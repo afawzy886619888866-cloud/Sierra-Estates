@@ -22,7 +22,7 @@
 const https = require('https');
 const http = require('http');
 const { URL } = require('url');
-const { normalizePhone, normalizeChatId } = require('./phone-utils');
+const { normalizePhone, normalizeChatId, isCanonicalEgypt, phoneGateDecision, maskPhone } = require('./phone-utils');
 
 const DEFAULT_TIMEOUT_MS = 60000;
 const POOL_CACHE_MS = 5 * 60_000;
@@ -272,8 +272,16 @@ class GatewayClient {
       err.permanent = true;
       throw err;
     }
-    if (!isGroup && !/^\d+@c\.us$/.test(target)) {
-      const err = new Error(`unusable chatId after normalization: "${target}"`);
+    if (!isGroup && !isCanonicalEgypt(target.replace(/@c\.us$/, ''))) {
+      // Last line of defence. normalizeChatId only builds a chatId from a
+      // canonical Egyptian mobile, so this fires when a caller handed us
+      // something that is not a number at all — a WhatsApp LID, a foreign
+      // number, a 10-digit value missing its country code. Sending it would
+      // make WhatsApp answer "not on WhatsApp" and teach nobody anything.
+      const gate = phoneGateDecision(chatId);
+      const err = new Error(
+        `unusable chatId after normalization: "${maskPhone(chatId)}" (${gate.reason || 'not_canonical_egyptian'})`,
+      );
       err.permanent = true;
       throw err;
     }

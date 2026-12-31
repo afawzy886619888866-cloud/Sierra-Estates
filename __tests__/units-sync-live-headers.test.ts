@@ -66,7 +66,8 @@ describe('08-units-sync live 25-column shape', () => {
   });
 
   it('maps Phone (not Phone (Last 7) / Owner_Phone) to owner_phone', () => {
-    expect(rowToListing(live())!.owner_phone).toBe('01000000001');
+    // Canonical since 2026-12-30: one phone rule, 201[0125]xxxxxxxx.
+    expect(rowToListing(live())!.owner_phone).toBe('201000000001');
     expect(rowToListing(live({ Phone: '' }))!.owner_phone).toBeNull();
   });
 
@@ -110,6 +111,6 @@ describe('08-units-sync live 25-column shape', () => {
   it('keeps the legacy header shape working', () => {
     const l = rowToListing({ Code: 'X-1', Location: 'Y', 'Unit Price': '28,000', Mobile: '01000000003', Type: 'rent' })!;
     expect(l.price).toBe(28000);
-    expect(l.owner_phone).toBe('01000000003');
+    expect(l.owner_phone).toBe('201000000003');
   });
 });
