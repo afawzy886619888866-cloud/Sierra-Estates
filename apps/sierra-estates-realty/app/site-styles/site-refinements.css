@@ -238,9 +238,6 @@
 .leaflet-control-attribution a {
   color: #004274 !important;
 }
-[data-theme="dark"] .leaflet-control-attribution a {
-  color: #93c5fd !important;
-}
 .banner-showcase-dark h1,
 .banner-showcase-dark h2,
 .banner-showcase-dark h3,
