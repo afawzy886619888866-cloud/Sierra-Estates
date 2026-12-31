@@ -35,6 +35,16 @@ on:
         required: false
         default: ''
         type: string
+      from:
+        description: 'Optional station line id to send from (e.g. line-2). Empty means the first ready line.'
+        required: false
+        default: ''
+        type: string
+      to:
+        description: 'Optional recipient, and it must be one of the station lines declared in the workflow. Empty means pick a second ready line.'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -99,6 +109,8 @@ jobs:
       - name: Read the lines and pick two that can talk to each other
         env:
           KEY: ${{ secrets.WHATSAPP_API_TOKEN }}
+          FROM_INPUT: ${{ inputs.from }}
+          TO_INPUT: ${{ inputs.to }}
         run: |
           set -euo pipefail
           BASE="$(head -1 /tmp/hosts-ok.txt)"
@@ -117,8 +129,35 @@ jobs:
             last3="${phone: -3}"
             echo "  ${name:-$id} status=${status:-?} paired=${phone:+...$last3}"
           done < /tmp/lines.tsv
+          # Why a line can be ready with no number: ask the station about one of them.
+          FIRST_ID="$(head -1 /tmp/lines.tsv | cut -f1)"
+          if [ -n "${FIRST_ID}" ]; then
+            curl -sS -H "X-API-Key: ${KEY}" -H "User-Agent: ${UA}" "${BASE}/api/sessions/${FIRST_ID}" -o /tmp/one.json || true
+            echo "one line (${FIRST_ID}) fields: $(jq -r 'keys | join(",")' /tmp/one.json 2>/dev/null || echo unreadable)"
+            jq -r 'to_entries[] | select(.key|test("phone|me$|pushName|sentCount|totalSent|persistent|relink|engineLoaded";"i")) | "  \(.key) = \(if (.value|type)=="string" and (.value|length)>0 then "set(\(.value|length) chars)" else (.value|tostring) end)"' /tmp/one.json 2>/dev/null || true
+          fi
           # Ready lines that carry a number, in the order the station listed them.
           awk -F'\t' '($3=="ready" || $3=="connected") && $4!="" {print $1"\t"$4}' /tmp/lines.tsv > /tmp/ready.tsv
+          # An explicit request is allowed only for a line this repository already
+          # declares as one of the station's own numbers (RULES R2/R19). Anything
+          # else is refused before the gateway is asked to send anything.
+          if [ -n "${TO_INPUT}" ]; then
+            to_digits="$(printf '%s' "${TO_INPUT}" | tr -cd '0-9')"
+            case "${to_digits}" in
+              201032206443|201031622600|201061399688|201133892192) : ;;
+              *)
+                echo "::error::${to_digits} is not one of the station lines declared in this workflow, so nothing was sent."
+                exit 1
+                ;;
+            esac
+            FROM_ID="${FROM_INPUT}"
+            if [ -z "${FROM_ID}" ]; then
+              FROM_ID="$(sed -n '1p' /tmp/lines.tsv | cut -f1)"
+            fi
+            echo "explicit request: from ${FROM_ID} to ...${to_digits: -3}"
+            printf '%s\n%s\n' "${FROM_ID}" "${to_digits}" > /tmp/pair.txt
+            exit 0
+          fi
           count="$(wc -l < /tmp/ready.tsv | tr -d ' ')"
           if [ "${count}" -lt 2 ]; then
             echo "::error::The station reports ${count} ready line(s) with a number. A line-to-line self-test needs two, so nothing was sent and no person was messaged instead."
