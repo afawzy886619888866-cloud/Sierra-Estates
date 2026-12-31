@@ -1,17 +1,17 @@
 <!-- BRAIN-STAMP:START -->
-> **آخر تحديث: الخميس، 31 ديسمبر 2026، الساعة 4:18 م (توقيت القاهرة)**
-> **brain-20261231-1618-ad4d79db** · UTC 2026-12-31T14:18:22Z · content `ad4d79db`
+> **آخر تحديث: الخميس، 31 ديسمبر 2026، الساعة 5:47 م (توقيت القاهرة)**
+> **brain-20261231-1747-22f2c258** · UTC 2026-12-31T15:47:56Z · content `22f2c258`
 >
-> **اللي اتغيّر في التحديث ده:** أقسام اتغيّرت: Dispatcher jobs · GitHub workflows · Agents · Research · Routes that touch production data · Schema and migrations · 2 كوميت في الريبو من ساعتها
-> **What changed in this update:** sections changed: Dispatcher jobs · GitHub workflows · Agents · Research · Routes that touch production data · Schema and migrations · 2 commits in the repo since then
-> **النسخة اللي قبله:** 2026-12-31T13:24:20Z · `c1944a1`
+> **اللي اتغيّر في التحديث ده:** أقسام اتغيّرت: Dispatcher jobs · GitHub workflows · Agents · Research · Routes that touch production data · Schema and migrations · 4 كوميت في الريبو من ساعتها
+> **What changed in this update:** sections changed: Dispatcher jobs · GitHub workflows · Agents · Research · Routes that touch production data · Schema and migrations · 4 commits in the repo since then
+> **النسخة اللي قبله:** 2026-12-31T14:18:22Z · `e005d0a`
 
-- **Rebuilt:** 2026-12-31T14:18:22Z
-- **Commit:** `e005d0a0e445fa5f5c2da10d1e78d98ef3dc46ea` — fix(smoke): sample the detail-page check from the live read, not the snapshot (#1886)
+- **Rebuilt:** 2026-12-31T15:47:56Z
+- **Commit:** `45f3a7abb396e4eb947b4ce1d4e547d07320d80b` — admin listings: an availability confirmation moves the freshness clock, with an audit row (#1891)
 - **Sources:** 10 of 10 read
-- **Last update (Cairo):** 2026-12-31 16:18
-- **Version:** `brain-20261231-1618-ad4d79db`
-- **Content:** `ad4d79db`
+- **Last update (Cairo):** 2026-12-31 17:47
+- **Version:** `brain-20261231-1747-22f2c258`
+- **Content:** `22f2c258`
 - **Unconfirmed suggestions:** 1
 <!-- BRAIN-STAMP:END -->
 
@@ -268,107 +268,107 @@ Areas are the ones in [`AGENTS.md`](AGENTS.md): app, migrations, ops scripts, lo
 
 ## Dispatcher jobs
 
-`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-31T14:18:22Z)`
+`source: lib/server/automation-jobs.ts · automation_runs (last 500 rows, read 2026-12-31T15:47:56Z)`
 
 <!-- measured -->
 _20 of 20 job records parsed from the registry_
 
 | job | window | dedupe | cadence | runs | ok | skipped | failed | last run |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `maintenance` | night | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-31T02:10:36.417+00:00 (12 h ago) |
-| `expire-reservations` | night | 6 h | every 1 d | 3 | 0% | 3 | 0 | 2026-12-31T02:10:36.782+00:00 (12 h ago) |
-| `expire-photo-requests` | night | 0.75 h | every 3 h | 8 | 0% | 8 | 0 | 2026-12-31T12:25:54.785+00:00 (2 h ago) |
-| `lead-timers` | night | 0.75 h | every 3 h | 92 | 2% | 90 | 0 | 2026-12-31T13:42:35.061+00:00 (36 min ago) |
-| `check-availability-sla` | night | 0.75 h | every 3 h | 19 | 0% | 18 | 1 | 2026-12-31T13:25:38.429+00:00 (53 min ago) |
-| `queue-executor` | — | 0 h | every 15 min | 65 | 3% | 63 | 0 | 2026-12-31T14:15:59.231+00:00 (2 min ago) |
-| `sync-listings` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-31T06:10:37.495+00:00 (8 h ago) |
+| `maintenance` | night | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-31T02:10:36.417+00:00 (14 h ago) |
+| `expire-reservations` | night | 6 h | every 1 d | 3 | 0% | 3 | 0 | 2026-12-31T02:10:36.782+00:00 (14 h ago) |
+| `expire-photo-requests` | night | 0.75 h | every 3 h | 9 | 0% | 9 | 0 | 2026-12-31T15:25:42.638+00:00 (22 min ago) |
+| `lead-timers` | night | 0.75 h | every 3 h | 87 | 2% | 85 | 0 | 2026-12-31T15:25:30.343+00:00 (22 min ago) |
+| `check-availability-sla` | night | 0.75 h | every 3 h | 18 | 0% | 17 | 1 | 2026-12-31T15:25:35.262+00:00 (22 min ago) |
+| `queue-executor` | — | 0 h | every 15 min | 66 | 3% | 64 | 0 | 2026-12-31T15:46:06.972+00:00 (2 min ago) |
+| `sync-listings` | morning | 6 h | every 1 d | 3 | 33% | 2 | 0 | 2026-12-31T06:10:37.495+00:00 (10 h ago) |
 | `sync-master-sheet` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
-| `sync-leads` | morning | 6 h | every 1 d | 6 | 33% | 4 | 0 | 2026-12-31T10:10:38.883+00:00 (4 h ago) |
-| `whatsapp-dispatch` | — | 0.5 h | every 1 d | 5 | 0% | 5 | 0 | 2026-12-31T14:10:39.441+00:00 (8 min ago) |
-| `tasks-reminders` | — | 0 h | every 15 min | 65 | 0% | 65 | 0 | 2026-12-31T14:15:54.132+00:00 (2 min ago) |
+| `sync-leads` | morning | 6 h | every 1 d | 6 | 33% | 4 | 0 | 2026-12-31T10:10:38.883+00:00 (6 h ago) |
+| `whatsapp-dispatch` | — | 0.5 h | every 1 d | 6 | 0% | 6 | 0 | 2026-12-31T15:10:35.655+00:00 (37 min ago) |
+| `tasks-reminders` | — | 0 h | every 15 min | 65 | 0% | 65 | 0 | 2026-12-31T15:45:57.332+00:00 (2 min ago) |
 | `apply-migrations` | — | 0 h | manual only | 0 | — | 0 | 0 | never |
-| `llm-catalog-refresh` | — | 0.75 h | every 3 h | 32 | 50% | 0 | 0 | 2026-12-31T13:27:17.58+00:00 (51 min ago) |
+| `llm-catalog-refresh` | — | 0.75 h | every 3 h | 30 | 50% | 0 | 0 | 2026-12-31T15:26:39.886+00:00 (21 min ago) |
 | `price-index` | — | 6 h | every 30 d | 0 | — | 0 | 0 | never |
-| `client-matches` | morning | 6 h | every 1 d | 3 | 67% | 1 | 0 | 2026-12-31T06:10:38.628+00:00 (8 h ago) |
-| `ingest-tiers` | — | 2 h | every 1 d | 4 | 50% | 0 | 0 | 2026-12-31T10:42:58.37+00:00 (4 h ago) |
-| `memory-consolidation` | — | 6 h | every 1 d | 1 | 100% | 0 | 0 | 2026-12-31T03:36:29.746+00:00 (11 h ago) |
-| `research-sweep` | — | 6 h | every 6 h | 5 | 40% | 3 | 0 | 2026-12-31T12:25:53.072+00:00 (2 h ago) |
-| `work-queue` | — | 0 h | every 15 min | 65 | 0% | 65 | 0 | 2026-12-31T14:15:55.305+00:00 (2 min ago) |
-| `client-followup` | — | 6 h | every 1 d | 5 | 20% | 4 | 0 | 2026-12-31T14:10:44.399+00:00 (8 min ago) |
+| `client-matches` | morning | 6 h | every 1 d | 3 | 67% | 1 | 0 | 2026-12-31T06:10:38.628+00:00 (10 h ago) |
+| `ingest-tiers` | — | 2 h | every 1 d | 4 | 50% | 0 | 0 | 2026-12-31T10:42:58.37+00:00 (5 h ago) |
+| `memory-consolidation` | — | 6 h | every 1 d | 1 | 100% | 0 | 0 | 2026-12-31T03:36:29.746+00:00 (12 h ago) |
+| `research-sweep` | — | 6 h | every 6 h | 6 | 50% | 3 | 0 | 2026-12-31T15:25:39.718+00:00 (22 min ago) |
+| `work-queue` | — | 0 h | every 15 min | 66 | 0% | 66 | 0 | 2026-12-31T15:46:02.136+00:00 (2 min ago) |
+| `client-followup` | — | 6 h | every 1 d | 6 | 17% | 5 | 0 | 2026-12-31T15:10:38.097+00:00 (37 min ago) |
 
 ## GitHub workflows
 
-`source: .github/workflows (read) · GitHub Actions API (read 2026-12-31T14:18:22Z)`
+`source: .github/workflows (read) · GitHub Actions API (read 2026-12-31T15:47:56Z)`
 
 <!-- measured -->
 | workflow | cron | last delivery | status |
 | --- | --- | --- | --- |
-| Production agent fleet | `45 6 * * *`, `0 5 * * *` | 2026-12-31T12:54:32Z (1 h ago) | completed/success |
-| Run one fleet agent | — | 2026-12-22T02:54:15Z (9 d ago) | completed/success |
-| Arabic normalizer gate | — | 2026-12-31T07:10:17Z (7 h ago) | completed/success |
-| Auto-merge on green | — | 2026-12-31T14:17:33Z (1 min ago) | completed/success |
-| Automations | — | 2026-12-31T13:42:23Z (36 min ago) | completed/success |
-| Daily Brief (the brain) | — | 2026-12-31T06:05:36Z (8 h ago) | completed/success |
-| Brain golden eval | — | 2026-12-31T13:11:55Z (1 h ago) | completed/success |
-| Brain | `17 */6 * * *` | 2026-12-31T14:17:46Z (1 min ago) | in_progress/- |
-| Catalogue integrity (count == pages that exist) | `10 4 * * *` | 2026-12-31T12:14:21Z (2 h ago) | completed/success |
-| CI | — | 2026-12-31T14:17:46Z (1 min ago) | in_progress/- |
+| Production agent fleet | `45 6 * * *`, `0 5 * * *` | 2026-12-31T14:55:16Z (53 min ago) | completed/failure |
+| Run one fleet agent | — | 2026-12-22T02:54:15Z (10 d ago) | completed/success |
+| Arabic normalizer gate | — | 2026-12-31T07:10:17Z (9 h ago) | completed/success |
+| Auto-merge on green | — | 2026-12-31T15:47:15Z (1 min ago) | completed/success |
+| Automations | — | 2026-12-31T14:35:52Z (1 h ago) | completed/success |
+| Daily Brief (the brain) | — | 2026-12-31T06:05:36Z (10 h ago) | completed/success |
+| Brain golden eval | — | 2026-12-31T13:11:55Z (3 h ago) | completed/success |
+| Brain | `17 */6 * * *` | 2026-12-31T15:47:33Z (just now) | in_progress/- |
+| Catalogue integrity (count == pages that exist) | `10 4 * * *` | 2026-12-31T12:14:21Z (4 h ago) | completed/success |
+| CI | — | 2026-12-31T15:47:33Z (just now) | in_progress/- |
 | Cline CLI automation | `0 5 * * 1` | 2026-12-28T13:58:42Z (3 d ago) | completed/success |
 | Cloudflare tunnel (temporary test) | — | 2026-12-25T00:26:40Z (7 d ago) | completed/success |
 | CodeQL Security Scan | `30 3 * * 0` | 2026-12-27T10:38:22Z (4 d ago) | completed/success |
 | Data gap report | — | 2026-12-24T20:48:19Z (7 d ago) | completed/failure |
-| Dependency Review | — | 2026-12-31T02:35:01Z (12 h ago) | completed/success |
-| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-31T13:38:48Z (40 min ago) | completed/success |
-| Deploy failure alert | — | 2026-12-31T13:42:23Z (36 min ago) | completed/skipped |
-| Deploy Supabase (schema + migrations) | — | 2026-12-31T11:06:48Z (3 h ago) | completed/success |
-| docs-rag-eval | `0 4 * * *` | 2026-12-31T11:56:21Z (2 h ago) | completed/success |
-| Gateway config check | — | 2026-12-31T04:46:02Z (10 h ago) | completed/success |
+| Dependency Review | — | 2026-12-31T02:35:01Z (13 h ago) | completed/success |
+| Deploy Cloudflare (Unified · sierra-estates) | — | 2026-12-31T15:43:54Z (4 min ago) | queued/- |
+| Deploy failure alert | — | 2026-12-31T14:35:52Z (1 h ago) | completed/skipped |
+| Deploy Supabase (schema + migrations) | — | 2026-12-31T15:44:30Z (3 min ago) | completed/success |
+| docs-rag-eval | `0 4 * * *` | 2026-12-31T11:56:21Z (4 h ago) | completed/success |
+| Gateway config check | — | 2026-12-31T04:46:02Z (11 h ago) | completed/success |
 | Impossible-price sweep | — | 2026-12-20T17:34:29Z (11 d ago) | completed/success |
-| Ingest tiers | — | 2026-12-31T10:40:41Z (4 h ago) | completed/success |
+| Ingest tiers | — | 2026-12-31T10:40:41Z (5 h ago) | completed/success |
 | Inventory bucket writer | — | 2026-12-23T16:53:06Z (8 d ago) | completed/success |
-| Inventory Snapshot (database → Workers KV) | — | 2026-12-31T13:12:02Z (1 h ago) | completed/success |
-| Inventory Sync (master sheet → Supabase) | — | 2026-12-31T03:20:36Z (11 h ago) | completed/success |
-| Jira Sync | — | 2026-12-31T14:17:46Z (1 min ago) | completed/success |
-| Job liveness | `7 * * * *` | 2026-12-31T09:16:15Z (5 h ago) | completed/success |
-| Lane guard | — | 2026-12-31T14:10:03Z (8 min ago) | completed/success |
+| Inventory Snapshot (database → Workers KV) | — | 2026-12-31T13:12:02Z (3 h ago) | completed/success |
+| Inventory Sync (master sheet → Supabase) | — | 2026-12-31T03:20:36Z (12 h ago) | completed/success |
+| Jira Sync | — | 2026-12-31T15:47:33Z (just now) | completed/success |
+| Job liveness | `7 * * * *` | 2026-12-31T09:16:15Z (7 h ago) | completed/success |
+| Lane guard | — | 2026-12-31T15:45:42Z (2 min ago) | completed/success |
 | Ledger check (read-only) | — | 2026-12-23T16:28:35Z (8 d ago) | completed/success |
-| LLM catalog refresh | — | 2026-12-31T13:25:49Z (53 min ago) | completed/success |
+| LLM catalog refresh | — | 2026-12-31T15:25:38Z (22 min ago) | completed/success |
 | Local Windows Control | — | never seen | never seen |
 | Media mirror | — | 2026-12-24T13:19:37Z (7 d ago) | completed/failure |
-| Memory Consolidation | — | 2026-12-31T03:35:35Z (11 h ago) | completed/success |
-| Mutation log guard (R44) | `10 6 * * *` | 2026-12-30T14:03:31Z (24 h ago) | completed/success |
-| Ops — duplicate probe and guarded cleanup | — | 2026-12-23T03:04:08Z (8 d ago) | completed/success |
+| Memory Consolidation | — | 2026-12-31T03:35:35Z (12 h ago) | completed/success |
+| Mutation log guard (R44) | `10 6 * * *` | 2026-12-31T14:19:09Z (1 h ago) | completed/success |
+| Ops — duplicate probe and guarded cleanup | — | 2026-12-23T03:04:08Z (9 d ago) | completed/success |
 | Ops — Hormuz twenty-reply review | — | 2026-12-22T15:26:10Z (9 d ago) | completed/success |
-| Origin 503 watch | `*/30 6-20 * * *` | 2026-12-31T13:46:51Z (32 min ago) | completed/success |
+| Origin 503 watch | `*/30 6-20 * * *` | 2026-12-31T13:46:51Z (2 h ago) | completed/success |
 | Owner Units Drive Sync & Report | — | never seen | never seen |
-| Photo audit | — | 2026-12-29T18:47:56Z (44 h ago) | completed/success |
+| Photo audit | — | 2026-12-29T18:47:56Z (45 h ago) | completed/success |
 | Photo-count repair | — | 2026-12-20T18:35:45Z (11 d ago) | completed/success |
-| Preview Cloudflare (branch) | — | 2026-12-31T12:50:52Z (1 h ago) | completed/success |
-| production-smoke | — | 2026-12-31T13:42:23Z (36 min ago) | completed/failure |
-| Branch protection (R13) | `17 6 * * *` | 2026-12-31T05:32:00Z (9 h ago) | completed/success |
-| R2 migrate | — | 2026-12-31T05:01:48Z (9 h ago) | completed/success |
+| Preview Cloudflare (branch) | — | 2026-12-31T12:50:52Z (3 h ago) | completed/success |
+| production-smoke | — | 2026-12-31T15:10:08Z (38 min ago) | completed/success |
+| Branch protection (R13) | `17 6 * * *` | 2026-12-31T14:25:35Z (1 h ago) | completed/failure |
+| R2 migrate | — | 2026-12-31T05:01:48Z (11 h ago) | completed/success |
 | R2 probe | — | 2026-12-28T16:42:48Z (3 d ago) | completed/success |
-| Research Sweep (R16) | — | 2026-12-31T09:25:33Z (5 h ago) | completed/success |
-| Data probe | — | 2026-12-31T13:29:00Z (49 min ago) | completed/success |
-| Secrets guard | — | 2026-12-31T14:17:46Z (1 min ago) | completed/success |
+| Research Sweep (R16) | — | 2026-12-31T15:25:40Z (22 min ago) | completed/success |
+| Data probe | — | 2026-12-31T13:29:00Z (2 h ago) | completed/success |
+| Secrets guard | — | 2026-12-31T15:47:33Z (just now) | completed/success |
 | Set WhatsApp gateway key on the Worker | — | 2026-12-28T23:54:20Z (3 d ago) | completed/success |
 | Set Worker dispatch secret | — | never seen | never seen |
-| Sierra Guardian (Pre-Merge Enforcement) | — | 2026-12-31T14:17:46Z (1 min ago) | completed/success |
+| Sierra Guardian (Pre-Merge Enforcement) | — | 2026-12-31T15:47:33Z (just now) | completed/success |
 | Sierra Evolution Engine | — | 2026-10-23T18:49:46Z (69 d ago) | completed/failure |
-| Silent job alert | — | 2026-12-31T14:01:07Z (17 min ago) | completed/success |
-| stack-health | — | 2026-12-31T13:52:34Z (26 min ago) | completed/success |
-| Style coverage | — | 2026-12-31T13:28:51Z (50 min ago) | completed/success |
+| Silent job alert | — | 2026-12-31T15:01:05Z (47 min ago) | completed/success |
+| stack-health | — | 2026-12-31T14:59:12Z (49 min ago) | completed/success |
+| Style coverage | — | 2026-12-31T15:40:56Z (7 min ago) | in_progress/- |
 | Sunday list | `0 6,7 * * 0` | 2026-12-27T12:34:02Z (4 d ago) | completed/success |
 | Supabase secrets check | — | 2026-12-18T16:33:42Z (13 d ago) | completed/success |
 | Tasks Reminders | — | 2026-12-18T06:56:53Z (13 d ago) | completed/success |
-| Units export (manual read) | — | 2026-12-29T18:39:40Z (44 h ago) | completed/success |
-| Visual contrast | `23 4 * * *` | 2026-12-31T13:28:51Z (50 min ago) | completed/success |
+| Units export (manual read) | — | 2026-12-29T18:39:40Z (45 h ago) | completed/success |
+| Visual contrast | `23 4 * * *` | 2026-12-31T15:40:55Z (7 min ago) | completed/success |
 | WhatsApp Owner Outreach | — | 2026-12-17T19:47:11Z (14 d ago) | completed/success |
-| WhatsApp station send proof | — | 2026-12-31T03:12:33Z (11 h ago) | completed/success |
+| WhatsApp station send proof | — | 2026-12-31T03:12:33Z (13 h ago) | completed/success |
 
 ## Agents
 
-`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-31T14:18:22Z)`
+`source: apps/agents (read) · agents_registry + agent_executions (read 2026-12-31T15:47:56Z)`
 
 <!-- measured -->
 _5 agent directories on disk, 13 agents that are registry rows only; 13 registered, 9 with at least one execution_
@@ -386,43 +386,45 @@ _5 agent directories on disk, 13 agents that are registry rows only; 13 register
 | `Omar Magdy` | Madinaty & Rehab Resale Expert | never | online |
 | `Remote MCP Gateway` | Streamable-HTTP / OAuth 2.1 MCP tool server for Claude & external LLMs | never | active |
 | `WhatsApp Concierge Bot` | Autonomous AI Broker & Lead Intake Engine | never | active |
-| `admin-console` | Owns the admin application: roles, leads, listings, staff screens, and the access that guards them. | 2026-12-22T02:52:26.353952+00:00 (9 d ago) | success |
-| `analytics` | Owns every number in the Plan: the daily brief, market benchmarks, and the read-only jobs that source them. | 2026-12-22T02:50:08.385171+00:00 (9 d ago) | success |
-| `automation` | Owns the dispatcher: workflows, n8n, the sheet bridge, and every scheduled job. | 2026-12-22T02:53:10.139244+00:00 (9 d ago) | success |
-| `data-core` | Owns the database: schema, migrations, row level security, the canonical listings table, and the fleet's own registry. | 2026-12-22T02:51:40.846482+00:00 (9 d ago) | success |
-| `listings-growth` | Owns the listing book outward: Property Finder, ad copy, photos, and the inventory pipeline that feeds them. | 2026-12-22T02:54:31.375144+00:00 (9 d ago) | success |
-| `site-frontend` | Ships every user-visible page on the public site: pages, components, styles, the map and the forms. | 2026-12-22T02:49:28.8382+00:00 (9 d ago) | success |
-| `whatsapp-channel` | Owns the WhatsApp line: dispatch, sessions, inbound ingest, and opt-out. Not the bot on his PC. | 2026-12-22T02:53:59.743871+00:00 (9 d ago) | success |
+| `admin-console` | Owns the admin application: roles, leads, listings, staff screens, and the access that guards them. | 2026-12-22T02:52:26.353952+00:00 (10 d ago) | success |
+| `analytics` | Owns every number in the Plan: the daily brief, market benchmarks, and the read-only jobs that source them. | 2026-12-22T02:50:08.385171+00:00 (10 d ago) | success |
+| `automation` | Owns the dispatcher: workflows, n8n, the sheet bridge, and every scheduled job. | 2026-12-22T02:53:10.139244+00:00 (10 d ago) | success |
+| `data-core` | Owns the database: schema, migrations, row level security, the canonical listings table, and the fleet's own registry. | 2026-12-22T02:51:40.846482+00:00 (10 d ago) | success |
+| `listings-growth` | Owns the listing book outward: Property Finder, ad copy, photos, and the inventory pipeline that feeds them. | 2026-12-22T02:54:31.375144+00:00 (10 d ago) | success |
+| `site-frontend` | Ships every user-visible page on the public site: pages, components, styles, the map and the forms. | 2026-12-22T02:49:28.8382+00:00 (10 d ago) | success |
+| `whatsapp-channel` | Owns the WhatsApp line: dispatch, sessions, inbound ingest, and opt-out. Not the bot on his PC. | 2026-12-22T02:53:59.743871+00:00 (10 d ago) | success |
 
 ## Research
 
-`source: unified_memory · analytics · research_latest (read 2026-12-31T14:18:22Z)`
+`source: unified_memory · analytics · research_latest (read 2026-12-31T15:47:56Z)`
 
 <!-- measured -->
-_last run 2026-12-31T09:25:49.212Z · status ok · provider gemini:gemini-helium · cost free-$0_
+_last run 2026-12-31T15:25:51.002Z · status ok · provider gemini:gemini-helium · cost free-$0_
 
-Last run `2026-12-31T09:25:49.212Z` — status **ok** · provider `gemini:gemini-helium` · 36 finding(s) still waiting for the digest
+Last run `2026-12-31T15:25:51.002Z` — status **ok** · provider `gemini:gemini-helium` · 40 finding(s) still waiting for the digest
 
 | rung | pages read | findings | state | note |
 | --- | --- | --- | --- | --- |
 | marketing | 0/0 | 0 | no_source | no verified source on the ladder yet — nothing was searched |
 | owner-units | 2/3 | 0 | empty | read from the feed's own listing data: 50 unit(s), no model call |
-| competitors | 1/4 | 0 | empty | savills-residential-agency needs a browser session (a plain fetch is refused), so it was not read |
-| operating-method | 1/1 | 3 | ok | — |
+| competitors | 1/4 | 3 | ok | savills-residential-agency needs a browser session (a plain fetch is refused), so it was not read |
+| operating-method | 1/1 | 2 | ok | — |
 
-_dropped by a gate: already_reported 48 · unit_without_compound 5_
+_dropped by a gate: already_reported 46 · unit_without_compound 5_
 
 _book check: listings.location_area+compound+price+area_sqm, newest 1000 rows · areas: compounds(38 names) + ladder areas_
 
 | compound | size | price | lane | source |
 | --- | --- | --- | --- | --- |
+| **no compound** | — | — | `listings-growth` | <https://egyptmls.com/pricing-plans> |
+| **no compound** | — | — | `analytics` | <https://egyptmls.com/pricing-plans> |
+| **no compound** | — | — | `listings-growth` | <https://egyptmls.com/pricing-plans> |
 | **no compound** | — | — | `site-frontend` | <https://www.thepointproperty.com/unit-exit.html> |
-| **no compound** | — | — | `listings-growth` | <https://www.thepointproperty.com/unit-exit.html> |
 | **no compound** | — | — | `admin-console` | <https://www.thepointproperty.com/unit-exit.html> |
 
 ## Routes that touch production data
 
-`source: a scan of apps/sierra-estates-realty/app/(en)/api/**/route.ts at e005d0a0e`
+`source: a scan of apps/sierra-estates-realty/app/(en)/api/**/route.ts at 45f3a7abb`
 
 <!-- measured -->
 _320 API routes; 112 write_
@@ -544,19 +546,19 @@ _320 API routes; 112 write_
 
 ## Schema and migrations
 
-`source: supabase/migrations (read) · schema_migrations (read 2026-12-31T14:18:22Z)`
+`source: supabase/migrations (read) · schema_migrations (read 2026-12-31T15:47:56Z)`
 
 <!-- measured -->
-_170 migrations on disk, 0 without an app mirror, 170 recorded as applied_
+_171 migrations on disk, 0 without an app mirror, 171 recorded as applied_
 
 | migration | mirrored in app | recorded applied |
 | --- | --- | --- |
-| `20261230_161_phone_canonical_gate.sql` | yes | yes |
 | `20261230_162_agent_jobs.sql` | yes | yes |
 | `20261230_163_system_state_and_client_memory.sql` | yes | yes |
 | `20261231_164_publish_gate_keeps_live_units.sql` | yes | yes |
 | `20261231_165_whatsapp_drain_lock.sql` | yes | yes |
 | `20261231_166_whatsapp_dispatch_jobs.sql` | yes | yes |
+| `20261231_167_broker_source_cannot_publish.sql` | yes | yes |
 
 ## Decisions and orders
 
