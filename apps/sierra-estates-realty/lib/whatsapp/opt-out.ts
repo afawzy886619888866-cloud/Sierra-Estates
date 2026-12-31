@@ -3,8 +3,6 @@ import { getSupabaseAdmin, isSupabaseAdminConfigured } from '@sierra-estates/db'
 import { logger } from '@/lib/logger';
 
 const TASHKEEL_RE = /[\u064B-\u0652\u0670\u0640]/g;
-const ARABIC_INDIC_RE = /[٠-٩]/g;
-const ARABIC_INDIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 
 export const OPT_OUT_PATTERNS: readonly string[] = [
   'الغاء',
@@ -35,17 +33,39 @@ export function normalizeArabicText(text: string): string {
     .trim();
 }
 
+/**
+ * The matching key for the opt-out registry — the same key
+ * `workflows/lib/phone-utils.js` derives (normalizePhoneLoose, then the bare
+ * digits it refused), written out here because a `server-only` Next module
+ * cannot import a CommonJS file from workflows.
+ *
+ * A MATCHER, not a send gate. It used to accept anything starting `20` with 12+
+ * digits as-is and to repair nothing else, so a stored `20201…`, `2201…` or
+ * `2001…` value never matched the canonical row in `opt_out` and the message
+ * went out anyway. The bare-digits last line is deliberate: a legacy suppression
+ * row that stops matching is a message sent to somebody who asked us to stop, so
+ * this never refuses a value with digits in it.
+ *
+ * Pinned by workflows/__tests__/phone-single-rule.check.cjs, which executes this
+ * body against the rule's own fixtures and corpus.
+ */
 export function normalizePhoneCanonical(raw: unknown): string | null {
   if (raw === null || raw === undefined) return null;
-  const withAscii = String(raw).replace(ARABIC_INDIC_RE, (d) =>
-    String(ARABIC_INDIC_DIGITS.indexOf(d)),
-  );
+  // Arabic-Indic (٠-٩) and Persian (۰-۹) digits, the same two ranges the rule
+  // converts. Literals rather than module constants so the pin in
+  // workflows/__tests__/phone-single-rule.check.cjs can execute this body as-is.
+  const withAscii = String(raw)
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
   let digits = withAscii.replace(/\D/g, '');
   if (!digits) return null;
-  if (digits.startsWith('00')) digits = digits.slice(2);
-  if (digits.startsWith('20') && digits.length >= 12) return digits;
-  if (digits.startsWith('0') && digits.length === 11) return `20${digits.slice(1)}`;
-  if (digits.length === 10 && digits.startsWith('1')) return `20${digits}`;
+  while (digits.startsWith('00')) digits = digits.slice(2);
+  if (/^20201[0125]\d{8}$/.test(digits)) return digits.slice(2);
+  if (/^2201[0125]\d{8}$/.test(digits)) return digits.slice(1);
+  if (/^2001[0125]\d{8}$/.test(digits)) return '20' + digits.slice(3);
+  if (/^201[0125]\d{8}$/.test(digits)) return digits;
+  if (/^01[0125]\d{8}$/.test(digits)) return '20' + digits.slice(1);
+  if (/^1[0125]\d{8}$/.test(digits)) return '20' + digits;
   return digits;
 }
 

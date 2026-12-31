@@ -173,6 +173,12 @@ async function run() {
         continue;
       }
       const job = academy.queueJobFor(enr, lesson, language, { now });
+      if (!job) {
+        // queueJobFor returns null when the rule refuses the number: never queue it.
+        summary.failed++;
+        console.warn(`[layla-academy] enrollment ${enr.id} has no sendable Egyptian mobile — skipped`);
+        continue;
+      }
       if (DRY_RUN) {
         console.log(`[layla-academy] DRY: would enqueue lesson ${lesson.lesson_no} (${language}) for ${job.recipient_phone}`);
         summary.enqueued++;
