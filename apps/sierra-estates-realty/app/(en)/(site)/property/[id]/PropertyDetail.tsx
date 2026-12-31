@@ -18,6 +18,7 @@ import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import PropertyIntelligenceDossier from '@/components/site/PropertyIntelligenceDossier';
 import { SiteConfig } from '@/lib/config';
+import { arabicPropertyType } from '@/lib/site/property-type-ar';
 import VirtualTourViewer from '@/components/virtual-tour/VirtualTourViewer';
 
 export default function PropertyDetail({
@@ -35,6 +36,11 @@ export default function PropertyDetail({
   // back into the catalogue has to stay in Arabic.
   const propertiesHref = isAr ? '/ar/properties' : '/properties';
   const unitBasePath = isAr ? '/ar/property' : '/property';
+  // The type arrives in English from the inventory row. On the Arabic page the
+  // heading must not read "Property in Madinaty": it is the first line a
+  // visitor reads, and one English word there undoes the rest of the page.
+  const typeWord = isAr ? arabicPropertyType(p.type) : p.type || 'Property';
+  const inWord = isAr ? 'في' : 'in';
   // A client who asked for this unit's photos arrives here with their token, so
   // the page tells them where the request stands instead of looking like they
   // never asked. No token, no banner: another client's request is not ours to show.
@@ -374,7 +380,7 @@ export default function PropertyDetail({
             <span className="sep">/</span>
             <Link href={propertiesHref}>{t('navProps')}</Link>
             <span className="sep">/</span>
-            <span>{p.type || (isAr ? 'وحدة عقارية' : 'Property')} in {p.cmp || '—'}</span>
+            <span>{typeWord} {inWord} {p.cmp || '—'}</span>
           </div>
         </div>
       </header>
@@ -382,7 +388,7 @@ export default function PropertyDetail({
       <section className="block">
         <div className="wrap">
           <div className="pdetail-head rv">
-            <h1 className="pdetail-title">{p.type || (isAr ? 'وحدة عقارية' : 'Property')} in {p.cmp || '—'}</h1>
+            <h1 className="pdetail-title">{typeWord} {inWord} {p.cmp || '—'}</h1>
             <div className="pdetail-loc">
               <MapPin style={{ width: 15, height: 15 }} />
               <span>{[p.cmp, p.zone].filter(Boolean).join(' · ')}</span>
@@ -428,7 +434,7 @@ export default function PropertyDetail({
             <div>
               <div className="gallery-main rv" onClick={() => { if (hero) openLightbox(0); }} style={{ cursor: hero ? 'zoom-in' : 'default' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {hero ? <img src={hero} alt={`${p.type || 'Property'} in ${p.cmp || '—'}`} onError={() => setFailedPhotos(v => [...v, hero])} /> : <div style={{ minHeight: 300, display: 'grid', placeItems: 'center', background: 'var(--surface-2)', color: 'var(--muted)' }}>{isAr ? 'صور الوحدة غير متاحة حالياً' : 'Unit photos are not available yet'}</div>}
+                {hero ? <img src={hero} alt={`${typeWord} ${inWord} ${p.cmp || '—'}`} onError={() => setFailedPhotos(v => [...v, hero])} /> : <div style={{ minHeight: 300, display: 'grid', placeItems: 'center', background: 'var(--surface-2)', color: 'var(--muted)' }}>{isAr ? 'صور الوحدة غير متاحة حالياً' : 'Unit photos are not available yet'}</div>}
                 <div className="gallery-badges flex flex-wrap gap-1.5">
                   <span className={`tag ${p.mode === 'rent' ? 'rent' : 'sale'}`}>
                     {p.mode === 'rent' ? t('modeRent') : t('modeSale')}
@@ -505,7 +511,7 @@ export default function PropertyDetail({
                 </h2>
                 <p style={{ color: 'var(--muted)', maxWidth: '68ch' }}>
                   {isAr
-                    ? `${p.type || 'وحدة'} بمساحة ${p.area > 0 ? p.area : '—'} م² في ${p.cmp || '—'}${p.zone ? `، ${p.zone}` : ''}.${p.beds > 0 ? ` تضم ${p.beds} غرف نوم و${p.bath > 0 ? p.bath : '—'} حمامات.` : ''}${p.ai > 0 ? ` ومصنّفة ${p.ai.toFixed(1)} على مؤشر سييرا للذكاء العقاري بناءً على السعر مقارنة بالمثيل، ومعدل النمو، والطلب الحالي.` : ''}`
+                    ? `${arabicPropertyType(p.type)} بمساحة ${p.area > 0 ? p.area : '—'} م² في ${p.cmp || '—'}${p.zone ? `، ${p.zone}` : ''}.${p.beds > 0 ? ` تضم ${p.beds} غرف نوم و${p.bath > 0 ? p.bath : '—'} حمامات.` : ''}${p.ai > 0 ? ` ومصنّفة ${p.ai.toFixed(1)} على مؤشر سييرا للذكاء العقاري بناءً على السعر مقارنة بالمثيل، ومعدل النمو، والطلب الحالي.` : ''}`
                     : `A ${p.area > 0 ? p.area : '—'} m² ${p.type ? p.type.toLowerCase() : 'property'} in ${p.cmp || '—'}${p.zone ? `, ${p.zone}` : ''}.${p.beds > 0 ? ` ${p.beds} bedrooms and ${p.bath > 0 ? p.bath : '—'} bathrooms.` : ''}${p.ai > 0 ? ` Scored ${p.ai.toFixed(1)} on the Sierra intelligence index against live comparables, growth rate and current demand.` : ''}`}
                 </p>
                 {liveExtra.description && (

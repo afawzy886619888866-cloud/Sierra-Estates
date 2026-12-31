@@ -8,6 +8,7 @@ import { readPublicListing } from '@/lib/server/public-listing-detail';
 import { requestByToken } from '@/lib/inventory/photo-requests';
 import { MONEY_UNKNOWN, formatMoney } from '@/lib/format/money';
 import { PUBLIC_SITE_ORIGIN } from '@/lib/units-studio/share';
+import { arabicPropertyType } from '@/lib/site/property-type-ar';
 
 /**
  * One unit page, rendered by both trees.
@@ -94,9 +95,11 @@ export function unitMetadata(
   if (!p) return { title: lang === 'ar' ? 'وحدة' : 'Listing' };
 
   const compoundLabel = p.cmp || p.zone || '';
+  // The type word is English in the row; the Arabic page says it in Arabic.
+  const typeWord = lang === 'ar' ? arabicPropertyType(p.type) : p.type;
   const title = lang === 'ar'
-    ? `${p.type}${compoundLabel ? ` في ${compoundLabel}` : ''}${p.code ? ` · ${p.code}` : ''}`
-    : `${p.type}${compoundLabel ? ` in ${compoundLabel}` : ''}${p.code ? ` · ${p.code}` : ''}`;
+    ? `${typeWord}${compoundLabel ? ` في ${compoundLabel}` : ''}${p.code ? ` · ${p.code}` : ''}`
+    : `${typeWord}${compoundLabel ? ` in ${compoundLabel}` : ''}${p.code ? ` · ${p.code}` : ''}`;
   const formattedPrice = formatMoney(p.price, p.priceCurrency);
   const isRent = p.mode.toLowerCase() === 'rent';
 
