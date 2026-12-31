@@ -27,6 +27,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { COLLECTIONS, isPubliclyVisibleListingStatus } from '@/lib/models/schema';
 import { applyRateLimit, publicEndpointLimiter } from '@/lib/server/rate-limit';
+import { toPublicRecord } from '@/lib/inventory/public-payload';
 import { logger } from '@/lib/logger';
 // SEED_LISTINGS intentionally NOT imported (anti-fabrication, Master Rule 5):
 // public endpoints must never serve baked-in listings when live sources are empty.
@@ -343,7 +344,7 @@ async function attemptReadListings(signal: AbortSignal): Promise<ListingsRead> {
           aiScore: typeof item.ai_score === 'number' ? item.ai_score : 0,
           tag: item.tag || (item.featured ? 'Featured' : item.is_hot_deal ? 'Hot Deal' : ''),
           mode: item.deal_type === 'rent' ? 'rent' : 'sale',
-          agent: item.agent_name || '',
+
           img: migrateMediaUrl(item.img || (item.images && item.images[0])) || '',
           status: item.status || 'available',
           description: publicDescription(item.description) || '',
@@ -451,7 +452,7 @@ export async function GET(request: Request) {
           isPublishableCode(surfaceCode(row)) &&
           isClientPublished(row)
         ) {
-          return NextResponse.json({ success: true, listing });
+          return NextResponse.json({ success: true, listing: toPublicRecord(listing) });
         }
         return NextResponse.json({ success: false, error: 'Listing not found' }, { status: 404 });
       }
@@ -543,6 +544,8 @@ export async function GET(request: Request) {
             if (!isPublishableCode(surfaceCode(row))) continue;
             // publishToClient remains a moderation off-switch (an explicit
             // false hides the row); absence is public.
+            // The switch is read off the row, because the envelope that leaves
+            // this route no longer carries it (2026-12-31).
             if (listing.publishToClient === false) continue;
             // THE PHOTO GATE (owner decision: the site shows only units that
             // carry a photo). This was the last public feed without it, so
@@ -555,7 +558,7 @@ export async function GET(request: Request) {
             if (!isPubliclyVisibleListingStatus(listing.status)) continue;
             // Same 30-day clock as the filter-mode read above.
             if (isListingGone(row as Record<string, unknown>)) continue;
-            kept.push(listing);
+            kept.push(toPublicRecord(listing));
             if (kept.length >= limit) break;
           }
           if (rows.length < PAGE) break;
@@ -636,7 +639,7 @@ export async function GET(request: Request) {
               aiScore: typeof item.ai_score === 'number' ? item.ai_score : 0,
               tag: item.tag || (item.featured ? 'Featured' : item.is_hot_deal ? 'Hot Deal' : ''),
               mode: item.deal_type === 'rent' ? 'rent' : 'sale',
-              agent: item.agent_name || '',
+
               img: migrateMediaUrl(item.img || (item.images && item.images[0])) || '',
               status: item.status || 'available',
               description: publicDescription(item.description) || '',
@@ -665,14 +668,14 @@ export async function GET(request: Request) {
       if (q) {
         const needle = q.toLowerCase();
         filtered = filtered.filter((l) =>
-          [l.code, l.compound, l.agent, l.type, l.description ?? '']
+          [l.code, l.compound, l.type, l.description ?? '']
             .join(' ')
             .toLowerCase()
             .includes(needle)
         );
       }
       filtered.sort((a, b) => a.distanceKm - b.distanceKm);
-      return NextResponse.json(filtered);
+      return NextResponse.json(filtered.map(toPublicRecord));
     }
 
     // ── Filter mode (api-client contract): bare Listing[] ──────────────────
@@ -710,7 +713,7 @@ export async function GET(request: Request) {
     if (q) {
       const needle = q.toLowerCase();
       items = items.filter((l) =>
-        [l.code, l.compound, l.agent, l.type, l.description ?? '']
+        [l.code, l.compound, l.type, l.description ?? '']
           .join(' ')
           .toLowerCase()
           .includes(needle)
@@ -732,7 +735,7 @@ export async function GET(request: Request) {
     // A real empty answer is still an answer, and still not something an edge
     // may store: "no listings" with a TTL is a false fact that outlives the
     // moment that made it true.
-    return NextResponse.json(items, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json(items.map(toPublicRecord), { headers: { 'Cache-Control': 'no-store' } });
   } catch (error: any) {
     logger.error('[LISTINGS_ERROR] Failed to fetch listings:', error?.message || error);
     return NextResponse.json(
