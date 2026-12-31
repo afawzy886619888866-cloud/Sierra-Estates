@@ -503,7 +503,11 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
           leftOutToSheet: selection.leftOut,
         },
         hiddenWithoutPhoto: servableUnits.length - selection.poolCount,
-        units: visibleUnits,
+        // PUBLIC BOUNDARY (2026-12-31): this is the response the Supabase read
+        // actually serves, and it was the one path the first pass missed - the
+        // preview still carried agent, rawLocation and publishToClient because
+        // only the later payload was stripped. Same helper, same rule.
+        units: visibleUnits.map(toPublicUnit),
       };
       if (isAll && !partial) {
         cachedSupabaseListings = {
