@@ -172,6 +172,12 @@ function staticValidate(files) {
     /^DELETE\b/i,
     /^RESET\b/i,
     /^LOCK\b/i,
+    // Transaction control (2026-12-31). BEGIN and COMMIT carry no statement of
+    // their own: they open and close a block whose contents are validated one by
+    // one. A migration that needs a real transaction - the first one is 164, which
+    // has to disable a trigger around a release - should not have to drop that
+    // safety to satisfy a guard aimed at DDL and DML.
+    /^(BEGIN|COMMIT|ROLLBACK|START\s+TRANSACTION)\b/i,
   ];
   for (const f of files) {
     const raw = fs.readFileSync(path.join(MIGRATIONS_DIR, f), 'utf8');

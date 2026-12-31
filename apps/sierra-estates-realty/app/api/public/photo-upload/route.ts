@@ -78,7 +78,9 @@ export async function POST(req: NextRequest) {
   if (!listingId) return NextResponse.json({ error: 'unknown unit code' }, { status: 404 });
 
   const uploaded: string[] = [];
-  for (const file of files) {
+  const baseIdx = existingPhotos(unit).length;
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
     if (file.size > MAX_BYTES) {
       return NextResponse.json({ error: `${file.name || 'file'} is larger than 10MB` }, { status: 413 });
     }
@@ -88,14 +90,15 @@ export async function POST(req: NextRequest) {
     try {
       const buffer = Buffer.from(await file.arrayBuffer());
       const url = await StorageService.uploadPropertyMedia(
-        listingId,
+        String(unit.code || code || listingId),
         buffer.toString('base64'),
         file.type,
         file.name || 'owner-photo.jpg',
+        baseIdx + i,
       );
       if (url) uploaded.push(url);
     } catch (err) {
-      logger.error('[photo-upload] storage failed:', err);
+      logger.error('[photo-upload] R2 storage failed:', err);
     }
   }
 

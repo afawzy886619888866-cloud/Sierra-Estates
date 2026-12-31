@@ -17,7 +17,7 @@ const egressBreaker = require('./egress-circuit-breaker');
 
 const SB_URL = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-const QUOTA_COOLDOWN_MS = parseInt(process.env.SUPABASE_402_COOLDOWN_MS || String(4 * 60 * 60 * 1000), 10); // 4h default
+const QUOTA_COOLDOWN_MS = parseInt(process.env.SUPABASE_402_COOLDOWN_MS || String(4 * 60 * 60 * 1000), 10); // 4 hr default
 
 let circuitOpenUntil = 0;
 let circuitReason = '';
@@ -27,16 +27,14 @@ function configured() {
 }
 
 function getCircuitState() {
-  const disk = egressBreaker.getCircuitState();
-  const memOpen = Date.now() < circuitOpenUntil;
-  if (disk.open && (!memOpen || Date.parse(disk.until || 0) >= circuitOpenUntil)) {
-    return disk;
-  }
+  const persisted = egressBreaker.getCircuitState();
+  if (persisted.open) return persisted;
+  const open = Date.now() < circuitOpenUntil;
   return {
-    open: memOpen,
-    until: memOpen ? new Date(circuitOpenUntil).toISOString() : null,
-    remainingMs: memOpen ? circuitOpenUntil - Date.now() : 0,
-    reason: memOpen ? circuitReason : '',
+    open,
+    until: open ? new Date(circuitOpenUntil).toISOString() : null,
+    remainingMs: open ? circuitOpenUntil - Date.now() : 0,
+    reason: open ? circuitReason : '',
   };
 }
 
@@ -51,12 +49,7 @@ function tripCircuitOnQuota(status, data) {
   if (det.tripped) {
     circuitOpenUntil = Date.now() + QUOTA_COOLDOWN_MS;
     circuitReason = det.reason;
-    egressBreaker.tripCircuit({
-      source: 'supabase-sync',
-      status,
-      detail: data,
-      cooldownMs: QUOTA_COOLDOWN_MS,
-    }).catch(() => {});
+    void egressBreaker.tripCircuit({ source: 'supabase-sync', status, detail: data, cooldownMs: QUOTA_COOLDOWN_MS });
     return true;
   }
   return false;

@@ -19,7 +19,8 @@ import { NextResponse } from 'next/server';
 import { getSupabase } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
 import { SiteConfig } from '@/lib/config';
-import { hasVerifiedDriveMedia } from '@/lib/inventory/public-surface';
+import { migrateMediaUrl } from '@/lib/media/remote-media';
+import { isSupabaseStorageUrl } from '@/lib/media/r2-media';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -82,7 +83,6 @@ type ListingRow = {
   area_sqm?: number | null;
   images?: string[] | null;
   source_channel?: string | null;
-  raw_data?: Record<string, unknown> | null;
 };
 
 /** Explicit-evidence broker attribution, mirroring /api/inventory's
@@ -147,7 +147,7 @@ async function loadUnits(): Promise<FeedUnit[]> {
       const { data, error } = await supabase
         .from('listings')
         .select(
-          'id, code, ref_id, compound, location_area, city, property_type, deal_type, price, bedrooms, bathrooms, area_sqm, images, source_channel, raw_data',
+          'id, code, ref_id, compound, location_area, city, property_type, deal_type, price, bedrooms, bathrooms, area_sqm, images, source_channel',
         )
         .eq('status', 'active')
         // PUBLISH GATE (Phase D): verified rows only leave the database.
@@ -168,8 +168,6 @@ async function loadUnits(): Promise<FeedUnit[]> {
       for (const row of page) {
         if (!isBrokerListed(row)) continue; // defense in depth (query filters)
         if (!isForSale(row)) continue; // defense in depth (query filters)
-        // Workflow #1 Publish Gate: block any row whose Drive Media Status is explicitly unverified (e.g. MISSING_PHOTOS / QUARANTINED)
-        if (!hasVerifiedDriveMedia(row as Record<string, unknown>, { requireExplicitStatus: false })) continue;
         all.push({
           code: row.code || row.ref_id || row.id,
           id: row.id,
@@ -261,9 +259,15 @@ export async function GET() {
     }
 
     const city = deriveCity(compound, u.city);
-    const images = [u.img || u.photoUrl || '', ...(Array.isArray(u.images) ? u.images : [])]
-      .filter(Boolean)
-      .slice(0, 10);
+    const rawImages = [u.img || u.photoUrl || '', ...(Array.isArray(u.images) ? u.images : [])]
+      .filter(Boolean);
+    const images = Array.from(
+      new Set(
+        rawImages
+          .map((img) => migrateMediaUrl(img))
+          .filter((img): img is string => Boolean(img) && !isSupabaseStorageUrl(img)),
+      ),
+    ).slice(0, 10);
 
     xml += `  <property>\n`;
     xml += `    <reference_number>${xmlEscape(reference)}</reference_number>\n`;

@@ -38,6 +38,7 @@ import {
   Workflow,
 } from 'lucide-react';
 import { CONSOLE_NAV } from '../console-nav';
+import SidebarWhatsAppQr from './SidebarWhatsAppQr';
 import { SiteConfig } from '@/lib/config';
 
 export type ConsoleSidebarLang = 'en' | 'ar';
@@ -164,10 +165,7 @@ export default function ConsoleSidebar({ lang = 'en' }: { lang?: ConsoleSidebarL
       </nav>
 
       <div className="dg-side-foot">
-        <span className="dg-qr-box">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/admin/sierra-whatsapp-qr.png" alt="WhatsApp — Sierra Estates concierge" />
-        </span>
+        <SidebarWhatsAppQr lang={lang} />
         <div className="dg-side-tag">{copy.tag}</div>
         <div className="dg-side-phone">{SiteConfig.contact.whatsappDisplay}</div>
       </div>

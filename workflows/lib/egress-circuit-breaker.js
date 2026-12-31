@@ -37,10 +37,6 @@ function circuitFilePath(stateDir = DEFAULT_STATE_DIR) {
   return path.join(stateDir, CIRCUIT_FILENAME);
 }
 
-/**
- * Inspect an HTTP status code and/or error body/message to detect Supabase
- * egress quota or restriction failures.
- */
 function detectEgressQuotaError(status, detail) {
   const numericStatus = Number(status || 0);
   const text = typeof detail === 'string'
@@ -140,11 +136,6 @@ function clearCircuit(stateDir = DEFAULT_STATE_DIR) {
   }
 }
 
-/**
- * Compute a deterministic delta sync_hash for a unit/sheet row.
- * Combines the canonical computeUnitSyncHash identity with operational fields
- * (availability, status, contact_status, owner phone/name, media, notes).
- */
 function computeDeltaRowHash(row) {
   if (!row || typeof row !== 'object') return '';
   const baseHash = computeUnitSyncHash({

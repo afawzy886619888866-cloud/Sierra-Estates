@@ -1,12 +1,14 @@
 'use strict';
 /**
- * daily-e2e-health-report.js — Daily 8:00 PM Africa/Cairo E2E Health Report to Telegram.
+ * daily-e2e-health-report.js — Daily 8:00 PM Africa/Cairo E2E Health Report -> Telegram.
  *
  * Reports:
- *   - WhatsApp Gateway readyCount / total lines
- *   - Supabase sync status (egress circuit breaker + last delta sync timestamps)
- *   - Owner Outreach sent / replied today
- *   - Leila (line-2) client replies today
+ *   - WhatsApp Gateway readyCount / totalLines
+ *   - Supabase 4h delta sync & egress circuit breaker state
+ *   - Cloudflare R2 media status (zero images in Supabase Storage)
+ *   - Owner Outreach (line-6/line-7) sent / replied today
+ *   - Leila + OpenClaw (line-2) client replies today
+ *   - 3x3 Creative & Social publisher counts
  *   - Active errors count & top error summaries
  */
 const fs = require('node:fs');
@@ -19,7 +21,7 @@ const ROOT_DIR = path.resolve(__dirname, '..', '..');
 const DEFAULT_STATE_DIR = process.env.WF_STATE_DIR || path.join(ROOT_DIR, 'workflows', '.state');
 
 async function fetchGatewayReadyStats({ gatewayUrl, token, fetchImpl } = {}) {
-  const base = (gatewayUrl || process.env.WHATSAPP_API_URL || 'http://127.0.0.1:3005').replace(/\/+$/, '');
+  const base = (gatewayUrl || process.env.WHATSAPP_API_URL || 'http://127.0.0.1:2785').replace(/\/+$/, '');
   const fn = fetchImpl || globalThis.fetch;
   if (typeof fn !== 'function') return { readyCount: 0, totalLines: 0, ok: false, error: 'fetch_unavailable' };
   try {
@@ -51,8 +53,8 @@ function readLeilaRepliesToday(targetDate, stateDir = DEFAULT_STATE_DIR) {
         const entry = JSON.parse(line);
         const day = String(entry.at || entry.timestamp || '').slice(0, 10);
         const isLine2 = String(entry.session || entry.sessionId || '').toLowerCase() === 'line-2';
-        const isLeila = /leila|layla/i.test(String(entry.agent || entry.handledBy || ''));
-        if (day === targetDate && (isLine2 || isLeila)) count++;
+        const isConcierge = /leila|layla|openclaw/i.test(String(entry.agent || entry.handledBy || ''));
+        if (day === targetDate && (isLine2 || isConcierge)) count++;
       } catch {
         // skip malformed line
       }
@@ -95,6 +97,28 @@ function collectRecentErrors(stateDir = DEFAULT_STATE_DIR) {
   return errors;
 }
 
+function readCreativeStats(targetDate, stateDir = DEFAULT_STATE_DIR) {
+  const fp = path.join(stateDir, 'instinct-3x3-history.jsonl');
+  if (!fs.existsSync(fp)) return { creativeBundles: 0, socialPublished: 0 };
+  let creativeBundles = 0;
+  let socialPublished = 0;
+  try {
+    for (const line of fs.readFileSync(fp, 'utf8').split(/\r?\n/).filter(Boolean)) {
+      try {
+        const rec = JSON.parse(line);
+        if (String(rec.at || '').slice(0, 10) !== targetDate) continue;
+        if (rec.creativeStatus) creativeBundles++;
+        if (rec.socialStatus) socialPublished++;
+      } catch {
+        // skip
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return { creativeBundles, socialPublished };
+}
+
 async function buildDailyE2EHealthReport({
   targetDate = getCairoDate(),
   stateDir = DEFAULT_STATE_DIR,
@@ -102,6 +126,7 @@ async function buildDailyE2EHealthReport({
   gatewayStatsOverride,
   outreachReportOverride,
   leilaRepliesOverride,
+  creativeStatsOverride,
 } = {}) {
   const gateway = gatewayStatsOverride || (await fetchGatewayReadyStats({ fetchImpl }));
   const sync = readSyncStatus(stateDir);
@@ -109,18 +134,22 @@ async function buildDailyE2EHealthReport({
   const leilaReplies = typeof leilaRepliesOverride === 'number'
     ? leilaRepliesOverride
     : readLeilaRepliesToday(targetDate, stateDir);
+  const creative = creativeStatsOverride || readCreativeStats(targetDate, stateDir);
   const errors = collectRecentErrors(stateDir);
   if (!gateway.ok && gateway.error) errors.unshift(`Gateway check failed: ${gateway.error}`);
 
   const outreachSent = outreach?.sentToday ?? outreach?.totalContacted ?? 0;
   const outreachReplied = outreach?.repliesToday ?? outreach?.totalReplies ?? 0;
+  const r2Base = (process.env.R2_PUBLIC_BASE_URL || 'https://media.sierra-estates.net').replace(/\/+$/, '');
 
   const html = [
     `📊 <b>Sierra Estates — Daily 8:00 PM Cairo E2E Health Report (${targetDate})</b>`,
     `• <b>WhatsApp Gateway:</b> readyCount=${gateway.readyCount}/${gateway.totalLines} (${gateway.ok ? 'OK' : 'DEGRADED'})`,
     `• <b>Supabase Sync:</b> ${sync.circuitOpen ? `PAUSED (circuit open until ${sync.circuitUntil})` : 'HEALTHY (delta 4h)'} | units=${sync.unitsSyncLastAt} | sheets=${sync.sheetsSyncLastAt}`,
+    `• <b>Cloudflare R2 Media:</b> ${r2Base} (0 bytes Supabase Storage)`,
     `• <b>Owner Outreach (line-6/line-7):</b> sent=${outreachSent} | replied=${outreachReplied}`,
-    `• <b>Leila (line-2):</b> replies=${leilaReplies}`,
+    `• <b>Leila + OpenClaw (line-2):</b> replies=${leilaReplies}`,
+    `• <b>3x3 Creative / Social:</b> bundles=${creative.creativeBundles} | social=${creative.socialPublished}`,
     `• <b>Errors (${errors.length}):</b> ${errors.length ? errors.slice(0, 3).join(' ; ').replace(/[<>&]/g, '') : 'None ✅'}`,
   ].join('\n');
 
@@ -128,8 +157,10 @@ async function buildDailyE2EHealthReport({
     date: targetDate,
     gateway,
     sync,
+    r2Base,
     outreach: { sent: outreachSent, replied: outreachReplied },
     leilaReplies,
+    creative,
     errors,
     html,
   };
@@ -146,4 +177,5 @@ module.exports = {
   sendDailyE2EHealthReport,
   fetchGatewayReadyStats,
   readSyncStatus,
+  readCreativeStats,
 };

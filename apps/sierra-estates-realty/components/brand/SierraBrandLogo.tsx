@@ -97,7 +97,7 @@ export default function SierraBrandLogo({
 
   const brandNameEn = "SIERRA ESTATES";
   const brandNameAr = "سييرا إيستيتس";
-  const sloganEn = "THE BEST DECISIONS, AI-DRIVEN.";
+  const sloganEn = "BEST DECISIONS, AI-DRIVEN.";
   const sloganAr = "أفضل القرارات، مدعومة بالذكاء الاصطناعي";
 
   const titleText = isAr ? brandNameAr : brandNameEn;
@@ -355,7 +355,7 @@ export default function SierraBrandLogo({
               {/* Slogan Badges */}
               <div className="mt-2.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30">
                 <p className="text-[11px] font-extrabold tracking-widest uppercase text-amber-400">
-                  THE BEST DECISIONS, AI-DRIVEN · أفضل القرارات، مدعومة بالذكاء الاصطناعي
+                  BEST DECISIONS, AI-DRIVEN. · أفضل القرارات، مدعومة بالذكاء الاصطناعي
                 </p>
               </div>
 

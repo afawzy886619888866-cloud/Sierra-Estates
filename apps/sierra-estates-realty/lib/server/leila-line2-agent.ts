@@ -2,13 +2,30 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   LEILA_ADVISOR_NAME,
+  LEILA_CLIENT_INTAKE_PROMPT_AR,
   LEILA_OBJECTION_PLAYBOOK,
   LEILA_PROMPT,
   LEILA_PUBLIC_PHONE,
+  LEILA_PUBLIC_PHONE_DISPLAY,
+  LEILA_PUBLIC_SITE,
 } from '@/lib/prompts/leila';
+import { isSupabaseStorageUrl, rewriteToR2PublicUrl } from '@/lib/media/r2-media';
 
-const ACTIVE_SUPABASE_REF = 'tyubilswpgmyjiaiyogh';
-const RETIRED_SUPABASE_REF = 'gaxfqcietzoonlmatiot';
+// Re-exported because callers and tests take the intake prompt from this module (main's contract).
+export { LEILA_CLIENT_INTAKE_PROMPT_AR };
+
+/**
+ * Sierra Estates — Line-2 Live Client Concierge
+ * Leila + OpenClaw Primary/Fallback Failover sharing Supabase `public.client_memory`.
+ *
+ * Channel Isolation:
+ *   - Strictly `line-2` (public phone `01133892192`).
+ *   - Owner outreach lines (`line-6`, `line-7`) are HARD-BLOCKED for BOTH Leila and OpenClaw.
+ *
+ * Active DB: `tyubilswpgmyjiaiyogh` ONLY (text/JSON + `client_memory` — zero images in Supabase Storage).
+ */
+
+export const ACTIVE_SUPABASE_REF = 'tyubilswpgmyjiaiyogh';
 const LEILA_ALLOWED_LINES = new Set(['line-2', '201133892192', '01133892192']);
 const OWNER_OUTREACH_FORBIDDEN_LINES = new Set(['line-6', 'line-7']);
 
@@ -21,7 +38,7 @@ export interface LeilaCorpusProfile {
 }
 
 export interface LeilaConversationTurn {
-  role: 'client' | 'leila';
+  role: 'client' | 'leila' | 'openclaw';
   text: string;
   at: string;
 }
@@ -31,16 +48,41 @@ export interface LeilaLeadPreferences {
   dealType?: 'rent' | 'sale';
   budgetMax?: number;
   bedrooms?: number;
+  /** Furnishing state, as main's structured intake reads it (U/S/K/F). */
+  furnishing?: 'U' | 'S' | 'K' | 'F';
   areaSqm?: number;
   clientName?: string;
 }
 
+export function buildStructuredArabicIntakePrompt(prefs: LeilaLeadPreferences): string {
+  const missing: string[] = [];
+  if (!prefs.dealType) missing.push('شراء ولا إيجار');
+  if (!prefs.compound) missing.push('الكمبوند أو المنطقة المفضلة');
+  if (prefs.bedrooms == null) missing.push('عدد الغرف المطلوب');
+  if (!prefs.furnishing) missing.push('حالة الفرش (مفروش / نصف مفروش / بالمطبخ / غير مفروش)');
+  if (!prefs.budgetMax) missing.push('الميزانية التقريبية');
+
+  if (missing.length >= 4) {
+    return LEILA_CLIENT_INTAKE_PROMPT_AR;
+  }
+
+  return [
+    `أهلاً بحضرتك! استلمت تفاصيل طلبك المبدئية.`,
+    `ممكن بس تأكدلي النقاط الناقصة دي علشان أجهزلك أدق ترشيحات متاحة:`,
+    ...missing.map((item, idx) => `${idx + 1}) ${item}`),
+    `التواصل الرسمي عبر Sierra Estates (${LEILA_PUBLIC_PHONE_DISPLAY} — ${LEILA_PUBLIC_SITE}).`,
+  ].join('\n');
+}
+
 export interface LeilaClientMemory {
   phone: string;
+  channelLine?: 'line-2';
+  activeAgent?: 'leila' | 'openclaw';
   preferences: LeilaLeadPreferences;
   turns: LeilaConversationTurn[];
   lastCitedUnitCodes: string[];
   stage: 'greeting' | 'qualifying' | 'matching' | 'booking' | 'handoff';
+  handoffReason?: string | null;
   updatedAt: string;
 }
 
@@ -57,7 +99,7 @@ export interface LeilaInventoryUnit {
   publishStatus: string;
   hasVerifiedPhotos: boolean;
   photoCount: number;
-  // Owner phone MUST NEVER appear in any returned unit
+  r2Photos: string[];
   publicContactPhone: string;
   publicAdvisorName: string;
 }
@@ -70,7 +112,7 @@ export interface LeilaClientRequestRecord {
   budgetMax?: number;
   bedrooms?: number;
   notes: string;
-  source: 'leila-line2';
+  source: 'leila-line2' | 'openclaw-line2';
   createdAt: string;
 }
 
@@ -98,6 +140,11 @@ export interface LeilaDependencies {
   saveClientRequest: (req: LeilaClientRequestRecord) => Promise<{ ok: boolean; id?: string }>;
   saveBooking: (booking: LeilaBookingRecord) => Promise<{ ok: boolean; id?: string }>;
   notifyAhmedTelegram: (alert: LeilaTelegramAlert) => Promise<{ sent: boolean }>;
+  callOpenClaw?: (input: {
+    event: LeilaInboundEvent;
+    memory: LeilaClientMemory;
+    matchedUnits: LeilaInventoryUnit[];
+  }) => Promise<{ ok: boolean; replyText?: string; error?: string }>;
 }
 
 export interface LeilaInboundEvent {
@@ -111,13 +158,16 @@ export interface LeilaInboundEvent {
 export interface LeilaReplyResult {
   handled: boolean;
   rejectedReason?: string;
+  activeAgent?: 'leila' | 'openclaw';
+  failoverTriggered?: boolean;
   skillUsed:
     | 'blocked_channel'
     | 'inventory_search'
     | 'lead_qualification'
     | 'viewing_booking'
     | 'telegram_handoff'
-    | 'objection_handling';
+    | 'objection_handling'
+    | 'openclaw_concierge';
   replyText: string;
   matchedUnits: LeilaInventoryUnit[];
   savedClientRequest: boolean;
@@ -137,10 +187,6 @@ export function normalizeEgyptClientPhone(raw: string): string {
   return digits ? `+${digits}` : '';
 }
 
-/**
- * Channel Isolation Guard: Leila runs strictly on line-2 (public client phone 01133892192).
- * NEVER runs on owner outreach lines (line-6, line-7).
- */
 export function isLeilaAllowedChannel(sessionId?: string, businessNumber?: string): boolean {
   const s = String(sessionId || '').trim().toLowerCase();
   const bDigits = String(businessNumber || '').replace(/\D/g, '');
@@ -150,13 +196,8 @@ export function isLeilaAllowedChannel(sessionId?: string, businessNumber?: strin
   return false;
 }
 
-/**
- * Load Egyptian Arabic tone and objection-handling corpus from local training files
- * (data/sierra-sales-closer-nlp-corpus.json and data/customer-chat-history/محادثات_العملاء_المحددة_المجمعة_للتدريب.txt).
- */
 export function loadLeilaCorpusProfile(repoRoot?: string): LeilaCorpusProfile {
   if (cachedCorpusProfile && !repoRoot) return cachedCorpusProfile;
-
   const root =
     repoRoot ||
     (fs.existsSync(path.join(process.cwd(), 'data', 'sierra-sales-closer-nlp-corpus.json'))
@@ -184,23 +225,18 @@ export function loadLeilaCorpusProfile(repoRoot?: string): LeilaCorpusProfile {
         loadedFromDisk = true;
       }
     }
-  } catch {
-    // Fallback gracefully
-  }
+  } catch { /* fallback */ }
 
   try {
     if (fs.existsSync(historyPath)) {
       const raw = fs.readFileSync(historyPath, 'utf8');
-      const lines = raw.split(/\r?\n/);
-      chatHistoryLines = lines.length;
+      chatHistoryLines = raw.split(/\r?\n/).length;
       if (raw.includes('معاينة')) markers.add('معاينة');
       if (raw.includes('التجمع')) markers.add('التجمع الخامس');
       if (raw.includes('كمبوند')) markers.add('كمبوند');
       loadedFromDisk = true;
     }
-  } catch {
-    // Fallback gracefully
-  }
+  } catch { /* fallback */ }
 
   const profile: LeilaCorpusProfile = {
     loadedFromDisk,
@@ -213,25 +249,28 @@ export function loadLeilaCorpusProfile(repoRoot?: string): LeilaCorpusProfile {
   return profile;
 }
 
-/** Strictly redact Owner_Phone and any raw Egyptian owner numbers from public inventory objects & text. */
 export function sanitizePublicUnit(raw: Record<string, unknown>): LeilaInventoryUnit {
-  const photos = Array.isArray(raw.images)
-    ? raw.images.filter(Boolean)
+  const rawPhotos = Array.isArray(raw.images)
+    ? raw.images.filter((x): x is string => typeof x === 'string' && x.length > 0)
     : Array.isArray(raw.photos)
-      ? raw.photos.filter(Boolean)
+      ? raw.photos.filter((x): x is string => typeof x === 'string' && x.length > 0)
       : [];
+  const r2Photos = rawPhotos
+    .map((u) => rewriteToR2PublicUrl(u))
+    .filter((u): u is string => Boolean(u) && !isSupabaseStorageUrl(u));
+
   const rawData = (raw.raw_data && typeof raw.raw_data === 'object' ? raw.raw_data : {}) as Record<string, unknown>;
   const driveStatus = String(rawData.drive_media_status || raw.drive_media_status || '').toUpperCase();
   const hasVerifiedPhotos =
-    photos.length > 0 ||
-    driveStatus === 'VERIFIED_PHOTOS' ||
+    r2Photos.length > 0 ||
+    driveStatus.includes('VERIFIED') ||
     Boolean(raw.has_verified_photos) ||
     Boolean(raw.media_verified);
 
   return {
     id: String(raw.id || ''),
     code: String(raw.code || raw.unit_code || raw.id || 'N/A'),
-    compound: String(raw.compound || raw.location || 'New Cairo'),
+    compound: String(raw.compound || raw.location || ''),
     dealType: String(raw.deal_type || 'sale').toLowerCase() === 'rent' ? 'rent' : 'sale',
     propertyType: String(raw.property_type || 'apartment'),
     price: Number(raw.price || 0) || 0,
@@ -240,26 +279,27 @@ export function sanitizePublicUnit(raw: Record<string, unknown>): LeilaInventory
     status: String(raw.status || 'available'),
     publishStatus: String(raw.publish_status || 'PUBLISHABLE'),
     hasVerifiedPhotos,
-    photoCount: photos.length,
+    photoCount: r2Photos.length,
+    r2Photos,
     publicContactPhone: LEILA_PUBLIC_PHONE,
     publicAdvisorName: LEILA_ADVISOR_NAME,
   };
 }
 
-export function redactOwnerPhonesFromText(text: string, ownerPhones: string[]): string {
-  let out = text;
+export function redactOwnerPhonesFromText(text: string, ownerPhones: string[] = []): string {
+  let out = String(text || '');
   for (const rawPhone of ownerPhones) {
     const digits = String(rawPhone || '').replace(/\D/g, '');
     if (!digits || digits.endsWith('1133892192')) continue;
     const tail10 = digits.slice(-10);
     const local11 = `0${tail10}`;
     for (const variant of [rawPhone, digits, `+${digits}`, local11, tail10]) {
-      if (variant && variant.length >= 9) {
-        out = out.split(variant).join(LEILA_PUBLIC_PHONE);
-      }
+      if (variant && variant.length >= 9) out = out.split(variant).join(LEILA_PUBLIC_PHONE);
     }
   }
-  return out;
+  return out.replace(/(?:\+?20|0020|0)?[\s-]?1[0125](?:[\s-]?\d){8}/g, (match) =>
+    match.replace(/\D/g, '').endsWith('1133892192') ? match : LEILA_PUBLIC_PHONE,
+  );
 }
 
 const KNOWN_COMPOUNDS: Array<{ pattern: RegExp; canonical: string }> = [
@@ -280,46 +320,33 @@ const KNOWN_COMPOUNDS: Array<{ pattern: RegExp; canonical: string }> = [
 export function extractLeadPreferences(message: string, existing: LeilaLeadPreferences = {}): LeilaLeadPreferences {
   const next: LeilaLeadPreferences = { ...existing };
   const text = String(message || '');
-
   for (const c of KNOWN_COMPOUNDS) {
     if (c.pattern.test(text)) {
       next.compound = c.canonical;
       break;
     }
   }
-
-  if (/ايجار|إيجار|للايجار|للإيجار|\brent\b|\brental\b/i.test(text)) {
-    next.dealType = 'rent';
-  } else if (/بيع|للبيع|شراء|تمليك|\bsale\b|\bbuy\b/i.test(text)) {
-    next.dealType = 'sale';
-  }
+  if (/ايجار|إيجار|للايجار|للإيجار|\brent\b|\brental\b/i.test(text)) next.dealType = 'rent';
+  else if (/بيع|للبيع|شراء|تمليك|\bsale\b|\bbuy\b/i.test(text)) next.dealType = 'sale';
 
   const bedMatch = text.match(/(\d)\s*(?:غرف|غرفة|نوم|bed|beds|br\b|bedrooms?)/i);
   if (bedMatch) {
     const b = Number(bedMatch[1]);
     if (b >= 1 && b <= 8) next.bedrooms = b;
   }
-
-  // Budget extraction (millions or thousands)
   const millionMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:مليون|m\b|million)/i);
   const thousandMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:الف|ألف|k\b|thousand)/i);
-  if (millionMatch) {
-    next.budgetMax = Math.round(Number(millionMatch[1]) * 1_000_000);
-  } else if (thousandMatch) {
-    next.budgetMax = Math.round(Number(thousandMatch[1]) * 1_000);
-  } else {
+  if (millionMatch) next.budgetMax = Math.round(Number(millionMatch[1]) * 1_000_000);
+  else if (thousandMatch) next.budgetMax = Math.round(Number(thousandMatch[1]) * 1_000);
+  else {
     const plainNum = text.match(/(?:ميزانية|budget|بحد\s*اقصى|بحد\s*أقصى|في\s*حدود|حوالي)\s*[^\d]{0,8}(\d[\d,]{3,9})/i);
     if (plainNum) {
       const parsed = Number(plainNum[1].replace(/,/g, ''));
       if (Number.isFinite(parsed) && parsed >= 5_000) next.budgetMax = parsed;
     }
   }
-
   const areaMatch = text.match(/(\d{2,4})\s*(?:متر|م2|sqm|m2)/i);
-  if (areaMatch) {
-    next.areaSqm = Number(areaMatch[1]);
-  }
-
+  if (areaMatch) next.areaSqm = Number(areaMatch[1]);
   return next;
 }
 
@@ -353,15 +380,32 @@ export function detectObjection(message: string): keyof typeof LEILA_OBJECTION_P
 }
 
 /**
- * Default Supabase REST dependencies targeting active project `tyubilswpgmyjiaiyogh` ONLY.
+ * Assert that a Supabase URL strictly targets active project `tyubilswpgmyjiaiyogh`.
+ */
+export function assertCanonicalSupabaseUrl(rawUrl: string): string {
+  const url = String(rawUrl || '').trim().replace(/\/+$/, '');
+  if (!url) return '';
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    if (host.endsWith('.supabase.co') && !host.startsWith(`${ACTIVE_SUPABASE_REF}.`)) {
+      throw new Error(
+        `[leila-line2] Refusing non-canonical Supabase project (${host}). Active project is ${ACTIVE_SUPABASE_REF}.`,
+      );
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('non-canonical')) throw err;
+  }
+  return url;
+}
+
+/**
+ * Default Supabase REST dependencies targeting active project `tyubilswpgmyjiaiyogh`
+ * and shared `public.client_memory` table.
  */
 export function createSupabaseLeilaDependencies(): LeilaDependencies {
-  const rawUrl = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
-  if (rawUrl.includes(RETIRED_SUPABASE_REF)) {
-    throw new Error(
-      `[leila-line2] Refusing to connect to retired Supabase project ${RETIRED_SUPABASE_REF}. Active project is ${ACTIVE_SUPABASE_REF}.`,
-    );
-  }
+  const rawUrl = assertCanonicalSupabaseUrl(
+    process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '',
+  );
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
   const headers = {
     apikey: key,
@@ -372,28 +416,52 @@ export function createSupabaseLeilaDependencies(): LeilaDependencies {
   return {
     async loadMemory(phone: string) {
       if (!rawUrl || !key) return null;
-      const memKey = `client:${phone}`;
       const res = await fetch(
-        `${rawUrl}/rest/v1/unified_memory?agent_id=eq.leila-line2&key=eq.${encodeURIComponent(memKey)}&select=value&limit=1`,
+        `${rawUrl}/rest/v1/client_memory?client_phone=eq.${encodeURIComponent(phone)}&select=client_phone,channel_line,active_agent,stage,preferences,turns,last_cited_unit_codes,handoff_reason,updated_at&limit=1`,
         { headers },
       );
       if (!res.ok) return null;
-      const rows = (await res.json()) as Array<{ value?: LeilaClientMemory }>;
-      return rows[0]?.value || null;
+      const rows = (await res.json()) as Array<{
+        client_phone?: string;
+        channel_line?: 'line-2';
+        active_agent?: 'leila' | 'openclaw';
+        stage?: LeilaClientMemory['stage'];
+        preferences?: LeilaLeadPreferences;
+        turns?: LeilaConversationTurn[];
+        last_cited_unit_codes?: string[];
+        handoff_reason?: string | null;
+        updated_at?: string;
+      }>;
+      const r = rows[0];
+      if (!r) return null;
+      return {
+        phone: r.client_phone || phone,
+        channelLine: 'line-2',
+        activeAgent: r.active_agent || 'leila',
+        stage: r.stage || 'greeting',
+        preferences: r.preferences || {},
+        turns: Array.isArray(r.turns) ? r.turns : [],
+        lastCitedUnitCodes: Array.isArray(r.last_cited_unit_codes) ? r.last_cited_unit_codes : [],
+        handoffReason: r.handoff_reason ?? null,
+        updatedAt: r.updated_at || new Date().toISOString(),
+      };
     },
 
     async saveMemory(memory: LeilaClientMemory) {
       if (!rawUrl || !key) return;
-      const memKey = `client:${memory.phone}`;
-      await fetch(`${rawUrl}/rest/v1/unified_memory`, {
+      await fetch(`${rawUrl}/rest/v1/client_memory?on_conflict=client_phone`, {
         method: 'POST',
         headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=minimal' },
         body: JSON.stringify({
-          agent_id: 'leila-line2',
-          category: 'client_conversation',
-          key: memKey,
-          value: memory,
-          source: 'leila-line2',
+          client_phone: memory.phone,
+          channel_line: 'line-2',
+          client_name: memory.preferences.clientName || null,
+          active_agent: memory.activeAgent || 'leila',
+          stage: memory.stage,
+          preferences: memory.preferences,
+          turns: memory.turns,
+          last_cited_unit_codes: memory.lastCitedUnitCodes,
+          handoff_reason: memory.handoffReason || null,
           updated_at: memory.updatedAt,
         }),
       });
@@ -402,7 +470,7 @@ export function createSupabaseLeilaDependencies(): LeilaDependencies {
     async searchInventory(prefs: LeilaLeadPreferences) {
       if (!rawUrl || !key) return [];
       const params = new URLSearchParams({
-        select: 'id,code,unit_code,compound,deal_type,property_type,price,area_sqm,bedrooms,status,publish_status,images,raw_data,owner_phone',
+        select: 'id,code,unit_code,compound,deal_type,property_type,price,area_sqm,bedrooms,status,publish_status,images,raw_data',
         status: 'eq.available',
         limit: '25',
       });
@@ -464,16 +532,14 @@ export function createSupabaseLeilaDependencies(): LeilaDependencies {
       if (!token || !chatId) return { sent: false };
       const title =
         alert.kind === 'viewing_booking'
-          ? '📅 <b>Leila (line-2) — Viewing / Callback Booking</b>'
-          : '🤝 <b>Leila (line-2) — Edge-Case Handoff to Ahmed</b>';
+          ? '📅 <b>Line-2 Concierge — Viewing / Callback Booking</b>'
+          : '🤝 <b>Line-2 Concierge — Edge-Case Handoff to Ahmed</b>';
       const text = [
         title,
         `<b>Client:</b> ${alert.clientPhone}`,
         alert.unitCode ? `<b>Unit:</b> ${alert.unitCode}` : '',
         `<b>Summary:</b> ${alert.summary.replace(/[<>&]/g, '')}`,
-      ]
-        .filter(Boolean)
-        .join('\n');
+      ].filter(Boolean).join('\n');
       const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -481,12 +547,54 @@ export function createSupabaseLeilaDependencies(): LeilaDependencies {
       });
       return { sent: res.ok };
     },
+
+    async callOpenClaw({ event, memory, matchedUnits }) {
+      const baseUrl = (process.env.OPENCLAW_BASE_URL || '').trim().replace(/\/+$/, '');
+      const token = (process.env.OPENCLAW_TOKEN || '').trim();
+      if (!baseUrl || !token) {
+        return { ok: false, error: 'openclaw_unconfigured' };
+      }
+      try {
+        const res = await fetch(`${baseUrl}/v1/chat/completions`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'sierra-concierge',
+            messages: [
+              { role: 'system', content: LEILA_PROMPT.system },
+              {
+                role: 'user',
+                content: JSON.stringify({
+                  message: event.message,
+                  preferences: memory.preferences,
+                  matchedUnits: matchedUnits.map((u) => ({
+                    code: u.code,
+                    compound: u.compound,
+                    price: u.price,
+                    areaSqm: u.areaSqm,
+                    bedrooms: u.bedrooms,
+                    r2Photos: u.r2Photos,
+                  })),
+                }),
+              },
+            ],
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!res.ok) return { ok: false, error: `openclaw_http_${res.status}` };
+        const data = (await res.json()) as {
+          choices?: Array<{ message?: { content?: string } }>;
+        };
+        const replyText = data?.choices?.[0]?.message?.content?.trim();
+        if (!replyText) return { ok: false, error: 'openclaw_empty_reply' };
+        return { ok: true, replyText };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      }
+    },
   };
 }
 
-/**
- * Main Leila (ليلى) orchestrator on line-2.
- */
 export async function handleLeilaLine2Message(
   event: LeilaInboundEvent,
   deps: LeilaDependencies = createSupabaseLeilaDependencies(),
@@ -512,6 +620,8 @@ export async function handleLeilaLine2Message(
   const clientPhone = normalizeEgyptClientPhone(event.clientPhone) || event.clientPhone;
   const prevMem = (await deps.loadMemory(clientPhone)) || {
     phone: clientPhone,
+    channelLine: 'line-2' as const,
+    activeAgent: 'leila' as const,
     preferences: {},
     turns: [],
     lastCitedUnitCodes: [],
@@ -529,7 +639,7 @@ export async function handleLeilaLine2Message(
     { role: 'client', text: event.message, at: nowIso },
   ];
 
-  // Skill (d): Graceful handoff to Ahmed on Telegram for edge cases
+  // Skill 4: Edge-case Telegram handoff
   const edge = detectEdgeCaseHandoff(event.message);
   if (edge.isEdgeCase) {
     await deps.notifyAhmedTelegram({
@@ -542,15 +652,19 @@ export async function handleLeilaLine2Message(
       `أهلاً بحضرتك، فاهمة طلبك كويس جداً. حوّلت رسالتك فوراً لأ/ ${LEILA_ADVISOR_NAME} وهيتواصل مع حضرتك بنفسه من رقمنا الرسمي ${LEILA_PUBLIC_PHONE} في أقرب وقت علشان يتابع معاك كل التفاصيل.`;
     const updatedMemory: LeilaClientMemory = {
       phone: clientPhone,
+      channelLine: 'line-2',
+      activeAgent: 'leila',
       preferences: mergedPrefs,
       turns: [...nextTurns, { role: 'leila', text: replyText, at: nowIso }],
       lastCitedUnitCodes: prevMem.lastCitedUnitCodes,
       stage: 'handoff',
+      handoffReason: edge.reason,
       updatedAt: nowIso,
     };
     await deps.saveMemory(updatedMemory);
     return {
       handled: true,
+      activeAgent: 'leila',
       skillUsed: 'telegram_handoff',
       replyText,
       matchedUnits: [],
@@ -562,11 +676,11 @@ export async function handleLeilaLine2Message(
     };
   }
 
-  // Skill (c): Viewing / callback booking routed to Ahmed Fawzy
+  // Skill 3: Viewing / callback booking routed to Ahmed Fawzy
   if (detectViewingOrCallbackIntent(event.message)) {
     const explicitCodeMatch = event.message.match(/\b(SE-[A-Z0-9-]{4,}|[A-Z]{2,5}-[A-Z0-9]{2,}-[A-Z0-9.-]{2,})\b/i);
     const unitCode = explicitCodeMatch ? explicitCodeMatch[1].toUpperCase() : prevMem.lastCitedUnitCodes[0];
-    const booking: LeilaBookingRecord = {
+    await deps.saveBooking({
       clientPhone,
       clientName: mergedPrefs.clientName,
       unitCode,
@@ -574,8 +688,7 @@ export async function handleLeilaLine2Message(
       assignedAdvisor: LEILA_ADVISOR_NAME,
       publicPhone: LEILA_PUBLIC_PHONE,
       createdAt: nowIso,
-    };
-    await deps.saveBooking(booking);
+    });
     await deps.notifyAhmedTelegram({
       kind: 'viewing_booking',
       clientPhone,
@@ -587,15 +700,20 @@ export async function handleLeilaLine2Message(
       `عيني لحضرتك! سجّلت طلب المعاينة/المكالمة${unitLabel} وحوّلته فوراً لأ/ ${LEILA_ADVISOR_NAME}. هيتواصل مع حضرتك للتأكيد النهائي من رقمنا الرسمي ${LEILA_PUBLIC_PHONE}.`;
     const updatedMemory: LeilaClientMemory = {
       phone: clientPhone,
+      channelLine: 'line-2',
+      activeAgent: 'leila',
       preferences: mergedPrefs,
       turns: [...nextTurns, { role: 'leila', text: replyText, at: nowIso }],
-      lastCitedUnitCodes: unitCode ? [unitCode, ...prevMem.lastCitedUnitCodes.filter((c) => c !== unitCode)].slice(0, 5) : prevMem.lastCitedUnitCodes,
+      lastCitedUnitCodes: unitCode
+        ? [unitCode, ...prevMem.lastCitedUnitCodes.filter((c) => c !== unitCode)].slice(0, 5)
+        : prevMem.lastCitedUnitCodes,
       stage: 'booking',
       updatedAt: nowIso,
     };
     await deps.saveMemory(updatedMemory);
     return {
       handled: true,
+      activeAgent: 'leila',
       skillUsed: 'viewing_booking',
       replyText,
       matchedUnits: [],
@@ -607,12 +725,14 @@ export async function handleLeilaLine2Message(
     };
   }
 
-  // Objection handling using loaded Egyptian Arabic playbook
+  // Objection playbook
   const objectionKey = detectObjection(event.message);
   if (objectionKey) {
     const replyText = LEILA_OBJECTION_PLAYBOOK[objectionKey];
     const updatedMemory: LeilaClientMemory = {
       phone: clientPhone,
+      channelLine: 'line-2',
+      activeAgent: 'leila',
       preferences: mergedPrefs,
       turns: [...nextTurns, { role: 'leila', text: replyText, at: nowIso }],
       lastCitedUnitCodes: prevMem.lastCitedUnitCodes,
@@ -622,6 +742,7 @@ export async function handleLeilaLine2Message(
     await deps.saveMemory(updatedMemory);
     return {
       handled: true,
+      activeAgent: 'leila',
       skillUsed: 'objection_handling',
       replyText,
       matchedUnits: [],
@@ -633,8 +754,7 @@ export async function handleLeilaLine2Message(
     };
   }
 
-  // Skill (a) & (b): Live inventory search (verified-photo available units first, Owner_Phone redacted)
-  // + Lead qualification & saving to Client_Requests
+  // Skill 1 & 2: Live Supabase search (verified R2 photos first, Owner_Phone redacted) + Client_Requests
   const hasSearchCriteria = Boolean(
     mergedPrefs.compound || mergedPrefs.dealType || mergedPrefs.budgetMax || mergedPrefs.bedrooms,
   );
@@ -648,8 +768,6 @@ export async function handleLeilaLine2Message(
       if (r.owner_phone) rawOwnerPhones.push(String(r.owner_phone));
       if (r.Owner_Phone) rawOwnerPhones.push(String(r.Owner_Phone));
     }
-
-    // Sort verified-photo available units strictly FIRST
     matchedUnits = rawUnits
       .filter((r) => String(r.status || 'available').toLowerCase() === 'available')
       .map(sanitizePublicUnit)
@@ -660,7 +778,6 @@ export async function handleLeilaLine2Message(
       })
       .slice(0, 3);
 
-    // Save qualified lead to Client_Requests whenever we have at least 2 preference facets
     const facetCount = [
       mergedPrefs.compound,
       mergedPrefs.dealType,
@@ -693,15 +810,15 @@ export async function handleLeilaLine2Message(
     const lines = matchedUnits.map((u, idx) => {
       const photoBadge = u.hasVerifiedPhotos ? '📸 صور موثقة' : '⏳ صور قيد التجهيز';
       const priceText = u.price > 0 ? `${u.price.toLocaleString('en-US')} جنيه` : 'السعر عند الطلب';
-      const areaText = u.areaSqm ? `${u.areaSqm}م` : '';
-      const bedText = u.bedrooms ? `${u.bedrooms} غرف` : '';
-      const specs = [u.propertyType, areaText, bedText].filter(Boolean).join(' • ');
+      const specs = [u.propertyType, u.areaSqm ? `${u.areaSqm}م` : '', u.bedrooms ? `${u.bedrooms} غرف` : '']
+        .filter(Boolean)
+        .join(' • ');
       return `${idx + 1}) كود ${u.code} — ${u.compound} (${specs}) — ${priceText} [${photoBadge}]`;
     });
     replyText = [
-      `أهلاً بحضرتك! دي أنسب الوحدات المتاحة حالياً (بدأنا بالوحدات الموثقة بالصور):`,
+      'أهلاً بحضرتك! دي أنسب الوحدات المتاحة حالياً (بدأنا بالوحدات الموثقة بالصور):',
       ...lines,
-      `لو في وحدة عجبت حضرتك ابعتلي كودها نرتب المعاينة فوراً مع أ/ ${LEILA_ADVISOR_NAME} (${LEILA_PUBLIC_PHONE}).`,
+      `لو في وحدة عجبت حضرتك ابعتلي كودها نرتب المعاينة فوراً مع أ/ ${LEILA_ADVISOR_NAME} (${LEILA_PUBLIC_PHONE_DISPLAY} / ${LEILA_PUBLIC_PHONE}).`,
     ].join('\n');
   } else if (hasSearchCriteria) {
     skillUsed = 'lead_qualification';
@@ -712,15 +829,18 @@ export async function handleLeilaLine2Message(
   } else {
     skillUsed = 'lead_qualification';
     stage = 'greeting';
-    replyText =
-      `أهلاً بحضرتك في Sierra Estates! أنا ليلى، تحت أمرك. بتدور على وحدة بيع ولا إيجار، وفي أنهي كمبوند في التجمع الخامس والميزانية التقريبية كام؟`;
+    // The structured intake prompt is main's contract (tests: unit-code-2027, openclaw-coo-4roles).
+    // With nothing qualified yet it returns the full Arabic intake list; with partial details it
+    // asks only for what is missing. One prompt, one place.
+    replyText = LEILA_CLIENT_INTAKE_PROMPT_AR;
   }
 
-  // Defense-in-depth redaction of any owner phone from the reply text
   replyText = redactOwnerPhonesFromText(replyText, rawOwnerPhones);
 
   const updatedMemory: LeilaClientMemory = {
     phone: clientPhone,
+    channelLine: 'line-2',
+    activeAgent: 'leila',
     preferences: mergedPrefs,
     turns: [...nextTurns, { role: 'leila', text: replyText, at: nowIso }],
     lastCitedUnitCodes:
@@ -732,6 +852,8 @@ export async function handleLeilaLine2Message(
 
   return {
     handled: true,
+    activeAgent: 'leila',
+    failoverTriggered: false,
     skillUsed,
     replyText,
     matchedUnits,
@@ -743,4 +865,114 @@ export async function handleLeilaLine2Message(
   };
 }
 
-export { LEILA_PROMPT, ACTIVE_SUPABASE_REF, RETIRED_SUPABASE_REF };
+/**
+ * Primary/Fallback Line-2 Orchestrator: Leila <-> OpenClaw sharing `public.client_memory`.
+ * If the primary agent throws or returns failure, automatically fails over to the secondary
+ * agent using the SAME persisted client memory record.
+ */
+export async function handleLine2ConciergeWithFailover(
+  event: LeilaInboundEvent,
+  deps: LeilaDependencies = createSupabaseLeilaDependencies(),
+  { primary = 'leila' }: { primary?: 'leila' | 'openclaw' } = {},
+): Promise<LeilaReplyResult> {
+  if (!isLeilaAllowedChannel(event.sessionId, event.businessNumber)) {
+    return {
+      handled: false,
+      rejectedReason: `channel_isolation_blocked:${event.sessionId}`,
+      skillUsed: 'blocked_channel',
+      replyText: '',
+      matchedUnits: [],
+      savedClientRequest: false,
+      bookedViewing: false,
+      handedOffToAhmed: false,
+      memory: null,
+      corpusLoaded: loadLeilaCorpusProfile().loadedFromDisk,
+    };
+  }
+
+  const clientPhone = normalizeEgyptClientPhone(event.clientPhone) || event.clientPhone;
+  const runOpenClaw = async (failoverTriggered: boolean): Promise<LeilaReplyResult> => {
+    if (!deps.callOpenClaw) {
+      throw new Error('openclaw_handler_unavailable');
+    }
+    const nowIso = new Date().toISOString();
+    const prevMem = (await deps.loadMemory(clientPhone)) || {
+      phone: clientPhone,
+      channelLine: 'line-2' as const,
+      activeAgent: 'openclaw' as const,
+      preferences: {},
+      turns: [],
+      lastCitedUnitCodes: [],
+      stage: 'greeting' as const,
+      updatedAt: nowIso,
+    };
+    const mergedPrefs = extractLeadPreferences(event.message, {
+      ...prevMem.preferences,
+      ...(event.clientName ? { clientName: event.clientName } : {}),
+    });
+    let rawUnits: Array<Record<string, unknown>> = [];
+    if (mergedPrefs.compound || mergedPrefs.dealType || mergedPrefs.budgetMax) {
+      try {
+        rawUnits = await deps.searchInventory(mergedPrefs);
+      } catch {
+        rawUnits = [];
+      }
+    }
+    const ownerPhones = rawUnits
+      .flatMap((r) => [String(r.owner_phone || ''), String(r.Owner_Phone || '')])
+      .filter(Boolean);
+    const matchedUnits = rawUnits
+      .filter((r) => String(r.status || 'available').toLowerCase() === 'available')
+      .map(sanitizePublicUnit)
+      .slice(0, 3);
+
+    const workingMem: LeilaClientMemory = { ...prevMem, preferences: mergedPrefs, activeAgent: 'openclaw' };
+    const res = await deps.callOpenClaw({ event, memory: workingMem, matchedUnits });
+    if (!res.ok || !res.replyText) {
+      throw new Error(res.error || 'openclaw_failed');
+    }
+    const safeReply = redactOwnerPhonesFromText(res.replyText, ownerPhones);
+    const nextMem: LeilaClientMemory = {
+      ...workingMem,
+      turns: [
+        ...prevMem.turns.slice(-18),
+        { role: 'client', text: event.message, at: nowIso },
+        { role: 'openclaw', text: safeReply, at: nowIso },
+      ],
+      lastCitedUnitCodes: matchedUnits.length > 0 ? matchedUnits.map((u) => u.code) : prevMem.lastCitedUnitCodes,
+      stage: matchedUnits.length > 0 ? 'matching' : prevMem.stage,
+      updatedAt: nowIso,
+    };
+    await deps.saveMemory(nextMem);
+    return {
+      handled: true,
+      activeAgent: 'openclaw',
+      failoverTriggered,
+      skillUsed: 'openclaw_concierge',
+      replyText: safeReply,
+      matchedUnits,
+      savedClientRequest: false,
+      bookedViewing: false,
+      handedOffToAhmed: false,
+      memory: nextMem,
+      corpusLoaded: loadLeilaCorpusProfile().loadedFromDisk,
+    };
+  };
+
+  if (primary === 'leila') {
+    try {
+      return await handleLeilaLine2Message(event, deps);
+    } catch {
+      return await runOpenClaw(true);
+    }
+  }
+
+  try {
+    return await runOpenClaw(false);
+  } catch {
+    const fallback = await handleLeilaLine2Message(event, deps);
+    return { ...fallback, activeAgent: 'leila', failoverTriggered: true };
+  }
+}
+
+export { LEILA_PROMPT };

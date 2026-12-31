@@ -130,6 +130,25 @@ const RECONTACT_DAYS_MASSIVE = parseInt(process.env.PACE_RECONTACT_DAYS_MASSIVE 
 const CONCIERGE_LINE = 'line-2'; // Hermes Sales #1 (+201133892192) — hard-excluded everywhere
 const PROTECTED_SALES_ARENA_LINES = new Set(['line-2', 'line-3', 'line-4', 'line-5']); // 2x2 Sales Arena (Hermes: line-2/3, OpenClaw: line-4/5)
 
+function isSkippedConflictOrReviewRow(row) {
+  if (!row || typeof row !== 'object') return false;
+  const fields = [
+    row.tab,
+    row.source_tab,
+    row.sheet_tab,
+    row.status,
+    row.publish_status,
+    row.availability,
+    row.Availablty,
+    row.Listing_Status,
+    row.Contact_Status,
+    row.review_status,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return /\bconflicts?\b|needs_review|needs\s+review|review_required/i.test(fields);
+}
+
 function log(...args) {
   console.log(new Date().toISOString(), '[paced-outreach]', ...args);
 }
@@ -317,6 +336,7 @@ async function loadCandidates() {
       const status = String(r.Listing_Status || r.Availability || r.availability || r.status || '').toLowerCase().trim();
       const contactStatus = String(r.Contact_Status || r.contact_status || '').toLowerCase().trim();
       if (skipStatus.includes(status) || ['sold', 'rented', 'unavailable'].includes(contactStatus)) continue;
+      if (isSkippedConflictOrReviewRow(r)) continue;
 
       const rawPhone = r.Mobile || r.Phone || r.owner_phone || r.Owner_Mobile_Internal || r.mobile;
       const phone = normalizePhone(rawPhone);
@@ -369,6 +389,7 @@ async function loadCandidates() {
         const status = String(r.status || '').toLowerCase().trim();
         const avail = String(r.availability || '').toLowerCase().trim();
         if (skipStatus.includes(status) || ['sold', 'rented', 'unavailable'].includes(avail)) continue;
+        if (isSkippedConflictOrReviewRow(r)) continue;
         const phone = normalizePhone(r.owner_phone);
         if (!phone || !/^201[0125]\d{8}$/.test(phone)) continue;
         const entry = {

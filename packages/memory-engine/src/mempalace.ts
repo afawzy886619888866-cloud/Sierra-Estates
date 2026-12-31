@@ -31,13 +31,12 @@ export class MemoryPalace {
       id: 'system-backend-authoritative-supabase',
       room: 'system',
       drawer: 'architecture',
-      content: 'Supabase is the primary authoritative backend, PostgreSQL database, Auth, and Vector memory engine for Sierra Estates (Project Ref: tyubilswpgmyjiaiyogh, URL: https://tyubilswpgmyjiaiyogh.supabase.co), fully replacing Firebase across all listings, leads, profiles, and agent memory systems.',
+      content: 'Supabase is the primary authoritative backend, PostgreSQL database, Auth, and Vector memory engine for Sierra Estates (Project Ref: tyubilswpgmyjiaiyogh, URL: https://tyubilswpgmyjiaiyogh.supabase.co) across all listings, leads, profiles, and agent memory systems.',
       metadata: {
         provider: 'supabase',
         projectRef: 'tyubilswpgmyjiaiyogh',
         url: 'https://tyubilswpgmyjiaiyogh.supabase.co',
         status: 'active-primary',
-        replaces: 'firebase',
       },
       timestamp: new Date().toISOString(),
     });

@@ -66,7 +66,7 @@ def main():
     # 1. Fetch Online Sheet rows (gid=1734301610)
     print("1. Fetching current online Google Sheet (gid=1734301610)...")
     sheet_id = '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY'
-    gid = '1127958606'
+    gid = '1734301610'
     url = f'https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&gid={gid}'
     try:
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
@@ -283,7 +283,7 @@ def main():
         json.dump(merged_units, f, ensure_ascii=False, indent=2)
     print(f"Written updated app data JSON: {out_json}")
 
-    # 6. Generate Google Sheet Ready CSV (matching GID 1127958606 schema)
+    # 6. Generate Google Sheet Ready CSV (matching GID 1734301610 schema)
     out_sheet_csv = 'data/Sierra_Estates_Merged_Google_Sheet_Import.csv'
     sheet_headers = [
         "Timestamp", "NO", "تاريخ اخر تحديث ", "Name", "Mobile", "Availablty", 

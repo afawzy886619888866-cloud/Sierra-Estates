@@ -68,7 +68,7 @@
  *      (1380000 = 23 min),
  *      WF_OWNER_CONTACT_DAILY_CAP (40 per line), WF_DRY_RUN,
  *      WF_OUTREACH_AVAILABILITIES, WF_OUTREACH_ACTIVE_HOURS (12-20)
- * Exit: 0 ok · 2 unconfigured · 1 error
+ * Exit: 0 ok · 2 unconfigured · 4 deliberately skipped (reason on the SKIPPED line) · 1 error
  */
 const fs = require('fs');
 const path = require('path');
@@ -83,12 +83,12 @@ const { MASTER, ownerLane } = require('../../config/sierra-config.cjs');
 const { loadFeedbackExcludeSet } = require('../lib/owner-feedback-registry');
 const { loadAllClaimedPhones, readLocalLedgers, claimOutreachPhone, releaseOutreachClaim, isClaimableOwnerRow } = require('../lib/outreach-dedupe');
 
-const HARD_EXCLUDED_OUTREACH_LINES = new Set(['line-2']); // Flagship concierge line (+201133892192) — NEVER used for cold outreach
-const META_SAFE_ALLOWED_OUTREACH_LINES = new Set(['line-6', 'line-7']); // Dedicated owner outreach lines only
+const HARD_EXCLUDED_OUTREACH_LINES = new Set(['line-2']); // Live clients ONLY (Leila + OpenClaw)
+const META_SAFE_ALLOWED_OUTREACH_LINES = new Set(['line-6', 'line-7']); // Dedicated owner outreach lines ONLY
 const META_SAFE_MIN_PER_HOUR = 3;
 const META_SAFE_MAX_PER_HOUR = 4;
-const META_SAFE_MIN_JITTER_MS = 3 * 60 * 1000; // 3 minutes
-const META_SAFE_MAX_JITTER_MS = 7 * 60 * 1000; // 7 minutes
+const META_SAFE_MIN_JITTER_MS = 3 * 60 * 1000;
+const META_SAFE_MAX_JITTER_MS = 7 * 60 * 1000;
 
 function nextMetaSafeJitterMs(rng = Math.random) {
   const r = Math.min(1, Math.max(0, Number(rng())));
@@ -112,6 +112,20 @@ function isSkippedConflictOrReviewRow(row) {
     .filter(Boolean)
     .join(' ');
   return /\bconflicts?\b|needs_review|needs\s+review|review_required/i.test(fields);
+}
+
+function cairoHourOf(d = new Date()) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Africa/Cairo',
+      hour: '2-digit',
+      hour12: false,
+    }).formatToParts(d);
+    const val = parseInt((parts.find((p) => p.type === 'hour') || {}).value || '0', 10);
+    return Number.isFinite(val) ? val % 24 : d.getUTCHours();
+  } catch {
+    return (d.getUTCHours() + 2) % 24;
+  }
 }
 
 function evaluateMetaSafeRateLimit({
@@ -157,37 +171,6 @@ function evaluateMetaSafeRateLimit({
   };
 }
 
-function cairoHourOf(d = new Date()) {
-  try {
-    const parts = new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Africa/Cairo',
-      hour12: false,
-      hour: '2-digit',
-    }).formatToParts(d);
-    const raw = parseInt((parts.find((p) => p.type === 'hour') || {}).value || '0', 10);
-    return raw % 24;
-  } catch {
-    return d.getHours();
-  }
-}
-
-function validateOutreachDispatch({ sessionName, nowDate = new Date(), activeHours = [12, 20] } = {}) {
-  const line = String(sessionName || '').trim().toLowerCase();
-  if (HARD_EXCLUDED_OUTREACH_LINES.has(line)) {
-    return { allowed: false, reason: 'line_2_hard_excluded' };
-  }
-  const hour = cairoHourOf(nowDate);
-  const [startH, endH] = activeHours;
-  if (hour < startH || hour >= endH) {
-    return { allowed: false, reason: `outside_cairo_window:${hour}:00` };
-  }
-  return { allowed: true, reason: 'ok', cairoHour: hour, sessionName: line || 'default' };
-}
-
-function computeNextFollowupDate(d = new Date(), hoursAhead = 24) {
-  return formatCairoDate(new Date(d.getTime() + hoursAhead * 60 * 60 * 1000));
-}
-
 const WRITE_URL = process.env.WF_SHEET_WRITE_URL;
 const WRITE_SECRET = process.env.WF_SHEET_WRITE_SECRET;
 
@@ -204,20 +187,11 @@ function formatCairoDate(d = new Date()) {
   }
 }
 
-async function writeSheetDate(phone, rawMobile, dateStr, extra = {}) {
+async function writeSheetDate(phone, rawMobile, dateStr) {
   if (!WRITE_URL || !WRITE_SECRET || DRY_RUN) return;
-  const nextFollowupDate = extra.nextFollowupDate || computeNextFollowupDate(new Date(), 24);
-  const baseFields = {
-    date: dateStr,
-    lastContact: dateStr,
-    outreachStatus: extra.outreachStatus || 'CONTACTED',
-    assignedTo: extra.assignedTo || 'Bot-Outreach',
-    nextFollowupDate,
-    ...(extra.unitCode ? { unitCode: extra.unitCode } : {}),
-  };
   const rows = [];
-  if (rawMobile) rows.push({ phone: rawMobile, ...baseFields });
-  if (phone && phone !== rawMobile) rows.push({ phone, ...baseFields });
+  if (rawMobile) rows.push({ phone: rawMobile, date: dateStr });
+  if (phone && phone !== rawMobile) rows.push({ phone, date: dateStr });
   if (!rows.length) return;
   try {
     const res = await fetch(WRITE_URL, {
@@ -857,9 +831,22 @@ async function main() {
   const hr = cairoNow().getHours();
   if (hr < ACTIVE_HOURS[0] || hr >= ACTIVE_HOURS[1]) {
     summary.skippedHours = true;
+    summary.skipped = true;
+    summary.reason = 'outside_active_hours';
     console.log(`outside active hours (${hr}:00 Cairo, window ${ACTIVE_HOURS[0]}:00-${ACTIVE_HOURS[1]}:00) — nothing sent`);
+    // A DELIBERATE SKIP IS NOT A SUCCESS (2026-12-30). This used to exit 0 with
+    // nothing but a console line, so the runner recorded a green run and a lane
+    // that had sent nothing for ten days looked healthy on every dashboard. The
+    // skip is now announced with a marker the runner reads and exits 4, which the
+    // runner labels 'skipped:<reason>' instead of 'ok'.
+    //
+    // WHY 4 AND NOT 3: workflows/24-propertyfinder-ad-push/push.js already exits
+    // 3 for 'unconfigured' (missing Supabase env), and that is a fault, not a
+    // decision. Reusing 3 here would have relabelled a broken workflow as a
+    // deliberate skip - the same class of lie this change is fixing.
+    console.log(`SKIPPED: outside_active_hours — ${hr}:00 Cairo, window ${ACTIVE_HOURS[0]}:00-${ACTIVE_HOURS[1]}:00`);
     console.log(`SUMMARY ${JSON.stringify(summary)}`);
-    process.exit(0);
+    process.exit(4);
   }
 
   // Gateway pre-flight — resolve the pool, keep only READY lines for this slot.
@@ -878,10 +865,6 @@ async function main() {
       }
     } catch (_) {}
     for (const e of poolEntries) {
-      if (HARD_EXCLUDED_OUTREACH_LINES.has(String(e.name || '').trim().toLowerCase())) {
-        console.log(`pool session ${e.name}: HARD-EXCLUDED (concierge line never used for outreach)`);
-        continue;
-      }
       try {
         const one = await gw.statusFor(e.uuid);
         console.log(`pool session ${e.name} (${e.uuid.slice(0, 8)}): ${one.status}${one.phone ? ` ${one.phone}` : ''}`);
@@ -891,16 +874,22 @@ async function main() {
       }
     }
     if (!readyEntries.length && !DRY_RUN) {
-      console.log('no pool session ready — retry at next cron tick');
+      summary.skipped = true;
+      summary.reason = 'no_ready_line';
+      console.log(`no pool session ready (${poolEntries.length} configured, 0 ready) — retry at next cron tick`);
+      console.log(`SKIPPED: no_ready_line — ${poolEntries.length} session(s) configured, none ready`);
       console.log(`SUMMARY ${JSON.stringify(summary)}`);
-      process.exit(0);
+      process.exit(4);
     }
   } else {
     const st = await gw.status().catch(() => ({ status: 'offline' }));
     if (st.status !== 'ready' && !DRY_RUN) {
+      summary.skipped = true;
+      summary.reason = 'gateway_not_ready';
       console.log(`gateway session not ready (${st.status}) — retry at next cron tick`);
+      console.log(`SKIPPED: gateway_not_ready — session status ${st.status}`);
       console.log(`SUMMARY ${JSON.stringify(summary)}`);
-      process.exit(0);
+      process.exit(4);
     }
   }
   console.log(`gateway: ${poolEntries.length ? `${readyEntries.length}/${poolEntries.length} pool line(s) ready` : 'single-session mode'} | cap ${DAILY_CAP}/day | ${HOST_SIDE} walk`);
@@ -936,9 +925,6 @@ async function main() {
     // dedupe source. 'تواصل' uniquely matches it ("تاريخ اخر تحديث" = update
     // date does NOT contain 'تواصل').
     iLastContact = col(['تواصل', 'contacted', 'last_contact', 'last contact']),
-    // Workflow #1 Claim & Lock columns (AD: Assigned_To, AE: Outreach_Status)
-    iAssignedTo = col(['assigned_to', 'assigned to']),
-    iOutreachStatus = col(['outreach_status', 'outreach status']),
     // The lane's own column (config/sierra.config.json → ownerLane.filter).
     iAdvertiser = LANE_FILTER_COLUMN ? col([LANE_FILTER_COLUMN.toLowerCase()]) : -1;
   if (iMob < 0) {
@@ -975,18 +961,9 @@ async function main() {
       const advertiser = String(r[iAdvertiser] || '').trim().toLowerCase();
       if (advertiser !== LANE_FILTER_VALUE.toLowerCase()) continue;
     }
-    // Workflow #1 Claim & Lock guard: skip rows already assigned or outside NEW/blank status
-    if (iAssignedTo >= 0 || iOutreachStatus >= 0) {
-      const claimCheck = isClaimableOwnerRow({
-        advertiserType: iAdvertiser >= 0 ? r[iAdvertiser] : 'Direct Owner',
-        assignedTo: iAssignedTo >= 0 ? r[iAssignedTo] : '',
-        outreachStatus: iOutreachStatus >= 0 ? r[iOutreachStatus] : '',
-      });
-      if (!claimCheck.claimable) continue;
-    }
     const avail = (iAvail >= 0 ? (r[iAvail] || '') : 'available').trim().toLowerCase();
     if (!phone || !/^201[0125]\d{8}$/.test(phone)) continue; // no usable Egyptian mobile
-    if (['201031622600', '201133892192', '201092048333', '201032206443', '201061399688', '201009006157', '201112345678', '201119876543'].includes(phone)) continue; // internal / Sales Arena / test numbers
+    if (['201031622600', '201133892192', '201032206443', '201061399688', '201009006157', '201112345678', '201119876543'].includes(phone)) continue; // internal / test numbers
     if (iAvail >= 0 && !AVAIL_OK.includes(avail)) continue; // Not available / Sold / unknown
     // FIRST-OCCURRENCE-WINS (two-host parallel, Oct 2026): an owner with
     // several listings must get ONE intro ever — via their FIRST sheet row.
@@ -1459,20 +1436,17 @@ module.exports = {
   normalizePhone,
   toWesternDigits,
   selectNextRotatedLane,
-  validateOutreachDispatch,
-  evaluateMetaSafeRateLimit,
-  nextMetaSafeJitterMs,
-  isSkippedConflictOrReviewRow,
-  computeNextFollowupDate,
-  HARD_EXCLUDED_OUTREACH_LINES,
-  META_SAFE_ALLOWED_OUTREACH_LINES,
-  META_SAFE_MIN_PER_HOUR,
-  META_SAFE_MAX_PER_HOUR,
-  META_SAFE_MIN_JITTER_MS,
-  META_SAFE_MAX_JITTER_MS,
   BATCH_CAP,
   ACTIVE_HOURS,
   ROTATE_SINGLE_LINE,
   mergeSupabaseOwners,
   classifyAndHandleOwnerReply,
+  evaluateMetaSafeRateLimit,
+  nextMetaSafeJitterMs,
+  isSkippedConflictOrReviewRow,
+  isClaimableOwnerRow,
+  META_SAFE_ALLOWED_OUTREACH_LINES,
+  META_SAFE_MIN_JITTER_MS,
+  META_SAFE_MAX_JITTER_MS,
+  META_SAFE_MAX_PER_HOUR,
 };

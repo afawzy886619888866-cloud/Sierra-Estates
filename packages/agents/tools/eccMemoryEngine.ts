@@ -8,7 +8,229 @@
  * 3. Semantic Entity Graph (Cold/Durable, entities: Buyers, Owners, Properties, Relationships)
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { getSupabaseAdmin, isSupabaseAdminConfigured, listRecords, upsertRecord } from '@sierra-estates/db';
+
+export const ECC_UNIFIED_MEMORY_SCOPES = ['client_memory', 'ecc_memory', 'ceo_briefings'] as const;
+export type EccUnifiedMemoryScope = (typeof ECC_UNIFIED_MEMORY_SCOPES)[number];
+
+export interface ExternalContextPointer {
+  source: 'system_manifest' | 'shared_memory' | 'obsidian_vault' | 'drive_pointer';
+  location: string;
+  available: boolean;
+  summary: string;
+  itemCount: number;
+}
+
+export interface ExternalContextDigest {
+  persistenceMode: 'database' | 'memory';
+  sourcesChecked: number;
+  availableSources: number;
+  pointers: ExternalContextPointer[];
+  compactPromptBlock: string;
+}
+
+/**
+ * Returns the active memory persistence mode.
+ * Honors `MEMORY_PERSISTENCE=database` (canonical for `public.unified_memory`)
+ * and falls back to `'database'` whenever Supabase admin is configured.
+ */
+export function getMemoryPersistenceMode(
+  env: Record<string, string | undefined> = process.env,
+): 'database' | 'memory' {
+  const configured = String(env.MEMORY_PERSISTENCE || '').trim().toLowerCase();
+  if (configured === 'database') return 'database';
+  if (configured === 'memory') return 'memory';
+  return isSupabaseAdminConfigured() ? 'database' : 'memory';
+}
+
+/**
+ * Reads compact metadata pointers from local/external context homes
+ * (`sierra-system-manifest.json`, `F:\Agents\shared-memory\`, Obsidian vault,
+ * and Drive pointer paths) without bloating LLM context windows.
+ *
+ * Every path is probed with `fs.existsSync` first (R7-safe) and output is
+ * hard-capped to `maxChars` (default 1,600 chars).
+ */
+export function loadExternalContextDigest(options?: {
+  cwd?: string;
+  manifestPath?: string;
+  sharedMemoryDir?: string;
+  obsidianDir?: string;
+  driveDir?: string;
+  maxChars?: number;
+  env?: Record<string, string | undefined>;
+}): ExternalContextDigest {
+  const env = options?.env ?? process.env;
+  const cwd = options?.cwd ?? (typeof process !== 'undefined' && typeof process.cwd === 'function' ? process.cwd() : '.');
+  const maxChars = Math.max(256, Math.min(4000, options?.maxChars ?? 1600));
+  const persistenceMode = getMemoryPersistenceMode(env);
+
+  const safeExists = (target: string): boolean => {
+    try {
+      return Boolean(target) && fs.existsSync(target);
+    } catch {
+      return false;
+    }
+  };
+
+  const pointers: ExternalContextPointer[] = [];
+
+  // 1. sierra-system-manifest.json (compact keys/version summary only)
+  const manifestCandidates = [
+    options?.manifestPath,
+    env.SIERRA_SYSTEM_MANIFEST_PATH,
+    path.join(cwd, 'sierra-system-manifest.json'),
+    path.join('F:\\Agents\\shared-memory', 'sierra-system-manifest.json'),
+  ].filter((p): p is string => Boolean(p && p.trim().length > 0));
+
+  const foundManifest = manifestCandidates.find((p) => safeExists(p));
+  if (foundManifest) {
+    try {
+      const raw = fs.readFileSync(foundManifest, 'utf8');
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const topKeys = Object.keys(parsed).slice(0, 12);
+      const version = typeof parsed.version === 'string' || typeof parsed.version === 'number' ? String(parsed.version) : 'unversioned';
+      pointers.push({
+        source: 'system_manifest',
+        location: foundManifest,
+        available: true,
+        summary: `manifest v=${version}; keys=[${topKeys.join(', ')}]`,
+        itemCount: topKeys.length,
+      });
+    } catch {
+      pointers.push({
+        source: 'system_manifest',
+        location: foundManifest,
+        available: false,
+        summary: 'manifest unreadable',
+        itemCount: 0,
+      });
+    }
+  } else {
+    pointers.push({
+      source: 'system_manifest',
+      location: manifestCandidates[0] ?? 'sierra-system-manifest.json',
+      available: false,
+      summary: 'not present on this host',
+      itemCount: 0,
+    });
+  }
+
+  // 2. F:\Agents\shared-memory\ (directory index only — never raw file bodies)
+  const sharedDir = options?.sharedMemoryDir || env.SIERRA_SHARED_MEMORY_DIR || 'F:\\Agents\\shared-memory';
+  if (safeExists(sharedDir)) {
+    try {
+      const entries = fs.readdirSync(sharedDir).slice(0, 12);
+      pointers.push({
+        source: 'shared_memory',
+        location: sharedDir,
+        available: true,
+        summary: `entries(${entries.length}): ${entries.join(', ')}`,
+        itemCount: entries.length,
+      });
+    } catch {
+      pointers.push({
+        source: 'shared_memory',
+        location: sharedDir,
+        available: false,
+        summary: 'directory unreadable',
+        itemCount: 0,
+      });
+    }
+  } else {
+    pointers.push({
+      source: 'shared_memory',
+      location: sharedDir,
+      available: false,
+      summary: 'not mounted on this runtime',
+      itemCount: 0,
+    });
+  }
+
+  // 3. Obsidian vault (titles only, capped at 10)
+  const obsidianDir = options?.obsidianDir || env.SIERRA_OBSIDIAN_VAULT_DIR || path.join(cwd, 'docs', 'obsidian-vault');
+  if (safeExists(obsidianDir)) {
+    try {
+      const notes = fs
+        .readdirSync(obsidianDir)
+        .filter((f) => f.endsWith('.md'))
+        .slice(0, 10)
+        .map((f) => f.replace(/\.md$/i, ''));
+      pointers.push({
+        source: 'obsidian_vault',
+        location: obsidianDir,
+        available: true,
+        summary: `notes(${notes.length}): ${notes.join(', ')}`,
+        itemCount: notes.length,
+      });
+    } catch {
+      pointers.push({
+        source: 'obsidian_vault',
+        location: obsidianDir,
+        available: false,
+        summary: 'vault unreadable',
+        itemCount: 0,
+      });
+    }
+  } else {
+    pointers.push({
+      source: 'obsidian_vault',
+      location: obsidianDir,
+      available: false,
+      summary: 'not mounted on this runtime',
+      itemCount: 0,
+    });
+  }
+
+  // 4. Drive pointer path (optional; titles only, capped at 10)
+  const driveDir = options?.driveDir || env.SIERRA_DRIVE_POINTER_DIR || '';
+  if (driveDir && safeExists(driveDir)) {
+    try {
+      const items = fs.readdirSync(driveDir).slice(0, 10);
+      pointers.push({
+        source: 'drive_pointer',
+        location: driveDir,
+        available: true,
+        summary: `items(${items.length}): ${items.join(', ')}`,
+        itemCount: items.length,
+      });
+    } catch {
+      pointers.push({
+        source: 'drive_pointer',
+        location: driveDir,
+        available: false,
+        summary: 'drive path unreadable',
+        itemCount: 0,
+      });
+    }
+  } else if (driveDir) {
+    pointers.push({
+      source: 'drive_pointer',
+      location: driveDir,
+      available: false,
+      summary: 'not mounted on this runtime',
+      itemCount: 0,
+    });
+  }
+
+  const lines = [
+    `[ECC Context Index | persistence=${persistenceMode}]`,
+    ...pointers.filter((p) => p.available).map((p) => `- ${p.source}: ${p.summary}`),
+  ];
+  const rawBlock = lines.join('\n');
+  const compactPromptBlock =
+    rawBlock.length > maxChars ? `${rawBlock.slice(0, maxChars - 3)}...` : rawBlock;
+
+  return {
+    persistenceMode,
+    sourcesChecked: pointers.length,
+    availableSources: pointers.filter((p) => p.available).length,
+    pointers,
+    compactPromptBlock,
+  };
+}
 
 // A price drop at or above this percentage is tagged as a hot/distressed
 // deal. Mirrors apps/api/ecc_memory_engine.py — the two are not wired
@@ -654,7 +876,56 @@ export class EpisodicContextCache {
       totalEntities: this.entityGraph.size,
       totalHotDeals: this.getHotDeals().length,
       totalWorkingSessions: this.workingMemory.size,
+      persistenceMode: getMemoryPersistenceMode(),
     };
+  }
+
+  /**
+   * Read compact external context pointers (manifest, shared-memory, Obsidian,
+   * Drive) bounded for prompt injection without bloating LLM context.
+   */
+  public getExternalContextDigest(options?: Parameters<typeof loadExternalContextDigest>[0]): ExternalContextDigest {
+    return loadExternalContextDigest(options);
+  }
+
+  /**
+   * Write a scoped record directly to `public.unified_memory` when
+   * `MEMORY_PERSISTENCE=database` (supports `client_memory`, `ecc_memory`,
+   * and `ceo_briefings` without ever touching a legacy `client_memory` table).
+   */
+  public async writeUnifiedScope(params: {
+    scope: EccUnifiedMemoryScope;
+    key: string;
+    value: Record<string, unknown>;
+    agentId?: string;
+    sessionId?: string;
+    source?: string;
+  }): Promise<{ ok: boolean; error?: string }> {
+    if (getMemoryPersistenceMode() !== 'database') {
+      return { ok: true };
+    }
+    try {
+      const agentId = params.agentId ?? 'ecc-memory-engine';
+      const scopedKey = params.key.startsWith(`${params.scope}:`)
+        ? params.key
+        : `${params.scope}:${params.key}`;
+      await upsertRecord(
+        'unified_memory',
+        {
+          agentId,
+          sessionId: params.sessionId ?? null,
+          category: params.scope,
+          key: scopedKey,
+          value: params.value,
+          source: params.source ?? agentId,
+          updatedAt: new Date().toISOString(),
+        },
+        'agent_id,key',
+      );
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
   }
 
   // --- 4. Persistence & Storage Synchronization ---

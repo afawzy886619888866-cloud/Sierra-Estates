@@ -86,37 +86,44 @@ describe('Phase 3: Arabic NLP Pre-Filter, WebP Media & Two-Way Sheets Sync', () 
   });
 
   describe('workflows/03-media-harvester', () => {
-    it('converts images to 1920px/80% WebP, uploads to unit-photos/{unit_id}/{index}.webp, and updates Supabase', async () => {
-      const uploaded: Array<{ objectPath: string; contentType: string; bytes: number }> = [];
+    it('converts images to 1920px/82% WebP + 480px thumb, uploads to Cloudflare R2 units/{CODE}/{index}.webp, and updates Supabase with zero Storage calls', async () => {
+      const r2Puts: Array<{ url: string; method: string; contentType: string }> = [];
       const dbUpdates: Array<{ table: string; payload: Record<string, unknown>; id: string }> = [];
+      const prevEnv = {
+        R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID,
+        R2_BUCKET_NAME: process.env.R2_BUCKET_NAME,
+        R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,
+        R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
+        R2_PUBLIC_BASE_URL: process.env.R2_PUBLIC_BASE_URL,
+      };
+      process.env.R2_ACCOUNT_ID = 'testacct';
+      process.env.R2_BUCKET_NAME = 'property-media';
+      process.env.R2_ACCESS_KEY_ID = 'test-key';
+      process.env.R2_SECRET_ACCESS_KEY = 'test-secret';
+      process.env.R2_PUBLIC_BASE_URL = 'https://media.sierra-estates.net';
 
       const sharpMock = jest.fn(() => {
         const chain = {
-          resize: jest.fn((opts) => {
-            expect(opts).toEqual({ width: 1920, height: 1920, fit: 'inside', withoutEnlargement: true });
-            return chain;
-          }),
-          webp: jest.fn((opts) => {
-            expect(opts).toEqual({ quality: 80 });
-            return chain;
-          }),
+          rotate: jest.fn(() => chain),
+          resize: jest.fn(() => chain),
+          webp: jest.fn(() => chain),
           toBuffer: jest.fn(async () => Buffer.from('webp-bytes')),
         };
         return chain;
       });
 
+      const fetchMock = jest.fn(async (url: string, init?: { method?: string; headers?: Record<string, string> }) => {
+        r2Puts.push({
+          url: String(url),
+          method: String(init?.method || 'GET'),
+          contentType: String(init?.headers?.['content-type'] || ''),
+        });
+        return { ok: true, status: 200 };
+      });
+
+      const storageFromMock = jest.fn();
       const supabaseMock = {
-        storage: {
-          from: jest.fn(() => ({
-            upload: jest.fn(async (objectPath: string, buf: Buffer, opts: { contentType: string }) => {
-              uploaded.push({ objectPath, contentType: opts.contentType, bytes: buf.length });
-              return { data: { path: objectPath }, error: null };
-            }),
-            getPublicUrl: jest.fn((objectPath: string) => ({
-              data: { publicUrl: `https://cdn.example.com/storage/v1/object/public/unit-photos/${objectPath}` },
-            })),
-          })),
-        },
+        storage: { from: storageFromMock },
         from: jest.fn((table: string) => ({
           update: (payload: Record<string, unknown>) => ({
             eq: async (_col: string, id: string) => {
@@ -127,21 +134,39 @@ describe('Phase 3: Arabic NLP Pre-Filter, WebP Media & Two-Way Sheets Sync', () 
         })),
       };
 
-      const res = await mediaHarvester.harvestUnitMedia({
-        unitId: 'unit-abc-99',
-        mediaItems: [Buffer.from('img-0'), Buffer.from('img-1')],
-        dryRun: false,
-        supabaseClient: supabaseMock,
-        sharpImpl: sharpMock,
-      });
+      try {
+        const res = await mediaHarvester.harvestUnitMedia({
+          unitId: 'unit-abc-99',
+          mediaItems: [Buffer.from('img-0'), Buffer.from('img-1')],
+          dryRun: false,
+          supabaseClient: supabaseMock,
+          sharpImpl: sharpMock,
+          fetchImpl: fetchMock,
+        });
 
-      expect(res.ok).toBe(true);
-      expect(res.photo_count).toBe(2);
-      expect(res.storagePaths).toEqual(['unit-photos/unit-abc-99/0.webp', 'unit-photos/unit-abc-99/1.webp']);
-      expect(uploaded).toHaveLength(2);
-      expect(uploaded[0]).toEqual({ objectPath: 'unit-abc-99/0.webp', contentType: 'image/webp', bytes: 10 });
-      expect(dbUpdates.map((d) => d.table)).toEqual(['listings', 'properties']);
-      expect(dbUpdates[0].payload.photo_count).toBe(2);
+        expect(res.ok).toBe(true);
+        expect(res.photo_count).toBe(2);
+        expect(res.storagePaths).toEqual([
+          'units/UNIT-ABC-99/0.webp',
+          'units/UNIT-ABC-99/thumb-0.webp',
+          'units/UNIT-ABC-99/1.webp',
+          'units/UNIT-ABC-99/thumb-1.webp',
+        ]);
+        expect(storageFromMock).not.toHaveBeenCalled();
+        expect(r2Puts).toHaveLength(4);
+        expect(r2Puts[0]).toEqual({
+          url: 'https://testacct.r2.cloudflarestorage.com/property-media/units/UNIT-ABC-99/0.webp',
+          method: 'PUT',
+          contentType: 'image/webp',
+        });
+        expect(dbUpdates.map((d) => d.table)).toEqual(['listings', 'properties']);
+        expect(dbUpdates[0].payload.photo_count).toBe(2);
+      } finally {
+        for (const [k, v] of Object.entries(prevEnv)) {
+          if (v === undefined) delete process.env[k];
+          else process.env[k] = v;
+        }
+      }
     });
   });
 

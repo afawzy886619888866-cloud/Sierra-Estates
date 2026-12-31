@@ -648,7 +648,12 @@ export class OwnerOutreachService {
       });
       for (const row of dbListings) {
         const statusLower = String(row.status || 'available').toLowerCase();
-        if (statusLower === 'sold' || statusLower === 'off-market' || statusLower === 'archived') {
+        if (
+          statusLower === 'sold' ||
+          statusLower === 'off-market' ||
+          statusLower === 'archived' ||
+          /\bconflicts?\b|needs_review|needs\s+review|review_required/i.test(statusLower)
+        ) {
           continue;
         }
         const rawPhone = row.ownerPhone || row.contactInfo || '';

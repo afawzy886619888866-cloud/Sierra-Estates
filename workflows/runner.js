@@ -108,6 +108,8 @@ const SLUGS = [
   'ops-watchdog',
   'contact-partitioner',
   'daily-outreach-report',
+  'daily-e2e-health-report',
+  'instinct-3x3-publisher',
   'broker-sync',
   'usb-phone-harvester',
   'whatsapp-station',
@@ -166,6 +168,8 @@ const SCRIPTS = {
   'ops-watchdog': '19-ops-watchdog/watchdog.js',
   'contact-partitioner': '09-owner-outreach/contact-partitioner.js',
   'daily-outreach-report': 'lib/daily-outreach-report.js',
+  'daily-e2e-health-report': 'lib/daily-e2e-health-report.js',
+  'instinct-3x3-publisher': '25-instinct-3x3-publisher/publish.js',
   'broker-sync': '20-broker-sync/sync.js',
   'usb-phone-harvester': '21-usb-phone-harvester/index.js',
   'whatsapp-station': '22-whatsapp-station/index.js',
@@ -409,7 +413,6 @@ async function runWorkflow(slug, trigger = 'cron') {
           cwd: REPO_ROOT,
           env: process.env,
           stdio: ['ignore', 'pipe', 'pipe'],
-          windowsHide: true,
         });
         let out = '';
         let errOut = '';
@@ -513,7 +516,6 @@ async function runWorkflow(slug, trigger = 'cron') {
             cwd: repoRoot,
             env: process.env,
             stdio: ['ignore', 'pipe', 'pipe'],
-            windowsHide: true,
           });
           let out = '';
           let errOut = '';
@@ -552,7 +554,6 @@ async function runWorkflow(slug, trigger = 'cron') {
             cwd: repoRoot,
             env: process.env,
             stdio: ['ignore', 'pipe', 'pipe'],
-            windowsHide: true,
           });
           let out = '';
           let errOut = '';
@@ -585,7 +586,6 @@ async function runWorkflow(slug, trigger = 'cron') {
           cwd: WF_DIR,
           env: childEnv,
           stdio: ['ignore', 'pipe', 'pipe'],
-          windowsHide: true,
         });
       let out = '';
       let errOut = '';
@@ -598,7 +598,7 @@ async function runWorkflow(slug, trigger = 'cron') {
         log(`${slug}: timeout after ${childTimeoutMs / 1000}s — killing`);
         if (process.platform === 'win32' && child.pid) {
           try {
-            require('child_process').execSync(`taskkill /pid ${child.pid} /t /f`, { windowsHide: true });
+            require('child_process').execSync(`taskkill /pid ${child.pid} /t /f`);
           } catch (_) {
             try { child.kill(); } catch (_) {}
           }
@@ -626,11 +626,23 @@ async function runWorkflow(slug, trigger = 'cron') {
       (combined.match(/^BLOCKED: (.+)$/m) || [])[1] ||
       (combined.split('\n').filter(Boolean).pop() || '').slice(0, 300);
 
+    // A workflow that decided not to act says so, and it is not 'ok' (2026-12-30).
+    // Exit 4 plus a 'SKIPPED: <reason>' line is the contract: the label carries
+    // the reason, so a lane that has stopped sending shows as
+    // '<runner>:skipped:no_ready_line' instead of a green run.
+    //
+    // Exit 3 is deliberately NOT used: propertyfinder-ad-push already exits 3 for
+    // 'unconfigured', which is a fault. Reading it as a skip would hide a broken
+    // workflow behind an honest-looking label.
+    const skipReason = (combined.match(/^SKIPPED: ([a-z0-9_]+)/m) || [])[1] || null;
+
     let exitKind = 'error';
     if (exit.signal || exit.code === -1) {
       exitKind = 'timeout';
     } else if (exit.code === 2) {
       exitKind = 'unconfigured';
+    } else if (exit.code === 4) {
+      exitKind = 'skipped';
     } else if (exit.code === 0) {
       const hasFailedSummary = /"sent":\s*0\b/.test(summaryLine) && /"failed":\s*[1-9]\d*/.test(summaryLine);
       const isExplicitFail = /\bFAILED:/i.test(summaryLine) || /^FAILED\b/i.test(summaryLine);
@@ -644,6 +656,7 @@ async function runWorkflow(slug, trigger = 'cron') {
     const entry = {
       at: new Date().toISOString(),
       exit: exitKind,
+      ...(skipReason ? { skipReason } : {}),
       ms: durationMs,
       trigger,
       summary: summaryLine.slice(0, 300),
@@ -668,7 +681,7 @@ async function runWorkflow(slug, trigger = 'cron') {
         lastRunMs: durationMs,
         successRate: st?.successRate ?? undefined,
         runsBump: runsNow,
-        label: `${RUNNER_LABEL}:${exitKind}`,
+        label: `${RUNNER_LABEL}:${exitKind}${skipReason ? `:${skipReason}` : ''}`,
       });
     } catch (e) {
       log(`${slug}: telemetry patch failed: ${e.message}`);
@@ -841,6 +854,20 @@ async function schedulerTick() {
       lastFiredTwoHour.set('outreach-2h-digest', twoHourKey);
       manualQueue.set('outreach-2h-digest', '2h-digest-slot');
     }
+
+    // ── Daily 8:00 PM Africa/Cairo E2E Health Report -> Telegram ──
+    const healthKey = `${cairoDate}-20:00`;
+    if (
+      DISPATCH_SLUGS.includes('daily-e2e-health-report') &&
+      cairoHour === 20 &&
+      !running.has('daily-e2e-health-report') &&
+      !manualQueue.has('daily-e2e-health-report') &&
+      lastFiredHour.get('daily-e2e-health-report') !== healthKey
+    ) {
+      log(`Daily 20:00 Cairo E2E health report due (${healthKey}) — queueing daily-e2e-health-report`);
+      lastFiredHour.set('daily-e2e-health-report', healthKey);
+      manualQueue.set('daily-e2e-health-report', 'cron');
+    }
   } catch (err) {
     log(`outreach / 2h-digest scheduler error: ${err.message}`);
   }
@@ -891,19 +918,6 @@ async function schedulerTick() {
           log(`Due Next_Available_Date rented owner(s) detected (${cairoDateToday}) — queueing follow-up`);
           manualQueue.set('owner-outreach', 'due-rented-followup');
         }
-      }
-    }
-
-    // Daily 8:00 PM Africa/Cairo E2E Health Report to Telegram
-    if (cairoHrNow === 20 && global.__lastDailyHealthReportDate !== cairoDateToday) {
-      global.__lastDailyHealthReportDate = cairoDateToday;
-      try {
-        const { sendDailyE2EHealthReport } = require('./lib/daily-e2e-health-report');
-        sendDailyE2EHealthReport({ targetDate: cairoDateToday, stateDir: state.STATE_DIR })
-          .then((res) => log(`Daily 20:00 Cairo E2E Health Report dispatched (telegram.sent=${Boolean(res?.telegram?.sent)})`))
-          .catch((e) => log(`Daily 20:00 Cairo E2E Health Report error: ${e.message}`));
-      } catch (healthErr) {
-        log(`Daily 20:00 Cairo E2E Health Report load error: ${healthErr.message}`);
       }
     }
   } catch (postErr) {
@@ -1560,7 +1574,7 @@ async function main() {
       slug: 'units-sync',
       name: 'Units Sheet Sync',
       name_ar: 'مزامنة وحدات شيت الجرد',
-      description: 'Reads the owner inventory Google Sheet and delta-syncs changed units (via sync_hash) into Supabase listings every 4 hours with egress quota circuit breaker.',
+      description: 'Reads King Master Master_Inventory and performs 4-hour delta sync (sync_hash + immediate egress circuit breaker) into Supabase listings.',
       status: 'active',
       schedule: '15 */4 * * *',
       category: 'ingestion',
@@ -1631,7 +1645,7 @@ async function main() {
       slug: 'sheets-supabase-sync',
       name: 'Sheets ↔ Supabase Two-Way Sync',
       name_ar: 'المزامنة ثنائية الاتجاه بين الشيت وقاعدة البيانات',
-      description: '[DELTA 4H — canonical single writer is scripts/inventory/sync-master-sheet.mjs] Delta sync via sync_hash every 4 hours with egress quota circuit breaker.',
+      description: '4-hour delta sync (sync_hash + immediate egress circuit breaker) between King Master Master_Inventory and Supabase listings.',
       status: 'paused',
       schedule: '30 */4 * * *',
       category: 'ingestion',

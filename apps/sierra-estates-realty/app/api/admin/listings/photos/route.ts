@@ -138,18 +138,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Upload to the PUBLIC property-media bucket — listing photos are long-lived
-    // public URLs rendered on the site for the life of the listing.
+    // Upload strictly to Cloudflare R2 (`units/<CODE>/<index>.webp` + `thumb-<index>.webp`).
     const buffer = Buffer.from(await file.arrayBuffer());
     const base64 = buffer.toString('base64');
+    const existing = existingPhotoUrls(listing);
     const publicUrl = await StorageService.uploadPropertyMedia(
-      String(listing.id),
+      String(listing.code || code || listing.id),
       base64,
       file.type,
-      file.name || 'upload.jpg'
+      file.name || 'upload.jpg',
+      existing.length,
     );
 
-    const photos = await persistPhotos(String(listing.id), existingPhotoUrls(listing), [publicUrl]);
+    const photos = await persistPhotos(String(listing.id), existing, [publicUrl]);
     return NextResponse.json({ success: true, url: publicUrl, added: 1, photos });
   } catch (err) {
     logger.error('Error attaching listing photos:', err);

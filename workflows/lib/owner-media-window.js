@@ -2,16 +2,15 @@
 /**
  * owner-media-window.js — 24-hour multi-message owner media collection window.
  *
- * Property owners frequently send unit photos and videos across several
- * consecutive WhatsApp messages (or follow-up bursts hours later). This module
- * maintains a 24-hour collection window per owner phone so all inbound photos
- * and videos within that window are grouped into the SAME unit's Drive folder.
+ * Groups consecutive WhatsApp photo/video messages from the same owner phone
+ * into a single unit code and canonical Cloudflare R2 prefix (`units/<CODE>/`)
+ * over a 24-hour window.
  */
 const fs = require('node:fs');
 const path = require('node:path');
 
 const DEFAULT_STATE_DIR = process.env.WF_STATE_DIR || path.join(__dirname, '..', '.state');
-const WINDOW_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
+const WINDOW_DURATION_MS = 24 * 60 * 60 * 1000;
 const WINDOWS_FILE = 'owner-media-windows.json';
 
 function normalizePhone(raw) {
@@ -42,13 +41,10 @@ function saveStore(store, stateDir = DEFAULT_STATE_DIR) {
   fs.writeFileSync(storePath(stateDir), JSON.stringify(store, null, 2), 'utf8');
 }
 
-/**
- * Open (or refresh) a 24-hour media collection window for an owner + unit.
- */
 function openMediaWindow({
   ownerPhone,
   unitCode,
-  driveFolderId,
+  driveFolderId = null,
   driveFolderUrl = null,
   openedAt = new Date(),
   stateDir = DEFAULT_STATE_DIR,
@@ -57,21 +53,23 @@ function openMediaWindow({
   if (!phone || !unitCode) {
     throw new Error('openMediaWindow requires ownerPhone and unitCode');
   }
+  const cleanCode = String(unitCode).trim().toUpperCase();
   const openedMs = openedAt instanceof Date ? openedAt.getTime() : Date.parse(openedAt);
   const expiresMs = openedMs + WINDOW_DURATION_MS;
   const store = loadStore(stateDir);
 
   const existing = store.windows[phone];
   const preserveItems =
-    existing && existing.unitCode === unitCode && Array.isArray(existing.items)
+    existing && existing.unitCode === cleanCode && Array.isArray(existing.items)
       ? existing.items
       : [];
 
   const win = {
     ownerPhone: phone,
-    unitCode: String(unitCode).trim().toUpperCase(),
-    driveFolderId: driveFolderId || (existing && existing.unitCode === unitCode ? existing.driveFolderId : null),
-    driveFolderUrl: driveFolderUrl || (existing && existing.unitCode === unitCode ? existing.driveFolderUrl : null),
+    unitCode: cleanCode,
+    r2Prefix: `units/${cleanCode}/`,
+    driveFolderId: driveFolderId || (existing && existing.unitCode === cleanCode ? existing.driveFolderId : null),
+    driveFolderUrl: driveFolderUrl || (existing && existing.unitCode === cleanCode ? existing.driveFolderUrl : null),
     openedAt: new Date(openedMs).toISOString(),
     expiresAt: new Date(expiresMs).toISOString(),
     status: 'open',
@@ -83,10 +81,6 @@ function openMediaWindow({
   return win;
 }
 
-/**
- * Attach an inbound owner photo or video message to the active 24h window.
- * Deduplicates by messageId or filename.
- */
 function recordInboundMedia({
   ownerPhone,
   messageId,
@@ -117,12 +111,16 @@ function recordInboundMedia({
     (it) => (messageId && it.messageId === messageId) || (filename && it.filename === filename),
   );
 
+  let r2Key = null;
   if (!alreadyExists) {
+    const idx = win.items.length;
+    r2Key = `${win.r2Prefix || `units/${win.unitCode}/`}${normalizedType === 'video' ? `video-${idx}.mp4` : `${idx}.webp`}`;
     win.items.push({
       id: dedupeKey,
       messageId: messageId || null,
       mediaType: normalizedType,
       mediaUrl: mediaUrl || null,
+      r2Key,
       filename: filename || null,
       receivedAt: new Date(nowMs).toISOString(),
     });
@@ -134,6 +132,8 @@ function recordInboundMedia({
     grouped: true,
     duplicate: alreadyExists,
     unitCode: win.unitCode,
+    r2Prefix: win.r2Prefix || `units/${win.unitCode}/`,
+    r2Key,
     driveFolderId: win.driveFolderId,
     driveFolderUrl: win.driveFolderUrl,
     totalItems: win.items.length,

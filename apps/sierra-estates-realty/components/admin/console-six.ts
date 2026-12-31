@@ -140,6 +140,7 @@ export const PLATFORM_LINKS: SixLink[] = [
   { href: '/admin/keys', en: 'Keys', ar: 'المفاتيح' },
   { href: '/admin/system-map', en: 'System map', ar: 'خريطة النظام' },
   { href: '/admin/brain', en: 'The Brain', ar: 'البرين' },
+  { href: '/admin/errors', en: 'Errors & Guardian', ar: 'الأخطاء والحارس' },
   { href: '/admin/settings', en: 'Settings', ar: 'الإعدادات' },
   { href: '/admin/access_approvals', en: 'Access approvals', ar: 'طلبات الوصول' },
 ];

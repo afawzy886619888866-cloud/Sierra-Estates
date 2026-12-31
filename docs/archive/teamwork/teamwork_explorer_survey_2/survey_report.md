@@ -16,7 +16,7 @@ This report delivers a full-spectrum architecture and codebase investigation of 
 ### Core Discoveries
 1. **R2 Paced Outreach Engine**:
    - `workflows/13-paced-outreach/paced-outreach.js` already implements the strict Mission-2 pacing doctrine: 30 messages every 2 hours between 12:00 PM and 8:00 PM Africa/Cairo (4 slots × 30 × 2 bots = 240 msgs/day total), 45–55s human typing simulation jitter (`PACE_TYPE_MIN_MS=45000`, `PACE_TYPE_JITTER_MS=10000`), 8-line OpenWA pool rotation on `:2785`, and hard exclusion of `line-2` (flagship concierge `<agency-whatsapp>`).
-   - **Gaps**: `loadCandidates()` in `paced-outreach.js` pulls exclusively from Supabase `public.listings`. It lacks direct reading from the verified Google Owners Sheet (`gid=1127958606` or `UNITS_SHEET_ID`), which is currently only wired in `workflows/09-owner-outreach/outreach.js`. Furthermore, the 1-click human approval gate in Admin OS and the dedicated Cold Outreach Queue for unverified apartment owners need a formal database schema (`public.cold_outreach_queue` or dedicated query filters) and full UI button wiring.
+   - **Gaps**: `loadCandidates()` in `paced-outreach.js` pulls exclusively from Supabase `public.listings`. It lacks direct reading from the verified Google Owners Sheet (`gid=[retired-sheet-gid]` or `UNITS_SHEET_ID`), which is currently only wired in `workflows/09-owner-outreach/outreach.js`. Furthermore, the 1-click human approval gate in Admin OS and the dedicated Cold Outreach Queue for unverified apartment owners need a formal database schema (`public.cold_outreach_queue` or dedicated query filters) and full UI button wiring.
 2. **R2 Easy Listing Instant Parser & Smart Coding**:
    - `apps/sierra-estates-realty/lib/server/easy-listing.ts` and `apps/sierra-estates-realty/app/api/easy-listing/route.ts` currently generate an internal code formatted as `[REGION]-[COMPOUND]-[UNIT_TYPE]-[FLOOR]-[AREA]M` (e.g. `NC-MIV-APT-F2-175M`).
    - **Gap**: The requirement dictates dual-code generation:
@@ -65,7 +65,7 @@ This report delivers a full-spectrum architecture and codebase investigation of 
 
 #### Identified Gaps
 1. In `apps/sierra-estates-realty/lib/server/whatsapp-drain.ts`: While `workflows/13-paced-outreach` strictly excludes `line-2`, the Next.js `whatsapp-drain.ts` queue worker reads `gatewaySessions` from `system_config` but does not enforce a hard-coded exclusion filter against `line-2` when dispatching `owner-outreach` or `general-outreach` jobs.
-2. In `workflows/13-paced-outreach/paced-outreach.js`: `loadCandidates()` only reads from Supabase `public.listings`. It does not support reading candidate rows from the Google Owners Sheet (`gid=1127958606`).
+2. In `workflows/13-paced-outreach/paced-outreach.js`: `loadCandidates()` only reads from Supabase `public.listings`. It does not support reading candidate rows from the Google Owners Sheet (`gid=[retired-sheet-gid]`).
 
 ---
 
@@ -91,12 +91,12 @@ This report delivers a full-spectrum architecture and codebase investigation of 
 
 #### Sheet vs Database Source Hybridization
 - In `workflows/09-owner-outreach/outreach.js`, lines 26–36:
-  - It pulls from Google Sheet GID `1127958606` (the canonical owner inventory tab) via public gviz CSV, filtering rows by `Mobile` and `Availability`.
+  - It pulls from Google Sheet GID `[retired-sheet-gid]` (the canonical owner inventory tab) via public gviz CSV, filtering rows by `Mobile` and `Availability`.
   - Dedupes against sheet column `تاريخ اخر تواصل` and local ledger `owner-outreach-ledger.jsonl`.
 - In `workflows/13-paced-outreach/paced-outreach.js`, lines 182–219:
   - It pulls only from `supabase().from('listings').select(...)`.
 - **Architectural Solution**:
-  - Enhance `workflows/13-paced-outreach/paced-outreach.js` to support hybrid candidate ingestion: read first from the verified Owners Sheet (using `google-sheets.js` / gviz CSV export from `UNITS_SHEET_ID` / `gid 1127958606`), and merge with Supabase `public.listings` where `source_channel IN ('Direct Owner', 'sheets')`.
+  - Enhance `workflows/13-paced-outreach/paced-outreach.js` to support hybrid candidate ingestion: read first from the verified Owners Sheet (using `google-sheets.js` / gviz CSV export from `UNITS_SHEET_ID` / `gid [retired-sheet-gid]`), and merge with Supabase `public.listings` where `source_channel IN ('Direct Owner', 'sheets')`.
 
 ---
 
@@ -412,7 +412,7 @@ The user specification explicitly calls for:
 | Requirement | Component | Existing Source File(s) | Current Status | Gaps to Close |
 |---|---|---|---|---|
 | **R2** | OpenWA Pool (`:2785`, lines 1–8) | `workflows/13-paced-outreach/paced-outreach.js:307-316`, `apps/sierra-estates-realty/lib/server/whatsapp-drain.ts:73-86` | Implemented in workflow; partial in Next.js drain | Next.js `whatsapp-drain.ts` must enforce round-robin SIM rotation over ready lines and exclude `line-2`. |
-| **R2** | Owners Sheet Integration | `workflows/09-owner-outreach/outreach.js:26-36`, `apps/sierra-estates-realty/lib/services/master-sheet-sync.ts` | Implemented in wf-09 and master-sheet-sync; absent in wf-13 | `workflows/13-paced-outreach/paced-outreach.js:182` must pull candidates from verified Owners Sheet (`gid=1127958606`) with fallback to Supabase. |
+| **R2** | Owners Sheet Integration | `workflows/09-owner-outreach/outreach.js:26-36`, `apps/sierra-estates-realty/lib/services/master-sheet-sync.ts` | Implemented in wf-09 and master-sheet-sync; absent in wf-13 | `workflows/13-paced-outreach/paced-outreach.js:182` must pull candidates from verified Owners Sheet (`gid=[retired-sheet-gid]`) with fallback to Supabase. |
 | **R2** | Daily Scheduling (30 msgs/2h, 12–8 PM Cairo = 240/day) | `workflows/13-paced-outreach/paced-outreach.js:68-76`, `infra/docker-compose.runner.yml:45-50` | Fully Implemented & Tested | None in workflow logic. Verify cron execution in runner. |
 | **R2** | Anti-ban Human Typing Delay (45–55s) | `workflows/13-paced-outreach/paced-outreach.js:72-73, 318-320` | Fully Implemented & Tested | None. |
 | **R2** | Admin OS 1-Click Human Approval Gate | `apps/sierra-estates-realty/app/api/admin/whatsapp/owner-outreach/route.ts:43-72`, `WhatsAppCommandCenter.tsx` | Partial (API actions exist, no UI button) | Add "Approve Outreach Slot" 1-click button in Admin OS / `WhatsAppCommandCenter.tsx`. |
@@ -580,11 +580,11 @@ async function loadCandidates() {
   const rentOwners = new Map();
   const otherOwners = new Map();
 
-  // 1. First attempt: Read verified Owners Sheet (gid=1127958606)
+  // 1. First attempt: Read verified Owners Sheet (gid=[retired-sheet-gid])
   try {
     const { fetchPublicSheetCsv } = require('../lib/google-sheets');
     const sheetId = process.env.UNITS_SHEET_ID || process.env.GOOGLE_SHEET_ID;
-    const gid = process.env.OWNERS_SHEET_GID || '1127958606';
+    const gid = process.env.OWNERS_SHEET_GID || '[retired-sheet-gid]';
     if (sheetId) {
       const rows = await fetchPublicSheetCsv(sheetId, gid);
       for (const r of rows) {

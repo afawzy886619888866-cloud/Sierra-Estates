@@ -68,16 +68,16 @@ describe('readSheetRows with a service account', () => {
       return jsonResponse({
         sheets: [
           { properties: { sheetId: 1, title: 'Broker Inbox' } },
-          { properties: { sheetId: 1127958606, title: 'Owner Inventory' } },
+          { properties: { sheetId: 1734301610, title: 'Master_Inventory' } },
         ],
       });
     });
 
-    const rows = await readSheetRows({ spreadsheetId: 'SHEET123', gid: '1127958606' });
+    const rows = await readSheetRows({ spreadsheetId: 'SHEET123', gid: '1734301610' });
 
     expect(rows).toEqual([['Code', 'Mobile'], ['SE-1', '201000000001']]);
     const valuesCall = urls.find((url) => url.includes('/values/')) ?? '';
-    expect(decodeURIComponent(valuesCall)).toContain("'Owner Inventory'!A:ZZ");
+    expect(decodeURIComponent(valuesCall)).toContain("'Master_Inventory'!A:ZZ");
     expect(urls.some((url) => url.includes('gviz'))).toBe(false);
   });
 
@@ -90,8 +90,8 @@ describe('readSheetRows with a service account', () => {
       return jsonResponse({ sheets: [{ properties: { sheetId: 1, title: 'Broker Inbox' } }] });
     });
 
-    await expect(readSheetRows({ spreadsheetId: 'SHEET123', gid: '1127958606' })).rejects.toThrow(
-      /gid 1127958606 not found.*Broker Inbox/s,
+    await expect(readSheetRows({ spreadsheetId: 'SHEET123', gid: '1734301610' })).rejects.toThrow(
+      /gid 1734301610 not found.*Broker Inbox/s,
     );
   });
 
@@ -117,7 +117,7 @@ describe('readSheetRows without credentials (public gviz fallback)', () => {
     }));
 
     await expect(
-      readSheetRows({ spreadsheetId: 'SHEET123', gid: '1127958606', parseCsv: (text) => [text] }),
+      readSheetRows({ spreadsheetId: 'SHEET123', gid: '1734301610', parseCsv: (text) => [text] }),
     ).rejects.toThrow(/sheet is private and no service account is configured.*GOOGLE_SERVICE_ACCOUNT_JSON/s);
   });
 
@@ -131,7 +131,7 @@ describe('readSheetRows without credentials (public gviz fallback)', () => {
 
     const rows = await readSheetRows({
       spreadsheetId: 'SHEET123',
-      gid: '1127958606',
+      gid: '1734301610',
       parseCsv: (text) => text.trim().split('\n').map((line) => line.split(',')),
     });
 

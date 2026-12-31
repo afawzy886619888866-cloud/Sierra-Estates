@@ -37,8 +37,13 @@ import * as r44 from './r44-mutation-log-covers-delete.mjs';
 import * as r46 from './r46-a-green-names-its-evidence.mjs';
 import * as r50 from './r50-two-tabs-and-a-read-only-view.mjs';
 import * as r51 from './r51-write-home.mjs';
+import * as r52 from './r52-refusal-shows-its-numbers.mjs';
+import * as r53 from './r53-photo-hosts-agree.mjs';
+import * as r54 from './r54-column-contract.mjs';
+import * as r56 from './r56-no-session-material.mjs';
+import * as r57 from './r57-push-helper-blocklist.mjs';
 
-const GUARDS = [r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12, r13, r14, r16, r17, r19, r20, r30, r31, r32, r33, r34, r35, r36, r38, r39, r43, r44, r46, r50, r51];
+const GUARDS = [r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12, r13, r14, r16, r17, r19, r20, r30, r31, r32, r33, r34, r35, r36, r38, r39, r43, r44, r46, r50, r51, r52, r53, r54, r56, r57];
 const filter = process.argv[2];
 let failed = 0;
 

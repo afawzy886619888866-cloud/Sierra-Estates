@@ -403,26 +403,22 @@ export async function processChatFile(chatFilePath, options = {}, sb = null) {
       const uploadedUrls = [];
       const qualifyingPhotos = (u.localPhotos || []).filter((p) => p.qualifying);
 
-      for (const p of qualifyingPhotos) {
+      const listingCode = `WA-${u.dupeHash.slice(0, 8).toUpperCase()}`;
+      const r2 = (await import('./media/r2-s3-client.cjs')).default;
+      for (let idx = 0; idx < qualifyingPhotos.length; idx++) {
+        const p = qualifyingPhotos[idx];
         try {
           const buf = fs.readFileSync(p.path);
-          const ext = path.extname(p.path).replace('.', '') || 'jpg';
-          const storagePath = `whatsapp-units/${u.dupeHash}/${p.filename}`;
-          const { error: uploadErr } = await sb.storage.from('property-media').upload(storagePath, buf, {
-            contentType: `image/${ext === 'png' ? 'png' : 'jpeg'}`,
-            upsert: true,
+          const res = await r2.uploadUnitPhotoToR2({
+            unitCode: listingCode,
+            index: idx,
+            buffer: buf,
+            dryRun: false,
           });
-          if (!uploadErr) {
-            const { data: pubUrl } = sb.storage.from('property-media').getPublicUrl(storagePath);
-            if (pubUrl && pubUrl.publicUrl) {
-              uploadedUrls.push(pubUrl.publicUrl);
-              photosUploaded++;
-            }
-          }
+          uploadedUrls.push(res.fullUrl);
+          photosUploaded++;
         } catch (_) {}
       }
-
-      const listingCode = `WA-${u.dupeHash.slice(0, 8).toUpperCase()}`;
       const copy = generateInstitutionalCopy({
         code: listingCode,
         compound: u.compound,
