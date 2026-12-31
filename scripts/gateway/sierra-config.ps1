@@ -150,7 +150,12 @@ function Get-SierraMasterReadUrl {
     $key = Get-SierraServiceAccountKey
     if ($key) {
         $tab = Get-SierraTabName
-        $range = "'$($tab -replace \"'\", \"''\")'!A:ZZ"
+        # Quoted A1 range: a tab name with an apostrophe is doubled, and the
+        # whole thing is single-quoted. Built in steps so no escaping hides in a
+        # double-quoted string (PowerShell does not use backslash escapes, and a
+        # stray quote there is a parse error the station would hit at startup).
+        $escapedTab = $tab.Replace("'", "''")
+        $range = "'" + $escapedTab + "'!A:ZZ"
         $encoded = [System.Uri]::EscapeDataString($range)
         return "https://sheets.googleapis.com/v4/spreadsheets/$(Get-SierraWorkbookId)/values/$($encoded)?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE"
     }
