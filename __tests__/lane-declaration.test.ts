@@ -43,7 +43,9 @@ describe('laneDeclaration', () => {
       'workflows/09-owner-outreach/outreach.js',
       'apps/sierra-estates-realty/components/site/Hero.tsx',
     ]);
-    expect(owners).toEqual(['site-frontend', 'automation']);
+    // Order follows the files given, so compare as a set: the point is that both
+    // owners are reported and that no Cross-lane is invented to bless the branch.
+    expect([...owners].sort()).toEqual(['automation', 'site-frontend']);
     expect(text).not.toContain('Cross-lane');
     expect(warning).toContain('one branch, one owner');
   });
