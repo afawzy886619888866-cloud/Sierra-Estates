@@ -1,0 +1,145 @@
+name: WhatsApp station send proof
+
+# Dispatch-only proof that the station accepts the repository's
+# WHATSAPP_API_TOKEN and can put a message out on a paired line.
+#
+# Why it exists (2026-12-31). The Worker probes the station with
+# OPENWA_ADMIN_API_KEY and the sender presents WHATSAPP_API_TOKEN. When those two
+# drift apart the station answers 401 to the probe, the drain refuses to claim a
+# row, and every surface still reads green. The Worker's own /api/health proves
+# the key the Worker holds works; this proves the key the deploy FEEDS it works
+# against the same station, with one real message and the ack it returns.
+#
+# It reads three repository secrets and prints none of them:
+#   WHATSAPP_API_TOKEN   the station key (also what the deploy writes into the
+#                        Worker as OPENWA_ADMIN_API_KEY)
+#   WHATSAPP_API_URL     the host the sender uses
+#   WHATSAPP_GATEWAY_URL the host the probe prefers, when it is set
+#
+# The recipient and the text are dispatch inputs, so no phone number lives in
+# this file (RULES.md R19). The recipient is printed masked. Nothing here touches
+# the outreach queue: it is one text to one number, sent straight to the station.
+
+on:
+  workflow_dispatch:
+    inputs:
+      to:
+        description: 'E.164 recipient for the single test message'
+        required: true
+        type: string
+      text:
+        description: 'Message body'
+        required: true
+        default: 'Sierra Estates — WhatsApp gateway test. If you can read this, sends work again.'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: whatsapp-station-send-proof
+  cancel-in-progress: false
+
+env:
+  UA: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+
+jobs:
+  prove:
+    name: Prove the station key and deliver one text
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Which configured host answers the repository key
+        env:
+          KEY: ${{ secrets.WHATSAPP_API_TOKEN }}
+          API_URL: ${{ secrets.WHATSAPP_API_URL }}
+          GW_URL: ${{ secrets.WHATSAPP_GATEWAY_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEY}" ]; then
+            echo "::error::WHATSAPP_API_TOKEN is not set in this repository, so there is no station key to prove."
+            exit 1
+          fi
+          : > /tmp/hosts-ok.txt
+          for pair in "WHATSAPP_API_URL=${API_URL}" "WHATSAPP_GATEWAY_URL=${GW_URL}"; do
+            name="${pair%%=*}"
+            url="${pair#*=}"
+            if [ -z "${url}" ]; then
+              echo "${name}: not set in this repository"
+              continue
+            fi
+            code="$(curl -sS -o /tmp/sessions.json -w '%{http_code}' \
+              -H "X-API-Key: ${KEY}" -H "User-Agent: ${UA}" "${url%/}/api/sessions" || echo 000)"
+            echo "${name} (${url}) GET /api/sessions -> HTTP ${code}"
+            if [ "${code}" = "200" ]; then
+              jq -r '"  sessions reported: \(length)", (.[]? | "  line \(.name // .id // "?") status=\(.status // "?")")' /tmp/sessions.json
+              echo "${url}" >> /tmp/hosts-ok.txt
+            else
+              echo "  body: $(head -c 200 /tmp/sessions.json)"
+            fi
+          done
+          if [ ! -s /tmp/hosts-ok.txt ]; then
+            echo "::error::Every configured host refused the repository key. That is the 401 this workflow exists to catch."
+            exit 1
+          fi
+
+      - name: Send one text on the first ready line and read the ack
+        env:
+          KEY: ${{ secrets.WHATSAPP_API_TOKEN }}
+          TO: ${{ inputs.to }}
+          TEXT: ${{ inputs.text }}
+        run: |
+          set -euo pipefail
+          BASE="$(head -1 /tmp/hosts-ok.txt)"
+          BASE="${BASE%/}"
+          digits="$(printf '%s' "${TO}" | tr -cd '0-9')"
+          if [ -z "${digits}" ]; then
+            echo "::error::The recipient input carried no digits."
+            exit 1
+          fi
+          echo "recipient: ...${digits: -3} (${#digits} digits), host: ${BASE}"
+          SID="$(curl -sS -H "X-API-Key: ${KEY}" -H "User-Agent: ${UA}" "${BASE}/api/sessions" \
+            | jq -r '[.[]? | select(((.status // "") | ascii_downcase) == "ready" or ((.status // "") | ascii_downcase) == "connected")][0].id // empty')"
+          if [ -z "${SID}" ]; then
+            SID="$(curl -sS -H "X-API-Key: ${KEY}" -H "User-Agent: ${UA}" "${BASE}/api/sessions" \
+              | jq -r '.[0].id // empty')"
+          fi
+          if [ -z "${SID}" ]; then
+            echo "::error::The station answered but reported no session to send from."
+            exit 1
+          fi
+          echo "line: ${SID}"
+          payload="$(jq -nc --arg chatId "${digits}@c.us" --arg text "${TEXT}" '{chatId: $chatId, text: $text}')"
+          code="$(printf '%s' "${payload}" | curl -sS -o /tmp/send.json -w '%{http_code}' -X POST \
+            -H "X-API-Key: ${KEY}" -H 'Content-Type: application/json' -H "User-Agent: ${UA}" \
+            --data-binary @- "${BASE}/api/sessions/${SID}/messages/send-text" || echo 000)"
+          echo "POST /api/sessions/<line>/messages/send-text -> HTTP ${code}"
+          jq -c '{id: (.id // .messageId // null), ack: (.ack // null), status: (.status // null), to: (.to // null), error: (.error // null), message: (.message // null)}' /tmp/send.json 2>/dev/null || head -c 400 /tmp/send.json
+          echo "SID=${SID}" >> "${GITHUB_ENV}"
+          if [ "${code}" != "200" ]; then
+            echo "::error::The station refused the send (HTTP ${code}). That is the result to report, not a retry."
+            exit 1
+          fi
+
+      - name: Read the message back from the station
+        env:
+          KEY: ${{ secrets.WHATSAPP_API_TOKEN }}
+          SID: ${{ env.SID }}
+        run: |
+          set -euo pipefail
+          BASE="$(head -1 /tmp/hosts-ok.txt)"
+          BASE="${BASE%/}"
+          ID="$(jq -r '.id // .messageId // empty' /tmp/send.json)"
+          if [ -z "${ID}" ]; then
+            echo "The send returned no message id; the ack printed above is the only state the station gave."
+            exit 0
+          fi
+          sleep 6
+          code="$(curl -sS -o /tmp/read.json -w '%{http_code}' \
+            -H "X-API-Key: ${KEY}" -H "User-Agent: ${UA}" "${BASE}/api/sessions/${SID}/messages/${ID}" || echo 000)"
+          echo "GET /api/sessions/<line>/messages/<id> -> HTTP ${code}"
+          if [ "${code}" = "200" ]; then
+            jq -c '{id: (.id // null), ack: (.ack // null), status: (.status // null), timestamp: (.timestamp // null)}' /tmp/read.json 2>/dev/null || head -c 400 /tmp/read.json
+          else
+            echo "No read-back on this station build (HTTP ${code}); the ack from the send is the delivery state."
+          fi
