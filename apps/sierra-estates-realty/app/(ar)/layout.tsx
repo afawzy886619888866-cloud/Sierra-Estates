@@ -1,4 +1,4 @@
-import { RootShell } from '../../root-shell';
+import { RootShell } from '../root-shell';
 
 /**
  * Root layout for the Arabic tree.
@@ -13,7 +13,7 @@ import { RootShell } from '../../root-shell';
  * English voice is not a cosmetic defect for a business whose market searches in
  * Arabic.
  */
-export { metadata, viewport } from '../../root-shell';
+export { metadata, viewport } from '../root-shell';
 
 export default function ArabicRootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
