@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-31T11:07:20Z",
-  "generated_at_cairo": "31 Dec 2026, 13:07",
-  "commit": "fdd14bcf5",
+  "generated_at": "2026-12-31T11:56:32Z",
+  "generated_at_cairo": "31 Dec 2026, 13:56",
+  "commit": "b17845102",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-29T18:39:36.463+00:00"
+      "detail": "28 jobs, window back to 2026-12-29T19:30:57.484+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3195,37 +3195,49 @@
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-31T11:01:04.219+00:00",
+      "started_at": "2026-12-31T11:46:00.47+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-31T11:45:56.993+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-31T11:45:55.165+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-31T11:25:53.026+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-31T11:25:37.888+00:00",
+      "error": null
+    },
+    {
+      "job": "client-followup",
+      "status": "skipped",
+      "started_at": "2026-12-31T11:10:39.485+00:00",
+      "error": null
+    },
+    {
+      "job": "whatsapp-dispatch",
+      "status": "skipped",
+      "started_at": "2026-12-31T11:10:35.336+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-31T11:01:00.743+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-31T11:00:58.877+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-31T11:00:56.144+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-31T10:59:32.697+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-31T10:59:22.43+00:00",
       "error": null
     },
     {
@@ -3247,21 +3259,9 @@
       "error": null
     },
     {
-      "job": "client-followup",
-      "status": "success",
-      "started_at": "2026-12-31T10:10:50.006+00:00",
-      "error": null
-    },
-    {
       "job": "sync-leads",
       "status": "success",
       "started_at": "2026-12-31T10:10:38.883+00:00",
-      "error": null
-    },
-    {
-      "job": "whatsapp-dispatch",
-      "status": "skipped",
-      "started_at": "2026-12-31T10:10:38.854+00:00",
       "error": null
     },
     {
