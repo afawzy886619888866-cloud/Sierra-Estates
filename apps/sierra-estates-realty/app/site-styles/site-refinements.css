@@ -134,7 +134,7 @@
   color: #1d1d1f !important;
 }
 
-.nav.scrolled {
+[data-theme="dark"] .nav.scrolled {
   background: rgba(4, 12, 24, 0.96) !important;
   -webkit-backdrop-filter: blur(24px) saturate(190%);
   backdrop-filter: blur(24px) saturate(190%);
@@ -152,14 +152,14 @@
   box-shadow: 0 8px 32px -4px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(233, 193, 118, 0.18);
 }
 
-.nav .brand b {
+[data-theme="dark"] .nav .brand b {
   color: #ffffff !important;
   font-family: var(--font, 'Plus Jakarta Sans', sans-serif);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
-.nav .brand small {
+[data-theme="dark"] .nav .brand small {
   color: #94a3b8 !important;
   font-family: var(--mono, monospace);
   font-size: 9.5px;
@@ -174,7 +174,7 @@
   gap: 8px;
 }
 
-.nav .menu a {
+[data-theme="dark"] .nav .menu a {
   position: relative;
   font-family: var(--font, 'Plus Jakarta Sans', sans-serif);
   font-size: 13.5px;
@@ -188,14 +188,14 @@
   white-space: nowrap;
 }
 
-.nav .menu a:hover {
+[data-theme="dark"] .nav .menu a:hover {
   color: #e9c176 !important;
   background: rgba(201, 148, 54, 0.16);
   border-color: rgba(201, 148, 54, 0.28);
   transform: translateY(-1px);
 }
 
-.nav .menu a.active {
+[data-theme="dark"] .nav .menu a.active {
   color: #e9c176 !important;
   font-weight: 700;
   background: linear-gradient(135deg, rgba(201, 148, 54, 0.28), rgba(201, 148, 54, 0.12)) !important;
@@ -1012,7 +1012,7 @@ button, a.btn, a.cp-btn, .topbar-pill, .tb-toggle, .add-listing-btn, .req-now-bt
 /* ── Client portal — CTA section gradient enhancement ─────────────── */
 section.block:has(.cta){background:linear-gradient(180deg,var(--white) 0%,var(--bg) 100%);}
 [data-theme="dark"] section.block:has(.cta){background:linear-gradient(180deg,#0d0d0f 0%,#07121e 100%);}
-.cta{display:grid;grid-template-columns:1fr auto;gap:40px;align-items:center;padding:48px 44px;border-radius:18px;background:linear-gradient(135deg,var(--navy),#001f38);position:relative;overflow:hidden;}
+.cta{display:grid;grid-template-columns:1fr auto;gap:40px;align-items:center;padding:48px 44px;border-radius:18px;background-color:#004274;background-image:linear-gradient(135deg,var(--navy,#004274),#001f38);position:relative;overflow:hidden;}
 .cta::before{content:"";position:absolute;top:-40%;right:-15%;width:350px;height:350px;border-radius:50%;background:radial-gradient(circle,rgba(201,148,54,.15),transparent 70%);pointer-events:none;}
 .cta>*{position:relative;z-index:1;}
 .cta .ct-txt h2{color:#fff;font-size:clamp(24px,3vw,32px);line-height:1.15;}
@@ -1022,7 +1022,7 @@ section.block:has(.cta){background:linear-gradient(180deg,var(--white) 0%,var(--
 .cta .btn-white:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(255,255,255,.25);}
 .cta .btn-out{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.3);}
 .cta .btn-out:hover{border-color:#fff;background:rgba(255,255,255,.08);}
-[data-theme="dark"] .cta{background:linear-gradient(135deg,#0b1929,#0f2236);border:1px solid rgba(233,193,118,.15);}
+[data-theme="dark"] .cta{background-color:#0b1929;background-image:linear-gradient(135deg,#0b1929,#0f2236);border:1px solid rgba(233,193,118,.15);}
 [data-theme="dark"] .cta::before{background:radial-gradient(circle,rgba(233,193,118,.1),transparent 70%);}
 @media(max-width:860px){.cta{grid-template-columns:1fr;padding:36px 28px;}}
 
@@ -1391,8 +1391,8 @@ section.block:has(.cta){background:linear-gradient(180deg,var(--white) 0%,var(--
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #25d366;
-  color: #fff;
+  background: #15803d;
+  color: #ffffff;
   border: none;
   padding: 8px 14px;
   border-radius: 999px;
@@ -3131,12 +3131,12 @@ textarea:focus-visible {
     letter-spacing: -0.02em !important;
     line-height: 1.2 !important;
     margin-bottom: 6px !important;
-    color: #1d1d1f !important;
+    color: var(--ink, #1d1d1f) !important;
   }
   .sec-head p {
     font-size: 13.5px !important;
     line-height: 1.55 !important;
-    color: #86868b !important;
+    color: var(--muted, #64748b) !important;
     max-width: 44ch !important;
   }
 
@@ -3163,8 +3163,8 @@ textarea:focus-visible {
     scroll-snap-align: start !important;
     padding: 20px 16px !important;
     border-radius: 20px !important;
-    background: #ffffff !important;
-    border: 1px solid rgba(0, 0, 0, 0.08) !important;
+    background: var(--surface, #ffffff) !important;
+    border: 1px solid var(--line, rgba(0, 0, 0, 0.08)) !important;
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.03) !important;
     transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease !important;
   }
@@ -3213,19 +3213,19 @@ textarea:focus-visible {
   .feat {
     padding: 16px 14px !important;
     border-radius: 16px !important;
-    background: #ffffff !important;
-    border: 1px solid rgba(0, 0, 0, 0.06) !important;
+    background: var(--surface, #ffffff) !important;
+    border: 1px solid var(--line, rgba(0, 0, 0, 0.06)) !important;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02) !important;
   }
   .feat h4 {
     font-size: 13.5px !important;
     margin: 8px 0 4px !important;
-    color: #1d1d1f !important;
+    color: var(--ink, #1d1d1f) !important;
   }
   .feat p {
     font-size: 11.5px !important;
     line-height: 1.45 !important;
-    color: #86868b !important;
+    color: var(--muted, #64748b) !important;
   }
 
   /* Testimonials: Horizontal Snap Track */
@@ -3251,8 +3251,8 @@ textarea:focus-visible {
     scroll-snap-align: start !important;
     padding: 18px 16px !important;
     border-radius: 18px !important;
-    background: #ffffff !important;
-    border: 1px solid rgba(0, 0, 0, 0.06) !important;
+    background: var(--surface, #ffffff) !important;
+    border: 1px solid var(--line, rgba(0, 0, 0, 0.06)) !important;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03) !important;
   }
 
@@ -3280,11 +3280,11 @@ textarea:focus-visible {
   }
   .stat b {
     font-size: clamp(26px, 7vw, 36px) !important;
-    color: #1d1d1f !important;
+    color: var(--ink, #1d1d1f) !important;
   }
   .stat span {
     font-size: 11.5px !important;
-    color: #86868b !important;
+    color: var(--muted, #64748b) !important;
   }
 
   /* Tactile Feedback on Buttons & Cards */

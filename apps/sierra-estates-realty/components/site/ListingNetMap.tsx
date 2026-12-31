@@ -606,11 +606,11 @@ function ListingNetMapContent({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 bg-black/40 p-1 rounded-xl border border-white/10">
+          <div className="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-white/10">
             <button
               onClick={() => setViewMode('split')}
               className={`px-3 py-1 rounded-lg transition-colors ${
-                viewMode === 'split' ? 'bg-[#002b4b] text-white font-bold' : 'text-white/60 hover:text-white'
+                viewMode === 'split' ? 'bg-[#004274] text-white font-bold' : 'bg-transparent text-white/80 hover:text-white'
               }`}
             >
               تقسيم (خريطة + قائمة)
@@ -618,7 +618,7 @@ function ListingNetMapContent({
             <button
               onClick={() => setViewMode('map')}
               className={`px-3 py-1 rounded-lg transition-colors ${
-                viewMode === 'map' ? 'bg-[#002b4b] text-white font-bold' : 'text-white/60 hover:text-white'
+                viewMode === 'map' ? 'bg-[#004274] text-white font-bold' : 'bg-transparent text-white/80 hover:text-white'
               }`}
             >
               الخريطة فقط
@@ -626,7 +626,7 @@ function ListingNetMapContent({
             <button
               onClick={() => setViewMode('grid')}
               className={`px-3 py-1 rounded-lg transition-colors ${
-                viewMode === 'grid' ? 'bg-[#002b4b] text-white font-bold' : 'text-white/60 hover:text-white'
+                viewMode === 'grid' ? 'bg-[#004274] text-white font-bold' : 'bg-transparent text-white/80 hover:text-white'
               }`}
             >
               القائمة فقط

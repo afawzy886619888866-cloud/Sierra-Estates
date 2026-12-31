@@ -49,7 +49,14 @@
   display: grid;
   place-items: center;
 }
-.hz-pin-cluster .hz-pin-halo { inset: -55%; background: radial-gradient(circle, rgba(46, 144, 200, .34) 0%, rgba(46, 144, 200, .12) 50%, rgba(46, 144, 200, 0) 74%); }
+.hz-pin-cluster {
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border: 1.5px solid #2e90c8;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px rgba(46, 144, 200, .14), 0 6px 16px rgba(15, 42, 67, .22);
+}
 .hz-pin-cluster::before {
   content: "";
   position: absolute;

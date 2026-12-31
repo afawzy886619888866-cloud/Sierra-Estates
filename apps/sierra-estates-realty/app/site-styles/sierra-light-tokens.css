@@ -35,7 +35,6 @@
 
 /* Light identity: applies to the public site shell unless the visitor has
    explicitly switched to the dark theme. */
-.se-site,
 [data-theme='light'] .se-site,
 html:not([data-theme='dark']) .se-site {
   --bg: var(--sierra-bg);
@@ -58,10 +57,7 @@ html:not([data-theme='dark']) .se-site {
 
   --navy: var(--sierra-navy);
   --royal-navy: var(--sierra-navy);
-}
 
-/* The site body itself, so no band of the old cream background survives. */
-.se-site {
   background: var(--sierra-bg);
   color: var(--sierra-navy);
 }

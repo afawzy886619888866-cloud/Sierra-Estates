@@ -95,7 +95,7 @@ img, video, canvas, svg {
 .cp-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
 .cp-btn{display:inline-block;text-decoration:none;border-radius:9px;padding:13px 18px;font-weight:700;font-size:14px;font-family:var(--font)}
 .cp-btn-primary{background:var(--pri);color:var(--surface)}
-.cp-btn-secondary{border:1px solid var(--line-2);color:var(--ink)}
+.cp-btn-secondary{background:transparent;border:1px solid var(--line-2);color:var(--ink)}
 .cp-scene{height:360px;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--surface-2,var(--surface))}
 /* Stat strip — "7 / TOWERS" scale callout */
 .cp-stats{max-width:1180px;margin:0 auto;padding:0 24px 48px;display:flex;flex-wrap:wrap;gap:32px;border-bottom:1px solid var(--line)}

@@ -347,8 +347,10 @@
 .hz .ai-card .ai-ic{width:46px;height:46px;margin-bottom:13px;display:inline-flex;color:var(--pri);}
 .hz .ai-card h4{color:#fff;font-size:15px;margin-bottom:5px;}
 .hz .ai-card p{color:rgba(255,255,255,.44);font-size:12.5px;line-height:1.55;}
-.hz .ai-card .live-tag{margin-top:11px;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#4ade80;display:inline-flex;align-items:center;gap:5px;font-family:var(--hz-mono);}
-.hz .ai-card .live-tag::before{content:"";width:5px;height:5px;border-radius:50%;background:#4ade80;animation:hz-blink 2s infinite;}
+.hz .ai-card .live-tag{margin-top:11px;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#15803d;display:inline-flex;align-items:center;gap:5px;font-family:var(--hz-mono);}
+.hz .ai-card .live-tag::before{content:"";width:5px;height:5px;border-radius:50%;background:#15803d;animation:hz-blink 2s infinite;}
+[data-theme="dark"] .hz .ai-card .live-tag{color:#4ade80;}
+[data-theme="dark"] .hz .ai-card .live-tag::before{background:#4ade80;}
 
 /* ── properties page toolbar ── */
 .hz .toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:32px;}
@@ -492,7 +494,7 @@
 .hz .explore-controls .seg button{position:relative;padding:9px 20px;font-size:13px;font-weight:700;
   border:0;background:transparent;color:var(--text);cursor:pointer;font-family:var(--hz-font);
   transition:color .25s ease;border-radius:calc(var(--r-btn) - 3px);}
-.hz .explore-controls .seg button.on{color:#fff;}
+.hz .explore-controls .seg button.on{background:#004274;color:#fff;}
 .hz .explore-controls .seg button:not(.on):hover{color:var(--pri);}
 .hz .explore-controls .seg .seg-pill{position:absolute;inset:0;background:var(--ink);
   border-radius:calc(var(--r-btn) - 3px);z-index:0;}

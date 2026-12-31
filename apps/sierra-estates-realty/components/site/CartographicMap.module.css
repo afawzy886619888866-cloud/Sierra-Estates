@@ -371,22 +371,31 @@
 }
 
 .hudBannerDot {
-  color: #dfad3a;
+  color: #854d0e;
   font-weight: 800;
 }
 
 .hudBannerDomain {
   font-size: 10px;
   font-family: var(--font-mono, monospace);
-  color: #06b6d4;
+  color: #0e7490;
   font-weight: 700;
 }
 
 .hudBannerSub {
   font-size: 10px;
   font-family: var(--font-mono, monospace);
-  color: #dfad3a;
+  color: #854d0e;
   font-weight: 600;
+}
+
+:global([data-theme="dark"]) .hudBannerDot,
+:global([data-theme="dark"]) .hudBannerSub {
+  color: #fbbf24;
+}
+
+:global([data-theme="dark"]) .hudBannerDomain {
+  color: #38bdf8;
 }
 
 /* Floating Quick Theme Pill */
