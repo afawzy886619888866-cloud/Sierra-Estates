@@ -6,7 +6,14 @@ import { UnifiedMemoryAdapter } from '@/lib/openclaw/unified-memory-adapter';
 export interface OpenClawSkillManifest {
   id: string;
   name: string;
-  role: 'ceo_watchdog' | 'code_guardian' | 'super_broker' | 'broker_matchmaker' | 'creative_dispatcher' | 'ceo_analyst';
+  role:
+    | 'ceo_watchdog'
+    | 'code_guardian'
+    | 'super_broker'
+    | 'broker_matchmaker'
+    | 'creative_dispatcher'
+    | 'ceo_analyst'
+    | 'whatsapp_dispatcher';
   modelTier: ModelTier;
   description: string;
   channel: 'line-2' | 'broker-group' | 'internal';

@@ -20,6 +20,10 @@ import {
   runSierraCreativeDispatcherSkill,
 } from '@/lib/openclaw/skills/sierra-creative-dispatcher';
 import {
+  SIERRA_WHATSAPP_DISPATCHER_MANIFEST,
+  runSierraWhatsappDispatcherSkill,
+} from '@/lib/openclaw/skills/sierra-whatsapp-dispatcher';
+import {
   SIERRA_CEO_ANALYST_MANIFEST,
   runSierraCeoAnalystCommandSkill,
   runSierraCeoAnalystSkill,
@@ -32,6 +36,7 @@ export const OPENCLAW_COO_SKILL_MANIFESTS: readonly OpenClawSkillManifest[] = [
   SIERRA_BROKER_MATCHMAKER_MANIFEST,
   SIERRA_CREATIVE_DISPATCHER_MANIFEST,
   SIERRA_CEO_ANALYST_MANIFEST,
+  SIERRA_WHATSAPP_DISPATCHER_MANIFEST,
 ] as const;
 
 export const OPENCLAW_COO_SKILL_IDS = OPENCLAW_COO_SKILL_MANIFESTS.map((m) => m.id);
@@ -47,6 +52,7 @@ export {
   SIERRA_BROKER_MATCHMAKER_MANIFEST,
   SIERRA_CREATIVE_DISPATCHER_MANIFEST,
   SIERRA_CEO_ANALYST_MANIFEST,
+  SIERRA_WHATSAPP_DISPATCHER_MANIFEST,
   runSierraOpsWatchdogSkill,
   runSierraCodeGuardianSkill,
   runSierraSuperBrokerSkill,
@@ -54,6 +60,7 @@ export {
   runSierraCreativeDispatcherSkill,
   runSierraCeoAnalystSkill,
   runSierraCeoAnalystCommandSkill,
+  runSierraWhatsappDispatcherSkill,
 };
 
 export type { OpenClawSkillManifest };
