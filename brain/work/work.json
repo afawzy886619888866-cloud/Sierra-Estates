@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-31T12:56:17Z",
-  "generated_at_cairo": "31 Dec 2026, 14:56",
-  "commit": "9a3e5aca5",
+  "generated_at": "2026-12-31T13:24:24Z",
+  "generated_at_cairo": "31 Dec 2026, 15:24",
+  "commit": "c1944a155",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 7,
+    "finished_24h": 6,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-29T21:15:56.599+00:00"
+      "detail": "29 jobs, window back to 2026-12-29T21:46:03.208+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2726,48 +2726,6 @@
         "nextAction": "Read the last run of cron:agent-fleet in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-30T14:44:23.351+00:00 (run 28c122b7-684d-43ea-ac54-5da03b017ccb) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone."
       },
       {
-        "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
-        "source": "automation_runs",
-        "source_ref": "cron:production-smoke",
-        "title": "production-smoke",
-        "detail": "the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 157 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52948135329",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 17,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52948135329",
-        "created_at": "2026-12-22T13:37:55.391291+00:00",
-        "updated_at": "2026-12-31T10:29:08.773512+00:00",
-        "closed_at": "2026-12-31T10:29:08.773512+00:00",
-        "failure_count": 157,
-        "last_failure": "no model answered: HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy one with USDC (x402) at https://enter.pollinations.ai/api/x402/keys. Fr",
-        "last_failure_at": "2026-12-22T16:16:11.574254+00:00",
-        "last_output": null,
-        "title_ar": "اختبار الدخان في الإنتاج",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح production-smoke، وبعدين شغّل production-smoke مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "اتحل بعد 26 فشل بتشغيل ناجح: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden]",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close"
-      },
-      {
         "id": "3bce7501-7f2f-4ea9-85a4-33564ee87fde",
         "source": "automation_runs",
         "source_ref": "protection-check",
@@ -3235,33 +3193,63 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "failed",
+      "started_at": "2026-12-31T13:23:32.039+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-31T13:23:29.599+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-31T13:16:08.208+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-31T13:16:02.146+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-31T13:15:56.839+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-snapshot",
+      "status": "success",
+      "started_at": "2026-12-31T13:13:03.802+00:00",
+      "error": null
+    },
+    {
+      "job": "client-followup",
+      "status": "skipped",
+      "started_at": "2026-12-31T13:10:38.045+00:00",
+      "error": null
+    },
+    {
+      "job": "whatsapp-dispatch",
+      "status": "skipped",
+      "started_at": "2026-12-31T13:10:35.368+00:00",
+      "error": null
+    },
+    {
       "job": "agent-fleet",
       "status": "success",
       "started_at": "2026-12-31T12:55:59.678+00:00",
       "error": null
     },
     {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-31T12:46:01.094+00:00",
-      "error": null
-    },
-    {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-31T12:45:59.362+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-31T12:45:58.486+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-31T12:45:56.617+00:00",
       "error": null
     },
     {
@@ -3289,33 +3277,9 @@
       "error": null
     },
     {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-31T12:25:30.608+00:00",
-      "error": null
-    },
-    {
       "job": "catalogue-integrity",
       "status": "success",
       "started_at": "2026-12-31T12:15:08+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-31T12:14:33.663+00:00",
-      "error": null
-    },
-    {
-      "job": "client-followup",
-      "status": "skipped",
-      "started_at": "2026-12-31T12:10:35.751+00:00",
-      "error": null
-    },
-    {
-      "job": "whatsapp-dispatch",
-      "status": "skipped",
-      "started_at": "2026-12-31T12:10:33.991+00:00",
       "error": null
     },
     {
@@ -3364,12 +3328,6 @@
       "job": "protection-check",
       "status": "success",
       "started_at": "2026-12-31T05:32:19.413+00:00",
-      "error": null
-    },
-    {
-      "job": "inventory-snapshot",
-      "status": "success",
-      "started_at": "2026-12-31T04:16:28.957+00:00",
       "error": null
     },
     {
