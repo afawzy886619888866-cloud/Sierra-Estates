@@ -24,7 +24,7 @@ const OUT_PATH = arg('out', '/tmp/uploaded.json');
 const EXISTING_PATH = arg('existing', path.join(process.cwd(), 'apps/sierra-estates-realty/lib/media/uploaded.json'));
 const BUCKET = arg('bucket', 'property-media');
 const LIMIT = Number(arg('limit', '0')) || 0;
-const CONCURRENCY = Math.max(1, Math.min(24, Number(arg('concurrency', '12')) || 12));
+const CONCURRENCY = Math.max(1, Math.min(24, Number(arg('concurrency', '4')) || 4));
 const FORCE = argv.includes('--force');
 
 const ACCOUNT_ID = (process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
@@ -95,16 +95,23 @@ async function uploadOne(item) {
     const encodedKey = item.key.split('/').map(encodeURIComponent).join('/');
     const putUrl = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/r2/buckets/${encodeURIComponent(BUCKET)}/objects/${encodedKey}`;
 
-    const put = await fetch(putUrl, {
-      method: 'PUT',
-      headers: {
-        Authorization: `Bearer ${API_TOKEN}`,
-        'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=31536000, immutable',
-      },
-      body: buf,
-      signal: AbortSignal.timeout(60_000),
-    });
+    let put;
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      put = await fetch(putUrl, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${API_TOKEN}`,
+          'Content-Type': contentType,
+          'Cache-Control': 'public, max-age=31536000, immutable',
+        },
+        body: buf,
+        signal: AbortSignal.timeout(60_000),
+      });
+      if (put.status !== 429 && put.status < 500) break;
+      const retryAfter = Number(put.headers.get('retry-after') || '0');
+      const waitMs = Math.max(retryAfter * 1000, attempt * 15_000);
+      await new Promise((r) => setTimeout(r, waitMs));
+    }
 
     if (!put.ok) {
       const msg = (await put.text().catch(() => '')).slice(0, 200);
