@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-31T02:55:22Z",
-  "generated_at_cairo": "31 Dec 2026, 04:55",
-  "commit": "f3f526cd1",
+  "generated_at": "2026-12-31T03:14:20Z",
+  "generated_at_cairo": "31 Dec 2026, 05:14",
+  "commit": "b6edfd4c0",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-29T03:31:04.911+00:00"
+      "detail": "28 jobs, window back to 2026-12-29T04:01:10.896+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3069,31 +3069,37 @@
     {
       "job": "production-smoke",
       "status": "failed",
-      "started_at": "2026-12-31T02:53:06.067+00:00",
+      "started_at": "2026-12-31T03:13:59.375+00:00",
       "error": "the job reported failure with no cause"
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-31T02:53:04.29+00:00",
+      "started_at": "2026-12-31T03:13:37.292+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-31T02:46:07.329+00:00",
+      "started_at": "2026-12-31T03:01:08.794+00:00",
       "error": null
+    },
+    {
+      "job": "protection-check",
+      "status": "failed",
+      "started_at": "2026-12-31T03:01:05.11+00:00",
+      "error": "protection-check has not succeeded for 36.0 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-29T14:57:49.676+00:00; it has run since (newest row 2026-12-30T14:13:37.876+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52767356219\",\"reportedBy\":\"workflow\"}"
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-31T02:45:58.001+00:00",
+      "started_at": "2026-12-31T03:00:58.758+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-31T02:45:55.351+00:00",
+      "started_at": "2026-12-31T03:00:55.256+00:00",
       "error": null
     },
     {
@@ -3178,12 +3184,6 @@
       "job": "agent-fleet",
       "status": "failed",
       "started_at": "2026-12-30T14:44:23.351+00:00",
-      "error": "the job reported failure with no cause"
-    },
-    {
-      "job": "protection-check",
-      "status": "failed",
-      "started_at": "2026-12-30T14:13:37.876+00:00",
       "error": "the job reported failure with no cause"
     },
     {
