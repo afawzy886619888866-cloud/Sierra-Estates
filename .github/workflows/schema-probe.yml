@@ -35,6 +35,7 @@ on:
           - whatsapp_queue
           - listings_phone
           - snapshot_ledger
+          - source_policy
 
 permissions:
   contents: read
@@ -161,6 +162,28 @@ jobs:
               count api_predicate_with_pin "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null"
               count api_predicate_with_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&photo_count=gt.0"
               count api_predicate_with_pin_and_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null&photo_count=gt.0"
+              ;;
+            source_policy)
+              # 2026-12-31. Migration 167 put a source allowlist in front of the
+              # publish gate. The question it has to answer is what the live
+              # storefront would look like if that rule were applied strictly:
+              # how many published rows come from a source the policy refuses,
+              # and how many have no source at all. Counts only.
+              PUB="status=in.(active,available)&publish_status=eq.PUBLISHABLE"
+              count_in listings published_now "$PUB"
+              count_in listings published_source_null "$PUB&source_channel=is.null"
+              count_in listings published_source_empty "$PUB&source_channel=eq."
+              count_in listings published_sheets "$PUB&source_channel=eq.sheets"
+              count_in listings published_propertyfinder "$PUB&source_channel=eq.property-finder"
+              count_in listings published_manual "$PUB&source_channel=eq.manual"
+              count_in listings published_appsscript "$PUB&source_channel=eq.apps-script"
+              count_in listings published_broker_network "$PUB&source_channel=eq.Broker%20Network"
+              count_in listings published_whatsapp "$PUB&source_channel=eq.whatsapp"
+              count_in listings published_broker_group "$PUB&source_channel=eq.broker_group"
+              count_in listings published_inbound_spy "$PUB&source_channel=eq.whatsapp_inbound_spy"
+              count_in listings published_broker "$PUB&source_channel=eq.broker"
+              count_in listings all_source_null "source_channel=is.null"
+              count_in listings all_rows ""
               ;;
             snapshot_ledger)
               # 2026-12-31. The staleness guard went green for inventory-snapshot
