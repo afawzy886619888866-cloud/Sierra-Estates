@@ -30,6 +30,7 @@ import {
   effectiveDealMode,
   filtersToQuery,
   hasAnyFilter,
+  pageWindow,
   priceOf,
   type FacetValue,
   type PropertyFilters,
@@ -105,6 +106,7 @@ export function parsePropertyFilters(
   const sort: SortKey =
     sortRaw === 'price-asc' || sortRaw === 'price-desc' || sortRaw === 'area-desc' ? sortRaw : 'newest';
   const show = Math.min(MAX_SHOW, Math.max(DEFAULT_SHOW, int(one(params.show)) ?? DEFAULT_SHOW));
+  const page = Math.max(1, int(one(params.page)) ?? 1);
   return {
     mode,
     priceMin: int(one(params.priceMin)),
@@ -119,6 +121,7 @@ export function parsePropertyFilters(
     photosOnly: one(params.photos) === '1',
     sort,
     show,
+    page,
   };
 }
 
@@ -567,6 +570,8 @@ export async function queryProperties(filters: PropertyFilters): Promise<Propert
       filters,
       units: [],
       total: 0,
+      page: 1,
+      pageCount: 1,
       catalogue: 0,
       catalogueWithPhotos: 0,
       catalogueWithoutPhoto: 0,
@@ -604,7 +609,13 @@ export async function queryProperties(filters: PropertyFilters): Promise<Propert
   // The page is not silently thinned: candidates keep coming from the snapshot
   // until `show` units are drawn or the list runs out, so a visitor sees a full
   // page rather than four cards and a gap.
-  const { drawn } = await drawServable(matched, filters.show);
+  //
+  // The page is a slice of the sorted matches, and the slice is clamped: a link
+  // to page 40 of a two-page result draws page 2, with its pager in reach,
+  // rather than an empty grid. `drawServable` then fills the page from what is
+  // left, so the same "never link a unit we cannot serve" rule holds per page.
+  const window = pageWindow(matched.length, filters.show, filters.page);
+  const { drawn } = await drawServable(matched.slice(window.offset), filters.show);
 
   // Facets are counted on the whole published catalogue: an option that exists
   // but has nothing under the current filter is still a true option, and the
@@ -617,9 +628,13 @@ export async function queryProperties(filters: PropertyFilters): Promise<Propert
 
   return {
     ok: true,
-    filters,
+    // The filters carry the page that was actually drawn, so every link the
+    // page builds from them points at the list the visitor is looking at.
+    filters: { ...filters, page: window.page },
     units: drawn,
     total: matched.length,
+    page: window.page,
+    pageCount: window.pageCount,
     catalogue: all.length,
     catalogueWithPhotos: all.length,
     // Nothing is withheld from the public list any more, so there is no second

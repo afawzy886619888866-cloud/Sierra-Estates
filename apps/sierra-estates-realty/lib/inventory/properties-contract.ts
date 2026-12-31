@@ -50,6 +50,12 @@ export interface PropertyFilters {
   sort: SortKey;
   /** How many cards to draw. Paging is in the URL so the link keeps meaning. */
   show: number;
+  /**
+   * Which page of `show` cards to draw, 1-based. Paging is in the URL for the
+   * same reason the filters are: page 2 of "3-bed in Mivida under 8M" is a link
+   * somebody sends, and it has to open on the same units for the recipient.
+   */
+  page: number;
 }
 
 export interface FacetValue {
@@ -71,6 +77,14 @@ export interface PropertyQueryResult {
   units: InventoryUnit[];
   /** Matches before paging - the number the page prints. */
   total: number;
+  /**
+   * The page actually drawn. A request past the end is clamped to the last
+   * page rather than rendered empty, so a stale link lands on units with the
+   * pager in reach instead of a dead end.
+   */
+  page: number;
+  /** How many pages of `show` the matches fill. Never zero: an empty list is one page. */
+  pageCount: number;
   /** Units in the published catalogue before filtering, for an honest "of N". */
   catalogue: number;
   /** How many of the catalogue can draw a card (the photographed surface). */
@@ -99,6 +113,25 @@ export interface PropertyQueryResult {
 
 export const DEFAULT_SHOW = 24;
 export const MAX_SHOW = 240;
+
+/**
+ * Which slice of the matches one page draws.
+ *
+ * `page` is clamped to the real range, so "page 40" of a two-page result draws
+ * page 2 and the pager stays usable; a filter change that shortens the list
+ * therefore cannot strand the visitor on an empty page. Pure, so the page, the
+ * query and the tests all read the same arithmetic.
+ */
+export function pageWindow(
+  total: number,
+  show: number,
+  page: number,
+): { page: number; pageCount: number; offset: number; perPage: number } {
+  const perPage = Math.max(1, Math.floor(show) || DEFAULT_SHOW);
+  const pageCount = Math.max(1, Math.ceil(Math.max(0, total) / perPage));
+  const current = Math.min(Math.max(1, Math.floor(page) || 1), pageCount);
+  return { page: current, pageCount, offset: (current - 1) * perPage, perPage };
+}
 
 /** True when the visitor narrowed anything. */
 export function hasAnyFilter(f: PropertyFilters): boolean {
@@ -133,6 +166,7 @@ export function filtersToQuery(f: PropertyFilters): string {
   if (f.photosOnly) p.set('photos', '1');
   if (f.sort !== 'newest') p.set('sort', f.sort);
   if (f.show !== DEFAULT_SHOW) p.set('show', String(f.show));
+  if (f.page > 1) p.set('page', String(f.page));
   return p.toString();
 }
 

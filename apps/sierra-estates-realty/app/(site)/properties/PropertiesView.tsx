@@ -10,7 +10,7 @@
  * the HTML.
  */
 
-import React, { useCallback, useTransition } from 'react';
+import React, { useCallback, useTransition, type CSSProperties } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -19,7 +19,6 @@ import { useSite } from '@/lib/site/SiteContext';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import {
   DEFAULT_SHOW,
-  MAX_SHOW,
   effectiveDealMode,
   filtersToQuery,
   hasAnyFilter,
@@ -103,6 +102,19 @@ function Card({ unit, isAr }: { unit: InventoryUnit; isAr: boolean }) {
   );
 }
 
+/**
+ * The pager's own look, inline on purpose: this lane may not touch a CSS file,
+ * so the controls carry their styling with them rather than editing the sheet.
+ */
+const pagerStep: CSSProperties = {
+  display: 'inline-block',
+  padding: '10px 16px',
+  border: '1px solid currentColor',
+  borderRadius: 8,
+  textDecoration: 'none',
+  whiteSpace: 'nowrap',
+};
+
 export default function PropertiesView({ result }: { result: PropertyQueryResult }) {
   const { isAr } = useSite();
   const router = useRouter();
@@ -123,8 +135,12 @@ export default function PropertiesView({ result }: { result: PropertyQueryResult
     (patch: Partial<PropertyFilters>) => {
       // Changing anything except paging resets paging: a new filter with the old
       // "show 96" would draw a longer list than the visitor asked for.
-      const paging = 'show' in patch;
-      push({ ...f, ...(paging ? {} : { show: DEFAULT_SHOW }), ...patch });
+      // Changing anything except paging resets paging: a new filter with the old
+      // "show 96" would draw a longer list than the visitor asked for, and a new
+      // filter with the old "page 4" would open on page 4 of a result that may
+      // only have two. Paging keeps the rest of the filter untouched.
+      const paging = 'show' in patch || 'page' in patch;
+      push({ ...f, ...(paging ? {} : { show: DEFAULT_SHOW, page: 1 }), ...patch });
     },
     [f, push],
   );
@@ -133,6 +149,14 @@ export default function PropertiesView({ result }: { result: PropertyQueryResult
   // so the result carries only the units this page draws and "show more" is
   // another URL the server answers.
   const drawn = result.units;
+  // A page step is a URL, not a state change: page 2 of a filtered list has to
+  // open the same way for whoever the link is sent to, and has to work before
+  // any JavaScript runs. Every step keeps the whole filter set, because it is
+  // built from the filters the visitor is looking at.
+  const hrefFor = (patch: Partial<PropertyFilters>) => {
+    const query = filtersToQuery({ ...f, ...patch });
+    return query ? `/properties?${query}` : '/properties';
+  };
   const filtered = hasAnyFilter(f);
 
   if (!result.ok) {
@@ -317,7 +341,7 @@ export default function PropertiesView({ result }: { result: PropertyQueryResult
             </select>
           </label>
           {filtered && (
-            <button type="button" className="pfx-clear" onClick={() => push({ ...f, mode: 'all', priceMin: null, priceMax: null, beds: null, areaMin: null, areaMax: null, compound: null, type: null, finishing: null, furnished: null, photosOnly: false, show: DEFAULT_SHOW })}>
+            <button type="button" className="pfx-clear" onClick={() => push({ ...f, mode: 'all', priceMin: null, priceMax: null, beds: null, areaMin: null, areaMax: null, compound: null, type: null, finishing: null, furnished: null, photosOnly: false, show: DEFAULT_SHOW, page: 1 })}>
               <RotateCcw aria-hidden style={{ width: 13, height: 13 }} />
               {isAr ? 'مسح الفلتر' : 'Clear filters'}
             </button>
@@ -353,7 +377,11 @@ export default function PropertiesView({ result }: { result: PropertyQueryResult
           {isAr ? 'نتيجة' : result.total === 1 ? 'result' : 'results'}
           {filtered ? (isAr ? ' بعد الفلتر' : ' after filtering') : ''} ·{' '}
           {isAr ? `من ${result.catalogue.toLocaleString('ar-EG')} وحدة منشورة` : `of ${result.catalogue.toLocaleString('en-US')} published`}
-          {result.total > drawn.length ? (isAr ? ` · بنعرض ${drawn.length.toLocaleString('ar-EG')}` : ` · showing ${drawn.length.toLocaleString('en-US')}`) : ''}
+          {result.total > drawn.length
+            ? isAr
+              ? ` · بنعرض ${drawn.length.toLocaleString('ar-EG')} · صفحة ${result.page.toLocaleString('ar-EG')} من ${result.pageCount.toLocaleString('ar-EG')}`
+              : ` · showing ${drawn.length.toLocaleString('en-US')} · page ${result.page.toLocaleString('en-US')} of ${result.pageCount.toLocaleString('en-US')}`
+            : ''}
           {pending ? (isAr ? ' · بنحدّث…' : ' · updating…') : ''}
         </p>
       </div>
@@ -397,23 +425,52 @@ export default function PropertiesView({ result }: { result: PropertyQueryResult
         </div>
       )}
 
-      {result.total > drawn.length && f.show < MAX_SHOW && (
-        <button
-          type="button"
-          className="au-more"
-          disabled={pending}
-          onClick={() => set({ show: Math.min(result.total, MAX_SHOW, f.show + DEFAULT_SHOW) })}
+      {result.pageCount > 1 && (
+        <nav
+          aria-label={isAr ? 'التنقل بين الصفحات' : 'Pages'}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 12,
+            margin: '20px 0',
+            flexWrap: 'wrap',
+          }}
         >
-          {isAr ? 'عرض وحدات أكثر' : 'Show more properties'}
-        </button>
-      )}
+          {result.page > 1 ? (
+            <a
+              href={hrefFor({ page: result.page - 1 })}
+              rel="prev"
+              style={pagerStep}
+            >
+              {isAr ? 'الصفحة السابقة' : 'Previous'}
+            </a>
+          ) : (
+            <span aria-hidden style={{ ...pagerStep, opacity: 0.35 }}>
+              {isAr ? 'الصفحة السابقة' : 'Previous'}
+            </span>
+          )}
 
-      {result.total > drawn.length && f.show >= MAX_SHOW && (
-        <p className="au-status">
-          {isAr
-            ? `بنعرض أول ${MAX_SHOW.toLocaleString('ar-EG')} وحدة من ${result.total.toLocaleString('ar-EG')}. ضيّق الفلتر · كمبوند، سعر، أو عدد غرف — توصل للباقي.`
-            : `Showing the first ${MAX_SHOW.toLocaleString('en-US')} of ${result.total.toLocaleString('en-US')}. Narrow the filter · compound, price, bedrooms — to reach the rest.`}
-        </p>
+          <span data-testid="page-count">
+            {isAr
+              ? `صفحة ${result.page.toLocaleString('ar-EG')} من ${result.pageCount.toLocaleString('ar-EG')}`
+              : `Page ${result.page.toLocaleString('en-US')} of ${result.pageCount.toLocaleString('en-US')}`}
+          </span>
+
+          {result.page < result.pageCount ? (
+            <a
+              href={hrefFor({ page: result.page + 1 })}
+              rel="next"
+              style={pagerStep}
+            >
+              {isAr ? 'الصفحة التالية' : 'Next'}
+            </a>
+          ) : (
+            <span aria-hidden style={{ ...pagerStep, opacity: 0.35 }}>
+              {isAr ? 'الصفحة التالية' : 'Next'}
+            </span>
+          )}
+        </nav>
       )}
 
       <SourceRequest isAr={isAr} mode={f.mode} />
