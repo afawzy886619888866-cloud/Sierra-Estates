@@ -848,6 +848,7 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
                         <button
                           onClick={() => onSelectUnit(unit)}
                           className="px-2 py-1 rounded-sm bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold cursor-pointer transition-colors shadow-xs"
+                          style={{ backgroundColor: '#047857', color: '#ffffff' }}
                           title="Inspect Unit Specs"
                         >
                           {isAr ? 'المواصفات' : 'Inspect'}

@@ -11,7 +11,7 @@ export default function BannerShowcaseClient() {
 
   return (
     <SiteShell>
-      <div className="banner-showcase-dark min-h-screen bg-[#060a12] text-white pt-24 pb-20 px-4 sm:px-6 lg:px-8" style={{ backgroundColor: '#060a12', color: '#ffffff' }}>
+      <div className="hbs-root min-h-screen bg-[#060a12] text-white pt-24 pb-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto space-y-12">
           {/* Header */}
           <div className="text-center space-y-4 max-w-3xl mx-auto">

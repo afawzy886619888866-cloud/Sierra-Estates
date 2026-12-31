@@ -104,7 +104,14 @@
 
 /* Brand Identity v3.0: Light (#F7F8F9/#FFFFFF/#004274/#00AEFF/#C49A45) & Dark (#0B192C/#13243A/#1E4E79/#38BDF8/#D4AF5A). */
 .se-site{--pri:var(--brand-azure,#00AEFF);--pri-d:#0098E0;--gold:var(--brand-gold,#C49A45);--gold-accent:var(--brand-gold,#C49A45);--accent:var(--brand-azure,#00AEFF);--navy:#004274;--royal-navy:#004274;--bg:var(--bg-canvas,#F7F8F9);--surface:var(--bg-surface,#FFFFFF);--surface-2:var(--bg-canvas,#F7F8F9);--ink:var(--text-primary,#1E293B);--text:var(--text-muted,#64748B);--muted:var(--text-muted,#64748B);--line:var(--border-subtle,#E2E8F0);--display:var(--font-jakarta,'Plus Jakarta Sans'),var(--font-cairo,'Cairo'),system-ui,sans-serif}
-[data-theme="dark"] .se-site{--pri:#38BDF8;--pri-d:#38BDF8;--gold:#D4AF5A;--gold-accent:#D4AF5A;--accent:#38BDF8;--navy:#0B192C;--bg:#0B192C;--surface:#13243A;--surface-2:#1E4E79;--ink:#FFFFFF;--text:#CBD5E1;--muted:#94A3B8;--line:#1E4E79;--display:var(--font-playfair,'Playfair Display'),var(--font-cairo,'Cairo'),serif}
+[data-theme="dark"] .se-site{--pri:#38BDF8;--pri-d:#38BDF8;--gold:#D4AF5A;--gold-accent:#D4AF5A;--accent:#38BDF8;--navy:#0B192C;--bg:#0B192C;--surface:#13243A;--surface-2:#1E4E79;--ink:#FFFFFF;--text:#CBD5E1;--muted:#94A3B8;--line:#1E4E79;--display:var(--font-playfair,'Playfair Display'),var(--font-cairo,'Cairo'),serif;color:var(--ink)}
+/* The color:var(--ink) above closes a real hole. Line 16 sets
+   color:var(--sierra-navy) on .se-site for the light theme and nothing ever
+   re-set it for the dark theme, so every element that inherits its text
+   colour (labels, paragraphs in the reused .se-careers panels, fallback
+   copy) rendered light-navy ink on the dark surfaces at 1.12:1 — /roi's
+   whole form, /matches' empty-state copy, /vision's h1. Explicitly-coloured
+   components are untouched; only the inherited default changes. */
 .se-site h1,.se-site h2,.se-site h3{font-family:var(--display)}
 [dir="rtl"] .se-site h1,[dir="rtl"] .se-site h2,[dir="rtl"] .se-site h3{font-family:var(--display-ar,'Alexandria','IBM Plex Sans Arabic',sans-serif)}
 .se-site nav.nav,.se-site nav.nav.scrolled{background:#0b1724!important;border-color:#304352!important;box-shadow:0 10px 30px rgba(4,12,24,.32)!important}

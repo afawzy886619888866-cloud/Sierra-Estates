@@ -1541,7 +1541,7 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
                   >
                     <span>0</span>
                     <span>1</span>
-                    <span style={{ fontWeight: 800, color: "#dfad3a" }}>
+                    <span style={{ fontWeight: 800, color: "#9a7b3e" }}>
                       METRIC
                     </span>
                     <span>3 KM</span>

@@ -61,12 +61,14 @@
 .up-invalid{border-color:rgba(220,38,38,.4);text-align:center;}
 .up-invalid h2{color:#b91c1c;}
 .up-state-icon{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;margin:0 auto 14px;font-size:24px;font-weight:700;}
-.up-done .up-state-icon{background:rgba(16,185,129,.15);color:#047857;}
-.up-invalid .up-state-icon{background:rgba(220,38,38,.15);color:#b91c1c;}
-[data-theme="dark"] .up-done h2,
-[data-theme="dark"] .up-done .up-state-icon{color:#7ee2b8;}
-[data-theme="dark"] .up-invalid h2,
-[data-theme="dark"] .up-invalid .up-state-icon{color:#fca5a5;}
+.up-done .up-state-icon{background:rgba(16,185,129,.15);color:#7ee2b8;}
+.up-invalid .up-state-icon{background:rgba(220,38,38,.15);color:#ffb4b4;}
+/* The pale pink/green state colours above are the dark theme's; on the light
+   theme's white panel they sat at 1.34:1 and 1.69:1. The light theme gets the
+   full-strength red/green from the same families. */
+[data-theme="light"] .up-invalid h2{color:#b91c1c;}
+[data-theme="light"] .up-invalid .up-state-icon{background:rgba(220,38,38,.12);color:#b91c1c;}
+[data-theme="light"] .up-done .up-state-icon{background:rgba(16,185,129,.12);color:#047857;}
 
 .up-help{max-width:640px;margin:16px auto 0;font-size:12.5px;color:var(--muted,rgba(255,255,255,.55));line-height:1.9;text-align:center;}
 

@@ -1,8 +1,13 @@
-/* Page styles ported verbatim from deploy/ai-engine.html */
-
-:root{--gold:#C8961A;--gold-lt:#E9C176;--navy:#0D2035;--bg:#09090f;--bg2:#0f0f1a;--bg3:#13131f;--bd:rgba(200,150,26,.18);--tx:rgba(240,237,229,.9);--txm:rgba(240,237,229,.55);--txf:rgba(240,237,229,.32);}
+/* Page styles ported verbatim from deploy/ai-engine.html. The deploy page was
+   dark-only; ported as-is, its :root tokens and html/body canvas painted the
+   dark palette under the light theme too. The canvas below now belongs to the
+   dark theme; the light theme inherits the site tokens from the (site)
+   layout. */
+:root{--gold-lt:#E9C176;--navy:#0D2035;--bg2:#0f0f1a;--bg3:#13131f;--bd:rgba(200,150,26,.18);}
+[data-theme="dark"]{--gold:#C8961A;--bg:#09090f;--tx:rgba(240,237,229,.9);--txm:rgba(240,237,229,.55);--txf:rgba(240,237,229,.32);}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased;}
-html,body{height:100%;background:var(--bg);color:var(--tx);font-family:var(--font);overflow-x:hidden;}
+html,body{height:100%;font-family:var(--font);overflow-x:hidden;}
+html[data-theme="dark"],html[data-theme="dark"] body{background:var(--bg);color:var(--tx);}
 @keyframes fadeUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes shimmer{0%{background-position:200%}100%{background-position:-200%}}

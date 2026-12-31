@@ -4,7 +4,7 @@
    Scoped to the homepage via :has(#interactive-map). Content is never hidden by animation. */
 [data-theme="dark"] .se-site:has(#interactive-map){
   --bg:#0d0d0e;--surface:#151516;--surface-2:#1b1b1d;--ink:#f4f1e8;--text:#c9c5b8;--muted:#a9a596;--line:#2c2b27;
-  --pri:#F4D03F;--pri-d:#e4d7ae;--gold:#F4D03F;--accent:#F4D03F;--navy:#0d0d0e;--royal-navy:#0d0d0e;--display:var(--font);
+  --pri:#F4D03F;--pri-d:#e4d7ae;--pri-soft:rgba(244,208,63,.16);--gold:#F4D03F;--accent:#F4D03F;--navy:#0d0d0e;--royal-navy:#0d0d0e;--display:var(--font);
   background:#0d0d0e;color:var(--ink);
 }
 [data-theme="dark"] .se-site:has(#interactive-map) a:not(.btn):not([class*="btn"]){color:#F4D03F}
@@ -61,8 +61,12 @@
 [data-theme="dark"] .se-site:has(#interactive-map) .stats{background:#121213;border-top:1px solid #2c2b27;border-bottom:1px solid #2c2b27}
 [data-theme="dark"] .se-site:has(#interactive-map) .cta,[data-theme="dark"] .se-site:has(#interactive-map) .cp-cta-inner{background:#F4D03F;color:#0d0d0e}
 [data-theme="dark"] .se-site:has(#interactive-map) .cta h2,[data-theme="dark"] .se-site:has(#interactive-map) .cta p{color:#0d0d0e}
-[data-theme="dark"] .se-site:has(#interactive-map) .cta .btn:not(.btn-pri){background:rgba(255,255,255,0.92);color:#0d0d0e;border-color:#0d0d0e}
-[data-theme="dark"] .se-site:has(#interactive-map) .cta a[href^="mailto:"]{color:#0d0d0e !important}
+/* The band above is gold, so everything the general rules below paint gold or
+   cream has to be re-inked inside it: the ghost .btn:not(.btn-pri) took
+   transparent + cream (1.33:1 on the band) and the mailto anchor took the
+   every-anchor gold (1:1 on the band). The band's ink is #0d0d0e. */
+[data-theme="dark"] .se-site:has(#interactive-map) .cta .btn:not(.btn-pri){background:transparent;color:#0d0d0e;border-color:rgba(13,13,14,.4)}
+[data-theme="dark"] .se-site:has(#interactive-map) .cta a:not(.btn):not([class*="btn"]){color:#0d0d0e}
 
 /* Map: tint tiles only so markers keep full colour */
 [data-theme="dark"] .home-area-map{filter:none!important;background:#1b1b1d}
@@ -70,6 +74,12 @@
 [data-theme="dark"] .home-area-map .leaflet-tooltip{background:#151516;color:#f4f1e8;border:1px solid #F4D03F;box-shadow:none}
 [data-theme="dark"] .home-area-map .leaflet-tooltip-top:before{border-top-color:#F4D03F}
 [data-theme="dark"] .home-area-map .leaflet-control-zoom a{background:#151516;color:#F4D03F;border-color:#2c2b27}
+/* The attribution bar is the one light thing left on the dark map, and the
+   every-anchor gold rule above recolours its links, so "Leaflet" and
+   "OpenStreetMap" rendered gold on pale grey at 1.01:1. Ink the bar like the
+   rest of the dark map instead of leaving it to the default Leaflet style. */
+[data-theme="dark"] .home-area-map .leaflet-control-attribution{background:rgba(21,21,22,.85)!important;color:#a9a596}
+[data-theme="dark"] .home-area-map .leaflet-control-attribution a{color:#F4D03F}
 
 /* Nav pills readable on dark */
 [data-theme="dark"] .se-site:has(#interactive-map) .nav-control-pill{background:#1b1b1d!important;color:#f4f1e8!important;border:1px solid #2c2b27!important}

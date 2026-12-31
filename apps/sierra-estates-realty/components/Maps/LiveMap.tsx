@@ -1357,6 +1357,8 @@ function LegendPill({ bg, border, dot, label }: { bg: string; border: string; do
         borderRadius: 9,
         background: bg,
         border: `1.5px solid ${border}`,
+        /* Price-band pills with light or gold backgrounds carried white text at
+           1.7:1 (#1805); the ink follows the pill's own colour. */
         color: bg.toLowerCase() === '#ffffff' || bg.toLowerCase() === '#fff' || bg.toLowerCase().includes('e9c176') ? '#0a192f' : '#ffffff',
         fontSize: 9.5,
         fontWeight: 800,

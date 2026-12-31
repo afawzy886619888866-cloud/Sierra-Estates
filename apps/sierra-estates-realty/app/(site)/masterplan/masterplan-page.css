@@ -1,0 +1,31 @@
+/* The masterplan page is authored entirely in Tailwind utilities — the dual
+   view switcher, the cadastral registry (components/MasterRegistryMap/*) and
+   the GIS portal — but globals.css deliberately keeps Tailwind off the client
+   site (its preflight fights deploy/shared.css) and loads it only for the
+   admin and /client surfaces. In the App Router a stylesheet imported by a
+   page loads for that route's tree only, so this route-scoped import gives
+   this one page the utilities it was written against without them reaching
+   any other page — the same repair banner-showcase.css already made for the
+   banner page.
+
+   Without this file every utility on the page was dead CSS: no surfaces, no
+   spacing, no edition colors. The contrast guard saw straight through the
+   registry's transparent panels to the site body, and the runs it flagged on
+   /masterplan @dark (1.09:1) were the page rendering bare (issue #1805). */
+
+@import "tailwindcss";
+
+/* The site stylesheets paint every h1–h4 with var(--ink) from an unlayered
+   type rule, and unlayered author CSS outranks anything Tailwind puts in
+   @layer utilities — so the registry's heading utilities lost their colour
+   and inherited the site's theme ink over the registry's own edition surface
+   (light ink on a light-edition sheet in dark theme, the mirror of what
+   banner-showcase fixed). This rule is unlayered too, scoped to the page's
+   root, and restores plain inheritance so the utilities reach the headings. */
+.mpv-root h1, .mpv-root h2, .mpv-root h3, .mpv-root h4 {
+  color: inherit;
+  font-family: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+}
