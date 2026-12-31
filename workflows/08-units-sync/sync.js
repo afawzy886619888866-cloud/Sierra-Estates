@@ -2,6 +2,7 @@
 const { loadWorkflowEnv } = require('../lib/google-sheets'); loadWorkflowEnv(require('path').join(__dirname, '..'));
 const { readSheetRows } = require('../lib/sheet-read');
 const { evaluatePriceSanity, buildGateHistoryEntry, priceGateAction } = require('../lib/price-sanity');
+const { normalizePhone } = require('../lib/phone-utils');
 /**
  * Workflow 08: Units Sync — real Sierra Estates inventory sheet → Supabase
  * ────────────────────────────────────────────────────────────────────────
@@ -403,7 +404,10 @@ function rowToListing(row) {
     sync_source: 'sheets-units',
     source_channel: 'sheets',
     owner_name: get('Name', 'name', 'Contact Name', 'Contact name') || null,
-    owner_phone: get('Mobile', 'mobile', 'Mobile Number', 'Mobile number', 'Phone', 'Phone Number') || null,
+    // One rule (workflows/lib/phone-utils.js). A value that is not a canonical
+    // Egyptian mobile is stored as NULL, not as itself: a listing with no
+    // sendable number is honest, a listing with 1004006170 is a dial to +1….
+    owner_phone: normalizePhone(get('Mobile', 'mobile', 'Mobile Number', 'Mobile number', 'Phone', 'Phone Number')) || null,
     amenities: [],
     raw_data: { ...row, _price_parse: priceParse },
     updated_at: new Date().toISOString(),

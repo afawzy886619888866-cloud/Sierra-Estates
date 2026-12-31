@@ -1,4 +1,5 @@
 'use strict';
+const { normalizePhone: normalizePhoneCanonical } = require('../lib/phone-utils');
 /**
  * Workflow 14: Sheets ↔ Supabase Two-Way Responsive Sync (Mission 3).
  * ─────────────────────────────────────────────────────────────────────────────
@@ -304,7 +305,7 @@ async function readPublicSheetCsv(opts = {}) {
   const fetchImpl = opts.fetchImpl || globalThis.fetch;
   if (typeof fetchImpl !== 'function') return [];
 
-  const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&gid=${encodeURIComponent(gid)}`;
+  const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&gid=${encodeURIComponent(gid)}&headers=1`;
   try {
     const res = await fetchImpl(url, {
       redirect: 'follow',
@@ -487,15 +488,9 @@ function firstDefined(obj, keys) {
   return undefined;
 }
 
+/** The one rule (workflows/lib/phone-utils.js): canonical Egyptian mobile or ''. */
 function normalizeEgyptPhoneLocalOrE164(raw) {
-  if (!raw || String(raw).trim() === 'NULL') return undefined;
-  let d = String(raw).replace(/\D/g, '');
-  if (!d) return undefined;
-  if (d.startsWith('0020') && d.length === 14) d = d.slice(4);
-  else if (d.startsWith('20') && d.length === 12) d = d.slice(2);
-  if (d.startsWith('0') && d.length === 11 && /^01[0125]/.test(d)) return `+20${d.slice(1)}`;
-  if (d.length === 10 && /^1[0125]/.test(d)) return `+20${d}`;
-  return String(raw).trim();
+  return normalizePhoneCanonical(raw) || '';
 }
 
 function sheetRowToRecord(headerRow, row) {
@@ -517,7 +512,10 @@ function sheetRowToRecord(headerRow, row) {
   rec.Furnishing = firstDefined(raw, ['Furnishing']);
   rec.Owner_Name_Internal = firstDefined(raw, ['Owner_Name_Internal', 'Contact Name', 'Owner_Name']);
   const phoneVal = firstDefined(raw, ['Owner_Mobile_Internal', 'Phone', 'Mobile', 'owner_phone']);
-  rec.Owner_Mobile_Internal = normalizeEgyptPhoneLocalOrE164(phoneVal) || phoneVal;
+  // Never the raw value: a phone that cannot become a canonical Egyptian
+  // mobile is not stored as one. The raw cell is still in `rec` (and therefore
+  // in raw_data) as the evidence a person needs to fix it.
+  rec.Owner_Mobile_Internal = normalizeEgyptPhoneLocalOrE164(phoneVal);
   rec.Advertiser_Type = firstDefined(raw, ['Advertiser Type', 'Advertiser_Type']);
   rec.Media_Links = firstDefined(raw, ['Media_Links', 'Photo URLs']);
   rec.Notes = firstDefined(raw, ['Notes', 'Description']);

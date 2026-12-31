@@ -1,120 +1,45 @@
-import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { getSupabase } from '@sierra-estates/db';
-import { SiteConfig, whatsappLink } from '@/lib/config';
-import { isClientPublished, PUBLIC_SURFACE_PUBLISH_STATUS, PUBLIC_SURFACE_STATUSES } from '@/lib/inventory/public-surface';
-
-export const dynamic = 'force-dynamic';
+import type { Metadata } from 'next';
+import PropertyPage, {
+  generateMetadata as propertyMetadata,
+} from '../../(site)/property/[id]/page';
+import { PUBLIC_SITE_ORIGIN } from '@/lib/units-studio/share';
 
 /**
- * Public unit shortlink: `https://sierra-estates.net/u/<CODE>`
+ * /u/<UNIT_CODE> - the canonical unit address.
  *
- * Used inside Master Brochure v3.0 QR codes and 3x3 social posts.
- * NEVER reads or renders private owner contact fields.
+ * Owner decision, 2026-12-30: the canonical address of a unit is /u/<UNIT_CODE>.
+ * This route adds an address; it does not add a second copy of the page. The
+ * read, the metadata, the 404 and the client view all stay in
+ * app/(site)/property/[id], which already resolves a listing by id, code,
+ * sbr_code or ref_id - so a unit reached at /u/CODE and the same unit reached
+ * at /property/CODE render through one code path and cannot drift apart.
+ *
+ * /property/<id> is deliberately not redirected: every link already in an ad, a
+ * message or an old sitemap keeps working with no extra hop. Only the canonical
+ * link changes, so a crawler indexes one URL per unit instead of two.
  */
-export default async function UnitShortlinkPage({
+export async function generateMetadata({
   params,
 }: {
   params: Promise<{ code: string }>;
+}): Promise<Metadata> {
+  const { code } = await params;
+  const metadata = await propertyMetadata({ params: Promise.resolve({ id: code }) });
+  const canonical = `${PUBLIC_SITE_ORIGIN}/u/${encodeURIComponent(code)}`;
+  return {
+    ...metadata,
+    alternates: { ...metadata.alternates, canonical },
+    openGraph: metadata.openGraph ? { ...metadata.openGraph, url: canonical } : metadata.openGraph,
+  };
+}
+
+export default async function UnitPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ code: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { code } = await params;
-  const cleanCode = decodeURIComponent(code || '').trim();
-
-  if (cleanCode) {
-    try {
-      const supabase = getSupabase();
-      const { data } = await supabase
-        .from('listings')
-        .select('id, code, status, publish_status, publish_to_client')
-        .or(`code.eq.${cleanCode},ref_id.eq.${cleanCode}`)
-        .limit(1);
-      const row = Array.isArray(data) ? data[0] : null;
-      if (
-        row?.id &&
-        String(row.publish_status ?? '') === PUBLIC_SURFACE_PUBLISH_STATUS &&
-        (PUBLIC_SURFACE_STATUSES as readonly string[]).includes(String(row.status ?? '')) &&
-        isClientPublished(row)
-      ) {
-        redirect(`/property/${encodeURIComponent(String(row.id))}`);
-      }
-    } catch {
-      // Fall through to honest unavailable view below
-    }
-  }
-
-  const waHref = whatsappLink(
-    `مرحباً سييرا إستيتس، أود الاستفسار عن الوحدة كود ${cleanCode || '—'}`,
-  );
-
-  return (
-    <main
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: '#F7F8F9',
-        color: '#004274',
-        padding: 24,
-        fontFamily: 'system-ui, sans-serif',
-      }}
-    >
-      <div
-        style={{
-          maxWidth: 520,
-          width: '100%',
-          background: '#FFFFFF',
-          border: '1px solid #E2E8F0',
-          borderRadius: 16,
-          padding: 32,
-          textAlign: 'center',
-          boxShadow: '0 8px 30px rgba(0, 66, 116, 0.08)',
-        }}
-      >
-        <p style={{ margin: 0, fontSize: 12, fontWeight: 700, letterSpacing: '0.12em', color: '#C49A45' }}>
-          SIERRA ESTATES · BEST DECISIONS, AI-DRIVEN.
-        </p>
-        <h1 style={{ margin: '12px 0 8px', fontSize: 22 }}>
-          الوحدة غير متاحة حالياً للعرض العام
-        </h1>
-        <p style={{ margin: '0 0 20px', fontSize: 14, color: '#475569' }}>
-          Unit reference <strong>{cleanCode || '—'}</strong> is currently unavailable or awaiting verification.
-          Contact {SiteConfig.leadership[0]?.name ?? 'Ahmed Fawzy'} for live alternatives.
-        </p>
-        <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-          <a
-            href={waHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              background: '#004274',
-              color: '#FFFFFF',
-              padding: '10px 20px',
-              borderRadius: 8,
-              textDecoration: 'none',
-              fontWeight: 600,
-              fontSize: 14,
-            }}
-          >
-            WhatsApp {SiteConfig.contact.whatsappDisplay}
-          </a>
-          <Link
-            href="/properties"
-            style={{
-              background: '#F7F8F9',
-              color: '#004274',
-              border: '1px solid #CBD5E1',
-              padding: '10px 20px',
-              borderRadius: 8,
-              textDecoration: 'none',
-              fontWeight: 600,
-              fontSize: 14,
-            }}
-          >
-            تصفح الوحدات · Browse Units
-          </Link>
-        </div>
-      </div>
-    </main>
-  );
+  return PropertyPage({ params: Promise.resolve({ id: code }), searchParams });
 }

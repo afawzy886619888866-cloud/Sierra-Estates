@@ -2,9 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   LEILA_ADVISOR_NAME,
+  LEILA_CLIENT_INTAKE_PROMPT_AR,
   LEILA_OBJECTION_PLAYBOOK,
   LEILA_PROMPT,
   LEILA_PUBLIC_PHONE,
+  LEILA_PUBLIC_PHONE_DISPLAY,
+  LEILA_PUBLIC_SITE,
 } from '@/lib/prompts/leila';
 import { isSupabaseStorageUrl, rewriteToR2PublicUrl } from '@/lib/media/r2-media';
 
@@ -44,6 +47,26 @@ export interface LeilaLeadPreferences {
   bedrooms?: number;
   areaSqm?: number;
   clientName?: string;
+}
+
+export function buildStructuredArabicIntakePrompt(prefs: LeilaLeadPreferences): string {
+  const missing: string[] = [];
+  if (!prefs.dealType) missing.push('شراء ولا إيجار');
+  if (!prefs.compound) missing.push('الكمبوند أو المنطقة المفضلة');
+  if (prefs.bedrooms == null) missing.push('عدد الغرف المطلوب');
+  if (!prefs.furnishing) missing.push('حالة الفرش (مفروش / نصف مفروش / بالمطبخ / غير مفروش)');
+  if (!prefs.budgetMax) missing.push('الميزانية التقريبية');
+
+  if (missing.length >= 4) {
+    return LEILA_CLIENT_INTAKE_PROMPT_AR;
+  }
+
+  return [
+    `أهلاً بحضرتك! استلمت تفاصيل طلبك المبدئية.`,
+    `ممكن بس تأكدلي النقاط الناقصة دي علشان أجهزلك أدق ترشيحات متاحة:`,
+    ...missing.map((item, idx) => `${idx + 1}) ${item}`),
+    `التواصل الرسمي عبر Sierra Estates (${LEILA_PUBLIC_PHONE_DISPLAY} — ${LEILA_PUBLIC_SITE}).`,
+  ].join('\n');
 }
 
 export interface LeilaClientMemory {
