@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 31 Dec 2026, 18:19 Cairo · commit `1c06d2144` · read 2026-12-31T16:19:07Z.
+> Generated 31 Dec 2026, 18:26 Cairo · commit `865921af7` · read 2026-12-31T16:26:09Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -119,21 +119,21 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 3m ago | skipped | — |
-| work-queue | 3m ago | skipped | — |
-| tasks-reminders | 3m ago | skipped | — |
-| client-followup | 8m ago | skipped | — |
-| whatsapp-dispatch | 9m ago | skipped | — |
-| production-smoke | 14m ago | success | — |
-| lead-timers | 14m ago | skipped | — |
-| staleness-guard | 18m ago | success | — |
-| llm-catalog-refresh | 52m ago | success | — |
-| expire-photo-requests | 53m ago | skipped | — |
-| research-sweep | 53m ago | success | workflow concluded success |
-| check-availability-sla | 54m ago | skipped | — |
+| llm-catalog-refresh | 1m ago | handed_off | — |
+| check-availability-sla | 1m ago | skipped | — |
+| lead-timers | 1m ago | skipped | — |
+| production-smoke | 5m ago | success | — |
+| queue-executor | 10m ago | skipped | — |
+| work-queue | 10m ago | skipped | — |
+| tasks-reminders | 10m ago | skipped | — |
+| client-followup | 16m ago | skipped | — |
+| whatsapp-dispatch | 16m ago | skipped | — |
+| staleness-guard | 25m ago | success | — |
+| expire-photo-requests | 1h ago | skipped | — |
+| research-sweep | 1h ago | success | workflow concluded success |
 | stack-health | 1h ago | success | — |
 | agent-fleet | 1h ago | failed | the job reported failure with no cause |
-| protection-check | 1h ago | failed | the job reported failure with no cause |
+| protection-check | 2h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 2h ago | success | — |
 | origin-503-watch | 2h ago | success | — |
 | inventory-snapshot | 3h ago | success | — |
@@ -146,7 +146,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | sync-listings | 10h ago | skipped | — |
 | brain-brief | 10h ago | success | — |
 | memory-consolidation | 12h ago | success | — |
-| inventory-sync | 12h ago | success | — |
+| inventory-sync | 13h ago | success | — |
 | expire-reservations | 14h ago | skipped | — |
 | maintenance | 14h ago | skipped | — |
 
@@ -181,6 +181,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-30T01:25:17.236+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-30T01:31:01.481+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
