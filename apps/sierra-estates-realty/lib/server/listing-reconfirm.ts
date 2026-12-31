@@ -20,6 +20,14 @@
  * (lib/inventory/fetch-sheet.ts:63). Anything else — including 'sold', 'rented'
  * and the rest of LISTING_GONE_STATUSES — is not a confirmation.
  *
+ * WHICH FIELD IT READS (2026-12-31, second correction). It reads BOTH `status`
+ * and `availability`, because that is what the product actually sends and
+ * because the gone rule already does: isListingGone checks row.status and
+ * row.availability for the same reason. The first version read only
+ * `availability`, and no screen in the console sends that field — Inventory
+ * Command's status control sends `{"status": "..."}` — so the stamp would have
+ * fired from nowhere while the route answered 200 and the card looked right.
+ *
  * No database in here on purpose: this is the part worth testing, and it can be
  * tested without a client.
  */
@@ -48,7 +56,7 @@ export interface ReconfirmStamp {
   reconfirmNote: string;
   /** The audit action written beside the update. */
   action: 'listing.reconfirmed';
-  /** The availability value that triggered it, as it was sent. */
+  /** The availability value that triggered it, as it was sent (status or availability). */
   availability: string;
 }
 
@@ -59,7 +67,8 @@ export interface ReconfirmStamp {
  * availability.
  */
 export function reconfirmStampFor({ patch, note, actor = {}, now = new Date() }: ReconfirmInput): ReconfirmStamp | null {
-  const raw = patch?.availability;
+  // `status` first: it is the field the console actually sends.
+  const raw = typeof patch?.status === 'string' ? patch.status : patch?.availability;
   if (typeof raw !== 'string') return null;
   const value = raw.trim();
   if (!value) return null;

@@ -30,7 +30,28 @@ const ACTOR = { uid: 'uid-1', email: 'manager@sierra-estates.net', access: 'admi
 const edit = (patch: Record<string, unknown>, note?: unknown) =>
   reconfirmStampFor({ patch, note, actor: ACTOR, now: NOW });
 
+describe('the vocabulary is pinned, not "anything that is not gone"', () => {
+  it('is exactly these three words, so adding one is a decision rather than a side effect', () => {
+    // A rule phrased as "anything not in LISTING_GONE_STATUSES" would one day
+    // stamp a unit nobody confirmed. The list is closed and this test is what
+    // keeps it closed: a fourth word has to be added here on purpose.
+    expect([...CONFIRMED_AVAILABLE]).toEqual(['available', 'متاح', 'متاحة']);
+  });
+
+  it('does not stamp a unit that is gone, whether the field is status or availability', () => {
+    for (const value of ['sold', 'rented', 'reserved', 'off-market', 'unavailable', 'archived', 'withdrawn']) {
+      expect(edit({ status: value })).toBeNull();
+      expect(edit({ availability: value })).toBeNull();
+    }
+  });
+});
+
 describe('a confirmation stamps the clock', () => {
+  it('reads the field the console actually sends: status', () => {
+    const stamp = edit({ status: 'available' });
+    expect(stamp).toMatchObject({ reconfirmedAt: '2026-12-31T13:00:00.000Z', availability: 'available' });
+  });
+
   it('stamps when the edit says the unit is available', () => {
     const stamp = edit({ availability: 'available' });
     expect(stamp).toMatchObject({ reconfirmedAt: '2026-12-31T13:00:00.000Z', availability: 'available', action: 'listing.reconfirmed' });
