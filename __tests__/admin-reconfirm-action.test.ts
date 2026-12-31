@@ -78,6 +78,23 @@ describe('the row payload the console really holds', () => {
   it('accepts a uuid in any case and trims it', () => {
     expect(reconfirmTarget({ id: ` ${LIVE_ID.toUpperCase()} ` })).toBe(LIVE_ID.toUpperCase());
   });
+
+  it('a row with no code falls back to its uuid, which is the one case that works today', () => {
+    // mapListingToSpa sets `code` to code || referenceNumber || pfReferenceNumber || id.
+    // With none of the three, the row's label and its primary key are the same uuid,
+    // so the console's code-based target happens to be a valid key. Give that row a
+    // code and it stops being true - this test is the record of the exception, not a
+    // licence to rely on it.
+    const codeless = {
+      ...row,
+      code: undefined,
+      referenceNumber: undefined,
+      pfReferenceNumber: undefined,
+    };
+    const codelessDoc = mapListingToSpa(String(codeless.id), codeless);
+    expect(codelessDoc.code).toBe(codeless.id);
+    expect(reconfirmTarget(codelessDoc)).toBe(codeless.id);
+  });
 });
 
 describe('the button on the row', () => {
