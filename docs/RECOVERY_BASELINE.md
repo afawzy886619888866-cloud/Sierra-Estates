@@ -53,16 +53,6 @@ therefore travels as a pull request and stops there until Ahmed says merge.
   columns and applies the same rule, so it answers 404 for every unit whose ad is
   older than 30 days. Two readers of one rule, disagreeing because one of them was
   never given the dates.
-- **The rule itself was the defect, and the owner has ruled on it (2026-12-30).**
-  His words: *"a unit stays available until the owner tells me it is rented."* So
-  age no longer decides serving. A unit leaves the public surface when the row
-  says it is gone — sold, rented, withdrawn, never available — and not because its
-  ad is old. The date is still selected, still printed on the card, and still
-  counted (`agedServed`) as a prompt to re-confirm; it just does not take a page
-  down. The clock remains in `lib/inventory/freshness.ts` as a reporting question
-  (`isListingExpired`), while `isListingGone` answers the serving question in every
-  public read: the page, the sitemap, `/api/listings`, `/api/inventory/v2` and
-  `properties-query`. A unit with no date at all is served with no date shown.
 
 ### 2.2 The canonical unit URL is `/property/[id]` *(verified)*
 
@@ -310,7 +300,7 @@ programme are gated on Ahmed's decisions and are deliberately absent.
 
 | # | Defect | Verified today | Fixed when |
 | --- | --- | --- | --- |
-| 2 | Catalogue 404 class | §2.1 — 181 advertised, ~30 serve; the 30-day rule was the cause and the owner has ruled it out | the builder selects the two dates, every public read serves on *gone* rather than *old*, the catalogue count equals the number of unit URLs that answer 200, and the next 03:40 UTC run keeps that count |
+| 2 | Catalogue 404 class | §2.1 — 181 advertised, ~30 serve | the builder selects `published_at`/`reconfirmed_at`, the catalogue count equals the number of unit URLs that answer 200, and the next 03:40 UTC run keeps that count |
 | 3 | Intermittent origin 503s | **diagnosed** — Workers Free-plan CPU kills, 472/2,944 invocations `exceededResources` on 29 Dec; Supabase ruled out by measurement (§2.6) | the kill rate falls to zero over a continuous probe window after the Workers Paid decision. **No code fix is expected**; a fix aimed at an unmeasured budget is a guess |
 | 4 | Postgres/API egress split | **186% of plan** (9.293 GB / 5 GB), DB 421 MB, storage 0.62 GB; per-type split still unread; `select('*')` on 25+ paths; `/api/inventory/v2` reads Supabase while `/api/listings/count` reads KV | a measured before/after of egress per surface, and no public catalogue read reaching Supabase when KV holds the data |
 | 5 | Owner outreach silent since 20 Dec | **measured**: row `active` but `enabled: false`, last run 2026-12-18T17:15Z, zero outreach rows in `automation_runs` for 14 days, queue's last row 21 Dec (§2.5) | a stopped lane writes a failure row; a dry run and a canary batch prove the send path; a 10-day backlog cannot double-send |

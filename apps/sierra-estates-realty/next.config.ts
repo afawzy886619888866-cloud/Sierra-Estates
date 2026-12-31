@@ -198,6 +198,28 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // THE LISTING PAGES STOP RUNNING THE WORKER (2026-12-30). The 2026-12-28
+        // block below took the 33 prerendered public routes off the catch-all
+        // `no-cache, no-transform`, and left /property/[id] out because it is
+        // dynamic: it reads searchParams and the row. So the pages that carry
+        // the inventory were the ones still executing a Worker on every view,
+        // while crawlers walked ~180 sitemap URLs. Measured on 30 Dec: 3 of 8
+        // requests answered an empty-body 503 in under 120 ms, which is a
+        // cold-start `exceededCpu` kill before the request is handled, not a
+        // query timeout - the same failure the 2026-12-18 and 2026-12-28 blocks
+        // record.
+        //
+        // Five minutes at the edge, browsers revalidate immediately, same values
+        // as `/` and `/properties`. The cache key includes the Worker version, so
+        // a deploy cannot serve a stale build, and it includes the query string,
+        // so a `?request=<token>` view is its own entry rather than being served
+        // to anyone else.
+        source: '/property/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=0, s-maxage=300, stale-while-revalidate=600' },
+        ],
+      },
+      {
         // The public inventory feed is read-only and page-bounded, so the edge
         // may hold a page briefly. Without this the global no-cache rule above
         // makes every crawler page a fresh database read.

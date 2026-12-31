@@ -185,7 +185,10 @@ function toE164FromDigits(digits) {
   if (/^01[0125]\d{8}$/.test(d)) return `+20${d.slice(1)}`;
   if (/^201[0125]\d{8}$/.test(d)) return `+${d}`;
   if (/^971\d{8,9}$/.test(d)) return `+${d}`;
-  return d.startsWith('0') ? `+20${d.slice(1)}` : `+${d}`;
+  // Anything else is not a phone we can dial. It used to be returned as
+  // `+<whatever digits arrived>`, which is how a 14-digit WhatsApp LID became
+  // a phone number. A value we cannot read is not a number: return nothing.
+  return '';
 }
 
 function normalizeDigits(str) {
@@ -847,7 +850,12 @@ async function main() {
     const furnishing = c.furnishingHint || (/furnished|مفروش/i.test(finishing) ? 'Furnished' : 'Unfurnished');
     const floorStr = c.floorHint || 'Not Specified';
     const phoneObj = normalizePhoneObj(c.phoneHint, c.rawText);
-    const e164Phone = c.ownerPhone || (phoneObj ? toE164FromDigits(phoneObj.digits) : '') || (c.ownerLid ? c.ownerLid : '') || '';
+    // A LID is a WhatsApp device id, not a number (2026-12-30: the lid
+    // 63063441043623 was dialled as +63… and WhatsApp said "not on WhatsApp").
+    // It stays on the candidate as ownerLid for traceability and is NEVER used
+    // as a phone. A unit with no real number gets no phone, and the row goes to
+    // review instead of into the send queue.
+    const e164Phone = c.ownerPhone || (phoneObj ? toE164FromDigits(phoneObj.digits) : '') || '';
     const last7 = e164Phone ? e164Phone.replace(/\D/g, '').slice(-7) : (phoneObj ? phoneObj.last7 : '');
     const stamp = formatCairoStamp(c.at);
     const todayGb = new Date().toLocaleDateString('en-GB');

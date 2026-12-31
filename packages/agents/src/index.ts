@@ -8,6 +8,7 @@ export * from './closer-agent-enhanced';
 export * from './hermes-agent';
 export * from './sierra-listing-pipeline-agent';
 export * from './sierra-coding-engine';
+export * from './unit-code-2027';
 export * from './financial-metrics-engine';
 export * from './legal-risk-engine';
 export * from './viewing-orchestrator';

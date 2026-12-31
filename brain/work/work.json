@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-30T07:35:58Z",
-  "generated_at_cairo": "30 Dec 2026, 09:35",
-  "commit": "f8b50737c",
+  "generated_at": "2026-12-30T22:35:46Z",
+  "generated_at_cairo": "31 Dec 2026, 00:35",
+  "commit": "153a26621",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 8,
+    "finished_24h": 3,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-28T10:37:37.761+00:00"
+      "detail": "28 jobs, window back to 2026-12-28T22:53:35.302+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2768,90 +2768,6 @@
         "nextAction": "Read the last run of cron:llm-catalog-refresh in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-30T06:25:50.452+00:00 (run 43b8e83a-2364-45a3-92a5-81f01c81656d) — worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger. It has not reported a success since, so the failure is not shown to be gone."
       },
       {
-        "id": "c95d0d20-be95-4cbc-8dce-d644eb30668f",
-        "source": "automation_runs",
-        "source_ref": "production-smoke",
-        "title": "production-smoke has failed twice in a row",
-        "detail": "Last failure 2026-12-30T05:48:23.162+00:00. Ledger says: the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Open the last failed run of production-smoke (2026-12-30T05:48:23.162+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
-        "priority": 0,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 3,
-        "evidence": "The job's newest run succeeded at 2026-12-30T07:02:04.382+00:00 (run 3e8d7db8-b54c-4961-b48c-8d4e562c4d7f), after the failure this row was opened for. Checked by the queue ingest at 2026-12-30T07:16:00.177Z.",
-        "created_at": "2026-12-26T04:16:00.715355+00:00",
-        "updated_at": "2026-12-30T07:16:00.177+00:00",
-        "closed_at": "2026-12-30T07:16:00.177+00:00",
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "اختبار الإنتاج فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فاشل لاختبار production-smoke (2026-12-26T04:15:28.358+00:00)، صلح السبب، وسيب التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو ما تقدرش تصلحه دلوقتي، اقفل الموضوع كـ waiting مع السبب.",
-        "stop_note_ar": "شخص يحتاج إلى مراجعة سجلات مهمة production‑smoke للوقت المذكور، تحديد السبب الجذري، تطبيق الإصلاح، ومراقبة تشغيل الجدولة التالي.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Open the last failed run of production-smoke (2026-12-30T05:48:23.162+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
-      },
-      {
-        "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
-        "source": "automation_runs",
-        "source_ref": "cron:production-smoke",
-        "title": "production-smoke",
-        "detail": "the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Read the last run of cron:production-smoke in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-30T05:48:23.162+00:00 (run e72731b7-0b5c-411d-957f-df7e2aa64562) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone.",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 102 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52699396851",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 13,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52699396851",
-        "created_at": "2026-12-22T13:37:55.391291+00:00",
-        "updated_at": "2026-12-30T07:02:05.792373+00:00",
-        "closed_at": "2026-12-30T07:02:05.792373+00:00",
-        "failure_count": 102,
-        "last_failure": "no model answered: HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy one with USDC (x402) at https://enter.pollinations.ai/api/x402/keys. Fr",
-        "last_failure_at": "2026-12-22T16:16:11.574254+00:00",
-        "last_output": null,
-        "title_ar": "اختبار الدخان في الإنتاج",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح production-smoke، وبعدين شغّل production-smoke مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "اتحل بعد 26 فشل بتشغيل ناجح: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden]",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last run of cron:production-smoke in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-30T05:48:23.162+00:00 (run e72731b7-0b5c-411d-957f-df7e2aa64562) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
         "id": "66c1a910-823c-472b-9a43-4dbe97068a7b",
         "source": "automation_runs",
         "source_ref": "cron:research-sweep",
@@ -2892,132 +2808,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last error above and fix research-sweep, then force one dispatch of research-sweep and watch this row close"
-      },
-      {
-        "id": "ad99cf80-2875-492a-8751-322b2bc1bbde",
-        "source": "automation_runs",
-        "source_ref": "cron:agent-fleet",
-        "title": "agent-fleet",
-        "detail": "the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Read the last run of cron:agent-fleet in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-28T17:18:07.701+00:00 (run 56d8937d-8343-4679-b344-603203fef30c) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone.",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 7 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52529685781",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 16,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52529685781",
-        "created_at": "2026-12-22T14:40:18.124976+00:00",
-        "updated_at": "2026-12-29T13:23:20.552566+00:00",
-        "closed_at": "2026-12-29T13:23:20.552566+00:00",
-        "failure_count": 7,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "أسطول الوكلاء",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح agent-fleet، وبعدين شغّل agent-fleet مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "نحتاج تفاصيل الخطأ الأخير من automation_runs لـ agent-fleet لتشخيص وإصلاح المشكلة.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last run of cron:agent-fleet in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-28T17:18:07.701+00:00 (run 56d8937d-8343-4679-b344-603203fef30c) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
-        "id": "86ea38cd-284e-4b6a-9b73-bcc41fb7ccd6",
-        "source": "automation_runs",
-        "source_ref": "ingest-tiers",
-        "title": "ingest-tiers has failed twice in a row",
-        "detail": "Last failure 2026-12-27T10:40:37.817+00:00. Ledger says: worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger",
-        "lane": "data-core",
-        "next_action": "Read the last run of ingest-tiers in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-29T02:06:38.516+00:00 (run 61118e40-c0df-433c-8148-8cc048b43a3f) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone.",
-        "priority": 0,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 2,
-        "evidence": "The job's newest run succeeded at 2026-12-29T10:42:13.513+00:00 (run d81ea330-ce22-4ce8-9e73-e06cbb500f4f), after the failure this row was opened for. Checked by the queue ingest at 2026-12-29T10:45:57.374Z.",
-        "created_at": "2026-12-27T10:46:08.097757+00:00",
-        "updated_at": "2026-12-29T10:45:57.374+00:00",
-        "closed_at": "2026-12-29T10:45:57.374+00:00",
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "ingest-tiers فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فاشل لـ ingest-tiers (2026-12-27T10:40:37.817+00:00)، صلح السبب، وسيب التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو ما تقدرش تحلها دلوقتي، اقفلها كـ waiting واذكر السبب.",
-        "stop_note_ar": "شخص لازم يطبق التغييرات المقترحة، يعيد نشر مهمة ingest‑tiers، ويتأكد إنّ التشغيل المجدول التالي ينجح.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last run of ingest-tiers in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-29T02:06:38.516+00:00 (run 61118e40-c0df-433c-8148-8cc048b43a3f) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
-        "id": "88281cb9-c44a-4c45-b0c6-108d0de78058",
-        "source": "automation_runs",
-        "source_ref": "cron:ingest-tiers",
-        "title": "ingest-tiers",
-        "detail": "ingest-tiers has not succeeded for 78.9 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 2026-12-29T02:26:48.184+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52432915086\",\"reportedBy\":\"workflow\"}",
-        "lane": "automation",
-        "next_action": "Read the last run of cron:ingest-tiers in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-29T09:01:22.594+00:00 (run d50e32da-384d-4c15-873a-20ef0ad28048) — ingest-tiers has not succeeded for 78.9 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 202. It has not reported a success since, so the failure is not shown to be gone.",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 21 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52503093945",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 15,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52503093945",
-        "created_at": "2026-12-22T13:33:15.505151+00:00",
-        "updated_at": "2026-12-29T10:42:14.112945+00:00",
-        "closed_at": "2026-12-29T10:42:14.112945+00:00",
-        "failure_count": 21,
-        "last_failure": "no model answered: HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy one with USDC (x402) at https://enter.pollinations.ai/api/x402/keys. Fr",
-        "last_failure_at": "2026-12-22T15:46:13.137706+00:00",
-        "last_output": null,
-        "title_ar": "مستويات الإدخال",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح ingest-tiers، وبعدين شغّل ingest-tiers مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "لازم حد يضيف مفتاح API صالح من Pollinations.ai في البيئة أو الإعدادات لـ `ingest-tiers` قبل ما تشغيل الأتمتة ينجح.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last run of cron:ingest-tiers in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-29T09:01:22.594+00:00 (run d50e32da-384d-4c15-873a-20ef0ad28048) — ingest-tiers has not succeeded for 78.9 h (expected at least every 24 h, daily 02:05 and 10:40 UTC via the router). Its last success was 2026-12-26T02:05:04.736+00:00; it has run since (newest row 202. It has not reported a success since, so the failure is not shown to be gone."
       }
     ],
     "malformed": [
@@ -3279,73 +3069,133 @@
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-30T07:31:02.806+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-30T07:31:00.947+00:00",
+      "started_at": "2026-12-30T22:31:04.606+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-30T07:30:59.028+00:00",
+      "started_at": "2026-12-30T22:30:58.681+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-30T07:30:57.268+00:00",
+      "started_at": "2026-12-30T22:30:55.876+00:00",
       "error": null
     },
     {
       "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-30T07:30:09.004+00:00",
-      "error": null
+      "status": "failed",
+      "started_at": "2026-12-30T22:28:52.651+00:00",
+      "error": "the job reported failure with no cause"
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-30T07:30:02.509+00:00",
+      "started_at": "2026-12-30T22:28:27.73+00:00",
       "error": null
     },
     {
       "job": "llm-catalog-refresh",
       "status": "success",
-      "started_at": "2026-12-30T07:25:48.502+00:00",
+      "started_at": "2026-12-30T22:27:32.045+00:00",
       "error": null
     },
     {
       "job": "check-availability-sla",
       "status": "skipped",
-      "started_at": "2026-12-30T07:25:46.555+00:00",
+      "started_at": "2026-12-30T22:26:02.917+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-30T22:16:07.261+00:00",
       "error": null
     },
     {
       "job": "expire-photo-requests",
       "status": "skipped",
-      "started_at": "2026-12-30T06:26:02.952+00:00",
+      "started_at": "2026-12-30T21:25:38.223+00:00",
       "error": null
     },
     {
       "job": "research-sweep",
       "status": "skipped",
-      "started_at": "2026-12-30T06:25:59.181+00:00",
+      "started_at": "2026-12-30T21:25:36.957+00:00",
+      "error": null
+    },
+    {
+      "job": "job-liveness",
+      "status": "failed",
+      "started_at": "2026-12-30T20:43:02.383+00:00",
+      "error": "1 scheduled job did not run inside the window its own registry promises: inventory-snapshot"
+    },
+    {
+      "job": "inventory-snapshot",
+      "status": "failed",
+      "started_at": "2026-12-30T20:01:10.191+00:00",
+      "error": "inventory-snapshot has not succeeded for 54.2 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-30T03:41:13.266+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52672865651\",\"reportedBy\":\"workflow\"}"
+    },
+    {
+      "job": "client-followup",
+      "status": "skipped",
+      "started_at": "2026-12-30T17:10:39.866+00:00",
+      "error": null
+    },
+    {
+      "job": "whatsapp-dispatch",
+      "status": "skipped",
+      "started_at": "2026-12-30T17:10:37.089+00:00",
+      "error": null
+    },
+    {
+      "job": "stack-health",
+      "status": "success",
+      "started_at": "2026-12-30T14:49:20.57+00:00",
+      "error": null
+    },
+    {
+      "job": "agent-fleet",
+      "status": "failed",
+      "started_at": "2026-12-30T14:44:23.351+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "protection-check",
+      "status": "failed",
+      "started_at": "2026-12-30T14:13:37.876+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "mutation-log-guard",
+      "status": "success",
+      "started_at": "2026-12-30T14:03:43.977+00:00",
+      "error": null
+    },
+    {
+      "job": "docs-rag-eval",
+      "status": "success",
+      "started_at": "2026-12-30T11:34:22.946+00:00",
+      "error": null
+    },
+    {
+      "job": "ingest-tiers",
+      "status": "success",
+      "started_at": "2026-12-30T10:42:19.709+00:00",
+      "error": null
+    },
+    {
+      "job": "sync-leads",
+      "status": "skipped",
+      "started_at": "2026-12-30T10:10:38.503+00:00",
       "error": null
     },
     {
       "job": "client-matches",
       "status": "success",
       "started_at": "2026-12-30T06:10:58.656+00:00",
-      "error": null
-    },
-    {
-      "job": "sync-leads",
-      "status": "success",
-      "started_at": "2026-12-30T06:10:55.326+00:00",
       "error": null
     },
     {
@@ -3359,18 +3209,6 @@
       "status": "success",
       "started_at": "2026-12-30T06:06:32.75+00:00",
       "error": null
-    },
-    {
-      "job": "job-liveness",
-      "status": "failed",
-      "started_at": "2026-12-30T06:00:10.229+00:00",
-      "error": "2 scheduled jobs did not run inside the window its own registry promises: llm-catalog-refresh, inventory-snapshot"
-    },
-    {
-      "job": "inventory-snapshot",
-      "status": "failed",
-      "started_at": "2026-12-30T03:41:13.266+00:00",
-      "error": "the job reported failure with no cause"
     },
     {
       "job": "memory-consolidation",
@@ -3394,60 +3232,6 @@
       "job": "maintenance",
       "status": "skipped",
       "started_at": "2026-12-30T02:10:37.388+00:00",
-      "error": null
-    },
-    {
-      "job": "ingest-tiers",
-      "status": "success",
-      "started_at": "2026-12-30T02:07:48.248+00:00",
-      "error": null
-    },
-    {
-      "job": "client-followup",
-      "status": "success",
-      "started_at": "2026-12-29T17:10:39.285+00:00",
-      "error": null
-    },
-    {
-      "job": "whatsapp-dispatch",
-      "status": "skipped",
-      "started_at": "2026-12-29T17:10:35.793+00:00",
-      "error": null
-    },
-    {
-      "job": "stack-health",
-      "status": "success",
-      "started_at": "2026-12-29T15:32:09.431+00:00",
-      "error": null
-    },
-    {
-      "job": "protection-check",
-      "status": "success",
-      "started_at": "2026-12-29T14:57:49.676+00:00",
-      "error": null
-    },
-    {
-      "job": "mutation-log-guard",
-      "status": "success",
-      "started_at": "2026-12-29T14:53:40.797+00:00",
-      "error": null
-    },
-    {
-      "job": "agent-fleet",
-      "status": "success",
-      "started_at": "2026-12-29T13:23:19.388+00:00",
-      "error": null
-    },
-    {
-      "job": "docs-rag-eval",
-      "status": "success",
-      "started_at": "2026-12-29T12:00:13.895+00:00",
-      "error": null
-    },
-    {
-      "job": "cline-automation",
-      "status": "success",
-      "started_at": "2026-12-28T13:59:45.658+00:00",
       "error": null
     }
   ],
