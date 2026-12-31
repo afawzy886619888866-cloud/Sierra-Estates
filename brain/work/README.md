@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 31 Dec 2026, 06:32 Cairo · commit `bf1f23156` · read 2026-12-31T04:32:12Z.
+> Generated 31 Dec 2026, 06:45 Cairo · commit `8229fa218` · read 2026-12-31T04:45:23Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -96,8 +96,8 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| inventory-snapshot has failed twice in a row | data-core | 1m | The job's newest run succeeded at 2026-12-31T04:16:28.957+00:00 (run 48a27db0-7147-4e7a-a3c2-33a2526867a3), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T04:31:01.747Z. |
-| inventory-snapshot | automation | 16m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52899890731 |
+| inventory-snapshot has failed twice in a row | data-core | 14m | The job's newest run succeeded at 2026-12-31T04:16:28.957+00:00 (run 48a27db0-7147-4e7a-a3c2-33a2526867a3), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T04:31:01.747Z. |
+| inventory-snapshot | automation | 29m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52899890731 |
 | llm-catalog-refresh has failed twice in a row | automation | 21h | The job's newest run succeeded at 2026-12-30T07:25:48.502+00:00 (run c36f011a-f45f-4dcf-8803-807720dda565), after the failure this row was opened for. Checked by the queue ingest at 2026-12-30T07:31:00.087Z. |
 | llm-catalog-refresh | automation | 21h | c36f011a-f45f-4dcf-8803-807720dda565 |
 
@@ -119,19 +119,19 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 1m ago | skipped | — |
-| work-queue | 1m ago | skipped | — |
-| tasks-reminders | 1m ago | skipped | — |
-| llm-catalog-refresh | 5m ago | success | — |
-| production-smoke | 6m ago | failed | the job reported failure with no cause |
-| lead-timers | 6m ago | skipped | — |
-| check-availability-sla | 7m ago | skipped | — |
-| inventory-snapshot | 16m ago | success | — |
-| staleness-guard | 16m ago | success | — |
-| client-matches | 22m ago | success | — |
-| sync-leads | 22m ago | skipped | — |
-| sync-listings | 22m ago | skipped | — |
-| memory-consolidation | 56m ago | success | — |
+| queue-executor | 14m ago | skipped | — |
+| work-queue | 14m ago | skipped | — |
+| tasks-reminders | 14m ago | skipped | — |
+| llm-catalog-refresh | 18m ago | success | — |
+| production-smoke | 19m ago | failed | the job reported failure with no cause |
+| lead-timers | 19m ago | skipped | — |
+| check-availability-sla | 20m ago | skipped | — |
+| inventory-snapshot | 29m ago | success | — |
+| staleness-guard | 29m ago | success | — |
+| client-matches | 35m ago | success | — |
+| sync-leads | 35m ago | skipped | — |
+| sync-listings | 35m ago | skipped | — |
+| memory-consolidation | 1h ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | skipped | — |
 | inventory-sync | 1h ago | success | — |
@@ -139,13 +139,13 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | expire-reservations | 2h ago | skipped | — |
 | maintenance | 2h ago | skipped | — |
 | ingest-tiers | 2h ago | success | — |
-| job-liveness | 2h ago | failed | 1 scheduled job did not run inside the window its own registry promises: inventory-snapshot |
+| job-liveness | 3h ago | failed | 1 scheduled job did not run inside the window its own registry promises: inventory-snapshot |
 | client-followup | 11h ago | skipped | — |
 | whatsapp-dispatch | 11h ago | skipped | — |
 | stack-health | 13h ago | success | — |
-| agent-fleet | 13h ago | failed | the job reported failure with no cause |
+| agent-fleet | 14h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 14h ago | success | — |
-| docs-rag-eval | 16h ago | success | — |
+| docs-rag-eval | 17h ago | success | — |
 | brain-brief | 22h ago | success | — |
 
 ## Known defects
