@@ -6,8 +6,8 @@ import { type StakeholderAcquisitionSource } from '@/lib/models/schema';
 /**
  * AI lead-scoring & VIP routing intake. Used to write to a separate,
  * differently-cased 'Leads' collection that every other lead-touching route
- * (app/api/admin/leads, app/api/leads, app/api/inquiries,
- * app/api/webhooks/property-finder, ...) couldn't see — leads submitted here
+ * (app/(en)/api/admin/leads, app/(en)/api/leads, app/(en)/api/inquiries,
+ * app/(en)/api/webhooks/property-finder, ...) couldn't see — leads submitted here
  * were invisible on the admin Leads page. Now writes into the same
  * COLLECTIONS.stakeholders collection everything else uses, with `source`
  * set from the caller (defaulting to 'other') so the admin page can group

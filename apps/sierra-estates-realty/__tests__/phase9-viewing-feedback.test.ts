@@ -318,7 +318,7 @@ describe('Phase 9 honesty contracts (repo-level)', () => {
 
   test('ViewingsView ships no hardcoded demo viewing rows', () => {
     const src = fs.readFileSync(
-      path.resolve(__dirname, '../app/admin/views/ViewingsView.tsx'),
+      path.resolve(__dirname, '../app/(en)/admin/views/ViewingsView.tsx'),
       'utf8'
     );
     // No seeded arrays of fake viewings — all rows come from the API fetch.

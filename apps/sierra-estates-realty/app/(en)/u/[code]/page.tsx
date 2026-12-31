@@ -10,7 +10,7 @@ import { PUBLIC_SITE_ORIGIN } from '@/lib/units-studio/share';
  * Owner decision, 2026-12-30: the canonical address of a unit is /u/<UNIT_CODE>.
  * This route adds an address; it does not add a second copy of the page. The
  * read, the metadata, the 404 and the client view all stay in
- * app/(site)/property/[id], which already resolves a listing by id, code,
+ * app/(en)/(site)/property/[id], which already resolves a listing by id, code,
  * sbr_code or ref_id - so a unit reached at /u/CODE and the same unit reached
  * at /property/CODE render through one code path and cannot drift apart.
  *

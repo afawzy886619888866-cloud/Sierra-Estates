@@ -1,7 +1,7 @@
 /**
  * /api/listings?limit= — legacy envelope mode.
  *
- * The /explore portal (app/client/portalData.ts fetchListings) reads this
+ * The /explore portal (app/(en)/client/portalData.ts fetchListings) reads this
  * mode. It used to require `publishToClient === true`, but the deployed
  * public.listings table has no publish_to_client column (the field parks in
  * raw_data), so every live row was filtered out and the portal silently fell

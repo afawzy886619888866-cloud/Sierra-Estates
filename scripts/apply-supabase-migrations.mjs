@@ -17,7 +17,7 @@
  * Ledger convention (ONE ledger, shared with the runtime applier):
  *   public.schema_migrations (name text pk, checksum text, applied_at timestamptz)
  *   Keyed by FILE NAME + content checksum — exactly what
- *   app/api/cron/apply-migrations/route.ts reads and writes, so the workflow,
+ *   app/(en)/api/cron/apply-migrations/route.ts reads and writes, so the workflow,
  *   the script and the route can never disagree about what is applied.
  *
  *   2026-12-21: this script used to reconcile against
@@ -77,7 +77,7 @@ function resolveProjectRef() {
 
 /**
  * Content checksum, EOL-normalized — identical to the runtime applier
- * (app/api/cron/apply-migrations/route.ts) so both write the same value.
+ * (app/(en)/api/cron/apply-migrations/route.ts) so both write the same value.
  */
 function checksumOf(file) {
   const raw = fs.readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8').replace(/\r\n/g, '\n');

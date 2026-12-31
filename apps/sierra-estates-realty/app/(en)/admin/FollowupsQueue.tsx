@@ -2,7 +2,7 @@
 /**
  * SIERRA ESTATES — CRM · FOLLOW-UPS WORK QUEUE
  *
- * The follow-ups API (app/api/admin/followups) has existed since the Supabase
+ * The follow-ups API (app/(en)/api/admin/followups) has existed since the Supabase
  * migration, but no surface ever consumed it: 465 open tasks (443 overdue at
  * the time this component landed) were invisible to the sales team. This queue
  * renders them as an actionable board inside the Leads CRM tab.

@@ -10,7 +10,7 @@ import { revalidateTag } from 'next/cache';
 // Force dynamic rendering — uses Supabase/auth at runtime
 export const dynamic = 'force-dynamic';
 
-/** See app/api/admin/listings/route.ts — area_sqm/location_area are the only renamed columns. */
+/** See app/(en)/api/admin/listings/route.ts — area_sqm/location_area are the only renamed columns. */
 function rowToListingDoc(row: RecordData): Record<string, unknown> {
   const { areaSqm, locationArea, ...rest } = row as Record<string, unknown>;
   return { ...rest, area: areaSqm, location: locationArea };

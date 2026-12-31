@@ -23,7 +23,7 @@ import { SiteProvider } from '@/lib/site/SiteContext';
  * /ar/virtual-tour) visually broken: unstyled stacked nav, oversized logo,
  * transparent hero, English LTR content and dead language/theme toggles.
  *
- * Mirrors app/(site)/layout.tsx. app/ar/cairo-plaza/layout.tsx keeps its own
+ * Mirrors app/(en)/(site)/layout.tsx. app/(ar)/ar/cairo-plaza/layout.tsx keeps its own
  * SiteProvider + SiteShell; nested providers compose (the inner one wins for
  * its subtree) and the duplicate CSS imports are deduped by the bundler.
  */

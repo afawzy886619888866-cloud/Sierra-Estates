@@ -11,8 +11,8 @@
  * toggles onto the real production model — see lib/server/inventory-buckets.ts.
  *
  * Writes (verify / mark-stale / mark-sold / se_code edits) live in
- * app/api/admin/properties/[id]/route.ts; the bulk freshness recompute lives
- * in app/api/admin/properties/refresh-freshness/route.ts.
+ * app/(en)/api/admin/properties/[id]/route.ts; the bulk freshness recompute lives
+ * in app/(en)/api/admin/properties/refresh-freshness/route.ts.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { listRecords } from '@sierra-estates/db';

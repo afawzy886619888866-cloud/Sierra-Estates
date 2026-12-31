@@ -13,7 +13,7 @@
  *   · touches no other table and returns no linked entity or customer record.
  *
  * Everything here is pure so it can be unit-tested without a database. The
- * routes in app/api/openclaw/tasks do the reads and writes.
+ * routes in app/(en)/api/openclaw/tasks do the reads and writes.
  */
 
 import { timingSafeEqual } from 'node:crypto';

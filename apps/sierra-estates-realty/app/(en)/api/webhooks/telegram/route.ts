@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     // could POST a command here — handleTelegramCommand dispatches /leads,
     // /inventory and /approve and replies to the chat id in the request body, so
     // an open route exfiltrates the CRM lead list to an attacker's chat.
-    // The sibling route app/api/telegram/webhook/route.ts already fails closed;
+    // The sibling route app/(en)/api/telegram/webhook/route.ts already fails closed;
     // use the same guard so the two cannot drift again.
     const denied = verifySharedSecret(req, {
       header: 'x-telegram-bot-api-secret-token',

@@ -21,7 +21,7 @@ export function escapeTelegramHtml(value: unknown): string {
  *
  * This function used to swallow every failure: a missing token warned and
  * returned, a non-2xx logged and returned, an exception was caught and
- * returned. Its caller in app/api/leads/route.ts awaited it and then answered
+ * returned. Its caller in app/(en)/api/leads/route.ts awaited it and then answered
  * {success:true}, so a lead could be captured, the owner never told, and
  * nothing anywhere recorded the miss. It now returns what happened, and the
  * caller is responsible for putting a failure somewhere a person reads.

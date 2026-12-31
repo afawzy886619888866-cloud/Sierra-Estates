@@ -9,8 +9,8 @@
  * legitimate 0 as "missing"; those are pinned as characterisation tests below
  * because they change the returned figures rather than erroring.
  */
-import { POST as roiCalculate } from '../app/api/roi/calculate/route';
-import { POST as pricingEvaluate } from '../app/api/pricing/evaluate/route';
+import { POST as roiCalculate } from '../app/(en)/api/roi/calculate/route';
+import { POST as pricingEvaluate } from '../app/(en)/api/pricing/evaluate/route';
 
 // M1 hardening: these suites call guarded route handlers directly. The
 // real verifyRequest requires Supabase or the module-load SBR_SECRET_KEY,

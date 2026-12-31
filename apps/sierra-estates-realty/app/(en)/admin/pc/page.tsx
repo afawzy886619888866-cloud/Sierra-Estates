@@ -24,7 +24,7 @@ export const metadata: Metadata = {
  * exit code and the output back. Nothing on the internet can reach that PC:
  * there is no port open, no tunnel and no inbound rule.
  *
- * THE SECOND GATE. app/admin/layout.tsx admits every portal role (partners,
+ * THE SECOND GATE. app/(en)/admin/layout.tsx admits every portal role (partners,
  * agents, viewers included), so the layout is not enough here. This page
  * re-checks the session and sends anyone who is not owner/admin/superadmin back
  * to /admin; the API does the same check again on every call. A customer

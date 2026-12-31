@@ -7,7 +7,7 @@ import { logger } from '@/lib/logger';
 // Force dynamic rendering — uses Supabase/auth at runtime
 export const dynamic = 'force-dynamic';
 
-/** See app/api/admin/leads/route.ts — the SPA mappers still speak the old Firestore field names. */
+/** See app/(en)/api/admin/leads/route.ts — the SPA mappers still speak the old Firestore field names. */
 function leadPatchToColumns(patch: Record<string, unknown>): RecordData {
   const { name, notes, assignedTo, stage, ...rest } = patch;
   const out: RecordData = { ...rest };

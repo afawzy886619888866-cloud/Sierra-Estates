@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 /**
  * /admin/pf-leads — the Property Finder lead book.
  *
- * Auth is enforced by app/admin/layout.tsx (server-gated session cookie) and
+ * Auth is enforced by app/(en)/admin/layout.tsx (server-gated session cookie) and
  * the data routes re-check the caller with verifyAdminRequest.
  *
  * Everything on the page comes from GET /api/admin/pf-leads, which reads the

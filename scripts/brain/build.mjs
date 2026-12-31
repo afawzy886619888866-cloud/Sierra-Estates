@@ -582,7 +582,7 @@ async function sectionAgents() {
 
 /** 5. Routes that touch production — a scan of the tree, not a runtime fact. */
 function sectionRoutes() {
-  const base = path.join(APP, 'app', 'api');
+  const base = path.join(APP, 'app', '(en)', 'api');
   const routes = [];
   const WRITE = /insertRecord|upsertRecord|updateRecord|deleteRecord|\.insert\(|\.upsert\(|\.update\(|\.delete\(/;
   const READ = /listRecords|getRecord|select=|\bfetch\(/;
@@ -611,7 +611,7 @@ function sectionRoutes() {
     title: 'Routes that touch production data',
     kind: 'measured',
     status: 'ok',
-    source: `a scan of apps/sierra-estates-realty/app/api/**/route.ts at ${git('rev-parse --short HEAD', 'unknown')}`,
+    source: `a scan of apps/sierra-estates-realty/app/(en)/api/**/route.ts at ${git('rev-parse --short HEAD', 'unknown')}`,
     note: `${routes.length} API routes; ${writers.length} write`,
     sourceRecords: routes.length,
     items: writers,

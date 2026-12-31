@@ -17,11 +17,11 @@ export const metadata: Metadata = {
  * what is waiting on him — with the reason written on every row, so nothing is
  * sitting in silence.
  *
- * Auth is enforced by app/admin/layout.tsx (server-gated session cookie) and
+ * Auth is enforced by app/(en)/admin/layout.tsx (server-gated session cookie) and
  * /api/admin/queue re-checks the caller.
  */
 export default function QueuePage() {
-  // Content only: the shell in app/admin/layout.tsx owns the rail, the header
+  // Content only: the shell in app/(en)/admin/layout.tsx owns the rail, the header
   // and the padding. This page used to be its own page with its own header.
   return (
     <div className="iq-content">

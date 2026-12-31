@@ -1,5 +1,5 @@
 /**
- * app/client/portalData.ts fetchListings — explore portal data mapping.
+ * app/(en)/client/portalData.ts fetchListings — explore portal data mapping.
  *
  * The portal consumes the legacy envelope mode of /api/listings (?limit=),
  * whose rows carry `image`/`images[]`, `purpose` and `agent`. An earlier

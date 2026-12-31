@@ -15,7 +15,7 @@ export const metadata: Metadata = {
  * being where the work happens; a sheet-like surface inside the admin does, and
  * every change is visible as it happens.
  *
- * Auth is enforced by app/admin/layout.tsx (the server-gated session cookie),
+ * Auth is enforced by app/(en)/admin/layout.tsx (the server-gated session cookie),
  * and both data routes re-check the caller (verifyGridAccess).
  */
 export default function UnitsGridPage() {

@@ -97,7 +97,7 @@ export async function GET(req: Request) {
 
     listings = listingRows as unknown as Listing[];
     inquiries = inquiryRows as unknown as Inquiry[];
-    // leads.full_name is the Firestore `name` field (see app/api/admin/leads).
+    // leads.full_name is the Firestore `name` field (see app/(en)/api/admin/leads).
     leads = leadRows.map((row) => {
       const { fullName, ...rest } = row as Record<string, unknown>;
       return { ...rest, name: fullName };

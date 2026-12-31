@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 /**
  * /admin/units_studio — all available published units (with & without photos) + share studio.
  *
- * Owner instruction 2026-12-18. Auth is enforced by app/admin/layout.tsx (the
+ * Owner instruction 2026-12-18. Auth is enforced by app/(en)/admin/layout.tsx (the
  * server-gated session cookie) and the data route re-checks the caller
  * (/api/admin/units-studio → verifyAdminRequest).
  */

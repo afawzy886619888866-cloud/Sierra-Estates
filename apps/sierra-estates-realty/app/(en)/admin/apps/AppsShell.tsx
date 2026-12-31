@@ -2,8 +2,8 @@
 
 import dynamic from 'next/dynamic';
 
-// ssr:false, matching app/admin/intelligence/AgentIntelligenceShell.tsx and
-// app/admin/AdminPageShell.tsx — avoids Next.js generating a static prerendered
+// ssr:false, matching app/(en)/admin/intelligence/AgentIntelligenceShell.tsx and
+// app/(en)/admin/AdminPageShell.tsx — avoids Next.js generating a static prerendered
 // shell alongside the dynamic function for this route, which the Cloudflare
 // OpenNext builder reconciles before deployment.
 const AppsControlCenter = dynamic(() => import('./AppsControlCenter'), {

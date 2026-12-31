@@ -42,7 +42,7 @@ Design language: Obsidian Deep Navy (#061122 / #0A1628), Signature Metallic Gold
   - Engine 2 (RAG & GIS): Supabase listings/real_available_units + pgvector + New Cairo GIS masterplan
   - Engine 3 (Valuation & Harness): Cairo AVM + DeepSeek/invariant harness (rent ceiling <= 400,000 EGP/mo)
   - Engine 4 (Workflows & Closer): Stage-9 Closer, WhatsApp multi-line outreach, Telegram 3-way dispatch
-Key files: app/(site)/ (client portal), app/admin/ (admin Intelligence OS), app/site-styles/shared.css, components/site/, lib/services/
+Key files: app/(en)/(site)/ (client portal), app/(en)/admin/ (admin Intelligence OS), app/site-styles/shared.css, components/site/, lib/services/
 
 Non-Negotiable Invariants:
 1. Public Group Privacy Lock: NEVER expose owner or broker phone numbers in public/group replies (route privately only to ${SiteConfig.contact.whatsappLocal}).

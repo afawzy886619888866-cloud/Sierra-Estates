@@ -5,7 +5,7 @@
  *
  * The design-system layer for the /admin command-center routes (overview,
  * pipeline, properties, leads, bots, applicants): Deep Navy and Royal Gold
- * surfaces (see app/admin/command-center.css), KPI widgets, pills, modals,
+ * surfaces (see app/(en)/admin/command-center.css), KPI widgets, pills, modals,
  * loading/empty/error states and the API fetch hook every console view shares.
  *
  * These are intentionally framework-light (no external UI kit): the legacy

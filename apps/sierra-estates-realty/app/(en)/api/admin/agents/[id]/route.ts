@@ -41,7 +41,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
 
     // `desc` is the API field name; DESC is a SQL keyword, so the column is
-    // `description` (see app/api/admin/agents/route.ts).
+    // `description` (see app/(en)/api/admin/agents/route.ts).
     const { desc, ...rest } = parsed.data;
     const columns: RecordData = { ...rest, updatedAt: new Date().toISOString() };
     if (desc !== undefined) columns.description = desc;

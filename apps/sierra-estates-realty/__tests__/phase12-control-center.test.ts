@@ -29,8 +29,8 @@ jest.mock('@/lib/auth', () => ({
     requireRole: (...a: unknown[]) => mockRequireRole(...a),
 }));
 
-import { GET as dashboardGET } from '../app/api/admin/dashboard/route';
-import DashboardView from '../app/admin/views/DashboardView';
+import { GET as dashboardGET } from '../app/(en)/api/admin/dashboard/route';
+import DashboardView from '../app/(en)/admin/views/DashboardView';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 // M1 hardening: these suites call guarded route handlers directly. The

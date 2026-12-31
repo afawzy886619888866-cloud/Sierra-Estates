@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 
-// ssr:false, matching app/admin/tasks/TasksShell.tsx and the WhatsApp shell —
+// ssr:false, matching app/(en)/admin/tasks/TasksShell.tsx and the WhatsApp shell —
 // it must live in a client component (Next rejects ssr:false in a server
 // component), and it avoids the Cloudflare builder's "Unable to find lambda for
 // route" clash between a prerendered shell and the dynamic function.

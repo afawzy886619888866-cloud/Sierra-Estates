@@ -22,7 +22,7 @@ vi.mock('@sierra-estates/db', () => ({
 
 import { NextRequest } from 'next/server';
 import { requireTaskCaller } from '@/lib/tasks/task-access';
-import { PATCH } from '@/app/api/admin/tasks/staff/[id]/telegram/route';
+import { PATCH } from '@/app/(en)/api/admin/tasks/staff/[id]/telegram/route';
 
 const manager = { uid: 'owner-1', name: 'Owner', role: 'superadmin', canManage: true, canWrite: true, email: '' };
 const agent = { uid: 'staff-1', name: 'Karim', role: 'agent', canManage: false, canWrite: true, email: '' };

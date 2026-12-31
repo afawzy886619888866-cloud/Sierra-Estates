@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 
-// ssr:false, matching app/admin/AdminPageShell.tsx's pattern for the main
+// ssr:false, matching app/(en)/admin/AdminPageShell.tsx's pattern for the main
 // portal - avoids Next.js generating a static prerendered shell alongside
 // the dynamic function for this route, which the Cloudflare OpenNext builder
 // reconciles before deployment.

@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 
-// ssr:false, matching app/admin/tasks/TasksShell.tsx and UnitsStudioShell.tsx:
+// ssr:false, matching app/(en)/admin/tasks/TasksShell.tsx and UnitsStudioShell.tsx:
 // it must live in a client component, and it keeps the Cloudflare builder from
 // clashing a prerendered shell with the dynamic function for the route.
 const UnitsGrid = dynamic(() => import('./UnitsGrid'), {

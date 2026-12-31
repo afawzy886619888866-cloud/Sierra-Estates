@@ -45,7 +45,7 @@ jest.mock('@/lib/server/whatsapp-language', () => ({
 import { NextRequest } from 'next/server';
 import { resolveEgyptPfLocationId, SIERRA_PF_PROFILES } from '../lib/property-finder/egypt-locations';
 import { EgyptListingValidator, sanitizePfText } from '../lib/property-finder/validation';
-import { POST as pfWebhookPost } from '../app/api/webhooks/property-finder/route';
+import { POST as pfWebhookPost } from '../app/(en)/api/webhooks/property-finder/route';
 
 describe('Egypt PF Location Catalog & Sanitizer (OpenAPI 3.1.0)', () => {
   it('resolves verified Cairo compounds in both English and Arabic without guessing', () => {

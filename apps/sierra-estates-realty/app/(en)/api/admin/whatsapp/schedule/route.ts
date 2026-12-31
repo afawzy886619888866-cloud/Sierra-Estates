@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
     // verifyRequest accepts ANY valid Firebase ID token in the project with no
     // users/{uid}.role check, so any self-registered account could enqueue bulk
     // outreach from the company number; and the guard was skipped entirely on
-    // preview deployments. The sibling app/api/admin/whatsapp/send/route.ts was
+    // preview deployments. The sibling app/(en)/api/admin/whatsapp/send/route.ts was
     // hardened to verifyAdminRequest for exactly this reason — match it.
     const auth = await verifyAdminRequest(req);
     if (!auth.authenticated) {

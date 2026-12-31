@@ -22,7 +22,7 @@ export const metadata: Metadata = {
  * The Arabic home page.
  *
  * It now seeds the live listing count exactly like the English one
- * (app/(site)/page.tsx) does. Without the seed the first paint printed "…" in
+ * (app/(en)/(site)/page.tsx) does. Without the seed the first paint printed "…" in
  * the "عرض متاح الآن" tile — not a zero, but not a number either — until the
  * client finished walking the inventory, which is the class of bug the owner
  * asked to stop on 22 Dec 2026. The count is rendered into the HTML now.

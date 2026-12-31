@@ -18,10 +18,10 @@ jest.mock('@sierra-estates/db', () => ({
 }));
 
 import { NextRequest } from 'next/server';
-import { GET as inventoryOsGet, POST as inventoryOsPost } from '../app/api/admin/inventory-os/route';
-import { GET as listingsGet } from '../app/api/admin/listings/route';
-import { GET as leadsGet } from '../app/api/admin/leads/route';
-import { PATCH as leadPatch } from '../app/api/admin/leads/[id]/route';
+import { GET as inventoryOsGet, POST as inventoryOsPost } from '../app/(en)/api/admin/inventory-os/route';
+import { GET as listingsGet } from '../app/(en)/api/admin/listings/route';
+import { GET as leadsGet } from '../app/(en)/api/admin/leads/route';
+import { PATCH as leadPatch } from '../app/(en)/api/admin/leads/[id]/route';
 import { verifyPortalRequest, verifyInventoryAgentOrAdmin } from '@/lib/server/auth-guard';
 import { listRecords, getRecord, updateRecord } from '@sierra-estates/db';
 

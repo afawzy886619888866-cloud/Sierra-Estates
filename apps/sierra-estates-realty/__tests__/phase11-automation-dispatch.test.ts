@@ -84,7 +84,7 @@ jest.mock('@/app/(en)/api/cron/expire-photo-requests/route', () => ({
     GET: (req: unknown) => mockJobHandlers['expire-photo-requests'](req),
 }));
 
-import { GET as dispatch } from '../app/api/cron/dispatch/[job]/route';
+import { GET as dispatch } from '../app/(en)/api/cron/dispatch/[job]/route';
 import {
     AUTOMATION_JOBS,
     resolveDispatchTarget,
@@ -151,12 +151,12 @@ beforeEach(() => {
 describe('automation-jobs registry', () => {
     it('registers every job against a real cron route on disk', () => {
         for (const job of AUTOMATION_JOBS) {
-            expect(existsSync(join(APP_DIR, 'app', 'api', 'cron', job.name, 'route.ts'))).toBe(true);
+            expect(existsSync(join(APP_DIR, 'app', '(en)', 'api', 'cron', job.name, 'route.ts'))).toBe(true);
         }
     });
 
     it('has a dispatcher handler-map entry for every registered job (no registry drift)', () => {
-        const source = readFileSync(join(APP_DIR, 'app', 'api', 'cron', 'dispatch', '[job]', 'route.ts'), 'utf8');
+        const source = readFileSync(join(APP_DIR, 'app', '(en)', 'api', 'cron', 'dispatch', '[job]', 'route.ts'), 'utf8');
         for (const job of AUTOMATION_JOBS) {
             expect(source).toContain(`'${job.name}':`);
         }

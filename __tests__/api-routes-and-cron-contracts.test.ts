@@ -6,7 +6,7 @@ import { safeEqual, isAdminEmail, parseCookies, tryDemoLogin } from '../apps/sie
 
 describe('API Routes, Cron Jobs & Server Auth Contracts Test Suite', () => {
   const ROOT_DIR = path.resolve(__dirname, '..');
-  const API_DIR = path.join(ROOT_DIR, 'apps', 'sierra-estates-realty', 'app', 'api');
+  const API_DIR = path.join(ROOT_DIR, 'apps', 'sierra-estates-realty', 'app', '(en)', 'api');
 
   describe('Cron Authentication Gate (`lib/server/cron-auth.ts`)', () => {
     const originalEnv = { ...process.env };

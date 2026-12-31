@@ -2,8 +2,8 @@
 
 import dynamic from 'next/dynamic';
 
-// ssr:false, matching app/admin/tasks/TasksShell.tsx and
-// app/admin/whatsapp/WhatsAppShell.tsx: the console is a client surface that
+// ssr:false, matching app/(en)/admin/tasks/TasksShell.tsx and
+// app/(en)/admin/whatsapp/WhatsAppShell.tsx: the console is a client surface that
 // reads the caller's theme and language from localStorage on mount, and Next
 // must not prerender a second, static shell for the route (the Cloudflare
 // builder cannot reconcile the two: "Unable to find lambda for route: ...").

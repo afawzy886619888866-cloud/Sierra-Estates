@@ -15,7 +15,7 @@ import path from 'path';
 
 const APP = path.resolve(__dirname, '..');
 const dict = fs.readFileSync(path.join(APP, 'lib/site/i18n-dict.ts'), 'utf8');
-const page = fs.readFileSync(path.join(APP, 'app/(site)/HomePage.tsx'), 'utf8');
+const page = fs.readFileSync(path.join(APP, 'app/(en)/(site)/HomePage.tsx'), 'utf8');
 
 describe('home copy placeholders', () => {
   it('spells the unit placeholder {u} with nothing after it, in both languages', () => {

@@ -332,7 +332,7 @@ export class WhatsAppParserService {
 
   /**
    * BULK OUTREACH — enqueues one WhatsApp job per recipient onto the
-   * whatsapp_message_queue. The dispatch worker (app/api/cron/whatsapp-dispatch)
+   * whatsapp_message_queue. The dispatch worker (app/(en)/api/cron/whatsapp-dispatch)
    * drains it under the real constraints: 4 numbers, 30 msgs/number per 2-hour
    * window, 12pm–8pm Africa/Cairo, 480/day. This replaces the previous
    * fire-and-forget n8n webhook ('bulk-owner-outreach') that had no template.

@@ -52,7 +52,7 @@ jest.mock('@/lib/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 
-import { GET } from '../app/api/inventory/route';
+import { GET } from '../app/(en)/api/inventory/route';
 
 function row(overrides: Record<string, unknown> = {}) {
   return {

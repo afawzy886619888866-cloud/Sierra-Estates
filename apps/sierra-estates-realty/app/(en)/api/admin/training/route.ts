@@ -3,7 +3,7 @@
  *
  * GET  — the whole board: the ordered curriculum, the people in training and
  *        the progress matrix, plus a summary. Powers
- *        apps/sierra-estates-realty/app/admin/views/TrainingCycleView.tsx.
+ *        apps/sierra-estates-realty/app/(en)/admin/views/TrainingCycleView.tsx.
  *
  * POST — the three moves the console makes:
  *   { action: 'enroll',   applicantId?, fullName, phone?, role?, teamLead? }

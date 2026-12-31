@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 /**
  * /admin/whatsapp — standalone ITQANE-style control console.
- * Auth is enforced by app/admin/layout.tsx (server-gated session cookie),
+ * Auth is enforced by app/(en)/admin/layout.tsx (server-gated session cookie),
  * and every data route re-verifies admin permissions independently.
  */
 export default function WhatsAppControlPage() {

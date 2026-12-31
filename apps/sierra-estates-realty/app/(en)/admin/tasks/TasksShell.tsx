@@ -2,8 +2,8 @@
 
 import dynamic from 'next/dynamic';
 
-// ssr:false, matching app/admin/whatsapp/WhatsAppShell.tsx and
-// app/admin/AdminPageShell.tsx — avoids Next generating a static prerendered
+// ssr:false, matching app/(en)/admin/whatsapp/WhatsAppShell.tsx and
+// app/(en)/admin/AdminPageShell.tsx — avoids Next generating a static prerendered
 // shell alongside the dynamic function for this route, which the Cloudflare
 // builder cannot reconcile ("Unable to find lambda for route: ...").
 const TasksConsole = dynamic(() => import('./TasksConsole'), {

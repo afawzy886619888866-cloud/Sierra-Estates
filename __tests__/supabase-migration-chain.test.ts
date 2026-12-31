@@ -88,7 +88,7 @@ describe('apply-supabase-migrations.mjs — chain + ledger reconciliation', () =
   it('reads the live ledger FIRST and skips already-recorded migrations (source contract)', () => {
     const code = fs.readFileSync(APPLIER, 'utf8');
     // ONE ledger, the one with the real history: public.schema_migrations is
-    // written by the runtime applier (app/api/cron/apply-migrations/route.ts)
+    // written by the runtime applier (app/(en)/api/cron/apply-migrations/route.ts)
     // and keyed by file name + checksum. The Supabase CLI table this script
     // used to read does not exist on the project, which is why every real
     // apply died before running a migration.
@@ -146,7 +146,7 @@ describe('apply-supabase-migrations.mjs — the ledger is verified, not assumed'
 
   it('the runtime applier fails instead of skipping a changed, already-recorded file', () => {
     const route = fs.readFileSync(
-      path.join(ROOT, 'apps/sierra-estates-realty/app/api/cron/apply-migrations/route.ts'),
+      path.join(ROOT, 'apps/sierra-estates-realty/app/(en)/api/cron/apply-migrations/route.ts'),
       'utf8',
     );
     expect(route).toContain('mismatched.push(file)');

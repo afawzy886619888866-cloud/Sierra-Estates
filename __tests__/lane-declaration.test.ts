@@ -15,7 +15,7 @@ import { laneDeclaration, ownerOf } from '../scripts/lane-declaration.mjs';
 describe('ownerOf', () => {
   it('finds the agent whose path contains the file', () => {
     expect(ownerOf('workflows/08-units-sync/sync.js')).toBe('automation');
-    expect(ownerOf('apps/sierra-estates-realty/app/admin/page.tsx')).toBe('admin-console');
+    expect(ownerOf('apps/sierra-estates-realty/app/(en)/admin/page.tsx')).toBe('admin-console');
   });
 
   it('returns null for a file no agent claims', () => {

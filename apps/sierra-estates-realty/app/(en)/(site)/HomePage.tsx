@@ -96,7 +96,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
   const [cardVariant, setCardVariant] = useState<PropertyCardVariant>('showcase');
   const [intelComps, setIntelComps] = useState<IntelComp[]>([]);
   const [inventoryStatus, setInventoryStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  // Seeded from the server count (app/(site)/page.tsx) so the tile has a
+  // Seeded from the server count (app/(en)/(site)/page.tsx) so the tile has a
   // number on first paint; the inventory walk only fills it in when the
   // server could not.
   const [liveTotalCount, setLiveTotalCount] = useState<number | null>(initialListingCount);

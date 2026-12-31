@@ -34,7 +34,7 @@ vi.mock('@/lib/inventory/snapshot.json', async (importOriginal) => {
 });
 
 import { verifyPortalRequest } from '@/lib/server/auth-guard';
-import * as route from '../apps/sierra-estates-realty/app/api/inventory/download/route';
+import * as route from '../apps/sierra-estates-realty/app/(en)/api/inventory/download/route';
 
 const authGuard = { verifyPortalRequest: vi.mocked(verifyPortalRequest) };
 

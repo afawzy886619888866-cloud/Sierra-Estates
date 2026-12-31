@@ -60,8 +60,8 @@ jest.mock('@/lib/supabase', () => ({
   getSupabaseAdmin: jest.fn(),
 }));
 
-import { GET as spatialGET } from '../../app/api/listings/spatial/route';
-import { GET as listingsGET } from '../../app/api/listings/route';
+import { GET as spatialGET } from '../../app/(en)/api/listings/spatial/route';
+import { GET as listingsGET } from '../../app/(en)/api/listings/route';
 
 describe('Spatial & Proximity Math Utilities', () => {
   it('calculates geodesic distance between two points accurately using Haversine', () => {

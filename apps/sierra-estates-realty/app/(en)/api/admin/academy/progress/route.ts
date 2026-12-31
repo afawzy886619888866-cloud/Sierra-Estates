@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 /**
  * GET — the Layla Bilingual Academy dashboard payload: the bilingual
  * curriculum (Supabase-first, versioned seed fallback), the enrollments and
- * a funnel summary. Powers apps/sierra-estates-realty/app/admin/views/AcademyView.tsx.
+ * a funnel summary. Powers apps/sierra-estates-realty/app/(en)/admin/views/AcademyView.tsx.
  */
 export async function GET(req: NextRequest) {
   const auth = await verifyAdminRequest(req);
