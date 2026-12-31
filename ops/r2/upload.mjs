@@ -50,6 +50,13 @@ function guessContentType(key, headerType) {
   return EXT_CONTENT_TYPE[ext] || 'application/octet-stream';
 }
 
+const SUPABASE_HOST_RE = /^https:\/\/([a-z0-9]{20})\.supabase\.co(\/.*)$/;
+function normalizeMapKey(source) {
+  const m = SUPABASE_HOST_RE.exec(source);
+  if (!m) return source;
+  return `sb:${Buffer.from(m[1], 'utf8').toString('base64')}:${m[2]}`;
+}
+
 const existingMap = fs.existsSync(EXISTING_PATH)
   ? JSON.parse(fs.readFileSync(EXISTING_PATH, 'utf8'))
   : {};
@@ -63,12 +70,16 @@ const lines = fs
 const entries = lines.map((l) => JSON.parse(l));
 const targetEntries = LIMIT > 0 ? entries.slice(0, LIMIT) : entries;
 
-const resultMap = { ...existingMap };
+const resultMap = {};
+for (const [k, v] of Object.entries(existingMap)) {
+  resultMap[normalizeMapKey(k)] = v;
+}
 const pending = [];
 let skipped = 0;
 
 for (const item of targetEntries) {
-  if (!FORCE && typeof resultMap[item.source] === 'string' && resultMap[item.source] === item.key) {
+  const mapKey = normalizeMapKey(item.source);
+  if (!FORCE && typeof resultMap[mapKey] === 'string' && resultMap[mapKey] === item.key) {
     skipped += 1;
   } else {
     pending.push(item);
@@ -120,7 +131,7 @@ async function uploadOne(item) {
       return;
     }
 
-    resultMap[item.source] = item.key;
+    resultMap[normalizeMapKey(item.source)] = item.key;
     ok += 1;
   } catch (err) {
     console.error(`error (${item.source}): ${err instanceof Error ? err.message : String(err)}`);
