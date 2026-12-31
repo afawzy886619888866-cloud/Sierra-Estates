@@ -26,7 +26,18 @@ const BUSINESS_WHATSAPP_LOCAL = `0${BUSINESS_WHATSAPP.slice(2)}`;
 const BUSINESS_WHATSAPP_E164 = `+${BUSINESS_WHATSAPP}`;
 const BUSINESS_WHATSAPP_DISPLAY = `+${BUSINESS_WHATSAPP.slice(0, 2)} ${BUSINESS_WHATSAPP_LOCAL.slice(1, 4)} ${BUSINESS_WHATSAPP_LOCAL.slice(4, 7)} ${BUSINESS_WHATSAPP_LOCAL.slice(7)}`;
 
+/**
+ * The site's own address, in one place.
+ *
+ * Added 2026-12-31 because nothing carried it: two services each defaulted to the
+ * same literal, and an outbound message that needs a /u/<code> link had no single
+ * value to read. `NEXT_PUBLIC_SITE_URL` wins when it is set; the default is the
+ * production address, not a placeholder. Read it as `SiteConfig.siteUrl`.
+ */
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://sierra-estates.net').replace(/\/+$/, '');
+
 export const SiteConfig = {
+  siteUrl: SITE_URL,
   branding: {
     // PHASE 1: the active display brand is exactly "Sierra Estates" (was the
     // blended "Sierra Blu Realty / Sierra Estates"). The legally registered  // brand-ok: describes the rename itself

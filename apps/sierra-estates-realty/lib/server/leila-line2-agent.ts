@@ -1,3 +1,4 @@
+import { SiteConfig } from '@/lib/config';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -845,7 +846,16 @@ export async function handleLeilaLine2Message(
       const specs = [u.propertyType, u.areaSqm ? `${u.areaSqm}م` : '', u.bedrooms ? `${u.bedrooms} غرف` : '']
         .filter(Boolean)
         .join(' • ');
-      return `${idx + 1}) كود ${u.code} — ${u.compound} (${specs}) — ${priceText} [${photoBadge}]`;
+      // Every outbound unit carries three things (2026-12-31): its public code, the
+      // page a client can open, and one real photo when the unit has one. The link
+      // reads the one site address in SiteConfig rather than a copy of the literal.
+      const publicLink = `${SiteConfig.siteUrl}/u/${encodeURIComponent(u.code)}`;
+      const photo = u.r2Photos[0];
+      return [
+        `${idx + 1}) كود ${u.code} — ${u.compound} (${specs}) — ${priceText} [${photoBadge}]`,
+        publicLink,
+        ...(photo ? [photo] : []),
+      ].join('\n');
     });
     replyText = [
       'أهلاً بحضرتك! دي أنسب الوحدات المتاحة حالياً (بدأنا بالوحدات الموثقة بالصور):',
