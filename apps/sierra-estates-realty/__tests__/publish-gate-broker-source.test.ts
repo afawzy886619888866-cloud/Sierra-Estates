@@ -25,9 +25,10 @@ const MIGRATION = path.join(
   ROOT,
   'supabase/migrations/20261231_167_broker_source_cannot_publish.sql',
 );
+// ROOT is the app directory, so the mirror is one level in from it.
 const APP_COPY = path.join(
   ROOT,
-  'apps/sierra-estates-realty/supabase/migrations/20261231_167_broker_source_cannot_publish.sql',
+  'supabase/migrations/20261231_167_broker_source_cannot_publish.sql',
 );
 
 const sql = fs.readFileSync(MIGRATION, 'utf8');
