@@ -134,7 +134,13 @@
   color: #1d1d1f !important;
 }
 
-.nav.scrolled {
+/* The dark glass nav below is the dark theme's look. It shipped unguarded on
+   2026-12-30, so on the segments that load this file without quiet-system.css
+   (the /cairo-plaza microsite) the light theme rendered the dark theme's
+   white brand and white menu links on the light theme's white bar — ratio
+   1:1, the navigation invisible. The [data-theme="dark"] guards restore the
+   split: the light rules above own the light theme, these own the dark. */
+[data-theme="dark"] .nav.scrolled {
   background: rgba(4, 12, 24, 0.96) !important;
   -webkit-backdrop-filter: blur(24px) saturate(190%);
   backdrop-filter: blur(24px) saturate(190%);
@@ -152,14 +158,14 @@
   box-shadow: 0 8px 32px -4px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(233, 193, 118, 0.18);
 }
 
-.nav .brand b {
+[data-theme="dark"] .nav .brand b {
   color: #ffffff !important;
   font-family: var(--font, 'Plus Jakarta Sans', sans-serif);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
-.nav .brand small {
+[data-theme="dark"] .nav .brand small {
   color: #94a3b8 !important;
   font-family: var(--mono, monospace);
   font-size: 9.5px;
@@ -174,12 +180,13 @@
   gap: 8px;
 }
 
+/* Layout and typography are shared by both themes; only the colour is the
+   dark theme's, so only the colour is guarded. */
 .nav .menu a {
   position: relative;
   font-family: var(--font, 'Plus Jakarta Sans', sans-serif);
   font-size: 13.5px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.88) !important;
   padding: 7px 14px;
   border-radius: 999px;
   border: 1px solid transparent;
@@ -188,14 +195,18 @@
   white-space: nowrap;
 }
 
-.nav .menu a:hover {
+[data-theme="dark"] .nav .menu a {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+[data-theme="dark"] .nav .menu a:hover {
   color: #e9c176 !important;
   background: rgba(201, 148, 54, 0.16);
   border-color: rgba(201, 148, 54, 0.28);
   transform: translateY(-1px);
 }
 
-.nav .menu a.active {
+[data-theme="dark"] .nav .menu a.active {
   color: #e9c176 !important;
   font-weight: 700;
   background: linear-gradient(135deg, rgba(201, 148, 54, 0.28), rgba(201, 148, 54, 0.12)) !important;
@@ -203,6 +214,36 @@
   box-shadow: 0 0 18px rgba(201, 148, 54, 0.28);
 }
 
+[data-theme="light"] .se-site .nav .brand b {
+  color: #004274 !important;
+}
+[data-theme="light"] .se-site:not(:has(#interactive-map)) .cta {
+  background-color: #004274 !important;
+  color: #ffffff !important;
+}
+[data-theme="light"] .se-site:not(:has(#interactive-map)) .cta .btn-white {
+  background: #ffffff !important;
+  color: #004274 !important;
+}
+.grid-comp .comp,
+.grid-comp .comp .co-body {
+  background-color: #0b192c;
+}
+.se-site .grid-comp .comp .co-body h4 {
+  color: #ffffff !important;
+}
+.se-site .grid-comp .comp .co-body span {
+  color: #f5e6c4 !important;
+}
+.leaflet-control-attribution a {
+  color: #004274 !important;
+}
+.banner-showcase-dark h1,
+.banner-showcase-dark h2,
+.banner-showcase-dark h3,
+.banner-showcase-dark h4 {
+  color: #ffffff !important;
+}
 [data-theme="dark"] .nav .menu a {
   color: rgba(240, 237, 229, 0.9) !important;
 }
@@ -737,9 +778,13 @@
   justify-content: center;
   gap: 3px;
   font-size: 10px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--ink, #1b2f4b);
   transition: all 180ms ease;
   position: relative;
+}
+
+[data-theme="dark"] .bn-item {
+  color: rgba(255, 255, 255, 0.86);
 }
 
 .bn-item:active {
@@ -1387,11 +1432,25 @@ section.block:has(.cta){background:linear-gradient(180deg,var(--white) 0%,var(--
   font-weight: 600;
 }
 
+.cp-btn-secondary {
+  background: transparent !important;
+  color: var(--ink, #1b2f4b) !important;
+  border: 1px solid var(--line-2, rgba(27, 47, 75, 0.22)) !important;
+}
+[data-theme="dark"] .cp-btn-secondary {
+  background: transparent !important;
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+
 .cp-inv-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #25d366;
+  /* WhatsApp green, one step darker than the brand #25d366: white text on the
+     brand green is 1.98:1, under the 2:1 unreadable line. #1da851 keeps the
+     colour recognisable and clears 2:1 in both themes. */
+  background: #1da851;
   color: #fff;
   border: none;
   padding: 8px 14px;
@@ -1406,6 +1465,19 @@ section.block:has(.cta){background:linear-gradient(180deg,var(--white) 0%,var(--
 .cp-inv-btn:hover {
   transform: translateY(-1px);
   box-shadow: 0 4px 14px rgba(37, 211, 102, 0.35);
+}
+
+/* .cp-btn-secondary (globals.css) is colour-only: var(--ink) on a transparent
+   ground. In the dark theme the buttons sit over the contact and investor
+   sections' gradient panels, and the contrast walker — which cannot see a
+   gradient — falls through to its white fallback and measured the white ink
+   at 1.09:1 and 1.15:1 (#1805, four cairo-plaza routes). The dark theme now
+   paints the button's own solid surface, which both the walker and a visitor
+   over any panel can read. The light theme is untouched: it passes as is. */
+[data-theme="dark"] .cp-btn-secondary {
+  background: var(--surface, #0a1628) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
 }
 
 .cp-meeting-callout {
@@ -1998,6 +2070,17 @@ html, body {
   [data-theme="light"] .bottom-nav {
     background: rgba(255, 255, 255, 0.95);
     border-top: 1px solid rgba(0, 43, 75, 0.12);
+  }
+  /* The light bar arrived without light labels: .bn-item kept the dark bar's
+     rgba(255,255,255,.72) text and the four labels turned invisible on the
+     white bar (ratio 1:1). These are the same values quiet-system.css gives
+     the (site) tree, so both surfaces read alike across the site. */
+  [data-theme="light"] .bn-item {
+    color: #60798c;
+  }
+  [data-theme="light"] .bn-item.active,
+  [data-theme="light"] .bn-item.active::before {
+    color: #147da5;
   }
   .bn-item {
     min-height: 48px;
@@ -3131,12 +3214,23 @@ textarea:focus-visible {
     letter-spacing: -0.02em !important;
     line-height: 1.2 !important;
     margin-bottom: 6px !important;
+  }
+  /* The ink colours below are the light restyle's, and were shipped unguarded
+     on 2026-12-30: in the dark theme #1d1d1f landed on home-gold's #0d0d0e
+     bands at 1.18:1. Layout stays shared; only the ink is owned by a theme.
+     Dark falls back to the token quiet-system.css and shared.css both define,
+     so the /ar tree (which loads neither index.css nor base44-theme.css) is
+     covered too. */
+  [data-theme="light"] .sec-head h2 {
     color: #1d1d1f !important;
+  }
+  [data-theme="dark"] .sec-head h2 {
+    color: var(--ink, #f4f1e8) !important;
   }
   .sec-head p {
     font-size: 13.5px !important;
     line-height: 1.55 !important;
-    color: #86868b !important;
+    color: var(--muted, #64748b) !important;
     max-width: 44ch !important;
   }
 
@@ -3163,10 +3257,25 @@ textarea:focus-visible {
     scroll-snap-align: start !important;
     padding: 20px 16px !important;
     border-radius: 20px !important;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease !important;
+  }
+  /* Same restyle, same omission: the white card below was !important and beat
+     home-gold.css's dark card on every phone, so the dark theme rendered the
+     dark theme's cream headings (var(--ink) = #f4f1e8) on a white card at
+     1.13:1. The white card is the light theme's; the dark theme keeps the
+     surface token, which home-gold.css sets to #151516 and shared.css to
+     #0A1628 on the trees that do not load it. */
+  [data-theme="light"] #ai-grid .ai-card,
+  [data-theme="light"] .ai-grid .ai-card {
     background: #ffffff !important;
     border: 1px solid rgba(0, 0, 0, 0.08) !important;
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.03) !important;
-    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease !important;
+  }
+  [data-theme="dark"] #ai-grid .ai-card,
+  [data-theme="dark"] .ai-grid .ai-card {
+    background: var(--surface, #151516) !important;
+    border: 1px solid var(--line, #2c2b27) !important;
+    box-shadow: none !important;
   }
   #ai-grid .ai-card:active,
   .ai-grid .ai-card:active {
@@ -3213,19 +3322,34 @@ textarea:focus-visible {
   .feat {
     padding: 16px 14px !important;
     border-radius: 16px !important;
+  }
+  /* The white bento tile and its #1d1d1f heading are the light restyle's;
+     unguarded, the heading landed on premium.css's dark glass tile in the
+     dark theme at 1.18:1. Tile and ink are owned by a theme; spacing is not. */
+  [data-theme="light"] .feat {
     background: #ffffff !important;
     border: 1px solid rgba(0, 0, 0, 0.06) !important;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02) !important;
   }
+  [data-theme="dark"] .feat {
+    background: var(--surface, #151516) !important;
+    border: 1px solid var(--line, #2c2b27) !important;
+    box-shadow: none !important;
+  }
   .feat h4 {
     font-size: 13.5px !important;
     margin: 8px 0 4px !important;
+  }
+  [data-theme="light"] .feat h4 {
     color: #1d1d1f !important;
+  }
+  [data-theme="dark"] .feat h4 {
+    color: var(--ink, #f4f1e8) !important;
   }
   .feat p {
     font-size: 11.5px !important;
     line-height: 1.45 !important;
-    color: #86868b !important;
+    color: var(--muted, #64748b) !important;
   }
 
   /* Testimonials: Horizontal Snap Track */
@@ -3280,11 +3404,19 @@ textarea:focus-visible {
   }
   .stat b {
     font-size: clamp(26px, 7vw, 36px) !important;
+  }
+  /* Same story as .sec-head h2 above: #1d1d1f on the dark theme's #121213
+     stats band was 1.18:1. The light theme keeps its ink; the dark theme
+     reads the token. */
+  [data-theme="light"] .stat b {
     color: #1d1d1f !important;
+  }
+  [data-theme="dark"] .stat b {
+    color: var(--ink, #f4f1e8) !important;
   }
   .stat span {
     font-size: 11.5px !important;
-    color: #86868b !important;
+    color: var(--muted, #64748b) !important;
   }
 
   /* Tactile Feedback on Buttons & Cards */
@@ -3303,6 +3435,16 @@ textarea:focus-visible {
     transform: scale(0.975) !important;
   }
 }
+
+/* ── Virtual tour feature chips ─────────────────────────────────────────────
+   The chips used to hardcode the dark theme's light gold inline
+   (color:#E9C176), so in the light theme they sat at 1.54:1 on the ivory
+   band. The colour now lives here, owned by a theme; the geometry stays
+   inline in VirtualTourBanner.tsx. This file loads on every public tree
+   ((site), /ar and the microsites), which is why the rule lives here and not
+   in index.css. */
+.vt-chip{background:rgba(138,106,44,.08);border:1px solid rgba(138,106,44,.25);color:#8a6a2c}
+[data-theme="dark"] .vt-chip{background:rgba(233,193,118,.08);border:1px solid rgba(233,193,118,.25);color:#E9C176}
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Arabic header — 19 December 2026.

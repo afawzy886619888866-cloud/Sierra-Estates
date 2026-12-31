@@ -747,8 +747,8 @@ export default function HomePage({ initialListingCount = null }: { initialListin
                         fontWeight: 700,
                         cursor: 'pointer',
                         border: `1px solid ${featuredFilter === opt.id ? 'var(--pri)' : 'var(--line)'}`,
-                        background: featuredFilter === opt.id ? 'var(--pri-soft)' : 'var(--surface)',
-                        color: featuredFilter === opt.id ? 'var(--pri-d)' : 'var(--ink)',
+                        background: featuredFilter === opt.id ? 'var(--pri)' : 'var(--surface)',
+                        color: featuredFilter === opt.id ? '#0A192F' : 'var(--ink)',
                         transition: 'background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 120ms ease',
                       }}
                     >
@@ -1137,8 +1137,8 @@ export default function HomePage({ initialListingCount = null }: { initialListin
                 <div className="co-scrim" />
                 <div className="co-count">AI {c.ai.toFixed(1)} · {c.g}</div>
                 <div className="co-body">
-                  <h4>{c.n}</h4>
-                  <span>{c.z} · EGP {c.priceM}M avg</span>
+                  <h4 className="co-title">{c.n}</h4>
+                  <span className="co-meta">{c.z} · EGP {c.priceM}M avg</span>
                 </div>
               </Link>
             ))}
@@ -1363,8 +1363,8 @@ export default function HomePage({ initialListingCount = null }: { initialListin
               </a>
             </div>
             <div style={{ marginTop: 14, display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
-              <Mail className="i" />
-              <a href="mailto:info@Sierra-Estates.net">info@Sierra-Estates.net</a>
+              <Mail className="i" style={{ color: '#0A192F' }} />
+              <a href="mailto:info@Sierra-Estates.net" style={{ color: '#0A192F', fontWeight: 600 }}>info@Sierra-Estates.net</a>
             </div>
           </div>
         </div>

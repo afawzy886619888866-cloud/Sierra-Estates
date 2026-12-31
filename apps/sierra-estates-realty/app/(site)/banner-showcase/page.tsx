@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import './banner-showcase.css';
 import BannerShowcaseClient from './BannerShowcaseClient';
 
 export const metadata: Metadata = {

@@ -7,6 +7,7 @@
  */
 
 import { loadServiceAccount, readSheetTab } from './google-sheets';
+import { reportCycleFailure, type AlertEnv, type CycleSummary } from './cycle-alert';
 
 export interface Env {
   SUPABASE_URL: string;
@@ -23,6 +24,9 @@ export interface Env {
   OPENWA_SESSION_ID?: string;
   /** Service-account JSON (raw or base64) with read access to the master sheet. */
   GOOGLE_SERVICE_ACCOUNT_JSON?: string;
+  /** Optional: when both are set, a failed cycle also alerts on Telegram. */
+  TELEGRAM_BOT_TOKEN?: string;
+  TELEGRAM_ADMIN_CHAT_ID?: string;
 }
 
 interface OwnerCandidate {
@@ -86,8 +90,26 @@ function getCairoHour(tz = 'Africa/Cairo'): number {
 
 export default {
   // ── Scheduled Cron Handler (Cloudflare Cron Triggers) ─────────────────
+  //
+  // The result is INSPECTED, not discarded (2026-12-31). This handler used to
+  // fire the cycle into waitUntil and forget it, so when the sheet read started
+  // failing every run returned {status:'error'} and nobody was told - outreach
+  // stopped silently. A non-ok cycle now reports to the admin journal (and to
+  // Telegram when it is configured) before the invocation ends.
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(runOutreachCycle(env, { dryRun: false }));
+    ctx.waitUntil(
+      (async () => {
+        let summary: CycleSummary;
+        try {
+          summary = await runOutreachCycle(env, { dryRun: false }) as unknown as CycleSummary;
+        } catch (err: any) {
+          summary = { status: 'error', error: `cycle threw: ${err?.message || String(err)}` };
+        }
+        if (summary.status !== 'ok' && summary.status !== 'skipped') {
+          await reportCycleFailure(env as AlertEnv, summary);
+        }
+      })(),
+    );
   },
 
   // ── HTTP API Handler (Manual Dispatch & Health Check) ─────────────────
@@ -100,10 +122,13 @@ export default {
       const end = Number(env.ACTIVE_HOURS_END || 20);
       const isOpen = cairoHour >= start && cairoHour < end;
 
+      const lastFailure = await lastRecordedFailure(env);
+
       return new Response(
         JSON.stringify({
           service: 'sierra-whatsapp-workflow-cloudflare',
-          status: 'online',
+          status: lastFailure ? 'degraded' : 'online',
+          lastCycleFailure: lastFailure,
           runtime: 'Cloudflare Workers (Edge)',
           cairoHour,
           operatingWindow: `${start}:00 – ${end}:00`,
@@ -170,6 +195,34 @@ export default {
     return new Response('Not Found', { status: 404 });
   },
 };
+
+/**
+ * The most recent recorded cycle failure, or null. Best effort and bounded: a
+ * slow or unreachable database must not make /health itself fail, so a failed
+ * read answers null and the endpoint stays online.
+ */
+async function lastRecordedFailure(env: Env): Promise<{ at: string; detail: string } | null> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  try {
+    const res = await fetch(
+      `${env.SUPABASE_URL}/rest/v1/activities?type=eq.outreach_cycle_failed&select=created_at,description&order=created_at.desc&limit=1`,
+      {
+        headers: {
+          apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+          Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        },
+        signal: AbortSignal.timeout(2000),
+      },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as Array<{ created_at?: string; description?: string }>;
+    const row = rows[0];
+    if (!row) return null;
+    return { at: String(row.created_at || ''), detail: String(row.description || '') };
+  } catch {
+    return null;
+  }
+}
 
 async function runOutreachCycle(env: Env, opts: { dryRun?: boolean; limitOverride?: number } = {}) {
   const cairoHour = getCairoHour(env.TIMEZONE);
