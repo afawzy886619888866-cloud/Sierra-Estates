@@ -32,6 +32,11 @@ on:
         required: true
         default: 'Sierra Estates — WhatsApp gateway test. If you can read this, sends work again.'
         type: string
+      host:
+        description: 'Optional station base URL. Tried first, then the two configured secrets, then the public station.'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -54,6 +59,7 @@ jobs:
           KEY: ${{ secrets.WHATSAPP_API_TOKEN }}
           API_URL: ${{ secrets.WHATSAPP_API_URL }}
           GW_URL: ${{ secrets.WHATSAPP_GATEWAY_URL }}
+          HOST: ${{ inputs.host }}
         run: |
           set -euo pipefail
           if [ -z "${KEY}" ]; then
@@ -61,13 +67,22 @@ jobs:
             exit 1
           fi
           : > /tmp/hosts-ok.txt
-          for pair in "WHATSAPP_API_URL=${API_URL}" "WHATSAPP_GATEWAY_URL=${GW_URL}"; do
+          # The repository's WHATSAPP_API_URL and WHATSAPP_GATEWAY_URL point at the
+          # operator PC (127.0.0.1:2785), which no hosted runner can reach. They are
+          # tried anyway so the log says so, and the public station is the fallback.
+          for pair in "input=${HOST}" "WHATSAPP_API_URL=${API_URL}" "WHATSAPP_GATEWAY_URL=${GW_URL}" "public=https://wa.sierra-estates.net"; do
             name="${pair%%=*}"
             url="${pair#*=}"
             if [ -z "${url}" ]; then
-              echo "${name}: not set in this repository"
+              echo "${name}: not set"
               continue
             fi
+            case "${url}" in
+              *127.0.0.1*|*localhost*)
+                echo "${name} (${url}): a loopback address, so a hosted runner cannot reach it. Skipped."
+                continue
+                ;;
+            esac
             code="$(curl -sS -o /tmp/sessions.json -w '%{http_code}' \
               -H "X-API-Key: ${KEY}" -H "User-Agent: ${UA}" "${url%/}/api/sessions" || echo 000)"
             echo "${name} (${url}) GET /api/sessions -> HTTP ${code}"
@@ -75,7 +90,7 @@ jobs:
               jq -r '"  sessions reported: \(length)", (.[]? | "  line \(.name // .id // "?") status=\(.status // "?")")' /tmp/sessions.json
               echo "${url}" >> /tmp/hosts-ok.txt
             else
-              echo "  body: $(head -c 200 /tmp/sessions.json)"
+              echo "  body: $(head -c 200 /tmp/sessions.json 2>/dev/null || true)"
             fi
           done
           if [ ! -s /tmp/hosts-ok.txt ]; then
