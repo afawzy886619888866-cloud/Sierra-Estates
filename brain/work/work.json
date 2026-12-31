@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-31T05:21:34Z",
-  "generated_at_cairo": "31 Dec 2026, 07:21",
-  "commit": "61b9151fb",
+  "generated_at": "2026-12-31T05:32:27Z",
+  "generated_at_cairo": "31 Dec 2026, 07:32",
+  "commit": "b51934522",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 4,
+    "finished_24h": 5,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-29T09:15:57.474+00:00"
+      "detail": "28 jobs, window back to 2026-12-29T09:25:34.745+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2684,6 +2684,48 @@
     "queued": [],
     "finished": [
       {
+        "id": "9c7c2333-80e8-44f9-abbe-30e150bd3bee",
+        "source": "automation_runs",
+        "source_ref": "cron:protection-check",
+        "title": "protection-check",
+        "detail": "protection-check has not succeeded for 36.0 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-29T14:57:49.676+00:00; it has run since (newest row 2026-12-30T14:13:37.876+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52767356219\",\"reportedBy\":\"workflow\"}",
+        "lane": "automation",
+        "next_action": "Read the last run of cron:protection-check in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-31T03:01:05.11+00:00 (run 16dafbb0-d59d-4ae8-952f-ffe0b3fbd05a) — protection-check has not succeeded for 36.0 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-29T14:57:49.676+00:00; it has run since (newest row 2026-12-30T14:13:37.876+. It has not reported a success since, so the failure is not shown to be gone.",
+        "priority": 50,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "resolved after 13 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52909178009",
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 15,
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52909178009",
+        "created_at": "2026-12-26T12:55:10.443922+00:00",
+        "updated_at": "2026-12-31T05:32:19.649805+00:00",
+        "closed_at": "2026-12-31T05:32:19.649805+00:00",
+        "failure_count": 13,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "فحص الحماية",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح protection-check، وبعدين شغّل protection-check مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "شخص يحتاج إلى (أ) جلب سجل الخطأ للـ run الفاشل الأخير (مثلاً `sierractl logs protection-check --last-failure`)، (ب) تطبيق الإصلاح المناسب بناءً على الخطأ، (ج) تنفيذ أمر الإرسال القسري (`sierractl run protection-check --force`)، (د) التأكد من ظهور صف نجاح جديد.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last run of cron:protection-check in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-31T03:01:05.11+00:00 (run 16dafbb0-d59d-4ae8-952f-ffe0b3fbd05a) — protection-check has not succeeded for 36.0 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-29T14:57:49.676+00:00; it has run since (newest row 2026-12-30T14:13:37.876+. It has not reported a success since, so the failure is not shown to be gone."
+      },
+      {
         "id": "6bb76dc1-1dc7-4fb4-9552-69023e8c99ba",
         "source": "automation_runs",
         "source_ref": "inventory-snapshot",
@@ -3109,6 +3151,30 @@
   },
   "ledger": [
     {
+      "job": "protection-check",
+      "status": "success",
+      "started_at": "2026-12-31T05:32:19.413+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-31T05:31:02.637+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-31T05:30:57.932+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-31T05:30:55.497+00:00",
+      "error": null
+    },
+    {
       "job": "production-smoke",
       "status": "failed",
       "started_at": "2026-12-31T05:21:30.152+00:00",
@@ -3118,24 +3184,6 @@
       "job": "lead-timers",
       "status": "skipped",
       "started_at": "2026-12-31T05:21:04.488+00:00",
-      "error": null
-    },
-    {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-31T05:16:01.867+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-31T05:15:56.043+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-31T05:15:54.231+00:00",
       "error": null
     },
     {
@@ -3203,12 +3251,6 @@
       "status": "success",
       "started_at": "2026-12-31T03:25:01.088+00:00",
       "error": null
-    },
-    {
-      "job": "protection-check",
-      "status": "failed",
-      "started_at": "2026-12-31T03:01:05.11+00:00",
-      "error": "protection-check has not succeeded for 36.0 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-29T14:57:49.676+00:00; it has run since (newest row 2026-12-30T14:13:37.876+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52767356219\",\"reportedBy\":\"workflow\"}"
     },
     {
       "job": "expire-reservations",
