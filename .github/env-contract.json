@@ -1250,6 +1250,15 @@
         "worker"
       ],
       "note": "S3-compatible secret key for Cloudflare R2 media uploads (zero Supabase Storage egress)."
+    },
+    {
+      "name": "R2_ACCESS_KEY_ID",
+      "kind": "secret",
+      "where": [
+        "github",
+        "worker"
+      ],
+      "note": "S3-compatible access key id for Cloudflare R2 media uploads; paired with R2_SECRET_ACCESS_KEY. The Worker itself uses the PROPERTY_MEDIA r2 binding from wrangler.jsonc; the S3 credentials are for the Node runners and the GitHub migration jobs."
     }
   ],
   "variables": [
@@ -1426,6 +1435,50 @@
       "where": [
         "github-variable"
       ]
+    },
+    {
+      "name": "R2_ACCOUNT_ID",
+      "kind": "variable",
+      "where": [
+        "github-variable",
+        "worker"
+      ],
+      "note": "Cloudflare account id; used to build the R2 S3 endpoint when R2_ENDPOINT is not set."
+    },
+    {
+      "name": "R2_BUCKET_NAME",
+      "kind": "variable",
+      "where": [
+        "github-variable",
+        "worker"
+      ],
+      "note": "R2 bucket for property media. Default: property-media"
+    },
+    {
+      "name": "R2_ENDPOINT",
+      "kind": "variable",
+      "where": [
+        "github-variable"
+      ],
+      "note": "Explicit R2 S3 endpoint; when empty it is derived from R2_ACCOUNT_ID."
+    },
+    {
+      "name": "R2_PUBLIC_BASE_URL",
+      "kind": "variable",
+      "where": [
+        "github-variable",
+        "worker"
+      ],
+      "note": "Public base for R2 media reads; falls back to PROPERTY_MEDIA_PUBLIC_BASE, then the media.sierra-estates.net default."
+    },
+    {
+      "name": "PROPERTY_MEDIA_PUBLIC_BASE",
+      "kind": "variable",
+      "where": [
+        "github-variable",
+        "worker"
+      ],
+      "note": "Legacy alias read by the R2 media layer for the public base URL."
     }
   ]
 }

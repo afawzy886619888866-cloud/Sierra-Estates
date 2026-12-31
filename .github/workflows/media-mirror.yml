@@ -54,7 +54,7 @@ jobs:
 
       - name: Keep the map
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: media-map
           # The refusals travel with the map: a photo the source will not serve

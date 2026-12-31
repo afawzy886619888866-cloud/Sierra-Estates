@@ -55,7 +55,7 @@ export function resolveR2Config(env: Record<string, string | undefined> = proces
   const accessKeyId = (env.R2_ACCESS_KEY_ID || '').trim();
   const secretAccessKey = (env.R2_SECRET_ACCESS_KEY || (env === process.env ? process.env.R2_SECRET_ACCESS_KEY : '') || '').trim();
   const endpoint = (
-    env.R2_ENDPOINT || (accountId ? `https://${accountId}.r2.cloudflarestorage.com` : '')
+    env.R2_ENDPOINT || (env === process.env ? process.env.R2_ENDPOINT : '') || (accountId ? `https://${accountId}.r2.cloudflarestorage.com` : '')
   )
     .trim()
     .replace(/\/+$/, '');
