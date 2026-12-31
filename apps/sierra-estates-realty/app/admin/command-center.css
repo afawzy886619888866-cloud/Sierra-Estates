@@ -12,43 +12,45 @@
 @import "tailwindcss";
 
 @theme {
-  /* Deep Navy — brand surface scale */
-  --color-navy-950: #05133e;
-  --color-navy-900: #0a192f;
-  --color-navy-850: #0d1f3a;
-  --color-navy-800: #102542;
-  --color-navy-700: #16305a;
-  --color-navy-600: #1d3f73;
-  --color-navy-500: #265091;
+  /* Oceanic Navy — Brand v3.2 surface scale */
+  --color-navy-950: #050D1A;
+  --color-navy-900: #004274;
+  --color-navy-850: #0A2540;
+  --color-navy-800: #0F355E;
+  --color-navy-700: #16487D;
+  --color-navy-600: #1E5C9C;
+  --color-navy-500: #2872BD;
 
-  /* Royal Gold — accent scale */
-  --color-gold-200: #f8e7b3;
-  --color-gold-300: #f5d77f;
-  --color-gold-400: #e9c176;
-  --color-gold-500: #d4af37;
-  --color-gold-600: #aa8222;
-  --color-gold-700: #866619;
+  /* Warm Rose-Gold — Brand v3.2 accent scale */
+  --color-gold-200: #F7C9B3;
+  --color-gold-300: #F0B092;
+  --color-gold-400: #C87D5E;
+  --color-gold-500: #B86649;
+  --color-gold-600: #964E35;
+  --color-gold-700: #753B27;
 
-  /* Semantic */
-  --color-emerald-soft: #34d399;
-  --color-ruby-soft: #e63946;
-  --color-azure-soft: #c8961a;
+  /* Semantic & Luminous AI Cyan */
+  --color-emerald-soft: #34D399;
+  --color-ruby-soft: #F87171;
+  --color-azure-soft: #38BDF8;
 
   --font-sans: 'Inter', 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
 }
 
-/* ── Command-center tokens ─────────────────────────────────────────────── */
+/* ── Command-center tokens (Brand Identity v3.2) ───────────────────────── */
 :root {
-  --cc-bg: #05133e;
-  --cc-surface: rgba(16, 25, 40, 0.62);
-  --cc-surface-solid: #0a192f;
-  --cc-border: rgba(212, 175, 55, 0.16);
-  --cc-border-strong: rgba(212, 175, 55, 0.34);
-  --cc-text: #f5f3ec;
-  --cc-text-dim: rgba(245, 243, 236, 0.66);
-  --cc-text-faint: rgba(245, 243, 236, 0.4);
-  --cc-gold: #d4af37;
+  --cc-bg: #050D1A;
+  --cc-surface: rgba(0, 66, 116, 0.28);
+  --cc-surface-solid: #004274;
+  --cc-border: rgba(56, 189, 248, 0.20);
+  --cc-border-strong: rgba(240, 176, 146, 0.36);
+  --cc-text: #F5F7FA;
+  --cc-text-dim: #CBD5E1;
+  --cc-text-faint: #94A3B8;
+  --cc-gold: #F0B092;
+  --cc-cyan: #38BDF8;
+  --cc-cta: #C87D5E;
   --cc-silk: cubic-bezier(0.16, 1, 0.3, 1);
 }
 

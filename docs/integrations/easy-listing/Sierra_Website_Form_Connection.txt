@@ -46,7 +46,7 @@
        Environments: Production (و Preview لو تحب)
   ٣. تاني Add:
        Name:  SHEETS_WEBAPP_SECRET
-       Value: SE_OUTREACH_SECRET_2026_CAIRO
+       Value: <SIERRA_SECRET_KEY>
        (نفس السر القديم بتاع البوت بالظبط)
   ٤. بعد الحفظ: Deployments ← أحدث دبلوية ← ⋯ ← Redeploy
      عشان المتغيرات الجديدة تشتغل.
