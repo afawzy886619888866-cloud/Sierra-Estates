@@ -1,0 +1,12 @@
+{
+  "source": "fleet-probe",
+  "items": [
+    {
+      "r": "loop-2026-12-31",
+      "t": "Prove the fleet loop end to end: claim, heartbeat, stop with a reason",
+      "l": "analytics",
+      "o": "agent",
+      "n": "probe"
+    }
+  ]
+}

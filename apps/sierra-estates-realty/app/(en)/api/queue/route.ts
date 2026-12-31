@@ -1,8 +1,8 @@
 /**
- * POST /api/queue — the worker API. Claim, report, heartbeat, ingest.
+ * POST /api/queue — the worker API. Claim, report, heartbeat, ingest, stop.
  *
- * This is the only door a bot needs. It is one route with four named actions
- * rather than four routes, because every one of them is the same conversation:
+ * This is the only door a bot needs. It is one route with five named actions
+ * rather than five routes, because every one of them is the same conversation:
  * "what am I holding, and what happened to it".
  *
  * Auth: Bearer $CRON_SECRET, the secret the fleet already carries. A worker is
@@ -21,6 +21,11 @@
  *               / requeue. The claim token is checked, so a worker can only
  *               close what it actually holds.
  *   heartbeat — extend a lease on work that is running long.
+ *   stop      — the runner's stop (2026-12-31): a reason from the fixed list,
+ *               and `finished` only with evidence and a judged expected result.
+ *               Separate from `close` on purpose: the ingest and the console
+ *               call close with a different contract, and this is the one path
+ *               that refuses "done" without saying what a correct result was.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -37,14 +42,26 @@ export const maxDuration = 60;
 
 type AdminClient = ReturnType<typeof getSupabaseAdmin>;
 
+// One list for the whole route: the reasons a worker may stop with
+// (work_queue_stop_reasons(), migration 167) plus the two the database writes
+// itself — worker_died from the lease sweep, closed_unverified from a person
+// dismissing a row. The route used to carry a narrower list than the table
+// accepted, which is how a stop could be refused for a reason the queue itself
+// uses. __tests__/fleet-runner.test.ts fails when this list stops covering the
+// worker's vocabulary.
 const STOP_REASONS = [
+  'finished',
   'needs_ahmed_decision',
+  'needs_a_person',
   'blocked_station',
   'blocked_third_party',
   'no_next_action',
-  'worker_died',
   'standing_job',
-  'finished',
+  'model_malformed',
+  'recovery_unverified',
+  'failed_after_retries',
+  'worker_died',
+  'closed_unverified',
 ] as const;
 
 const itemSchema = z.object({
@@ -92,6 +109,16 @@ const bodySchema = z.discriminatedUnion('action', [
     evidence: z.string().max(2000).nullish(),
   }),
   z.object({
+    action: z.literal('stop'),
+    id: z.string().uuid(),
+    token: z.string().uuid(),
+    reason: z.enum(STOP_REASONS),
+    note: z.string().max(2000).nullish(),
+    evidence: z.string().max(2000).nullish(),
+    expectedResult: z.string().max(500).nullish(),
+    resultMet: z.boolean().nullish(),
+  }),
+  z.object({
     action: z.literal('heartbeat'),
     id: z.string().uuid(),
     token: z.string().uuid(),
@@ -101,6 +128,7 @@ const bodySchema = z.discriminatedUnion('action', [
 
 type IngestInput = z.infer<typeof itemSchema> & QueueItemInput;
 type CloseInput = Extract<z.infer<typeof bodySchema>, { action: 'close' }>;
+type StopInput = Extract<z.infer<typeof bodySchema>, { action: 'stop' }>;
 
 export async function POST(req: NextRequest) {
   const denied = verifyCronRequest(req);
@@ -132,6 +160,8 @@ export async function POST(req: NextRequest) {
         return await claim(db, input.worker, input.lanes, input.limit ?? 1, input.leaseMinutes ?? 45);
       case 'close':
         return await close(db, input);
+      case 'stop':
+        return await stop(db, input);
       default:
         return await heartbeat(db, input.id, input.token, input.leaseMinutes ?? 45);
     }
@@ -267,6 +297,25 @@ async function close(db: AdminClient, input: CloseInput) {
   });
   if (error) throw new Error(`close: ${error.message}`);
   return NextResponse.json({ success: true, action: 'close', item: data });
+}
+
+/**
+ * The runner's stop. Every refusal comes from work_queue_stop itself, in words
+ * a person can act on: no expected result, no evidence, a reason outside the
+ * list. This function adds no rules of its own — one place decides.
+ */
+async function stop(db: AdminClient, input: StopInput) {
+  const { data, error } = await db.rpc('work_queue_stop', {
+    p_id: input.id,
+    p_token: input.token,
+    p_reason: input.reason,
+    p_note: input.note ?? null,
+    p_evidence: input.evidence ?? null,
+    p_result_met: input.resultMet ?? null,
+    p_expected_result: input.expectedResult ?? null,
+  });
+  if (error) throw new Error(`stop: ${error.message}`);
+  return NextResponse.json({ success: true, action: 'stop', item: data });
 }
 
 async function heartbeat(db: AdminClient, id: string, token: string, leaseMinutes: number) {

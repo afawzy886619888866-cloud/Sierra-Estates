@@ -15,10 +15,13 @@ import clientDemand from './client-demand.mjs';
 import inventory from './inventory.mjs';
 import adverts from './adverts.mjs';
 import research from './research.mjs';
+import fleetQueue from './fleet-queue.mjs';
 
 // The ledger is first: the owner reads the rows before the aggregates.
 // Research is last: it is what the idle budget found (R16), read after the
 // numbers that say where the gaps are.
-export const SECTIONS = [ledger, ownerOutreach, clientDemand, inventory, adverts, research];
+// The fleet queue sits before research: whether anything is pulling is the
+// number that explains why the rest of the report looks the way it does.
+export const SECTIONS = [ledger, ownerOutreach, clientDemand, inventory, adverts, fleetQueue, research];
 
 export default SECTIONS;
