@@ -23,13 +23,63 @@
  * THE RULE FAILS OPEN. A row with no anchor at all is served, not hidden: a
  * wrong expiry silently empties the site, which is worse than a stale date.
  *
+ * ── THE OWNER'S RULING (2026-12-30) ─────────────────────────────────────────
+ * "A unit stays available until the owner tells me it is rented."
+ *
+ * So age no longer decides whether a unit is served. A unit leaves the public
+ * surface when the owner has said it is gone — sold, rented, withdrawn, or
+ * never available in the first place — and not because its ad is old. The
+ * clock still runs, because the date on the card is real and a unit nobody has
+ * looked at in months is worth re-confirming; it just does not take a page
+ * down on its own.
+ *
+ * `isListingExpired` therefore answers a display and telemetry question ("this
+ * ad is older than the window"), and `isListingGone` answers the serving
+ * question. Every public read asks `isListingGone`; nothing asks the clock for
+ * permission to serve.
+ *
+ * Why the old rule was wrong, in one line: it made a catalogue of 181 available
+ * units serve 30 pages, and the 151 missing ones were not gone — they were
+ * simply older than a number nobody had agreed to.
+ *
  * Nothing here writes anything. Expiry is decided at the read boundary, so a
- * listing that expires keeps its row, its owner and its history; it simply
- * stops being served until someone re-confirms it.
+ * listing that ages out keeps its row, its owner and its history.
  */
 
-/** Days a listing may be served after its anchor date. */
+/** Days after which an ad is considered worth re-confirming. Display and
+ *  telemetry only since the owner's ruling of 2026-12-30: it no longer decides
+ *  whether a unit is served. */
 export const LISTING_FRESH_DAYS = 30;
+
+/**
+ * The statuses that mean the owner has told us the unit is gone. These are the
+ * same words the owner-outreach lane skips (`workflows/09-owner-outreach/outreach.js`)
+ * and the ones the intake pipeline writes when an owner reports a sale or a
+ * rental, so "gone" has one vocabulary across the system.
+ */
+export const LISTING_GONE_STATUSES = ['sold', 'rented', 'off-market', 'offmarket', 'unavailable', 'archived', 'withdrawn'] as const;
+
+/** The shapes the availability question reads. It extends the date fields so a
+ *  caller can pass the same row to both questions without a cast — the card
+ *  prints a date and the gate asks about status, from one record. */
+export interface AvailabilityFields extends FreshnessFields {
+  status?: unknown;
+  availability?: unknown;
+}
+
+/**
+ * True only when the row itself says the unit is gone. A row with no status at
+ * all is not gone: the public reads already refuse anything outside the
+ * available vocabulary, so absence is a data defect to fix, not a unit to hide.
+ */
+export function isListingGone(row: AvailabilityFields | null | undefined): boolean {
+  if (!row) return false;
+  for (const value of [row.status, row.availability]) {
+    const clean = String(value ?? '').trim().toLowerCase();
+    if (clean && (LISTING_GONE_STATUSES as readonly string[]).includes(clean)) return true;
+  }
+  return false;
+}
 
 const DAY_MS = 86_400_000;
 
@@ -87,16 +137,25 @@ export function listingAgeDays(row: FreshnessFields | null | undefined, now: Dat
 
 /**
  * True only when the row has an anchor AND that anchor is older than the
- * window. No anchor means false: an undated row is served, never expired.
+ * window. No anchor means false.
+ *
+ * This is a reporting question since 2026-12-30, not a serving one: see
+ * `isListingGone` and the owner's ruling at the top of this file.
  */
 export function isListingExpired(row: FreshnessFields | null | undefined, now: Date = new Date()): boolean {
   const age = listingAgeDays(row, now);
   return age !== null && age > LISTING_FRESH_DAYS;
 }
 
-/** The single question every public read asks. */
-export function isListingServable(row: FreshnessFields | null | undefined, now: Date = new Date()): boolean {
-  return !isListingExpired(row, now);
+/**
+ * The single question every public read asks: may this row be shown?
+ *
+ * It asks what the owner said, not how old the ad is. The `now` parameter is
+ * kept so existing call sites and tests keep compiling; the answer no longer
+ * depends on it.
+ */
+export function isListingServable(row: AvailabilityFields | null | undefined, _now: Date = new Date()): boolean {
+  return !isListingGone(row);
 }
 
 /**
