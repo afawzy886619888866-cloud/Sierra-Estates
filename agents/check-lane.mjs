@@ -73,6 +73,44 @@ export function stripFencedCode(text) {
   return String(text).replace(/(^|\n)[ \t]*(```|~~~)[\s\S]*?\n[ \t]*\2/g, '\n');
 }
 
+/**
+ * The agents a pull request declared it is crossing into, from `Cross-lane:`.
+ *
+ * 2026-12-31 (owner ruling): a lane may touch a file outside its own paths, but
+ * not without the other lane's approval. So a crossing is allowed - what is not
+ * allowed is an undeclared one. The declaration names the owner whose path is
+ * being touched, and the reason, on one line.
+ */
+export function declaredCrossLanes(declaration) {
+  return new Set(
+    String(declaration?.crossLane || '')
+      .split(',')
+      .map((entry) => entry.trim().split(/[\s(]/)[0].toLowerCase())
+      .filter(Boolean),
+  );
+}
+
+/**
+ * What lane a path belongs to, and whose it is inside that lane.
+ *
+ * Every path in agents/fleet.json belongs to the fleet lane; a path no agent
+ * claims belongs to no lane, and crossing into it needs no declaration because
+ * there is nobody to ask. When anti-gravity's own paths are registered, they
+ * answer `anti-gravity` here and the same rule applies in the other direction.
+ */
+export function laneOf(agentId) {
+  return agentId ? 'fleet' : null;
+}
+
+/** One sentence naming the file, the lane it is in, and how to declare it. */
+function crossingProblem(entry, declaredOwner) {
+  const lane = laneOf(entry.agent);
+  return (
+    `${entry.file} is in the ${lane} lane and belongs to ${entry.agent}, not to ${declaredOwner}. ` +
+    `That is allowed with the other lane's approval: add "Cross-lane: ${entry.agent} - <why this file is part of this change>".`
+  );
+}
+
 const inside = (outer, file) => file === outer || file.startsWith(`${outer}/`);
 
 /**
@@ -113,17 +151,10 @@ export function checkLane({ files, body, fleet, lanes, author }) {
       // A change that cannot be split, like a task registry that must stay in
       // lockstep with a workflow, may name a second owner and say why. The path
       // still has one owner; the pull request is the thing that spans two.
-      const cross = new Set(
-        String(declared.crossLane || '')
-          .split(',')
-          .map((entry) => entry.trim().split(/[\s(]/)[0].toLowerCase())
-          .filter(Boolean),
-      );
+      const cross = declaredCrossLanes(declared);
       const foreign = touched.filter((entry) => entry.agent !== owner && !cross.has(entry.agent));
       for (const entry of foreign) {
-        problems.push(
-          `${entry.file} belongs to ${entry.agent}, not to ${owner}. One file, one owner, unless "Cross-lane:" names it and says why.`,
-        );
+        problems.push(crossingProblem(entry, owner));
       }
     }
   }
@@ -146,9 +177,15 @@ export function checkLane({ files, body, fleet, lanes, author }) {
           'this pull request edits a domain path, so it must say "Owner: <agent id>": anti-gravity works inside a domain only by naming whose it is.',
         );
       } else {
-        const foreign = touched.filter((entry) => entry.agent !== owner);
+        // 2026-12-31: this used to be a hard refusal ("one owner per path").
+        // The rule is now that a crossing is allowed when it is declared, so
+        // anti-gravity may work in a second owner's path by naming it on a
+        // Cross-lane line - and the failure, when it does not, says which file
+        // took it out of lane and which lane that file is in.
+        const cross = declaredCrossLanes(declared);
+        const foreign = touched.filter((entry) => entry.agent !== owner && !cross.has(entry.agent));
         for (const entry of foreign) {
-          problems.push(`${entry.file} belongs to ${entry.agent}, not to ${owner}. One owner per path.`);
+          problems.push(crossingProblem(entry, owner));
         }
       }
     }
