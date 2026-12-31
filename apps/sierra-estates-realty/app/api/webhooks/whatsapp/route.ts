@@ -25,6 +25,7 @@ import {
 } from '@/lib/whatsapp/opt-out';
 import { laylaScriptBody } from '@/lib/whatsapp/layla-scripts';
 import { hermesClientReplyMode, queueHermesInbound } from '@/lib/server/hermes-client-replies';
+import { openclawSalesMode, handleOpenClawSalesInbound } from '@/lib/server/openclaw-sales-arena';
 
 /**
  * SIERRA ESTATES WEBHOOK ENTRY POINT
@@ -593,6 +594,103 @@ async function handleWhatsAppWebhook(req: NextRequest) {
         });
       }
 
+      // 1b. Workflow #1 Direct Owner Inbound Reply Triage (CONTACTED rows):
+      // Matches +20... replies against open CONTACTED owner listings — updates
+      // same unit -> VERIFIED_OWNER, appends a new coded row for a different
+      // unit from the same owner, or marks UNAVAILABLE / DO_NOT_CONTACT.
+      try {
+        const { normalizeEgyptPhone, triageOwnerInboundReply } = await import(
+          '@/lib/services/OwnerOutreachService'
+        );
+        const senderE164 = normalizeEgyptPhone(sender);
+        if (senderE164) {
+          const { listRecords, updateRecord, insertRecord } = await import('@sierra-estates/db');
+          const localPhone = `0${senderE164.slice(3)}`;
+          const openCandidates = await listRecords<Record<string, unknown>>('listings', {
+            where: [{ column: 'owner_phone', op: 'in', value: [senderE164, localPhone, senderE164.slice(1)] }],
+            limit: 20,
+          }).catch(() => [] as Record<string, unknown>[]);
+          const openRows = openCandidates
+            .filter((r) => {
+              const raw = (r.raw_data && typeof r.raw_data === 'object' ? r.raw_data : {}) as Record<string, unknown>;
+              const os = String(raw.outreach_status ?? '').toUpperCase();
+              return ['CONTACTED', 'NO_REPLY_1', 'NO_REPLY_2', 'CLAIMED'].includes(os);
+            })
+            .map((r) => {
+              const raw = (r.raw_data && typeof r.raw_data === 'object' ? r.raw_data : {}) as Record<string, unknown>;
+              return {
+                unitCode: String(r.code ?? r.unit_code ?? r.id ?? ''),
+                ownerPhone: String(r.owner_phone ?? senderE164),
+                compound: String(r.compound ?? ''),
+                areaSqm: Number(r.area_sqm ?? 0) || null,
+                price: Number(r.price ?? 0) || null,
+                dealType: String(r.deal_type ?? 'sale'),
+                outreachStatus: String(raw.outreach_status ?? 'CONTACTED'),
+              };
+            });
+
+          if (openRows.length > 0) {
+            const decision = triageOwnerInboundReply({
+              fromPhone: senderE164,
+              replyText: message,
+              openRows,
+            });
+            const nowIso = new Date().toISOString();
+            if (decision.action === 'update_existing' || decision.action === 'mark_unavailable' || decision.action === 'mark_do_not_contact') {
+              const matched = openCandidates.find((r) => String(r.code ?? r.unit_code ?? r.id ?? '') === decision.targetUnitCode);
+              if (matched?.id) {
+                const prevRaw = (matched.raw_data && typeof matched.raw_data === 'object' ? matched.raw_data : {}) as Record<string, unknown>;
+                await updateRecord('listings', String(matched.id), {
+                  ...(decision.outreachStatus === 'UNAVAILABLE' ? { status: 'off-market', publish_status: 'REVIEW_REQUIRED' } : {}),
+                  raw_data: {
+                    ...prevRaw,
+                    outreach_status: decision.outreachStatus,
+                    last_owner_reply: message.slice(0, 500),
+                    last_owner_reply_at: nowIso,
+                  },
+                  updatedAt: nowIso,
+                }).catch(() => null);
+              }
+              return NextResponse.json({
+                status: 'success',
+                type: 'owner_outreach_reply_triaged',
+                action: decision.action,
+                unitCode: decision.targetUnitCode,
+                outreachStatus: decision.outreachStatus,
+                processed_at: nowIso,
+              });
+            }
+            if (decision.action === 'append_new_row' && decision.newUnitCode) {
+              await insertRecord('listings', {
+                code: decision.newUnitCode,
+                unit_code: decision.newUnitCode,
+                owner_type: 'owner',
+                owner_phone: senderE164,
+                status: 'pending',
+                publish_status: 'REVIEW_REQUIRED',
+                description: message.slice(0, 1000),
+                raw_data: {
+                  outreach_status: 'VERIFIED_OWNER',
+                  drive_media_status: 'MISSING_PHOTOS',
+                  sourced_from: 'whatsapp_owner_second_unit',
+                },
+                updated_at: nowIso,
+              }).catch(() => null);
+              return NextResponse.json({
+                status: 'success',
+                type: 'owner_outreach_new_unit_appended',
+                action: decision.action,
+                newUnitCode: decision.newUnitCode,
+                outreachStatus: decision.outreachStatus,
+                processed_at: nowIso,
+              });
+            }
+          }
+        }
+      } catch {
+        // Soft-fail so existing DM conversational / Hermes / OpenClaw handlers still run
+      }
+
       // 2. Check if incoming message is a Client confirming a viewing date
       const lower = message.toLowerCase();
       if (lower.includes('معاينة') || lower.includes('موعد') || lower.includes('بكرة') || lower.includes('viewing') || lower.includes('schedule') || lower.includes('visit')) {
@@ -639,6 +737,49 @@ async function handleWhatsAppWebhook(req: NextRequest) {
             duplicate: Boolean(queued.duplicate),
             processed_at: new Date().toISOString(),
           });
+        }
+      }
+
+      // 2b-ii. OPENCLAW SALES ARENA — parallel 2-line sales agent (line-4, line-5).
+      // Strictly disjoint from Hermes lines (line-2, line-3); enforces identical
+      // eligible-inventory, grounding, citation, and opt-out gates.
+      let openclawArenaShadow: Record<string, unknown> | null = null;
+      if (openclawSalesMode() !== 'off') {
+        const openclawResult = await handleOpenClawSalesInbound({
+          phone: String(sender),
+          message,
+          messageId: openwaMessageId,
+          sessionId: openwaSessionId,
+          businessNumber: String(
+            body.to ||
+            body.To ||
+            body.entry?.[0]?.changes?.[0]?.value?.metadata?.display_phone_number ||
+            '',
+          ),
+        });
+        if (openclawResult.handled && openclawResult.mode === 'live') {
+          return NextResponse.json({
+            status: 'success',
+            handledBy: 'openclaw-sales-arena',
+            sessionId: openwaSessionId ?? null,
+            decision: openclawResult.decision ?? 'handoff',
+            groundingPassed: Boolean(openclawResult.groundingPassed),
+            handoffReason: openclawResult.handoffReason ?? null,
+            citedUnitIds: openclawResult.citedUnitIds ?? [],
+            dispatched: Boolean(openclawResult.dispatched),
+            latencyMs: openclawResult.latencyMs ?? null,
+            processed_at: new Date().toISOString(),
+          });
+        }
+        if (openclawResult.mode === 'shadow' && openclawResult.decision) {
+          openclawArenaShadow = {
+            mode: 'shadow',
+            decision: openclawResult.decision,
+            groundingPassed: openclawResult.groundingPassed,
+            handoffReason: openclawResult.handoffReason ?? null,
+            citedUnitIds: openclawResult.citedUnitIds ?? [],
+            latencyMs: openclawResult.latencyMs ?? null,
+          };
         }
       }
 
@@ -707,6 +848,7 @@ async function handleWhatsAppWebhook(req: NextRequest) {
               citedUnitIds: hormuz.result.citedUnitIds,
             }
           : null,
+        openclawArena: openclawArenaShadow,
         processed_at: new Date().toISOString()
       });
     }
