@@ -502,7 +502,7 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
               <div className="w-full lg:w-1/2 flex flex-col justify-between gap-3 text-xs font-mono">
                 <div>
                   <div className="flex items-center justify-between pb-1 mb-2 border-b border-stone-200 dark:border-stone-800">
-                    <span className="font-cinzel font-bold text-sm text-stone-900 dark:text-white">
+                    <span className="font-cinzel font-bold text-sm text-stone-900 dark:text-white" style={{ color: isDarkMode ? '#ffffff' : '#1c1917' }}>
                       {showAllCompoundsMode
                         ? (isAr ? 'جميع مشروعات القاهرة الجديدة (١٨ كمبوند)' : 'All 18 New Cairo Enclaves')
                         : `${selectedCompound.nameEn} (${selectedCompound.nameAr})`}
