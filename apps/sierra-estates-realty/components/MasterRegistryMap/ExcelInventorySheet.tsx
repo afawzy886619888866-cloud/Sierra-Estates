@@ -671,7 +671,7 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
               <tr>
                 {/* Checkbox Compare Select Column */}
                 <th className="w-12 py-2 text-center border-r border-stone-300 dark:border-stone-700 text-cyan-600 dark:text-cyan-400">
-                  <span className="text-[9px] text-stone-400 block font-mono">VS</span>
+                  <span className="text-[9px] text-stone-500 block font-mono">VS</span>
                   <CheckSquare className="w-3.5 h-3.5 mx-auto" />
                 </th>
                 {/* Row Number Header Cell */}
@@ -679,52 +679,52 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
                   #
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700">
-                  <span className="text-[9px] text-stone-400 block">A</span>
+                  <span className="text-[9px] text-stone-500 block">A</span>
                   {isAr ? 'رمز الوحدة' : 'Unit Code'}
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 font-sans">
-                  <span className="text-[9px] text-stone-400 block font-mono">B</span>
+                  <span className="text-[9px] text-stone-500 block font-mono">B</span>
                   {isAr ? 'المشروع' : 'Compound'}
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 font-sans">
-                  <span className="text-[9px] text-stone-400 block font-mono">C</span>
+                  <span className="text-[9px] text-stone-500 block font-mono">C</span>
                   {isAr ? 'النوع Typology' : 'Typology'}
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 text-right">
-                  <span className="text-[9px] text-stone-400 block">D</span>
+                  <span className="text-[9px] text-stone-500 block">D</span>
                   BUA m²
                 </th>
                 {/* HIGHLIGHTED: Price Per M² Column */}
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 text-right text-cyan-600 dark:text-cyan-400 bg-cyan-500/10">
-                  <span className="text-[9px] text-stone-400 block">E</span>
+                  <span className="text-[9px] text-stone-500 block">E</span>
                   {isAr ? 'سعر المتر EGP/m²' : 'Price / M²'}
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 text-right">
-                  <span className="text-[9px] text-stone-400 block">F</span>
+                  <span className="text-[9px] text-stone-500 block">F</span>
                   Land m²
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 text-center">
-                  <span className="text-[9px] text-stone-400 block">G</span>
+                  <span className="text-[9px] text-stone-500 block">G</span>
                   Bed/Bath
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 text-center">
-                  <span className="text-[9px] text-stone-400 block">H</span>
+                  <span className="text-[9px] text-stone-500 block">H</span>
                   {isAr ? 'الغرض' : 'Purpose'}
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 text-right text-emerald-800 dark:text-emerald-400">
-                  <span className="text-[9px] text-stone-400 block">I</span>
+                  <span className="text-[9px] text-stone-500 block">I</span>
                   {isAr ? 'الإيجار الشهري' : 'Monthly Rent'}
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 text-right text-amber-800 dark:text-amber-400">
-                  <span className="text-[9px] text-stone-400 block">J</span>
+                  <span className="text-[9px] text-stone-500 block">J</span>
                   {isAr ? 'سعر إعادة البيع' : 'Resale Price'}
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 text-right">
-                  <span className="text-[9px] text-stone-400 block">K</span>
+                  <span className="text-[9px] text-stone-500 block">K</span>
                   Yield %
                 </th>
                 <th className="py-2 px-3 text-center">
-                  <span className="text-[9px] text-stone-400 block">L</span>
+                  <span className="text-[9px] text-stone-500 block">L</span>
                   Action
                 </th>
               </tr>
