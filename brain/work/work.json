@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-31T15:48:02Z",
-  "generated_at_cairo": "31 Dec 2026, 17:48",
-  "commit": "45f3a7abb",
+  "generated_at": "2026-12-31T16:19:07Z",
+  "generated_at_cairo": "31 Dec 2026, 18:19",
+  "commit": "1c06d2144",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "30 jobs, window back to 2026-12-30T00:25:38.929+00:00"
+      "detail": "30 jobs, window back to 2026-12-30T01:25:17.236+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3111,19 +3111,49 @@
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-31T15:46:06.972+00:00",
+      "started_at": "2026-12-31T16:16:02.886+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-31T15:46:02.136+00:00",
+      "started_at": "2026-12-31T16:16:00.015+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-31T15:45:57.332+00:00",
+      "started_at": "2026-12-31T16:15:56.836+00:00",
+      "error": null
+    },
+    {
+      "job": "client-followup",
+      "status": "skipped",
+      "started_at": "2026-12-31T16:10:38.732+00:00",
+      "error": null
+    },
+    {
+      "job": "whatsapp-dispatch",
+      "status": "skipped",
+      "started_at": "2026-12-31T16:10:36.051+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-31T16:05:30.916+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-31T16:04:52.98+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-31T16:01:02.847+00:00",
       "error": null
     },
     {
@@ -3148,36 +3178,6 @@
       "job": "check-availability-sla",
       "status": "skipped",
       "started_at": "2026-12-31T15:25:35.262+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-31T15:25:30.343+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-31T15:15:59.384+00:00",
-      "error": null
-    },
-    {
-      "job": "client-followup",
-      "status": "skipped",
-      "started_at": "2026-12-31T15:10:38.097+00:00",
-      "error": null
-    },
-    {
-      "job": "whatsapp-dispatch",
-      "status": "skipped",
-      "started_at": "2026-12-31T15:10:35.655+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-31T15:10:34.522+00:00",
       "error": null
     },
     {
