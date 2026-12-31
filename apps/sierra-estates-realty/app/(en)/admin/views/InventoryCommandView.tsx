@@ -47,6 +47,7 @@ import {
 
 import { resolveLocation } from "@/lib/inventory/gazetteer";
 import { reconfirmTarget } from "@/lib/admin/reconfirm-target";
+import { statusForLabel } from "@/lib/admin/listing-status";
 import { exportCSV } from "./admin-shared";
 import {
   UnitDetailDrawer,
@@ -688,6 +689,16 @@ export default function InventoryCommandView({
         `${label}: this row carries no database id, so nothing was saved.`,
         "err",
       );
+      return;
+    }
+    // A value this control cannot honour is refused here, not clamped by the
+    // mapper into whatever the table happens to allow. On Hold has no status in
+    // public.listings, so it says so instead of writing 'active' and moving
+    // updated_at as if it had worked.
+    const decision = statusForLabel(nextLabel);
+    if (!decision.ok) {
+      putBack();
+      showNotice(`${label}: ${decision.reason}`, "err");
       return;
     }
     try {
