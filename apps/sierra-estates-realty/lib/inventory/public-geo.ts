@@ -13,16 +13,17 @@
  * snap to a grid rather than jitter, so the same unit always lands in the same
  * place and a client cannot average repeated reads back to the true point.
  *
- * A missing coordinate stays missing. A real 0,0 (which is the "no pin" value
- * throughout this codebase) is not snapped to a grid point in the Gulf of
- * Guinea.
+ * A missing coordinate stays 0, which is the "no pin" value this codebase
+ * already uses everywhere (unit-score.ts tests `lat !== 0 || lng !== 0`), so a
+ * consumer that knew how to read a missing pin before still does. 0 is never
+ * snapped: a grid point off the coast of Africa would be a pin that lies.
  */
 
 /** Degrees between public grid points. ~222 m N-S, ~193 m E-W at 30°N. */
 export const PUBLIC_PIN_STEP_DEG = 0.002;
 
-function snap(value: number): number | null {
-  if (!Number.isFinite(value) || value === 0) return null;
+function snap(value: number): number {
+  if (!Number.isFinite(value) || value === 0) return 0;
   const snapped = Math.round(value / PUBLIC_PIN_STEP_DEG) * PUBLIC_PIN_STEP_DEG;
   // Two decimals of a 0.002 grid is exact in binary floating point terms here;
   // toFixed keeps the JSON from carrying 30.100000000000005.
@@ -30,16 +31,16 @@ function snap(value: number): number | null {
 }
 
 /**
- * The public pin for a unit. Returns null for a coordinate the row does not
- * have, so a consumer can tell "no pin" from "a pin at the origin".
+ * The public pin for a unit. A coordinate the row does not have comes back as
+ * 0, the existing "no pin" value, and half a pin is no pin at all: without both
+ * numbers a map cannot place it.
  */
 export function publicPin(
   lat: number | null | undefined,
   lng: number | null | undefined,
-): { lat: number | null; lng: number | null } {
-  const a = typeof lat === 'number' ? snap(lat) : null;
-  const b = typeof lng === 'number' ? snap(lng) : null;
-  // Half a pin is not a pin: without both, a map cannot place it.
-  if (a === null || b === null) return { lat: null, lng: null };
+): { lat: number; lng: number } {
+  const a = typeof lat === 'number' ? snap(lat) : 0;
+  const b = typeof lng === 'number' ? snap(lng) : 0;
+  if (a === 0 || b === 0) return { lat: 0, lng: 0 };
   return { lat: a, lng: b };
 }

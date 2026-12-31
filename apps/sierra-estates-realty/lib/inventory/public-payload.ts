@@ -40,8 +40,8 @@ const COORDINATE_PAIRS = [['lat', 'lng'], ['latitude', 'longitude']] as const;
  * Applied at the boundary - the last step before a response is serialised - so
  * the code that filters and pages still sees the fields it needs.
  */
-export function toPublicRecord<T extends Record<string, unknown>>(record: T): T {
-  const copy: Record<string, unknown> = { ...record };
+export function toPublicRecord<T extends object>(record: T): T {
+  const copy: Record<string, unknown> = { ...(record as Record<string, unknown>) };
   for (const field of PRIVATE_FIELDS) delete copy[field];
   for (const [latKey, lngKey] of COORDINATE_PAIRS) {
     if (!(latKey in copy) && !(lngKey in copy)) continue;
@@ -53,6 +53,6 @@ export function toPublicRecord<T extends Record<string, unknown>>(record: T): T 
 }
 
 /** The same rule for the inventory unit shape. */
-export function toPublicUnit<T extends Record<string, unknown>>(unit: T): T {
+export function toPublicUnit<T extends object>(unit: T): T {
   return toPublicRecord(unit);
 }

@@ -639,7 +639,10 @@ export async function GET(request: Request) {
               aiScore: typeof item.ai_score === 'number' ? item.ai_score : 0,
               tag: item.tag || (item.featured ? 'Featured' : item.is_hot_deal ? 'Hot Deal' : ''),
               mode: item.deal_type === 'rent' ? 'rent' : 'sale',
-
+              // Empty on purpose: the internal Listing shape carries the field,
+              // and the public boundary (toPublicRecord) removes it before it
+              // ships, so no staff name leaves this route (2026-12-31).
+              agent: '',
               img: migrateMediaUrl(item.img || (item.images && item.images[0])) || '',
               status: item.status || 'available',
               description: publicDescription(item.description) || '',

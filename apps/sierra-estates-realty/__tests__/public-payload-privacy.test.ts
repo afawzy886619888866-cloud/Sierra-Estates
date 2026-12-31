@@ -49,11 +49,11 @@ describe('the public payload', () => {
   });
 
   it('does not invent a pin for a unit that has none', () => {
-    const out = publicPin(0, 0);
-    expect(out).toEqual({ lat: null, lng: null });
-    expect(publicPin(undefined, undefined)).toEqual({ lat: null, lng: null });
+    // 0 is this codebase's existing "no pin" value; it is never snapped.
+    expect(publicPin(0, 0)).toEqual({ lat: 0, lng: 0 });
+    expect(publicPin(undefined, undefined)).toEqual({ lat: 0, lng: 0 });
     // half a pin cannot be placed on a map, so it is no pin
-    expect(publicPin(30.1, null)).toEqual({ lat: null, lng: null });
+    expect(publicPin(30.1, null)).toEqual({ lat: 0, lng: 0 });
   });
 
   it('applies the same rule to the other spellings a payload uses', () => {
