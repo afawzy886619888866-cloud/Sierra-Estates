@@ -106,7 +106,12 @@ jobs:
           echo "${BASE}" > /tmp/base.txt
           curl -sS -H "X-API-Key: ${KEY}" -H "User-Agent: ${UA}" "${BASE}/api/sessions" -o /tmp/sessions.json
           # One row per line: id, name, status, and the number it is paired to.
-          jq -r '.[]? | [ (.id // ""), (.name // ""), ((.status // "") | ascii_downcase), ((.phone // .msisdn // .number // (.me?.id?.user) // "") | tostring) ] | @tsv' /tmp/sessions.json > /tmp/lines.tsv
+          # The paired number is not always a top-level field: some builds put it
+          # under `me.id` as a JID (201012345678@c.us) and some under `me.id.user`.
+          # Take the first shape that carries digits, and print the field names when
+          # none does, so a station build that moves the number is visible next run.
+          jq -r '.[]? | [ (.id // ""), (.name // ""), ((.status // "") | ascii_downcase), ((.phone // .msisdn // .number // (.me?.id?.user) // (.me?.id) // (.wid // "")) | tostring) ] | @tsv' /tmp/sessions.json > /tmp/lines.tsv
+          echo "session field names: $(jq -r '[.[]? | keys[]] | unique | join(",")' /tmp/sessions.json 2>/dev/null || echo unreadable)"
           echo "lines the station reports:"
           while IFS="$(printf '\t')" read -r id name status phone; do
             last3="${phone: -3}"
