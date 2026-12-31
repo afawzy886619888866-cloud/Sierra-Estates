@@ -62,7 +62,16 @@ describe('Site Components Suite', () => {
       expect(html).toContain('EGP');
       expect(html).toContain('USD');
       expect(html).toContain('AED');
-      expect(html).toContain('Gold');
+    });
+
+    it('offers no gold conversion, because the rate behind it was a fixed constant', () => {
+      // 2026-12-31: 21K Gold and the gold sovereign were taken off the client
+      // page. They divided the price by a hardcoded 3,450 EGP per gram and
+      // showed the result as a market valuation. This test fails if either
+      // comes back without a live rate behind it.
+      const html = render(<CurrencyGoldSelector basePriceEGP={15000000} />);
+      expect(html).not.toContain('Gold');
+      expect(html).not.toContain('جنيه ذهب');
     });
   });
 

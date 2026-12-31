@@ -3,7 +3,21 @@
 import React, { useState, useEffect } from 'react';
 import { FxGoldValuationEngine, DEFAULT_FX_RATES, MultiCurrencyValuation } from '@sierra-estates/agents-core/src/fx-gold-engine';
 
-export type SupportedCurrency = 'EGP' | 'USD' | 'AED' | 'SAR' | 'GOLD_21K' | 'GOLD_SOVEREIGN';
+/**
+ * The currencies a buyer may read this price in.
+ *
+ * 2026-12-31: 21K Gold and the gold sovereign came off the page. Both divided
+ * the price by DEFAULT_FX_RATES.gold21kGramEGP - a hardcoded 3,450 EGP per gram
+ * - and presented the result as if it were today's gold price. Nobody verified
+ * that number, and a buyer reading "1.62 kg (21K Gold)" is being given a
+ * valuation the site cannot stand behind. They return when the rate behind them
+ * is live; until then the page shows currencies only.
+ *
+ * The sovereign's button was also labelled in Arabic on the English page, which
+ * is the same defect the type word was: one string hardcoded in one language on
+ * a page that is otherwise localised. It went with the mode.
+ */
+export type SupportedCurrency = 'EGP' | 'USD' | 'AED';
 
 interface CurrencyGoldSelectorProps {
   basePriceEGP: number;
@@ -32,12 +46,6 @@ export function CurrencyGoldSelector({ basePriceEGP, className = '', onCurrencyC
         return `$${valuation.usdEquivalent.toLocaleString()} USD`;
       case 'AED':
         return `${valuation.aedEquivalent.toLocaleString()} AED`;
-      case 'SAR':
-        return `${valuation.sarEquivalent.toLocaleString()} SAR`;
-      case 'GOLD_21K':
-        return `${valuation.formattedDisplay.gold21k} (21K Gold)`;
-      case 'GOLD_SOVEREIGN':
-        return `${valuation.formattedDisplay.goldSovereign}`;
       case 'EGP':
       default:
         return `${basePriceEGP.toLocaleString()} EGP`;
@@ -52,7 +60,7 @@ export function CurrencyGoldSelector({ basePriceEGP, className = '', onCurrencyC
         </span>
       </div>
       <div className="flex items-center gap-1 bg-black/40 border border-white/10 rounded-lg p-0.5 backdrop-blur-md">
-        {(['EGP', 'USD', 'AED', 'GOLD_21K', 'GOLD_SOVEREIGN'] as SupportedCurrency[]).map((c) => (
+        {(['EGP', 'USD', 'AED'] as SupportedCurrency[]).map((c) => (
           <button
             key={c}
             onClick={() => handleSelect(c)}
@@ -63,7 +71,7 @@ export function CurrencyGoldSelector({ basePriceEGP, className = '', onCurrencyC
                 : 'text-zinc-400 hover:text-white border border-transparent'
             }`}
           >
-            {c === 'GOLD_21K' ? '21K Gold' : c === 'GOLD_SOVEREIGN' ? 'جنيه ذهب' : c}
+            {c}
           </button>
         ))}
       </div>
