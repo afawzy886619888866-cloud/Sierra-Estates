@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest, verifyInventoryAgentOrAdmin } from '@/lib/server/auth-guard';
 import { validateInventoryAgentPatch } from '@/lib/inventory-agent-access';
-import { updateRecord, deleteRecord, type RecordData } from '@sierra-estates/db';
+import { insertRecord, updateRecord, deleteRecord, type RecordData } from '@sierra-estates/db';
 import { mapListingToSpa, mapSpaToListingPatch } from '@/lib/server/admin-spa-mappers';
 import { toListingColumns } from '@/lib/server/listing-columns';
+import { reconfirmAuditRow, reconfirmStampFor } from '@/lib/server/listing-reconfirm';
 import { logger } from '@/lib/logger';
 import { revalidateTag } from 'next/cache';
 
@@ -50,14 +51,48 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     const patch = listingPatchToColumns(mapSpaToListingPatch(patchSource));
 
+    // A person confirming the unit is still available moves the freshness clock.
+    // Migration 147: reconfirmed_at is "when a person last confirmed this unit is
+    // still available". The card prints it as "Checked <date>", and the window
+    // counts from the later of it and published_at.
+    //
+    // It fires on one thing only: an availability edit that states the unit IS
+    // available. A rename, a price change or a photo edit carries no availability
+    // field and must not move the clock — a date that moves without anyone having
+    // confirmed anything is the defect this column exists to end, and a fresh
+    // clock on a unit nobody checked lies in the direction of looking maintained.
+    //
+    // The rule itself lives in lib/server/listing-reconfirm.ts, where it is
+    // testable without a client. Null is the common case and that is the point.
+    const stamp = reconfirmStampFor({
+      patch: patchSource,
+      note: body.reconfirmNote,
+      actor: { uid: authResult.uid, email: authResult.email, access: authResult.access },
+    });
+
     // toListingColumns parks any non-column field (publishToClient, …) in
     // raw_data so the update can never fail on the deployed schema cache.
     const updated = await updateRecord('listings', id, {
       ...toListingColumns(patch),
       updatedAt: new Date().toISOString(),
+      ...(stamp ? { reconfirmedAt: stamp.reconfirmedAt, reconfirmNote: stamp.reconfirmNote } : {}),
     });
     if (!updated) {
       return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
+    }
+
+    // A date that appears on a card with no record of who set it is impossible to
+    // explain six months later. The audit row is written beside the update, in
+    // the same shape the other admin routes use (actorUid, action, target, after),
+    // and a failure to write it is logged rather than failing the edit: the
+    // confirmation has already happened by then.
+    if (stamp) {
+      await insertRecord(
+        'audit_logs',
+        reconfirmAuditRow(id, stamp, { uid: authResult.uid, email: authResult.email, access: authResult.access }),
+      ).catch((err: unknown) => {
+        logger.warn(`[admin/listings] audit_logs write failed for ${id}: ${err instanceof Error ? err.message : String(err)}`);
+      });
     }
 
     // Revalidate the public inventory cache so the Client Page Map reflects
