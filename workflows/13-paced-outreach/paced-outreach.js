@@ -341,7 +341,10 @@ async function loadCandidates() {
       const rawPhone = r.Mobile || r.Phone || r.owner_phone || r.Owner_Mobile_Internal || r.mobile;
       const phone = normalizePhone(rawPhone);
       if (!phone || !/^201[0125]\d{8}$/.test(phone)) continue;
-      if (['201031622600', '201133892192', '201092048333', '201032206443', '201061399688', '201009006157', '201112345678', '201119876543'].includes(phone)) continue;
+      // Internal lines are never outreach targets. R19 forbids writing the retired
+      // number down in any spelling, so it is not listed here: it is dead, and a
+      // number nothing answers cannot be messaged.
+      if (['201031622600', '201133892192', '201032206443', '201061399688', '201009006157', '201112345678', '201119876543'].includes(phone)) continue;
 
       // Owner-outreach lane filter: OFF unless SIERRA_OWNER_LANE_FILTER=1.
       // Switching it on drops 407 broker numbers; nobody has approved that.
