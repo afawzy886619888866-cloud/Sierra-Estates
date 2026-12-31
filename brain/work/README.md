@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 31 Dec 2026, 06:45 Cairo · commit `8229fa218` · read 2026-12-31T04:45:23Z.
+> Generated 31 Dec 2026, 06:52 Cairo · commit `b5e868226` · read 2026-12-31T04:52:32Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -96,8 +96,8 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| inventory-snapshot has failed twice in a row | data-core | 14m | The job's newest run succeeded at 2026-12-31T04:16:28.957+00:00 (run 48a27db0-7147-4e7a-a3c2-33a2526867a3), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T04:31:01.747Z. |
-| inventory-snapshot | automation | 29m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52899890731 |
+| inventory-snapshot has failed twice in a row | data-core | 22m | The job's newest run succeeded at 2026-12-31T04:16:28.957+00:00 (run 48a27db0-7147-4e7a-a3c2-33a2526867a3), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T04:31:01.747Z. |
+| inventory-snapshot | automation | 36m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52899890731 |
 | llm-catalog-refresh has failed twice in a row | automation | 21h | The job's newest run succeeded at 2026-12-30T07:25:48.502+00:00 (run c36f011a-f45f-4dcf-8803-807720dda565), after the failure this row was opened for. Checked by the queue ingest at 2026-12-30T07:31:00.087Z. |
 | llm-catalog-refresh | automation | 21h | c36f011a-f45f-4dcf-8803-807720dda565 |
 
@@ -119,18 +119,18 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 14m ago | skipped | — |
-| work-queue | 14m ago | skipped | — |
-| tasks-reminders | 14m ago | skipped | — |
-| llm-catalog-refresh | 18m ago | success | — |
-| production-smoke | 19m ago | failed | the job reported failure with no cause |
-| lead-timers | 19m ago | skipped | — |
-| check-availability-sla | 20m ago | skipped | — |
-| inventory-snapshot | 29m ago | success | — |
-| staleness-guard | 29m ago | success | — |
-| client-matches | 35m ago | success | — |
-| sync-leads | 35m ago | skipped | — |
-| sync-listings | 35m ago | skipped | — |
+| queue-executor | 7m ago | skipped | — |
+| work-queue | 7m ago | skipped | — |
+| tasks-reminders | 7m ago | skipped | — |
+| llm-catalog-refresh | 25m ago | success | — |
+| production-smoke | 26m ago | failed | the job reported failure with no cause |
+| lead-timers | 26m ago | skipped | — |
+| check-availability-sla | 27m ago | skipped | — |
+| inventory-snapshot | 36m ago | success | — |
+| staleness-guard | 36m ago | success | — |
+| client-matches | 42m ago | success | — |
+| sync-leads | 42m ago | skipped | — |
+| sync-listings | 42m ago | skipped | — |
 | memory-consolidation | 1h ago | success | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | skipped | — |
@@ -142,7 +142,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | job-liveness | 3h ago | failed | 1 scheduled job did not run inside the window its own registry promises: inventory-snapshot |
 | client-followup | 11h ago | skipped | — |
 | whatsapp-dispatch | 11h ago | skipped | — |
-| stack-health | 13h ago | success | — |
+| stack-health | 14h ago | success | — |
 | agent-fleet | 14h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 14h ago | success | — |
 | docs-rag-eval | 17h ago | success | — |
@@ -179,6 +179,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-29T08:01:03.962+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-29T08:15:57.412+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
