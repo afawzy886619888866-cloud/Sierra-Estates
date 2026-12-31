@@ -15,6 +15,8 @@ Live map of authoritative documentation across the repository and Google Drive. 
 - Supabase project ref classification: [`docs/SUPABASE_PROJECT_REFS.md`](SUPABASE_PROJECT_REFS.md)
 - GitHub Actions spending limit guide: [`docs/GITHUB_ACTIONS_SPENDING_LIMIT_GUIDE.md`](GITHUB_ACTIONS_SPENDING_LIMIT_GUIDE.md)
 - Chronological change log: [`docs/CHANGE_LOG.md`](CHANGE_LOG.md)
+- Error register, entry by entry with the rule and the check each one produced: [`docs/MISTAKES.md`](MISTAKES.md)
+- Which rules are actually enforced, and which checks have been watched failing: [`docs/RULES-ENFORCEMENT.md`](RULES-ENFORCEMENT.md)
 - Master sheet sync details: [`docs/master-sheet-sync.md`](master-sheet-sync.md)
 
 ---

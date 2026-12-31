@@ -20,6 +20,12 @@ shipped an older commit and called it a pass), R37 (#705 edited an applied
 migration and every `supabase/**` push was refused), and the lane guard, which
 caught its own author on #593.
 
+**2026-12-31.** `RULES.md` now carries R52 to R69, from the error register in
+`docs/MISTAKES.md` (entries 26 to 45). The counts above were taken on
+2026-12-23 and no longer describe the file; the state of every rule, including
+the new ones, is in [`docs/RULES-ENFORCEMENT.md`](RULES-ENFORCEMENT.md), which is
+the one table kept current.
+
 ## The states
 
 - **Enforced, red-proved** - a check exists, and it has been watched failing: on

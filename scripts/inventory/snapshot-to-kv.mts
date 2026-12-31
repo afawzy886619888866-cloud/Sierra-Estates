@@ -509,14 +509,26 @@ async function main() {
   if (distinctIds !== rows.length) throw new Error(`read ${rows.length} rows but only ${distinctIds} distinct ids — paging overlapped`);
 
   const { mappedCount, dedupedUnits, sheetRows, payload } = buildPayload(rows, compounds);
-  if (payload.units.length < MIN_VISIBLE_UNITS) throw new Error(`only ${payload.units.length} units have a photo (< ${MIN_VISIBLE_UNITS}) — refusing to publish a storefront that thin`);
+
+  // R52 (2026-12-31). The line that explains the count prints BEFORE the floor
+  // gate, not after it. It sat after, so a run that refused printed one sentence
+  // - "only N units have a photo (< 100)" - and nothing about the rows it had
+  // read, the units without a real photo, or the rows the other rules dropped.
+  // A failing gate has to carry the numbers it compared: without them the only
+  // person who can read the failure is the one who already knows the answer.
+  log(`rows=${rows.length}/${expected} distinct_ids=${distinctIds} mapped=${mappedCount} units_after_code_dedup=${dedupedUnits.length} visible_with_photo=${payload.units.length} sheet_rows=${sheetRows.length} (hidden: ${dedupedUnits.length - payload.units.length} without a real photo)`);
+  if (payload.units.length < MIN_VISIBLE_UNITS) {
+    throw new Error(
+      `only ${payload.units.length} units have a photo (< ${MIN_VISIBLE_UNITS}) — refusing to publish a storefront that thin; `
+        + `${dedupedUnits.length - payload.units.length} of ${dedupedUnits.length} publish-gated units have no real photo; dropped by rule ${JSON.stringify(payload.droppedByRule)}`,
+    );
+  }
 
   const json = JSON.stringify(payload);
   const plain = Buffer.from(json, 'utf8');
   const gz = gzipSync(plain, { level: 9 });
   const sha256 = createHash('sha256').update(plain).digest('hex');
 
-  log(`rows=${rows.length}/${expected} distinct_ids=${distinctIds} mapped=${mappedCount} units_after_code_dedup=${dedupedUnits.length} visible_with_photo=${payload.units.length} sheet_rows=${sheetRows.length} (hidden: ${dedupedUnits.length - payload.units.length} without a real photo)`);
   log(`json=${plain.length}B gzip=${gz.length}B (${(100 * gz.length / plain.length).toFixed(1)}%) in ${Math.round((Date.now() - started) / 1000)}s`);
 
   const metadata = {
