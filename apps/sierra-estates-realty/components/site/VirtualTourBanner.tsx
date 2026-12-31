@@ -55,6 +55,7 @@ export default function VirtualTourBanner() {
           {pills.map((p) => (
             <span
               key={p.en}
+              className="vt-chip"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -63,9 +64,6 @@ export default function VirtualTourBanner() {
                 borderRadius: 999,
                 fontSize: 12,
                 fontWeight: 600,
-                background: 'rgba(233, 193, 118, 0.08)',
-                border: '1px solid rgba(233, 193, 118, 0.25)',
-                color: '#E9C176',
               }}
             >
               <p.icon style={{ width: 14, height: 14 }} />
