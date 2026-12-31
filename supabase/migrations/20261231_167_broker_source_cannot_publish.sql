@@ -30,6 +30,16 @@
 --
 -- Idempotent and additive. Applied by .github/workflows/deploy-supabase.yml.
 
+-- READ THIS BEFORE CHANGING A ROW IN THIS TABLE (added 2026-12-31).
+-- One source in it publishes a very large share of the live site:
+-- 'Broker Network' covers 12,430 rows, 7,358 of which are in front of clients.
+-- Flipping that row to false would take roughly three quarters of the storefront
+-- off the site in one statement. Whether those units publish is a BUSINESS
+-- DECISION for the owner, not a bug fix, and it is not a change a later reader
+-- should make because the row looks like a switch that is pointing the wrong way.
+-- The broker sources this migration actually closes - broker_group,
+-- whatsapp_inbound_spy, broker, '' - have no live rows at all, which is why
+-- closing them changes nothing a client sees.
 create table if not exists public.publish_source_policy (
   source_channel text primary key,
   may_publish    boolean not null,
@@ -58,6 +68,9 @@ insert into public.publish_source_policy (source_channel, may_publish, reason) v
   ('property-finder',     true,  'the agency feed the owner pays for'),
   ('manual',              true,  'a row a person created in the console'),
   ('apps-script',         true,  'the bound Apps Script writing the owner sheet'),
+  -- 7,358 of these are client-visible today. BUSINESS DECISION, NOT A BUG:
+  -- the owner decides whether they publish. Do not flip this row to tighten a
+  -- gate; see the note above the table.
   ('Broker Network',      true,  'the business''s own broker-market inventory category; publishing these is the owner''s decision and is unchanged here'),
   ('whatsapp',            true,  'owner intake over WhatsApp'),
   ('broker_group',        false, 'a listing lifted out of a broker group: another broker''s unit, and its number is not ours to publish'),
