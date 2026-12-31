@@ -34,6 +34,7 @@ on:
           - photo_gap
           - whatsapp_queue
           - listings_phone
+          - snapshot_ledger
 
 permissions:
   contents: read
@@ -160,6 +161,33 @@ jobs:
               count api_predicate_with_pin "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null"
               count api_predicate_with_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&photo_count=gt.0"
               count api_predicate_with_pin_and_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null&photo_count=gt.0"
+              ;;
+            snapshot_ledger)
+              # 2026-12-31. The staleness guard went green for inventory-snapshot
+              # while the snapshot kept refusing to publish. It reads
+              # public.job_last_runs, whose last_success_at is
+              # max(started_at) FILTER (WHERE status = 'success'). This prints the
+              # view's own row for the job and the six newest ledger rows behind
+              # it, so the answer is the row itself and not a theory about it.
+              # Job names, statuses and timestamps only: no recipient, no payload.
+              echo -n "job_last_runs="
+              curl -sS --max-time 30 \
+                "${SUPABASE_URL}/rest/v1/job_last_runs?job=eq.inventory-snapshot" \
+                -H "apikey: ${SUPABASE_SECRET_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" || echo "unavailable"
+              echo
+              echo -n "newest_rows="
+              curl -sS --max-time 30 \
+                "${SUPABASE_URL}/rest/v1/automation_runs?job=eq.inventory-snapshot&select=status,trigger_source,started_at,finished_at&order=started_at.desc&limit=6" \
+                -H "apikey: ${SUPABASE_SECRET_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" || echo "unavailable"
+              echo
+              echo -n "success_rows="
+              curl -sS --max-time 30 \
+                "${SUPABASE_URL}/rest/v1/automation_runs?job=eq.inventory-snapshot&status=eq.success&select=trigger_source,started_at&order=started_at.desc&limit=3" \
+                -H "apikey: ${SUPABASE_SECRET_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" || echo "unavailable"
+              echo
               ;;
             listings_phone)
               # 2026-12-30: packages/db/lib/phone-sanity.ts now treats `listings`
