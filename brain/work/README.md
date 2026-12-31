@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 31 Dec 2026, 18:26 Cairo · commit `865921af7` · read 2026-12-31T16:26:09Z.
+> Generated 31 Dec 2026, 18:52 Cairo · commit `ba86a2069` · read 2026-12-31T16:52:19Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -95,10 +95,10 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52981655418 |
-| protection-check has failed twice in a row | automation | 10h | The job's newest run succeeded at 2026-12-31T05:32:19.413+00:00 (run c534b219-0703-4767-98d9-e9069b802f9c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T05:45:58.998Z. |
-| job-liveness | automation | 10h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52909176181 |
-| inventory-snapshot has failed twice in a row | data-core | 11h | The job's newest run succeeded at 2026-12-31T04:16:28.957+00:00 (run 48a27db0-7147-4e7a-a3c2-33a2526867a3), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T04:31:01.747Z. |
+| production-smoke | automation | 5m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53002362914 |
+| protection-check has failed twice in a row | automation | 11h | The job's newest run succeeded at 2026-12-31T05:32:19.413+00:00 (run c534b219-0703-4767-98d9-e9069b802f9c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T05:45:58.998Z. |
+| job-liveness | automation | 11h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52909176181 |
+| inventory-snapshot has failed twice in a row | data-core | 12h | The job's newest run succeeded at 2026-12-31T04:16:28.957+00:00 (run 48a27db0-7147-4e7a-a3c2-33a2526867a3), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T04:31:01.747Z. |
 | inventory-snapshot | automation | 12h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52899890731 |
 
 ## Malformed rows
@@ -119,33 +119,33 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| llm-catalog-refresh | 1m ago | handed_off | — |
-| check-availability-sla | 1m ago | skipped | — |
-| lead-timers | 1m ago | skipped | — |
 | production-smoke | 5m ago | success | — |
-| queue-executor | 10m ago | skipped | — |
-| work-queue | 10m ago | skipped | — |
-| tasks-reminders | 10m ago | skipped | — |
-| client-followup | 16m ago | skipped | — |
-| whatsapp-dispatch | 16m ago | skipped | — |
-| staleness-guard | 25m ago | success | — |
+| lead-timers | 6m ago | skipped | — |
+| queue-executor | 6m ago | skipped | — |
+| staleness-guard | 6m ago | success | — |
+| work-queue | 6m ago | skipped | — |
+| tasks-reminders | 6m ago | skipped | — |
+| llm-catalog-refresh | 26m ago | success | — |
+| check-availability-sla | 27m ago | skipped | — |
+| client-followup | 42m ago | skipped | — |
+| whatsapp-dispatch | 42m ago | skipped | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | success | workflow concluded success |
 | stack-health | 1h ago | success | — |
 | agent-fleet | 1h ago | failed | the job reported failure with no cause |
 | protection-check | 2h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 2h ago | success | — |
-| origin-503-watch | 2h ago | success | — |
+| origin-503-watch | 3h ago | success | — |
 | inventory-snapshot | 3h ago | success | — |
 | catalogue-integrity | 4h ago | success | — |
 | docs-rag-eval | 4h ago | success | — |
-| ingest-tiers | 5h ago | success | — |
+| ingest-tiers | 6h ago | success | — |
 | sync-leads | 6h ago | success | — |
 | job-liveness | 7h ago | success | — |
 | client-matches | 10h ago | skipped | — |
 | sync-listings | 10h ago | skipped | — |
 | brain-brief | 10h ago | success | — |
-| memory-consolidation | 12h ago | success | — |
+| memory-consolidation | 13h ago | success | — |
 | inventory-sync | 13h ago | success | — |
 | expire-reservations | 14h ago | skipped | — |
 | maintenance | 14h ago | skipped | — |
@@ -181,6 +181,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-30T01:31:01.481+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-30T02:10:37.388+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
