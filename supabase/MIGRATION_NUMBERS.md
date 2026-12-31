@@ -181,3 +181,4 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 162 | 20261230_162_agent_jobs.sql | - | claimed |
 | 163 | 20261230_163_system_state_and_client_memory.sql | #1749 | open |
 | 164 | 20261231_164_publish_gate_keeps_live_units.sql | applied to production 2026-12-31, recorded here | open |
+| 165 | 20261231_165_whatsapp_drain_lock.sql | #1859 | claimed |

@@ -23,6 +23,7 @@ import {
   hasCurrentWhatsAppApproval,
 } from '@/lib/server/whatsapp-approval';
 import { isHeldWhatsAppKind } from '@/lib/server/whatsapp-holds';
+import { acquireDrainLock, releaseDrainLock, drainHolderName } from '@/lib/server/whatsapp-drain-lock';
 
 /**
  * Purposes that are business-to-business (owner-side) threads. Per the
@@ -111,6 +112,8 @@ async function countSentSince(sinceIso: string): Promise<number> {
 
 export interface WhatsAppDrainSummary {
   skipped?: string;
+  /** On a lease refusal, the station that holds the drain. */
+  drainHolder?: string | null;
   /**
    * Queue rows this pass actually looked at.
    *
@@ -258,7 +261,57 @@ export async function expireStaleQueuedJobs(
   }
 }
 
+/**
+ * Drain the WhatsApp queue, but only while this process holds the drain lease.
+ *
+ * ONE DRAINER AT A TIME (2026-12-31). The station moves to AWS with the owner's
+ * PC kept as a backup, and a backup that can still drain is not a backup: two
+ * drainers send the same message to the same owner twice, and that cannot be
+ * taken back. So the lease in public.whatsapp_drain_lock is taken before a
+ * single row is claimed, and a second drainer is REFUSED here — not made
+ * unlikely, made impossible while a live lease exists. The refusal names the
+ * holder so the answer to "who is draining" comes from the database.
+ *
+ * The lease is released in a finally. If this process dies mid-pass the lease
+ * expires on its own TTL, so a crash delays the queue by at most that long
+ * instead of stopping it.
+ */
 export async function drainWhatsAppQueue(): Promise<WhatsAppDrainSummary> {
+  const holder = drainHolderName();
+  const { lock, refusal } = await acquireDrainLock(holder);
+
+  if (!lock) {
+    logger.warn(
+      `[whatsapp-drain] refused: the drain lease is held by ${refusal?.holder ?? 'another drainer'}` +
+        `${refusal?.expiresAt ? ` until ${refusal.expiresAt}` : ''} — nothing claimed, no row touched`,
+    );
+    return {
+      skipped: 'drain-locked-elsewhere',
+      drainHolder: refusal?.holder ?? null,
+      eligible: 0,
+      processed: 0,
+      sent: 0,
+      failed: 0,
+      skippedOptOut: 0,
+      skippedApproval: 0,
+      skippedQuota: 0,
+      deferredScheduled: 0,
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  try {
+    return await drainWhatsAppQueueLocked();
+  } finally {
+    await releaseDrainLock(lock.token);
+  }
+}
+
+/**
+ * The drain, once this process holds the drain lease. Callers go through
+ * drainWhatsAppQueue() above, which takes and releases the lease around this.
+ */
+async function drainWhatsAppQueueLocked(): Promise<WhatsAppDrainSummary> {
   // Automatically recover stale in-flight claims before processing new queue items
   await recoverStaleSendingJobs();
 
