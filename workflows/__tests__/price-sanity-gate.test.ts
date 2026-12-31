@@ -183,7 +183,7 @@ describe('price-sanity gate — the ceiling lives in one place', () => {
       'app/(en)/api/listings/spatial/route.ts',
       // 2026-12-22: the sitemap lists only units the site can serve, so it asks
       // the same rule rather than carrying its own ceiling.
-      'app/sitemap.ts',
+      'app/(en)/sitemap.ts',
       // 2026-12-26: the browse page reads the catalogue through this query, so
       // it asks the same rule instead of filtering after the fact.
       'lib/server/properties-query.ts',

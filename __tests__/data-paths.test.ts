@@ -333,7 +333,7 @@ describe('B. outbound: every declared table has one owner, every receiver a home
  * ──────────────────────────────────────────────────────────────────────────── */
 
 describe('C. privacy: the public surface never reads a phone column', () => {
-  const PUBLIC_ROOTS = ['apps/sierra-estates-realty/app/(site)', 'apps/sierra-estates-realty/components/site'];
+  const PUBLIC_ROOTS = ['apps/sierra-estates-realty/app/(en)/(site)', 'apps/sierra-estates-realty/components/site'];
   const PHONE_COLUMNS = /(owner_phone|broker_phone|ownerPhone|brokerPhone)/;
 
   function walk(target: string, out: string[] = []): string[] {
