@@ -126,6 +126,13 @@ export async function loadSheetRange(
  * Read CRM rows through the Supabase REST API with a whitelisted column list.
  * Never the formula-driven Live_Owners_* tabs: those are Sheets tabs, and this
  * reader is a table read.
+ *
+ * The service key is read here on purpose and declared in
+ * scripts/guards/r51-service-key-baseline.json: the admin picks the rows to
+ * dispatch, including unpublished units and the owner columns that exist only
+ * so the privacy firewall can strip them, and none of that is visible to the
+ * anon key. The read is behind admin authorization in the route, and this file
+ * only ever issues a SELECT with an explicit column list.
  */
 export async function loadCrmCampaign(
   params: { filter: CampaignFilter; table?: string } & SourceLoaderDeps,
