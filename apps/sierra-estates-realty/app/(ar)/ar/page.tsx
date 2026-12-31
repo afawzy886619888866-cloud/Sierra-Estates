@@ -12,6 +12,10 @@ import { countPublicListings } from '@/lib/server/public-listing-count';
 export const metadata: Metadata = {
   title: 'سييرا إستيتس · عقارات القاهرة الجديدة الفاخرة',
   description: 'منصة سييرا إستيتس العقارية الذكية — التجمع الخامس، مدينتي، والرحاب.',
+  alternates: {
+    canonical: '/ar',
+    languages: { ar: '/ar', en: '/' },
+  },
 };
 
 /**

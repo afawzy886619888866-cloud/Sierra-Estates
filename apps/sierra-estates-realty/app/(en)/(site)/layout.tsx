@@ -46,10 +46,12 @@ export const metadata: Metadata = {
       'AI-curated rent & resale inventory across New Cairo — verified compounds, live availability, investment analytics.',
     images: ['/assets/logo-gold.png'],
   },
-  alternates: {
-    canonical: '/',
-    languages: { 'en': SITE_URL, 'ar': `${SITE_URL}/ar` },
-  },
+  // No alternates here on purpose (2026-12-31). A layout's alternates apply to
+  // every page under it, so this block made /properties, /careers and every other
+  // English page declare canonical = the home page and claim the Arabic home as
+  // its alternate. A wrong canonical is worse than none: it tells Google the page
+  // is a duplicate of another one. Each page now declares its own, and only the
+  // pages that really have a counterpart declare the pair.
 };
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {

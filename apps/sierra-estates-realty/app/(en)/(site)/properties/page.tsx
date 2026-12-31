@@ -6,6 +6,10 @@ import { parsePropertyFilters, queryProperties } from '@/lib/server/properties-q
 export const metadata: Metadata = {
   title: 'Available properties',
   description: 'Explore published rent and resale listings, attached photo links and recorded property details in New Cairo.',
+  alternates: {
+    canonical: '/properties',
+    languages: { en: '/properties', ar: '/ar/properties' },
+  },
 };
 
 /**
