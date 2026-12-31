@@ -38,7 +38,7 @@ const SIERRA_CFG = {
   EXCLUDED_BROKERS_TAB: "Excluded_Brokers",
 
   // Secret Key for Webhooks
-  OUTREACH_SECRET: PropertiesService.getScriptProperties().getProperty("SIERRA_SECRET_KEY") || "SE_OUTREACH_SECRET_2026_CAIRO",
+  OUTREACH_SECRET: PropertiesService.getScriptProperties().getProperty("SIERRA_SECRET_KEY") || "",
   EASY_POLL_TOKEN: PropertiesService.getScriptProperties().getProperty("EASY_POLL_TOKEN") || "POLL_SE2026_PROD",
 
   // Rent Ceiling Guard: <= 400k EGP
@@ -232,6 +232,16 @@ function doPost(e) {
     if (data.action === "easy_sent") return handleEasySent(data);
 
     // Authentication check for system actions
+    // Fails closed when the Script Property is missing, and names it.
+    if (!SIERRA_CFG.OUTREACH_SECRET) {
+      return ContentService.createTextOutput(JSON.stringify({
+        ok: false,
+        error: "not_configured",
+        message:
+          "The outreach secret is not configured on this script. Set the Script Property " +
+          "SIERRA_SECRET_KEY (Project Settings > Script Properties) to the shared value, then send the request again."
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
     const secret = data.secret || (e.parameter && e.parameter.secret);
     if (secret !== SIERRA_CFG.OUTREACH_SECRET) {
       return ContentService.createTextOutput(JSON.stringify({ error: "Unauthorized" })).setMimeType(ContentService.MimeType.JSON);

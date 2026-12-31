@@ -22,7 +22,7 @@
  *      and click "Run ▶" — audits all sheets, outputs detailed execution logs.
  *   1. Preserved & Enhanced Owner Outreach Write-Back Endpoint (doGet & doPost).
  *      - Secret: Script Property SIERRA_SECRET_KEY if set, else the legacy
- *        SE_OUTREACH_SECRET_2026_CAIRO constant (rotate via File > Project
+ *        Script Property SIERRA_SECRET_KEY (rotate via Project Settings
  *        Properties > Script Properties — no code edit needed; the Next.js
  *        side reads the same env var on /api/sync/sheet-webhook).
  *      - Updates «تاريخ اخر تواصل» / Last Action Date matched by clean mobile.
@@ -39,16 +39,15 @@
  */
 
 // Core Configuration
-// OUTREACH_SECRET resolution: the Script Property SIERRA_SECRET_KEY wins when
-// set (File > Project Properties > Script Properties), so the shared secret
-// can be rotated without touching this code. The legacy constant stays as
-// the fallback so already-deployed copies keep authenticating until the
-// property is added.
+// OUTREACH_SECRET resolution: the Script Property SIERRA_SECRET_KEY ONLY
+// (Project Settings > Script Properties). There is no literal fallback as of
+// 2026-12-31: this file is copied into public repositories, so a secret that
+// travels with the file is published with it. Set the property to the CURRENT
+// value BEFORE pasting this file, then rotate the value.
 const CONFIG = {
   SPREADSHEET_ID: "1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY",
   OUTREACH_SECRET:
-    PropertiesService.getScriptProperties().getProperty("SIERRA_SECRET_KEY") ||
-    "SE_OUTREACH_SECRET_2026_CAIRO",
+    PropertiesService.getScriptProperties().getProperty("SIERRA_SECRET_KEY") || "",
   TARGET_GID: 1734301610, // King Master Master_Inventory GID
   DATE_COL_NAME: "تاريخ اخر تواصل",
   PRICE_RENT_MAX: 400000, // 400k EGP ceiling for Rent
