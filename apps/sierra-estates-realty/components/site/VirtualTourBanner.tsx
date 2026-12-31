@@ -14,7 +14,7 @@ import { useSite } from '@/lib/site/SiteContext';
 export const TOUR_SRC = 'https://listing3d.com/embed/r39d0bd4dde0a4fe693c7fe5fd230a896';
 
 export default function VirtualTourBanner() {
-  const { isAr } = useSite();
+  const { isAr, theme } = useSite();
   const reduce = useReducedMotion();
   const [started, setStarted] = useState(false);
   const [loaded, setLoaded] = useState(false);

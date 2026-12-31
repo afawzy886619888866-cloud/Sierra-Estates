@@ -214,6 +214,36 @@
   box-shadow: 0 0 18px rgba(201, 148, 54, 0.28);
 }
 
+[data-theme="light"] .se-site .nav .brand b {
+  color: #004274 !important;
+}
+[data-theme="light"] .se-site:not(:has(#interactive-map)) .cta {
+  background-color: #004274 !important;
+  color: #ffffff !important;
+}
+[data-theme="light"] .se-site:not(:has(#interactive-map)) .cta .btn-white {
+  background: #ffffff !important;
+  color: #004274 !important;
+}
+.grid-comp .comp,
+.grid-comp .comp .co-body {
+  background-color: #0b192c;
+}
+.se-site .grid-comp .comp .co-body h4 {
+  color: #ffffff !important;
+}
+.se-site .grid-comp .comp .co-body span {
+  color: #f5e6c4 !important;
+}
+.leaflet-control-attribution a {
+  color: #004274 !important;
+}
+.banner-showcase-dark h1,
+.banner-showcase-dark h2,
+.banner-showcase-dark h3,
+.banner-showcase-dark h4 {
+  color: #ffffff !important;
+}
 [data-theme="dark"] .nav .menu a {
   color: rgba(240, 237, 229, 0.9) !important;
 }
@@ -748,9 +778,13 @@
   justify-content: center;
   gap: 3px;
   font-size: 10px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--ink, #1b2f4b);
   transition: all 180ms ease;
   position: relative;
+}
+
+[data-theme="dark"] .bn-item {
+  color: rgba(255, 255, 255, 0.86);
 }
 
 .bn-item:active {
@@ -1396,6 +1430,17 @@ section.block:has(.cta){background:linear-gradient(180deg,var(--white) 0%,var(--
   font-size: 12px;
   color: var(--muted);
   font-weight: 600;
+}
+
+.cp-btn-secondary {
+  background: transparent !important;
+  color: var(--ink, #1b2f4b) !important;
+  border: 1px solid var(--line-2, rgba(27, 47, 75, 0.22)) !important;
+}
+[data-theme="dark"] .cp-btn-secondary {
+  background: transparent !important;
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
 }
 
 .cp-inv-btn {
@@ -3185,7 +3230,7 @@ textarea:focus-visible {
   .sec-head p {
     font-size: 13.5px !important;
     line-height: 1.55 !important;
-    color: #86868b !important;
+    color: var(--muted, #64748b) !important;
     max-width: 44ch !important;
   }
 
@@ -3304,7 +3349,7 @@ textarea:focus-visible {
   .feat p {
     font-size: 11.5px !important;
     line-height: 1.45 !important;
-    color: #86868b !important;
+    color: var(--muted, #64748b) !important;
   }
 
   /* Testimonials: Horizontal Snap Track */
@@ -3371,7 +3416,7 @@ textarea:focus-visible {
   }
   .stat span {
     font-size: 11.5px !important;
-    color: #86868b !important;
+    color: var(--muted, #64748b) !important;
   }
 
   /* Tactile Feedback on Buttons & Cards */

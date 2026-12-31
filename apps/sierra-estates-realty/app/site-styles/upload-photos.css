@@ -56,10 +56,10 @@
 .up-note{margin-bottom:16px;padding:12px 14px;border-radius:12px;border:1px solid rgba(233,193,118,.3);background:rgba(233,193,118,.08);color:#f0d9a8;font-size:13px;line-height:1.8;}
 
 .up-done{border-color:rgba(16,185,129,.45);text-align:center;}
-.up-done h2{color:#7ee2b8;}
+.up-done h2{color:#047857;}
 .up-done .up-btn{margin-top:18px;}
 .up-invalid{border-color:rgba(220,38,38,.4);text-align:center;}
-.up-invalid h2{color:#ffb4b4;}
+.up-invalid h2{color:#b91c1c;}
 .up-state-icon{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;margin:0 auto 14px;font-size:24px;font-weight:700;}
 .up-done .up-state-icon{background:rgba(16,185,129,.15);color:#7ee2b8;}
 .up-invalid .up-state-icon{background:rgba(220,38,38,.15);color:#ffb4b4;}
