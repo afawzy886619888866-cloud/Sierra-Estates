@@ -1,323 +1,399 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   SIERRA ESTATES — THE ADMIN SHELL · six sections, one frame
-
-   The frame every admin page sits in: the rail, the breadcrumb bar and the
-   ground. It is the console's own chrome family (docs/admin-board-rules.md §11
-   — .iq-root → .iq-shell → .iq-sidebar + .iq-main), with this file changing the
-   colours of those classes and adding the six-section rail.
-
-   THE PALETTE IS NOT NEW. It is the navy and gold the console already ships on
-   its command-center pages (app/admin/command-center.css, "Luxury Minimal":
-   Deep Navy #0A192F + Royal Gold #D4AF37). Those are the pages behind Dashboard,
-   CRM and Inventory, so the frame and the page inside it are the same two
-   colours instead of two looks stacked on each other.
-
-   What this file does NOT do: it does not adopt the public site's pair
-   (#0B1A2E / #C8961A from app/tokens/colors.css), and it does not touch the
-   clay dark palette (#16113A ground + #00D2FF accent, the owner's 2026-12-23
-   22:09 direction) that the pages themselves still read. If the colour sheet he
-   was sent on 18 Dec is approved, the four values at the top of this block are
-   the only place the frame's colours are written.
-
-   Every rule is scoped to .iq-six-*, plus the suppression rules at the bottom
-   that keep a page from showing a second rail inside this one.
+   SIERRA ESTATES — UNIFIED CLAY ADMIN SHELL
+   ───────────────────────────────────────────────────────────────────────────
+   One sculpted clay architecture for all admin routes:
+   - Reads directly from design/tokens.css (--clay-*), so Light Clay and Dark
+     Clay share the exact same geometry, elevation, typography, and focus rings.
+   - Six core operational sections + Platform utilities in the sidebar rail,
+     with collapsible groups and a responsive mobile drawer (< 960px).
+   - Unified top utility bar: bilingual breadcrumb, clay unit-code search well,
+     AR/EN language priority switch (R28: both languages stay visible), Light/Dark
+     clay theme switch, and Cairo timestamp pill.
+   - Suppression rules at the bottom prevent legacy pages from rendering a
+     second rail or header inside the shell.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .iq-six {
-  --ss-navy: #0a192f;
-  --ss-navy-deep: #05133e;
-  --ss-navy-raised: #102542;
-  --ss-gold: #d4af37;
-  --ss-gold-lt: #e9c176;
-  --ss-ivory: #f5f3ec;
-  --ss-ivory-muted: rgba(245, 243, 236, 0.62);
-  --ss-ivory-faint: rgba(245, 243, 236, 0.4);
-  --ss-hair: rgba(212, 175, 55, 0.22);
-  --ss-hair-soft: rgba(245, 243, 236, 0.08);
-
-  /* The clay dark theme paints the console ground and rail with attribute-
-     qualified selectors (html[data-clay='on'][data-theme='dark'] .iq-sidebar,
-     specificity 0,3,1), so a plain .iq-six rule lost and the frame came out
-     #1a1544 / #272952 - the clay indigo, not this navy. The frame's two grounds
-     are declared important on purpose: they are the one place the identity is
-     painted, and every page below them still reads its own clay tokens. */
-  background: var(--ss-navy) !important;
-  color: var(--ss-ivory);
+  background: var(--clay-bg);
+  color: var(--clay-text);
+  font-family: var(--clay-font-ui);
   min-height: 100vh;
 }
 
-/* ── THE LIGHT PALETTE ──────────────────────────────────────────────────────
-   Owner, 2026-12-23 22:09 and again 2026-12-26: light English is the default,
-   the dark console is not the base. This file was written navy-only, so every
-   frame it paints stayed navy in light mode while the pages inside it went
-   white - the half-built theme.
-
-   The frame reads exactly five variables, so the light theme is a token swap,
-   not a second stylesheet: the two grounds become white, the ink becomes the
-   same navy the dark theme used as a ground, and gold darkens to stay legible
-   on white (#d4af37 on #ffffff is 2.1:1; #8a6a12 is 4.6:1). Nothing below this
-   block changes, and the dark theme is untouched because the selector requires
-   data-theme='light'. */
-html[data-theme='light'] .iq-six {
-  --ss-navy: #ffffff;
-  --ss-navy-deep: #f2f5fa;
-  --ss-navy-raised: #ffffff;
-  --ss-gold: #8a6a12;
-  --ss-gold-lt: #6f5508;
-  --ss-ivory: #0a192f;
-  --ss-ivory-muted: rgba(10, 25, 47, 0.68);
-  --ss-ivory-faint: rgba(10, 25, 47, 0.45);
-  --ss-hair: rgba(10, 25, 47, 0.14);
-  --ss-hair-soft: rgba(10, 25, 47, 0.07);
+/* Browser surface refinements (selection, scrollbars, focus rings) */
+.iq-six ::selection {
+  background: var(--clay-accent-soft);
+  color: var(--clay-text);
 }
 
-/* ── the rail ──────────────────────────────────────────────────────────── */
+.iq-six :focus-visible {
+  outline: 2px solid var(--clay-accent);
+  outline-offset: 2px;
+}
+
+.iq-six .iq-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--clay-bg);
+}
+
+/* ── Clay Sidebar Rail ─────────────────────────────────────────────────── */
 .iq-six .iq-six-rail {
-  width: 268px;
-  flex: 0 0 268px;
+  width: 276px;
+  flex: 0 0 276px;
   position: sticky;
   top: 0;
   height: 100vh;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  padding: 0;
-  background: linear-gradient(180deg, var(--ss-navy) 0%, var(--ss-navy-deep) 100%) !important;
-  border-inline-end: 1px solid var(--ss-hair);
-  box-shadow: none;
+  padding: 14px 12px 16px;
+  gap: 10px;
+  background: var(--clay-surface);
+  border-inline-end: 1px solid var(--clay-line);
+  box-shadow: var(--clay-shadow-raised);
+  z-index: 30;
+  scrollbar-width: thin;
+  scrollbar-color: var(--clay-line) transparent;
 }
 
 .iq-six-brand {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 18px 18px 16px;
-  border-bottom: 1px solid var(--ss-hair-soft);
-  color: var(--ss-ivory);
+  gap: 12px;
+  padding: 12px 12px 14px;
+  border-radius: var(--clay-r-card, 16px);
+  background: var(--clay-bg);
+  border: 1px solid var(--clay-hair);
+  box-shadow: var(--clay-shadow-pressed);
+  color: var(--clay-text);
   text-decoration: none;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.iq-six-brand:hover {
+  border-color: var(--clay-line);
 }
 
 .iq-six-brand-text {
   display: grid;
-  gap: 1px;
+  gap: 2px;
   line-height: 1.2;
   min-width: 0;
 }
 
 .iq-six-brand-text strong {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
-  color: var(--ss-ivory);
+  color: var(--clay-text);
+  letter-spacing: -0.01em;
 }
 
 .iq-six-brand-text span {
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.16em;
-  color: var(--ss-gold);
+  letter-spacing: 0.14em;
+  color: var(--clay-gold);
 }
 
 .iq-six-brand-text em {
-  font-size: 9.5px;
+  font-size: 10px;
   font-style: normal;
-  color: var(--ss-ivory-faint);
+  color: var(--clay-text-faint);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* ── six sections ──────────────────────────────────────────────────────── */
+/* ── Six Operational Sections ──────────────────────────────────────────── */
 .iq-six .iq-six-nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 14px 10px 6px;
+  gap: 4px;
+  padding: 2px 0;
 }
 
 .iq-six-group {
   display: flex;
   flex-direction: column;
+  border-radius: 14px;
+  transition: background 0.15s ease;
+}
+
+.iq-six-group.is-open {
+  background: var(--clay-bg);
+  padding: 4px;
+  border: 1px solid var(--clay-hair);
+  box-shadow: var(--clay-shadow-pressed);
+}
+
+.iq-six-item-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .iq-six-item {
   position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px 8px 13px;
-  border-radius: 9px;
-  color: var(--ss-ivory-muted);
+  padding: 9px 11px;
+  border-radius: 11px;
+  color: var(--clay-text-muted);
   text-decoration: none;
-  transition: color 0.12s ease, background 0.12s ease;
+  border: 1px solid transparent;
+  transition: color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
 }
 
 .iq-six-item:hover {
-  color: var(--ss-ivory);
-  background: rgba(245, 243, 236, 0.045);
+  color: var(--clay-text);
+  background: var(--clay-inset);
 }
 
 .iq-six-item.is-active {
-  color: var(--ss-gold-lt);
-  background: linear-gradient(90deg, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0.03));
+  color: var(--clay-text);
+  background: var(--clay-surface);
+  border-color: var(--clay-line);
+  box-shadow: var(--clay-shadow-raised);
 }
 
-.iq-six-item.is-active::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: 0;
-  top: 7px;
-  bottom: 7px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--ss-gold);
+.iq-six-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--clay-inset);
+  color: var(--clay-text-muted);
+  transition: background 0.14s ease, color 0.14s ease;
 }
 
-.iq-six-glyph {
-  font-size: 13px;
-  line-height: 1;
-  color: var(--ss-gold);
-  opacity: 0.85;
+.iq-six-item.is-active .iq-six-icon {
+  background: var(--clay-accent-soft);
+  color: var(--clay-accent);
 }
 
-.iq-six-item.is-active .iq-six-glyph {
-  opacity: 1;
+.iq-six-toggle {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--clay-text-faint);
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.18s ease;
+}
+
+.iq-six-toggle:hover {
+  background: var(--clay-inset);
+  color: var(--clay-text);
+}
+
+.iq-six-toggle.is-open svg {
+  transform: rotate(180deg);
+}
+
+.iq-six-toggle svg {
+  transition: transform 0.18s ease;
 }
 
 .iq-six-labels {
   display: grid;
-  gap: 0;
+  gap: 1px;
   min-width: 0;
 }
 
-.iq-six-ar {
+.iq-six-primary {
   font-size: 12.5px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.iq-six-en {
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  line-height: 1.35;
-  opacity: 0.55;
+.iq-six-secondary {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--clay-text-faint);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* the open section's own pages */
+.iq-six-item.is-active .iq-six-secondary {
+  color: var(--clay-gold);
+}
+
+/* Sub-pages inside an expanded section */
 .iq-six-sub {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  margin: 2px 0 8px;
+  gap: 2px;
+  margin: 4px 2px 2px;
   padding-inline-start: 10px;
-  border-inline-start: 1px solid var(--ss-hair-soft);
-  margin-inline-start: 19px;
+  border-inline-start: 1px solid var(--clay-line);
+  margin-inline-start: 20px;
 }
 
 .iq-six-sub-item {
-  display: grid;
-  gap: 0;
-  padding: 5px 10px;
-  border-radius: 7px;
-  color: var(--ss-ivory-faint);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  color: var(--clay-text-muted);
   text-decoration: none;
   min-width: 0;
+  border: 1px solid transparent;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
 
-.iq-six-sub-item .iq-six-ar {
+.iq-six-sub-item .iq-six-primary {
   font-size: 11.5px;
   font-weight: 500;
 }
 
-.iq-six-sub-item .iq-six-en {
-  font-size: 9px;
-  opacity: 0.45;
+.iq-six-sub-item .iq-six-secondary {
+  font-size: 9.5px;
+  flex-shrink: 0;
+  max-width: 48%;
 }
 
 .iq-six-sub-item:hover {
-  color: var(--ss-ivory);
-  background: rgba(245, 243, 236, 0.04);
+  color: var(--clay-text);
+  background: var(--clay-surface);
 }
 
 .iq-six-sub-item.is-on {
-  background: rgba(212, 175, 55, 0.1);
-  color: var(--ss-ivory);
+  background: var(--clay-surface);
+  border-color: var(--clay-line);
+  color: var(--clay-accent);
+  box-shadow: var(--clay-shadow-raised);
 }
 
-.iq-six-sub-item.is-on .iq-six-en {
-  opacity: 0.7;
+.iq-six-sub-item.is-on .iq-six-primary {
+  font-weight: 700;
+  color: var(--clay-accent);
 }
 
-/* ── platform utilities, at the foot ───────────────────────────────────── */
+/* ── Platform Utilities Footer ─────────────────────────────────────────── */
 .iq-six-foot {
   margin-top: auto;
-  padding: 14px 14px 18px;
-  border-top: 1px solid var(--ss-hair-soft);
+  padding: 12px 6px 4px;
+  border-top: 1px solid var(--clay-hair);
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
 }
 
 .iq-six-foot-label {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--ss-ivory-faint);
-  padding: 0 6px 6px;
+  letter-spacing: 0.06em;
+  color: var(--clay-text-faint);
+  padding: 0 8px 6px;
 }
 
 .iq-six-foot-item {
   display: flex;
-  align-items: baseline;
-  gap: 7px;
-  padding: 4px 6px;
-  border-radius: 6px;
-  color: var(--ss-ivory-faint);
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  color: var(--clay-text-muted);
   text-decoration: none;
+  border: 1px solid transparent;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 
-.iq-six-foot-item .iq-six-ar {
-  font-size: 11px;
+.iq-six-foot-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.iq-six-foot-item .iq-six-primary {
+  font-size: 11.5px;
   font-weight: 500;
 }
 
-.iq-six-foot-item .iq-six-en {
-  font-size: 9px;
-  opacity: 0.45;
+.iq-six-foot-item .iq-six-secondary {
+  font-size: 9.5px;
+  flex-shrink: 0;
 }
 
-.iq-six-foot-item:hover,
+.iq-six-foot-item:hover {
+  color: var(--clay-text);
+  background: var(--clay-inset);
+}
+
 .iq-six-foot-item.is-on {
-  color: var(--ss-gold-lt);
+  background: var(--clay-accent-soft);
+  border-color: var(--clay-line);
+  color: var(--clay-accent);
 }
 
-.iq-six-foot-item.is-on {
-  background: rgba(212, 175, 55, 0.1);
+.iq-six-foot-item.is-on .iq-six-primary {
+  font-weight: 700;
+  color: var(--clay-accent);
 }
 
-/* ── the content column ────────────────────────────────────────────────── */
+/* ── Main Content Column & Clay Top Bar ────────────────────────────────── */
 .iq-six .iq-six-main {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: var(--ss-navy);
+  background: var(--clay-bg);
 }
 
 .iq-six-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  min-height: 44px;
-  padding: 0 18px;
-  border-bottom: 1px solid var(--ss-hair);
-  background: var(--ss-navy);
+  gap: 14px;
+  min-height: 58px;
+  padding: 8px 20px;
+  background: var(--clay-surface);
+  border-bottom: 1px solid var(--clay-line);
+  box-shadow: var(--clay-shadow-raised);
+}
+
+.iq-six-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.iq-six-menu-btn {
+  display: none;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid var(--clay-line);
+  background: var(--clay-bg);
+  color: var(--clay-text);
+  box-shadow: var(--clay-shadow-raised);
+  cursor: pointer;
 }
 
 .iq-six-crumb {
@@ -330,28 +406,33 @@ html[data-theme='light'] .iq-six {
 }
 
 .iq-six-crumb-section {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  color: var(--ss-gold);
+  color: var(--clay-text);
 }
 
 .iq-six-crumb-en {
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ss-gold);
-  opacity: 0.7;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--clay-gold);
 }
 
 .iq-six-crumb-sep {
   font-size: 11px;
-  color: var(--ss-ivory-faint);
+  color: var(--clay-text-faint);
 }
 
 .iq-six-crumb-page {
-  font-size: 11.5px;
-  color: var(--ss-ivory-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--clay-accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.iq-six-crumb-page-sub {
+  font-size: 11px;
+  color: var(--clay-text-faint);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -359,18 +440,111 @@ html[data-theme='light'] .iq-six {
 .iq-six-bar-right {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 8px;
   flex: 0 0 auto;
 }
 
-.iq-six-clock {
+/* Clay Unit-Code Search Well */
+.iq-six-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 6px 0 10px;
+  border-radius: 999px;
+  background: var(--clay-inset);
+  border: 1px solid var(--clay-line);
+  box-shadow: var(--clay-shadow-pressed);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.iq-six-search:focus-within {
+  border-color: var(--clay-accent);
+  background: var(--clay-surface-2);
+}
+
+.iq-six-search-icon {
+  color: var(--clay-text-faint);
+  flex-shrink: 0;
+}
+
+.iq-six-search-input {
+  width: 175px;
+  border: none;
+  background: transparent;
+  color: var(--clay-text);
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.iq-six-search-input::placeholder {
+  color: var(--clay-text-faint);
+}
+
+.iq-six-search-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--clay-line);
+  background: var(--clay-surface);
+  color: var(--clay-text);
+  font-family: inherit;
   font-size: 11px;
-  color: var(--ss-ivory-faint);
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--clay-shadow-raised);
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.iq-six-search-btn:hover {
+  background: var(--clay-accent);
+  border-color: var(--clay-accent);
+  color: #ffffff;
+}
+
+/* Clay Control Pills (Language Priority + Theme Switch) */
+.iq-six-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--clay-line);
+  background: var(--clay-bg);
+  color: var(--clay-text);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--clay-shadow-raised);
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
   white-space: nowrap;
 }
 
+.iq-six-control:hover {
+  border-color: var(--clay-accent);
+  color: var(--clay-accent);
+}
+
+.iq-six-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--clay-inset);
+  border: 1px solid var(--clay-hair);
+  font-size: 11px;
+  color: var(--clay-text-faint);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .iq-six-clock b {
-  color: var(--ss-ivory-muted);
+  color: var(--clay-text-muted);
   font-weight: 600;
 }
 
@@ -381,13 +555,15 @@ html[data-theme='light'] .iq-six {
   padding: 0;
 }
 
+/* ── Mobile Drawer Backdrop ────────────────────────────────────────────── */
+.iq-six-backdrop {
+  display: none;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    ONE RAIL, NOT TWO
-   The shell wraps every admin route now, including the pages that still draw
-   their own rail (the itqane .iq-sidebar on tasks / pf-leads / apps / whatsapp,
-   the .dg-side on the overview and the morning screen). Those pages keep their
-   content, their buttons and their refresh controls; only the second rail goes,
-   and the grid that reserved a column for it collapses.
+   Legacy pages inside the shell keep their content and controls while their
+   redundant sidebar/masthead collapses cleanly.
    ═══════════════════════════════════════════════════════════════════════════ */
 .iq-six-content .iq-sidebar,
 .iq-six-content .dg-side {
@@ -402,65 +578,65 @@ html[data-theme='light'] .iq-six {
   display: block !important;
 }
 
-/* The page masthead (ch-band) repeats the product name the rail already carries.
-   It is the only chrome removed from a page. */
 .iq-six-content .ch-band {
   display: none !important;
 }
 
-/* A page that assumed it owned the viewport must not force a second full-height
-   scroll inside the shell's content column. */
 .iq-six-content .iq-root,
 .iq-six-content .dg-root {
   min-height: 0 !important;
 }
 
-/* ── narrow screens: the rail becomes a strip above the content ─────────── */
+/* ── Responsive Tablet & Mobile (< 960px): Slide-Over Clay Drawer ──────── */
 @media (max-width: 960px) {
-  .iq-six .iq-shell {
-    flex-direction: column;
+  .iq-six-menu-btn {
+    display: inline-flex;
   }
 
   .iq-six .iq-six-rail {
-    position: static;
-    width: 100%;
-    flex: 0 0 auto;
-    height: auto;
-    max-height: none;
-    overflow: visible;
-    border-inline-end: 0;
-    border-bottom: 1px solid var(--ss-hair);
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: min(300px, 86vw);
+    transform: translateX(-105%);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 60;
   }
 
-  .iq-six .iq-six-nav {
-    flex-direction: row;
-    overflow-x: auto;
-    padding: 10px 10px 8px;
+  [dir='rtl'] .iq-six .iq-six-rail {
+    transform: translateX(105%);
   }
 
-  .iq-six-item {
-    white-space: nowrap;
+  .iq-six .iq-six-rail.is-drawer-open {
+    transform: translateX(0);
   }
 
-  .iq-six-sub,
-  .iq-six-foot {
+  .iq-six-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(15, 39, 68, 0.38);
+    backdrop-filter: blur(3px);
+  }
+
+  .iq-six-bar {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .iq-six-search-input {
+    width: 110px;
+  }
+
+  .iq-six-clock,
+  .iq-six-crumb-page-sub {
     display: none;
   }
 }
 
-/* ── THE RAIL'S LABELS ON A PHONE ─────────────────────────────────────────
-   Below 960px the rail becomes a horizontal, scrollable strip (see the media
-   query above). The items themselves stayed shrinkable, and .iq-six-labels is a
-   grid with min-width:0, so each item was squeezed to a few pixels and the
-   label was clipped to a sliver: at 390px every rail label measured 0-24px wide
-   against 23-107px of text, so "المخزون / INVENTORY" read as "م" and "W…".
-   The strip already scrolls, so the items keep their natural width now. */
-@media (max-width: 960px) {
-  .iq-six .iq-six-item {
-    flex: 0 0 auto;
-  }
-
-  .iq-six .iq-six-labels {
-    min-width: max-content;
+@media (max-width: 600px) {
+  .iq-six-search {
+    display: none;
   }
 }
