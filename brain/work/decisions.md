@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 31 Dec 2026, 19:27 Cairo · commit `9f8f84d40`. The open questions come from the queue;
+> Generated 31 Dec 2026, 19:37 Cairo · commit `f68b782ad`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -382,6 +382,7 @@
 | When | Decision | Area | Why |
 |---|---|---|---|
 | 2026-12-31 | Fix the dropdown the same way: post the row's uuid | admin-console | listings.id is text and 0 of 30,696 rows have an id equal to their code, so the code matched no row, the route answered 404, and the console printed 'Applied locally (DB unreachable)' and blamed a database that was answering fine. Every status change made on that screen was lost |
+| 2026-12-31 | A control that cannot honour the value it displays must refuse, not clamp | admin-console | the mapper knew Active, Review, Sold and Archived and clamped everything else to 'active', so selecting Rented wrote 'active', the update succeeded, updated_at moved, and the screen said Rented. The broken dropdown at least wrote nothing; this one left a trail that reads as success |
 | 2026-12-24 | Write the move before the door opens, and make a half-done move degrade to today's behaviour | site-frontend | 335 photos are hotlinked from Property Finder's CDN and from a Supabase project that answers 402. R2 is not enabled on the account (403, code 10042), so the move cannot run; the owner wanted it ready as one dispatch for the day it can. A photo absent from the map keeps its current host, so a partial upload cannot produce a broken image. |
 | 2026-12-24 | when the working copy will not speak for you, use one that will | ops | Four attempts to push as the token from the checkout failed: the credential header survived every scope, and overriding it sent two Authorization headers and got a 400. A fresh clone has none of that config, so the token in its URL is the only credential. |
 | 2026-12-24 | when a credential cannot be removed, replace it rather than guess again | ops | Two runs tried to unset actions/checkout's credential header and the 11:54Z run reported it survived every scope, so the push stayed the bot's and the pull request it updated got no usable checks. A command-line `-c` value overrides the config files, so the header is replaced with the token's Basic auth and the push is the token's owner. |
@@ -395,4 +396,3 @@
 | 2026-12-24 | An estimate says what it assumes, in the same size as the number | site-frontend | Owner decision 2026-12-24: keep the estimates, name the assumption. A flat percentage rendered as a figure is read as a calculation, and the two blocks on the same page assume different rates, so a reader comparing them was comparing two guesses without being told. |
 | 2026-12-24 | An appraised value with no benchmark does not get rendered, and a claim names its assumptions | site-frontend | The dossier passed {standard:'luxury',condition:'good',localityScore:4} as constants, so the appraised value was the asking price x 1.3 x 0.9 x 1.12 = x1.31 for every unit: the 25,000,000 EGP listing printed 'Fair Appraised Value EGP 32.8M', which reads as 31% below market and was manufactured from three numbers. #910 fixed the public-page-map path, not this component, so the claim stayed live on /property/[id] after it deployed. |
 | 2026-12-24 | An append-only log merges as a union | ops | Every lane appends one line to that file, so every rebase of a branch that adds a line conflicted with whatever landed meanwhile. Three rebases today were spent resolving the same conflict by hand, on work that had nothing to do with the file. |
-| 2026-12-24 | a step that inherits code also inherits the identity that code needs | ops | The fresh-clone push replaced the pull-request step that held those two variables, so the first run after that merge died at 'GH_TOKEN: unbound variable' before it cloned anything. With `set -u` and no `-e`, a refused push would also have left the step green whenever the pull request already existed. |
