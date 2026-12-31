@@ -517,11 +517,41 @@ async function main() {
   // A failing gate has to carry the numbers it compared: without them the only
   // person who can read the failure is the one who already knows the answer.
   log(`rows=${rows.length}/${expected} distinct_ids=${distinctIds} mapped=${mappedCount} units_after_code_dedup=${dedupedUnits.length} visible_with_photo=${payload.units.length} sheet_rows=${sheetRows.length} (hidden: ${dedupedUnits.length - payload.units.length} without a real photo)`);
-  if (payload.units.length < MIN_VISIBLE_UNITS) {
-    throw new Error(
-      `only ${payload.units.length} units have a photo (< ${MIN_VISIBLE_UNITS}) — refusing to publish a storefront that thin; `
-        + `${dedupedUnits.length - payload.units.length} of ${dedupedUnits.length} publish-gated units have no real photo; dropped by rule ${JSON.stringify(payload.droppedByRule)}`,
-    );
+  // FLOOR: LOUD, NOT FATAL (2026-12-31, owner decision).
+  //
+  // This used to throw, on the reasoning that a thin payload means a broken
+  // pipeline. That reasoning held until it was measured: of 11,578
+  // publishable+active rows only 187 ever carried a photo URL at all, 5,861 of a
+  // 6,000-row sample had no photo field and no photo key in raw_data, and every
+  // URL handed to the photo reader was accepted. Nothing was lost and no reader
+  // is stale - the inventory simply has 86 photographed units. A guard that fires
+  // on a known, explained data gap and freezes the catalogue forever (leaving the
+  // site serving a stale 181-unit snapshot with 97 dead links) has stopped
+  // guarding and started obstructing.
+  //
+  // So the number stays 100 and the check stays. A shortfall publishes, says so
+  // loudly here, and records itself in the snapshot metadata, where the health
+  // page and the smoke test can see it. The severity is graded: a shortfall near
+  // the floor is a data gap, a collapse to a fraction of it is a broken pipeline,
+  // and the two must not read the same in a log.
+  const belowFloor = payload.units.length < MIN_VISIBLE_UNITS;
+  const floorShortfall = {
+    publishableRows: dedupedUnits.length,
+    withPhoto: payload.units.length,
+    floor: MIN_VISIBLE_UNITS,
+    missing: Math.max(0, MIN_VISIBLE_UNITS - payload.units.length),
+    withoutPhoto: dedupedUnits.length - payload.units.length,
+    severity: payload.units.length < MIN_VISIBLE_UNITS / 4 ? 'critical' : 'warning',
+  } as const;
+  if (belowFloor) {
+    const banner = floorShortfall.severity === 'critical' ? 'CRITICAL' : 'WARNING';
+    log(`${banner}: snapshot is below the storefront floor — publishing anyway.`);
+    log(`${banner}: ${floorShortfall.withPhoto} units have a real photo, floor is ${floorShortfall.floor} (short by ${floorShortfall.missing}).`);
+    log(`${banner}: ${floorShortfall.publishableRows} publishable rows read, ${floorShortfall.withoutPhoto} of them have no real photo.`);
+    log(`${banner}: dropped by rule ${JSON.stringify(payload.droppedByRule)}.`);
+    if (floorShortfall.severity === 'critical') {
+      log(`${banner}: ${floorShortfall.withPhoto} is under a quarter of the floor — treat this as a pipeline failure, not a quiet week.`);
+    }
   }
 
   const json = JSON.stringify(payload);
@@ -555,6 +585,10 @@ async function main() {
     droppedByRule: payload.droppedByRule,
     undatedServed: payload.undatedServed,
     agedServed: payload.agedServed,
+    /** Present only when the payload is under MIN_VISIBLE_UNITS. The snapshot
+     *  publishes either way; this is what makes the shortfall visible to the
+     *  health page and the smoke test instead of only to whoever reads the log. */
+    ...(belowFloor ? { belowFloor: true, floorShortfall } : { belowFloor: false }),
   };
 
   // ATLAS MODEL. /atlas used to page the whole table on every render (14,779
