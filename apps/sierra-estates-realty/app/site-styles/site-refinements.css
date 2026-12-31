@@ -235,15 +235,10 @@
 .se-site .grid-comp .comp .co-body span {
   color: #f5e6c4 !important;
 }
-/* Theme-guarded: the navy !important link beat every dark map panel at
-   1.75:1 (Leaflet + OpenStreetMap on / and /ar @dark). The dark theme reads
-   the same gold home-gold.css already gives the .home-area-map bar. */
-[data-theme="light"] .leaflet-control-attribution a {
-  color: #004274 !important;
-}
-[data-theme="dark"] .leaflet-control-attribution a {
-  color: #f4d03f !important;
-}
+/* Light-theme Leaflet links read Leaflet's own #0078a8 default, which
+   passes on the default light bar. The dark-theme treatment lives at the
+   bottom of this file, where it paints the bar dark too — a link colour
+   alone assumed a dark bar that only .home-area-map had. */
 .banner-showcase-dark h1,
 .banner-showcase-dark h2,
 .banner-showcase-dark h3,
@@ -3542,6 +3537,15 @@ html[dir='rtl'] .se-site .nav .brand{gap:8px;}
   .se-site nav.nav .mobile-nav-toggle{flex:none!important;margin-inline-start:0!important}
 }
 
+/* Dark maps get the dark attribution bar the blue links were designed for.
+   Leaflet's default light bar (rgba(0,0,0,.2) over light tiles ≈ #ccd2d7)
+   kept them at 1.18–1.7:1 on /net and /masterplan @dark; the link colour
+   alone assumed a dark bar that only .home-area-map had (home-gold.css
+   paints its own bar and keeps its gold links). */
+[data-theme="dark"] .leaflet-control-attribution {
+  background: rgba(21, 21, 22, 0.85) !important;
+  color: #a9a596;
+}
 [data-theme="dark"] .leaflet-control-attribution a {
   color: #93c5fd !important;
 }
