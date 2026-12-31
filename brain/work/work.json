@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-31T08:46:21Z",
-  "generated_at_cairo": "31 Dec 2026, 10:46",
-  "commit": "82748c337",
+  "generated_at": "2026-12-31T09:09:26Z",
+  "generated_at_cairo": "31 Dec 2026, 11:09",
+  "commit": "48a90239e",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-29T15:10:36.274+00:00"
+      "detail": "28 jobs, window back to 2026-12-29T15:30:57.389+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2694,18 +2694,18 @@
         "priority": 50,
         "status": "done",
         "stop_reason": "finished",
-        "stop_note": "resolved after 155 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52930837905",
+        "stop_note": "resolved after 156 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52936623702",
         "waiting_on": null,
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
         "attempts": 17,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52930837905",
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52936623702",
         "created_at": "2026-12-22T13:37:55.391291+00:00",
-        "updated_at": "2026-12-31T08:24:30.247236+00:00",
-        "closed_at": "2026-12-31T08:24:30.247236+00:00",
-        "failure_count": 155,
+        "updated_at": "2026-12-31T09:06:47.846602+00:00",
+        "closed_at": "2026-12-31T09:06:47.846602+00:00",
+        "failure_count": 156,
         "last_failure": "no model answered: HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy one with USDC (x402) at https://enter.pollinations.ai/api/x402/keys. Fr",
         "last_failure_at": "2026-12-22T16:16:11.574254+00:00",
         "last_output": null,
@@ -3193,39 +3193,45 @@
   },
   "ledger": [
     {
+      "job": "docs-rag-eval",
+      "status": "success",
+      "started_at": "2026-12-31T09:09:02.427+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-31T09:06:46.919+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-31T09:06:28.964+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-31T08:46:12.82+00:00",
+      "started_at": "2026-12-31T09:01:02.932+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-31T08:46:03.974+00:00",
+      "started_at": "2026-12-31T09:00:58.617+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-31T08:45:57.402+00:00",
+      "started_at": "2026-12-31T09:00:56.101+00:00",
       "error": null
     },
     {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-31T08:31:00.089+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-31T08:28:45.525+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-31T08:28:30.458+00:00",
       "error": null
     },
     {
@@ -3352,12 +3358,6 @@
       "job": "mutation-log-guard",
       "status": "success",
       "started_at": "2026-12-30T14:03:43.977+00:00",
-      "error": null
-    },
-    {
-      "job": "docs-rag-eval",
-      "status": "success",
-      "started_at": "2026-12-30T11:34:22.946+00:00",
       "error": null
     }
   ],
