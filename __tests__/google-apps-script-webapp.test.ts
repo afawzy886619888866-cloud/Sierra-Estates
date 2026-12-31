@@ -17,14 +17,23 @@ import * as path from 'path';
  */
 describe('GoogleAppsScript Sierra Estates OS webapp (v7.1)', () => {
   const GS_PATH = path.resolve(__dirname, '..', 'scripts', 'google-apps-script', 'GoogleAppsScript_SierraEstates_OS.gs');
-  const SECRET = 'SE_OUTREACH_SECRET_2026_CAIRO'; // PropertiesService stub returns null → built-in fallback
+  // The secret is a Script Property now (owner ruling, 2026-12-31), so the
+  // stub answers it like the deployed script's Project Settings would.
+  const SECRET = 'test-sierra-secret';
+  const SECRET_PROPERTY = 'SIERRA_SECRET_KEY';
+  /** Mutable, so one test can simulate the property being unset. */
+  let scriptPropertyValue: string | null = SECRET;
 
   // ── stub Apps Script environment ────────────────────────────────────────
   function textOut(text: string) {
     return { text, mimeType: null as string | null, setMimeType(m: string) { this.mimeType = m; return this; } };
   }
   const ContentService = { MimeType: { JSON: 'json' }, createTextOutput: textOut };
-  const PropertiesService = { getScriptProperties: () => ({ getProperty: () => null }) };
+  const PropertiesService = {
+    getScriptProperties: () => ({
+      getProperty: (key: string) => (key === SECRET_PROPERTY ? scriptPropertyValue : null),
+    }),
+  };
   const Utilities = { formatDate: () => '06/12/2026' };
 
   function makeSheet(name: string, initialRows: unknown[][]) {
@@ -160,6 +169,22 @@ describe('GoogleAppsScript Sierra Estates OS webapp (v7.1)', () => {
     const health = JSON.parse(freshWebapp().doGet().text) as WebappResponse;
     expect(health.status).toBe('online');
     expect(String(health.engine)).toContain('v7.1');
+  });
+
+  it('fails closed, and names the property, when the script property is unset', () => {
+    // The deployed script keeps its secret in Project Settings, not in this
+    // file (owner ruling, 2026-12-31). If someone pastes the file before
+    // setting the property, every system action must refuse with a message
+    // that says which property to set - not an opaque throw.
+    scriptPropertyValue = null;
+    try {
+      const refused = post(freshWebapp(), { secret: SECRET, action: 'list_tabs' });
+      expect(refused.ok).toBe(false);
+      expect(refused.error).toBe('not_configured');
+      expect(String(refused.message)).toContain(SECRET_PROPERTY);
+    } finally {
+      scriptPropertyValue = SECRET;
+    }
   });
 
   it('system actions are refused without the outreach secret', () => {
