@@ -41,6 +41,7 @@ import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
+import { toPublicUnit } from '@/lib/inventory/public-payload';
 import { buildAtlasLiveData } from '@/lib/atlas/aggregate';
 import { selectPublicSurface } from '@/lib/inventory/public-selection';
 import { hasPublicPhoto, isClientPublished, isPublishableCode } from '@/lib/inventory/public-surface';
@@ -486,7 +487,13 @@ function buildPayload(rows: Record<string, unknown>[], compounds: Record<string,
       leftOutToSheet: selection.leftOut,
     },
     subset: false,
-    units: served,
+    // PUBLIC BOUNDARY (2026-12-31). This body is written to Workers KV once a
+    // day and streamed back to /api/inventory without passing through the
+    // route's mapper - which is why the route's own stripping did not clean the
+    // endpoint that actually answers. Staff names, the sheet's raw location
+    // string and the moderation switch come off here, and the pin is snapped to
+    // the same ~200 m grid (lib/inventory/public-geo.ts).
+    units: served.map(toPublicUnit),
   } };
 }
 
