@@ -56,7 +56,7 @@ const violations = [];
 for (const file of changedFiles) {
   const norm = file.replace(/\\/g, '/');
 
-  if (norm.startsWith('apps/sierra-estates-realty/app/admin') || norm.startsWith('apps/sierra-estates-realty/app/api/admin') || norm.startsWith('apps/admin-dashboard')) {
+  if (norm.startsWith('apps/sierra-estates-realty/app/admin') || norm.startsWith('apps/sierra-estates-realty/app/(en)/api/admin') || norm.startsWith('apps/admin-dashboard')) {
     targets.admin.push(norm);
 
     // Rule: Admin API routes must have an auth guard

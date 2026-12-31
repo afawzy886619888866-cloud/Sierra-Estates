@@ -59,32 +59,32 @@ const mockJobHandlers: Record<string, jest.Mock> = {
     'expire-photo-requests': jest.fn(),
 };
 
-jest.mock('@/app/api/cron/maintenance/route', () => ({
+jest.mock('@/app/(en)/api/cron/maintenance/route', () => ({
     GET: (req: unknown) => mockJobHandlers['maintenance'](req),
 }));
-jest.mock('@/app/api/cron/expire-reservations/route', () => ({
+jest.mock('@/app/(en)/api/cron/expire-reservations/route', () => ({
     GET: (req: unknown) => mockJobHandlers['expire-reservations'](req),
 }));
-jest.mock('@/app/api/cron/lead-timers/route', () => ({
+jest.mock('@/app/(en)/api/cron/lead-timers/route', () => ({
     GET: (req: unknown) => mockJobHandlers['lead-timers'](req),
 }));
-jest.mock('@/app/api/cron/check-availability-sla/route', () => ({
+jest.mock('@/app/(en)/api/cron/check-availability-sla/route', () => ({
     GET: (req: unknown) => mockJobHandlers['check-availability-sla'](req),
 }));
-jest.mock('@/app/api/cron/whatsapp-dispatch/route', () => ({
+jest.mock('@/app/(en)/api/cron/whatsapp-dispatch/route', () => ({
     GET: (req: unknown) => mockJobHandlers['whatsapp-dispatch'](req),
 }));
-jest.mock('@/app/api/cron/sync-master-sheet/route', () => ({
+jest.mock('@/app/(en)/api/cron/sync-master-sheet/route', () => ({
     GET: (req: unknown) => mockJobHandlers['sync-master-sheet'](req),
 }));
-jest.mock('@/app/api/cron/price-index/route', () => ({
+jest.mock('@/app/(en)/api/cron/price-index/route', () => ({
     GET: (req: unknown) => mockJobHandlers['price-index'](req),
 }));
-jest.mock('@/app/api/cron/expire-photo-requests/route', () => ({
+jest.mock('@/app/(en)/api/cron/expire-photo-requests/route', () => ({
     GET: (req: unknown) => mockJobHandlers['expire-photo-requests'](req),
 }));
 
-import { GET as dispatch } from '../app/api/cron/dispatch/[job]/route';
+import { GET as dispatch } from '../app/(en)/api/cron/dispatch/[job]/route';
 import {
     AUTOMATION_JOBS,
     resolveDispatchTarget,
@@ -151,12 +151,12 @@ beforeEach(() => {
 describe('automation-jobs registry', () => {
     it('registers every job against a real cron route on disk', () => {
         for (const job of AUTOMATION_JOBS) {
-            expect(existsSync(join(APP_DIR, 'app', 'api', 'cron', job.name, 'route.ts'))).toBe(true);
+            expect(existsSync(join(APP_DIR, 'app', '(en)', 'api', 'cron', job.name, 'route.ts'))).toBe(true);
         }
     });
 
     it('has a dispatcher handler-map entry for every registered job (no registry drift)', () => {
-        const source = readFileSync(join(APP_DIR, 'app', 'api', 'cron', 'dispatch', '[job]', 'route.ts'), 'utf8');
+        const source = readFileSync(join(APP_DIR, 'app', '(en)', 'api', 'cron', 'dispatch', '[job]', 'route.ts'), 'utf8');
         for (const job of AUTOMATION_JOBS) {
             expect(source).toContain(`'${job.name}':`);
         }

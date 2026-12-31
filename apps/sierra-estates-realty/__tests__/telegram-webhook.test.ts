@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { GET, POST } from '../app/api/webhooks/telegram/route';
+import { GET, POST } from '../app/(en)/api/webhooks/telegram/route';
 import * as telegramController from '../lib/services/telegram-controller';
 
 jest.mock('../lib/services/telegram-controller', () => ({

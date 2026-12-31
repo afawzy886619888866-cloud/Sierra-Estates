@@ -65,7 +65,7 @@ export const CONSOLE_NAV: ConsoleNavItem[] = [
   { href: '/admin/apps', key: 'apps', emoji: '🧩', labels: { en: 'Applications', fr: 'Applications', ar: 'التطبيقات' } },
   { href: '/admin/console', key: 'console', emoji: '🎛️', labels: { en: 'Console', fr: 'Console', ar: 'وحدة التحكم' } },
   // Console sections that used to exist only as internal tabs. Each one now has
-  // a real route (app/admin/[section]/page.tsx), so they belong in the same nav
+  // a real route (app/(en)/admin/[section]/page.tsx), so they belong in the same nav
   // as everything else instead of hiding inside the console page.
   { href: '/admin/inventory_command', key: 'inventory_command', emoji: '🏢', labels: { en: 'Unified Inventory OS', fr: 'Inventaire unifié', ar: 'منظومة المخزون الموحد' } },
   { href: '/admin/reports/commission', key: 'commission_report', emoji: '📊', labels: { en: 'Commission Report', fr: 'Rapport de commission', ar: 'تقرير العمولات' } },

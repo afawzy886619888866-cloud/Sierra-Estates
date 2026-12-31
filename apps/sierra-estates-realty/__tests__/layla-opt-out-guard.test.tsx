@@ -39,8 +39,8 @@ import {
   unblockOptOut,
 } from '@/lib/whatsapp/opt-out';
 import { LAYLA_SCRIPTS_SEED, loadActiveLaylaScripts } from '@/lib/whatsapp/layla-scripts';
-import { GET as botScriptsGet, PUT as botScriptsPut, POST as botScriptsPost } from '../app/api/admin/bot-scripts/route';
-import { POST as optOutPost, DELETE as optOutDelete } from '../app/api/admin/opt-out/route';
+import { GET as botScriptsGet, PUT as botScriptsPut, POST as botScriptsPost } from '../app/(en)/api/admin/bot-scripts/route';
+import { POST as optOutPost, DELETE as optOutDelete } from '../app/(en)/api/admin/opt-out/route';
 
 // ── Runner-side guard (CommonJS, same normalization contract) ────────────────
 const runnerGuard = require('../../../workflows/lib/opt-out-guard.js');
@@ -395,16 +395,16 @@ describe('6. Router wiring — every outbound path reads scripts + enforces the 
 
   it('all app outbound paths call gateOutbound (send, schedule, direct-send, outbox, webhook)', () => {
     for (const p of [
-      'apps/sierra-estates-realty/app/api/admin/whatsapp/send/route.ts',
-      'apps/sierra-estates-realty/app/api/admin/whatsapp/schedule/route.ts',
-      'apps/sierra-estates-realty/app/api/admin/whatsapp/direct-send/route.ts',
-      'apps/sierra-estates-realty/app/api/admin/whatsapp/outbox/route.ts',
-      'apps/sierra-estates-realty/app/api/webhooks/whatsapp/route.ts',
+      'apps/sierra-estates-realty/app/(en)/api/admin/whatsapp/send/route.ts',
+      'apps/sierra-estates-realty/app/(en)/api/admin/whatsapp/schedule/route.ts',
+      'apps/sierra-estates-realty/app/(en)/api/admin/whatsapp/direct-send/route.ts',
+      'apps/sierra-estates-realty/app/(en)/api/admin/whatsapp/outbox/route.ts',
+      'apps/sierra-estates-realty/app/(en)/api/webhooks/whatsapp/route.ts',
     ]) {
       expect(read(p)).toContain('gateOutbound');
     }
-    expect(read('apps/sierra-estates-realty/app/api/webhooks/whatsapp/route.ts')).toContain('isOptOutText');
-    expect(read('apps/sierra-estates-realty/app/api/webhooks/whatsapp/route.ts')).toContain("laylaScriptBody('opt_out')");
+    expect(read('apps/sierra-estates-realty/app/(en)/api/webhooks/whatsapp/route.ts')).toContain('isOptOutText');
+    expect(read('apps/sierra-estates-realty/app/(en)/api/webhooks/whatsapp/route.ts')).toContain("laylaScriptBody('opt_out')");
   });
 
   it('migration creates bot_scripts + opt_out with canonical unique identity', () => {
@@ -417,8 +417,8 @@ describe('6. Router wiring — every outbound path reads scripts + enforces the 
   });
 
   it('admin UI: Bot Scripts (Layla) section mounted with opt-out sub-tab', () => {
-    expect(read('apps/sierra-estates-realty/app/admin/AdminPortal.tsx')).toContain("case 'bot_scripts'");
-    expect(read('apps/sierra-estates-realty/app/admin/views/BotScriptsView.tsx')).toContain('data-testid="opt-out-list"');
+    expect(read('apps/sierra-estates-realty/app/(en)/admin/AdminPortal.tsx')).toContain("case 'bot_scripts'");
+    expect(read('apps/sierra-estates-realty/app/(en)/admin/views/BotScriptsView.tsx')).toContain('data-testid="opt-out-list"');
     expect(read('apps/sierra-estates-realty/lib/admin-nav-access.ts')).toContain('bot_scripts:');
   });
 });

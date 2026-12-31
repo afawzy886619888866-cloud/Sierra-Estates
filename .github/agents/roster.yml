@@ -191,16 +191,16 @@ owners:
       - local_heartbeat
     owns_screens:
       - route: /admin/apps
-        path: apps/sierra-estates-realty/app/admin/apps/
+        path: apps/sierra-estates-realty/app/(en)/admin/apps/
       - route: /admin/bots
-        path: apps/sierra-estates-realty/app/admin/bots/
+        path: apps/sierra-estates-realty/app/(en)/admin/bots/
       - route: /admin/hunter
-        path: apps/sierra-estates-realty/app/admin/hunter/
+        path: apps/sierra-estates-realty/app/(en)/admin/hunter/
       - route: /admin/automations
-        path: apps/sierra-estates-realty/app/api/admin/automations/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/automations/
         note: API-only surface; the automations registry UI is served from it.
       - route: /admin/python-service/health
-        path: apps/sierra-estates-realty/app/api/admin/python-service/health/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/python-service/health/
     never_touch:
       - supabase/migrations/ — any existing file
       - .github/workflows/agent-fleet.yml — CODEOWNERS gate; read it, do not edit it
@@ -319,13 +319,13 @@ owners:
       looking for a table that was never created.
     owns_screens:
       - route: /admin/intelligence
-        path: apps/sierra-estates-realty/app/admin/intelligence/
+        path: apps/sierra-estates-realty/app/(en)/admin/intelligence/
       - route: /admin/knowledge-base
-        path: apps/sierra-estates-realty/app/api/admin/knowledge-base/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/knowledge-base/
       - route: /admin/soul
-        path: apps/sierra-estates-realty/app/api/admin/soul/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/soul/
       - route: /admin/activity
-        path: apps/sierra-estates-realty/app/api/admin/activity/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/activity/
     never_touch:
       - supabase/migrations/ — any existing file
       - The business tables themselves: listings, units, compounds, leads, deals, client_requests, owner_outreach_log. Memory stores facts about them; it does not become their writer.
@@ -450,27 +450,27 @@ owners:
       supabase/schema.sql and the migration chain.
     owns_screens:
       - route: /admin/properties
-        path: apps/sierra-estates-realty/app/admin/properties/
+        path: apps/sierra-estates-realty/app/(en)/admin/properties/
       - route: /admin/units_grid
-        path: apps/sierra-estates-realty/app/admin/units_grid/
+        path: apps/sierra-estates-realty/app/(en)/admin/units_grid/
       - route: /admin/units_studio
-        path: apps/sierra-estates-realty/app/admin/units_studio/
+        path: apps/sierra-estates-realty/app/(en)/admin/units_studio/
       - route: /admin/easy_listing
-        path: apps/sierra-estates-realty/app/admin/easy_listing/
+        path: apps/sierra-estates-realty/app/(en)/admin/easy_listing/
       - route: /admin/pf-approval
-        path: apps/sierra-estates-realty/app/admin/pf-approval/
+        path: apps/sierra-estates-realty/app/(en)/admin/pf-approval/
       - route: /admin/ingest
-        path: apps/sierra-estates-realty/app/api/admin/ingest/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/ingest/
       - route: /admin/inventory-os
-        path: apps/sierra-estates-realty/app/api/admin/inventory-os/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/inventory-os/
       - route: /admin/raw-feed
-        path: apps/sierra-estates-realty/app/api/admin/raw-feed/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/raw-feed/
     never_touch:
       - supabase/migrations/ — any existing file
       - leads, deals, followups, client_requests, client_matches — the CRM owner's
       - owner_outreach_log, owner_outreach_claims, whatsapp_queue, opt_out — the outreach owner's
       - unified_memory — the memory owner's; write facts through MemoryService
-      - apps/sierra-estates-realty/app/(site)/ and components/site/ — the client-pages owner's
+      - apps/sierra-estates-realty/app/(en)/(site)/ and components/site/ — the client-pages owner's
       - .github/workflows/inventory-sync.yml and inventory-snapshot.yml — CODEOWNERS gate
       - pnpm-lock.yaml, pnpm-workspace.yaml, package.json, turbo.json, deploy/
     fits:
@@ -589,11 +589,11 @@ owners:
       - apps/sierra-estates-realty/lib/services/handoff-service.ts
       - apps/sierra-estates-realty/lib/services/negotiation-simulate.ts
       - apps/sierra-estates-realty/lib/morning/owner-match.ts
-      - apps/sierra-estates-realty/app/api/crm/
-      - apps/sierra-estates-realty/app/api/cron/lead-timers/
-      - apps/sierra-estates-realty/app/api/cron/sync-leads/
-      - apps/sierra-estates-realty/app/api/cron/client-matches/
-      - apps/sierra-estates-realty/app/api/cron/expire-reservations/
+      - apps/sierra-estates-realty/app/(en)/api/crm/
+      - apps/sierra-estates-realty/app/(en)/api/cron/lead-timers/
+      - apps/sierra-estates-realty/app/(en)/api/cron/sync-leads/
+      - apps/sierra-estates-realty/app/(en)/api/cron/client-matches/
+      - apps/sierra-estates-realty/app/(en)/api/cron/expire-reservations/
     owns_tables:
       - leads
       - deals
@@ -605,28 +605,28 @@ owners:
       - viewing_feedback
     owns_screens:
       - route: /admin/leads
-        path: apps/sierra-estates-realty/app/admin/leads/
+        path: apps/sierra-estates-realty/app/(en)/admin/leads/
       - route: /admin/pipeline
-        path: apps/sierra-estates-realty/app/admin/pipeline/
+        path: apps/sierra-estates-realty/app/(en)/admin/pipeline/
       - route: /admin/client-requests
-        path: apps/sierra-estates-realty/app/admin/client-requests/
+        path: apps/sierra-estates-realty/app/(en)/admin/client-requests/
       - route: /admin/pf-leads
-        path: apps/sierra-estates-realty/app/admin/pf-leads/
+        path: apps/sierra-estates-realty/app/(en)/admin/pf-leads/
       - route: /admin/demand
-        path: apps/sierra-estates-realty/app/api/admin/demand/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/demand/
       - route: /admin/deals
-        path: apps/sierra-estates-realty/app/api/admin/deals/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/deals/
         note: DealsKanban.tsx and FollowupsQueue.tsx live in app/admin/ and read this route.
       - route: /admin/followups
-        path: apps/sierra-estates-realty/app/api/admin/followups/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/followups/
       - route: /admin/inquiries
-        path: apps/sierra-estates-realty/app/api/admin/inquiries/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/inquiries/
     never_touch:
       - supabase/migrations/ — any existing file
       - listings, units, compounds — the inventory owner's; read them, do not write them
       - owner_outreach_log, whatsapp_queue, opt_out — the outreach owner's
       - unified_memory — the memory owner's
-      - apps/sierra-estates-realty/app/(site)/ and components/site/ — the client-pages owner's
+      - apps/sierra-estates-realty/app/(en)/(site)/ and components/site/ — the client-pages owner's
       - pnpm-lock.yaml, pnpm-workspace.yaml, package.json, turbo.json, deploy/
     fits:
       agent_package: null
@@ -695,8 +695,8 @@ owners:
       decide who sees what. This owner is the custodian of access, which is why
       the auth files carry a CODEOWNERS gate on top of the roster.
     owns_paths:
-      - apps/sierra-estates-realty/app/admin/
-      - apps/sierra-estates-realty/app/api/admin/
+      - apps/sierra-estates-realty/app/(en)/admin/
+      - apps/sierra-estates-realty/app/(en)/api/admin/
       - apps/sierra-estates-realty/components/admin/
       - apps/sierra-estates-realty/lib/admin/
       - apps/sierra-estates-realty/lib/admin-nav-access.ts
@@ -730,23 +730,23 @@ owners:
           ownership, and the console never changes its shape.
     owns_screens:
       - route: /admin/console
-        path: apps/sierra-estates-realty/app/admin/console/
+        path: apps/sierra-estates-realty/app/(en)/admin/console/
       - route: /admin/dashboard
-        path: apps/sierra-estates-realty/app/admin/dashboard/
+        path: apps/sierra-estates-realty/app/(en)/admin/dashboard/
       - route: /admin/today
-        path: apps/sierra-estates-realty/app/admin/today/
+        path: apps/sierra-estates-realty/app/(en)/admin/today/
       - route: /admin/[section]
-        path: apps/sierra-estates-realty/app/admin/[section]/
+        path: apps/sierra-estates-realty/app/(en)/admin/[section]/
       - route: /admin/login
-        path: apps/sierra-estates-realty/app/admin/login/
+        path: apps/sierra-estates-realty/app/(en)/admin/login/
       - route: /admin/tasks
-        path: apps/sierra-estates-realty/app/admin/tasks/
+        path: apps/sierra-estates-realty/app/(en)/admin/tasks/
       - route: /admin/access-requests
-        path: apps/sierra-estates-realty/app/api/admin/access-requests/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/access-requests/
       - route: /admin/audit
-        path: apps/sierra-estates-realty/app/api/admin/audit/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/audit/
       - route: /admin/system-map
-        path: apps/sierra-estates-realty/app/admin/system-map/
+        path: apps/sierra-estates-realty/app/(en)/admin/system-map/
     codeowners_gated_inside_domain:
       paths:
         - apps/sierra-estates-realty/lib/auth.ts
@@ -832,7 +832,7 @@ owners:
       looks and reads to a stranger, and owns nothing that writes a client's
       record.
     owns_paths:
-      - apps/sierra-estates-realty/app/(site)/
+      - apps/sierra-estates-realty/app/(en)/(site)/
       - apps/sierra-estates-realty/components/site/
       - apps/sierra-estates-realty/components/client/
       - apps/sierra-estates-realty/components/Maps/
@@ -842,9 +842,9 @@ owners:
       - apps/sierra-estates-realty/lib/client/
       - apps/sierra-estates-realty/lib/gis/
       - apps/sierra-estates-realty/public/
-      - apps/sierra-estates-realty/app/api/compounds/
-      - apps/sierra-estates-realty/app/api/geo/
-      - apps/sierra-estates-realty/app/api/easy-listing/
+      - apps/sierra-estates-realty/app/(en)/api/compounds/
+      - apps/sierra-estates-realty/app/(en)/api/geo/
+      - apps/sierra-estates-realty/app/(en)/api/easy-listing/
     owns_tables: []
     owns_tables_note: >
       This owner writes no table. A public form posts to a CRM or inventory
@@ -852,50 +852,50 @@ owners:
       a stranger does not hold a database credential.
     owns_screens:
       - route: /
-        path: apps/sierra-estates-realty/app/(site)/
+        path: apps/sierra-estates-realty/app/(en)/(site)/
       - route: /properties
-        path: apps/sierra-estates-realty/app/(site)/properties/
+        path: apps/sierra-estates-realty/app/(en)/(site)/properties/
       - route: /property
-        path: apps/sierra-estates-realty/app/(site)/property/
+        path: apps/sierra-estates-realty/app/(en)/(site)/property/
       - route: /compounds
-        path: apps/sierra-estates-realty/app/(site)/compounds/
+        path: apps/sierra-estates-realty/app/(en)/(site)/compounds/
       - route: /request
-        path: apps/sierra-estates-realty/app/(site)/request/
+        path: apps/sierra-estates-realty/app/(en)/(site)/request/
       - route: /add-request
-        path: apps/sierra-estates-realty/app/(site)/add-request/
+        path: apps/sierra-estates-realty/app/(en)/(site)/add-request/
       - route: /add-listing
-        path: apps/sierra-estates-realty/app/(site)/add-listing/
+        path: apps/sierra-estates-realty/app/(en)/(site)/add-listing/
       - route: /list-property
-        path: apps/sierra-estates-realty/app/(site)/list-property/
+        path: apps/sierra-estates-realty/app/(en)/(site)/list-property/
       - route: /easy-listing
-        path: apps/sierra-estates-realty/app/(site)/easy-listing/
+        path: apps/sierra-estates-realty/app/(en)/(site)/easy-listing/
       - route: /broker
-        path: apps/sierra-estates-realty/app/(site)/broker/
+        path: apps/sierra-estates-realty/app/(en)/(site)/broker/
       - route: /master-map
-        path: apps/sierra-estates-realty/app/(site)/master-map/
+        path: apps/sierra-estates-realty/app/(en)/(site)/master-map/
       - route: /masterplan
-        path: apps/sierra-estates-realty/app/(site)/masterplan/
+        path: apps/sierra-estates-realty/app/(en)/(site)/masterplan/
       - route: /roi
-        path: apps/sierra-estates-realty/app/(site)/roi/
+        path: apps/sierra-estates-realty/app/(en)/(site)/roi/
       - route: /price-index
-        path: apps/sierra-estates-realty/app/(site)/price-index/
+        path: apps/sierra-estates-realty/app/(en)/(site)/price-index/
       - route: /pricing
-        path: apps/sierra-estates-realty/app/(site)/pricing/
+        path: apps/sierra-estates-realty/app/(en)/(site)/pricing/
       - route: /career
-        path: apps/sierra-estates-realty/app/(site)/career/
+        path: apps/sierra-estates-realty/app/(en)/(site)/career/
       - route: /careers
-        path: apps/sierra-estates-realty/app/(site)/careers/
+        path: apps/sierra-estates-realty/app/(en)/(site)/careers/
       - route: /matches
-        path: apps/sierra-estates-realty/app/(site)/matches/
+        path: apps/sierra-estates-realty/app/(en)/(site)/matches/
       - route: /virtual-tour
-        path: apps/sierra-estates-realty/app/(site)/virtual-tour/
+        path: apps/sierra-estates-realty/app/(en)/(site)/virtual-tour/
       - route: /advice
-        path: apps/sierra-estates-realty/app/(site)/advice/
+        path: apps/sierra-estates-realty/app/(en)/(site)/advice/
       - route: /vision
-        path: apps/sierra-estates-realty/app/(site)/vision/
+        path: apps/sierra-estates-realty/app/(en)/(site)/vision/
     never_touch:
       - supabase/migrations/ — any existing file
-      - apps/sierra-estates-realty/app/admin/ and app/api/admin/ — the admin console owner's
+      - apps/sierra-estates-realty/app/(en)/admin/ and app/api/admin/ — the admin console owner's
       - Any table directly — no client-facing code holds a write path to leads, client_requests or listings
       - apps/sierra-estates-realty/lib/inventory/ — the inventory owner's data logic; call the route, do not reimplement it
       - pnpm-lock.yaml, pnpm-workspace.yaml, package.json, turbo.json, deploy/
@@ -993,10 +993,10 @@ owners:
       - apps/sierra-estates-realty/lib/server/telegram-listing-formatter.ts
       - apps/sierra-estates-realty/lib/server/telegram-role-chats.ts
       - services/openwa/
-      - apps/sierra-estates-realty/app/admin/owners_outreach/
-      - apps/sierra-estates-realty/app/admin/owner-intakes/
-      - apps/sierra-estates-realty/app/admin/whatsapp/
-      - apps/sierra-estates-realty/app/admin/bots/
+      - apps/sierra-estates-realty/app/(en)/admin/owners_outreach/
+      - apps/sierra-estates-realty/app/(en)/admin/owner-intakes/
+      - apps/sierra-estates-realty/app/(en)/admin/whatsapp/
+      - apps/sierra-estates-realty/app/(en)/admin/bots/
     owns_tables:
       - owner_outreach_log
       - owner_outreach_claims
@@ -1013,19 +1013,19 @@ owners:
       - bot_scripts
     owns_screens:
       - route: /admin/owners_outreach
-        path: apps/sierra-estates-realty/app/admin/owners_outreach/
+        path: apps/sierra-estates-realty/app/(en)/admin/owners_outreach/
       - route: /admin/owner-intakes
-        path: apps/sierra-estates-realty/app/admin/owner-intakes/
+        path: apps/sierra-estates-realty/app/(en)/admin/owner-intakes/
       - route: /admin/whatsapp
-        path: apps/sierra-estates-realty/app/admin/whatsapp/
+        path: apps/sierra-estates-realty/app/(en)/admin/whatsapp/
       - route: /admin/owner-outreach
-        path: apps/sierra-estates-realty/app/api/admin/owner-outreach/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/owner-outreach/
       - route: /admin/owners-dm
-        path: apps/sierra-estates-realty/app/api/admin/owners-dm/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/owners-dm/
       - route: /admin/owner-negotiations
-        path: apps/sierra-estates-realty/app/api/admin/owner-negotiations/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/owner-negotiations/
       - route: /admin/opt-out
-        path: apps/sierra-estates-realty/app/api/admin/opt-out/
+        path: apps/sierra-estates-realty/app/(en)/api/admin/opt-out/
     never_touch:
       - supabase/migrations/ — any existing file
       - listings, units, compounds — the inventory owner's. An owner reply that changes availability is handed to the inventory owner.
@@ -1139,7 +1139,7 @@ not_built:
     what_exists:
       - workflows/20-broker-sync/sync-scraped-owners-brokers.mjs and sync.js, which normalise scraped owner and broker records into the inventory side.
       - public.broker_sessions and public.broker_memory_entries, which record conversations with the broker brain chat surface.
-      - apps/sierra-estates-realty/app/(site)/broker/BrokerBrainPage.tsx, a broker-facing page.
+      - apps/sierra-estates-realty/app/(en)/(site)/broker/BrokerBrainPage.tsx, a broker-facing page.
     what_is_missing:
       - There is no broker outreach campaign, no broker claim table and no broker dead-letter queue. owner_outreach_log and owner_outreach_claims are owner-only.
       - There is no broker opt-out register separate from opt_out, and no evidence that opt_out is consulted for broker numbers.

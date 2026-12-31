@@ -10,7 +10,7 @@
  * exported and tested here, away from the React tree.
  *
  * Contract with `/api/admin/whatsapp/qr?line=<id>` (see
- * app/api/admin/whatsapp/qr/route.ts):
+ * app/(en)/api/admin/whatsapp/qr/route.ts):
  *   200 { success: true, reachable: true, status, hasQr, qrDataUrl, phone }
  *   502 { success: false, reachable: false, reason, error }
  *   502 { success: false, reachable: true,  reason: 'gateway_auth_error' }

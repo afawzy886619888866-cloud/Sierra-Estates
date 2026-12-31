@@ -25,7 +25,7 @@ jest.mock('@/lib/rag/docs', () => ({
   buildDocsContext: jest.fn().mockResolvedValue(''),
 }));
 
-import { POST } from '@/app/api/agents/openclaw/v1/chat/completions/route';
+import { POST } from '@/app/(en)/api/agents/openclaw/v1/chat/completions/route';
 import { looksLikePhone } from '@/lib/server/openclaw-privacy';
 import { SiteConfig } from '@/lib/config';
 

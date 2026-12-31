@@ -5,14 +5,14 @@ import * as path from 'path';
 describe('Client Page & Public Portal Architecture Test Suite', () => {
   const ROOT_DIR = path.resolve(__dirname, '..');
   const APP_DIR = path.join(ROOT_DIR, 'apps', 'sierra-estates-realty', 'app');
-  const SITE_DIR = path.join(APP_DIR, '(site)');
+  const SITE_DIR = path.join(APP_DIR, '(en)', '(site)');
 
   describe('Public Client Routes & Pages Inventory', () => {
     it('should have root layout.tsx, globals.css, and client error boundaries', () => {
-      expect(fs.existsSync(path.join(APP_DIR, 'layout.tsx'))).toBe(true);
+      expect(fs.existsSync(path.join(APP_DIR, '(en)', 'layout.tsx'))).toBe(true);
       expect(fs.existsSync(path.join(APP_DIR, 'globals.css'))).toBe(true);
-      expect(fs.existsSync(path.join(APP_DIR, 'error.tsx'))).toBe(true);
-      expect(fs.existsSync(path.join(APP_DIR, 'not-found.tsx'))).toBe(true);
+      expect(fs.existsSync(path.join(APP_DIR, '(en)', 'error.tsx'))).toBe(true);
+      expect(fs.existsSync(path.join(APP_DIR, '(en)', 'not-found.tsx'))).toBe(true);
     });
 
     it('should declare all core public routes under app/(site)', () => {
@@ -34,7 +34,7 @@ describe('Client Page & Public Portal Architecture Test Suite', () => {
     });
 
     it('should support dedicated Arabic localized route /ar', () => {
-      expect(fs.existsSync(path.join(APP_DIR, 'ar'))).toBe(true);
+      expect(fs.existsSync(path.join(APP_DIR, '(ar)', 'ar'))).toBe(true);
     });
   });
 

@@ -64,7 +64,7 @@ export function productCode() {
 /** Code that runs on a server (request handlers, server libs, services). */
 export function serverCode() {
   return productCode().filter(
-    (f) => f.includes('/app/api/') || f.includes('/lib/') || f.includes('/services/') || f.includes('/server/'),
+    (f) => f.includes('/app/(en)/api/') || f.includes('/lib/') || f.includes('/services/') || f.includes('/server/'),
   );
 }
 

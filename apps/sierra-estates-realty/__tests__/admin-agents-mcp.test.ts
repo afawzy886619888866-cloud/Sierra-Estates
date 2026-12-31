@@ -1,5 +1,5 @@
-import { GET } from '../app/api/admin/agents/route';
-import { PATCH, DELETE } from '../app/api/admin/agents/[id]/route';
+import { GET } from '../app/(en)/api/admin/agents/route';
+import { PATCH, DELETE } from '../app/(en)/api/admin/agents/[id]/route';
 
 // Mock auth-guard to permit admin in tests
 jest.mock('../lib/server/auth-guard', () => ({

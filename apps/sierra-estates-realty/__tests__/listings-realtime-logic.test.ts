@@ -19,7 +19,7 @@ import {
   applyRealtimeUpdate,
   applyRealtimeDelete,
 } from '@/lib/realtime/listings-realtime-logic';
-import type { RealListing } from '@/app/(site)/properties/PropertiesPage';
+import type { RealListing } from '@/app/(en)/(site)/properties/PropertiesPage';
 
 /* ── fixtures: raw public.listings rows ────────────────────────────────── */
 

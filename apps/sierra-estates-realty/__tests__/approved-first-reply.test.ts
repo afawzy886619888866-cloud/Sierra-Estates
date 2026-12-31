@@ -103,7 +103,7 @@ jest.mock('@/lib/server/p0-inbound-dispatch', () => ({
   dispatchP0InboundToWorkflowRunner: jest.fn().mockResolvedValue(undefined),
 }));
 
-import { POST as pfWebhookPost } from '../app/api/webhooks/property-finder/route';
+import { POST as pfWebhookPost } from '../app/(en)/api/webhooks/property-finder/route';
 
 function leadCreatedRequest(phone: string) {
   return new NextRequest('https://sierra-estates.net/api/webhooks/property-finder', {

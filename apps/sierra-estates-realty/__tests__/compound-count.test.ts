@@ -20,7 +20,7 @@ const read = (rel: string) => fs.readFileSync(path.join(APP, rel), 'utf-8');
 
 describe('hero compound badge', () => {
   it('is told the length of the list the map draws from', () => {
-    const page = read('app/(site)/HomePage.tsx');
+    const page = read('app/(en)/(site)/HomePage.tsx');
     // Dec 2026: the map draws only compounds with a verified point, so the map
     // list comes from PINNED_COMPOUNDS (generated from the sheet), not HZDATA.
     expect(page).toContain('areas={mapAreas}');
@@ -43,7 +43,7 @@ describe('hero compound badge', () => {
   });
 
   it('has no second, divergent total in the page', () => {
-    const page = read('app/(site)/HomePage.tsx');
+    const page = read('app/(en)/(site)/HomePage.tsx');
     expect(page).not.toContain('allCompounds.length || 38');
     // The stats strip carried its own hardcoded 38 in the text and in the
     // counter attribute. It reads the same list now.

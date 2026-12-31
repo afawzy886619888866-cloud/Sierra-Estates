@@ -29,7 +29,7 @@ jest.mock('@google/generative-ai', () => ({
 
 import { runRagRetrievalHarness, RAG_BENCHMARK_QUERIES } from '../lib/server/rag-harness';
 import { evaluateRagThresholds } from '../lib/server/rag-thresholds';
-import { GET as runHarnessGET } from '@/app/api/internal/run-harness/route';
+import { GET as runHarnessGET } from '@/app/(en)/api/internal/run-harness/route';
 
 /** The golden set is category-ordered; tests with Hyde Park fixtures pin the query by id. */
 const hydeParkQuery = RAG_BENCHMARK_QUERIES.find((q) => q.id === 'rag-ar-hyde-park-sale')!;

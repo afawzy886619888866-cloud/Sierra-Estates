@@ -95,21 +95,21 @@ function post(path: string, headers: Record<string, string>, body: unknown = {})
 const CASES = [
   {
     name: '/api/webhooks/whatsapp',
-    module: '../app/api/webhooks/whatsapp/route',
+    module: '../app/(en)/api/webhooks/whatsapp/route',
     envVar: 'SBR_SECRET_KEY',
     header: 'x-sbr-secret-key',
     path: '/api/webhooks/whatsapp',
   },
   {
     name: '/api/ingest/whatsapp',
-    module: '../app/api/ingest/whatsapp/route',
+    module: '../app/(en)/api/ingest/whatsapp/route',
     envVar: 'SBR_SECRET_KEY',
     header: 'x-sbr-secret-key',
     path: '/api/ingest/whatsapp',
   },
   {
     name: '/api/telegram/webhook',
-    module: '../app/api/telegram/webhook/route',
+    module: '../app/(en)/api/telegram/webhook/route',
     envVar: 'TELEGRAM_WEBHOOK_SECRET',
     header: 'x-telegram-bot-api-secret-token',
     path: '/api/telegram/webhook',
@@ -245,7 +245,7 @@ describe('/api/ingest/whatsapp — handler reached with a valid secret', () => {
   it('parses and stores a listing once past the guard', async () => {
     setEnv('SBR_SECRET_KEY', 'right-secret');
     parseMessage.mockResolvedValue({ isListing: true, price: 45000, compound: 'Eastown' });
-    const POST = await loadRoute('../app/api/ingest/whatsapp/route', 'production');
+    const POST = await loadRoute('../app/(en)/api/ingest/whatsapp/route', 'production');
 
     const res = await POST(
       post(
@@ -262,7 +262,7 @@ describe('/api/ingest/whatsapp — handler reached with a valid secret', () => {
 
   it('rejects an authenticated request with no message content as 400, not 401', async () => {
     setEnv('SBR_SECRET_KEY', 'right-secret');
-    const POST = await loadRoute('../app/api/ingest/whatsapp/route', 'production');
+    const POST = await loadRoute('../app/(en)/api/ingest/whatsapp/route', 'production');
 
     const res = await POST(post('/api/ingest/whatsapp', { 'x-sbr-secret-key': 'right-secret' }, {}));
 
@@ -273,7 +273,7 @@ describe('/api/ingest/whatsapp — handler reached with a valid secret', () => {
 describe('/api/webhooks/whatsapp — handler reached with a valid secret', () => {
   it('records a heartbeat and routes a group message to the parser', async () => {
     setEnv('SBR_SECRET_KEY', 'right-secret');
-    const POST = await loadRoute('../app/api/webhooks/whatsapp/route', 'production');
+    const POST = await loadRoute('../app/(en)/api/webhooks/whatsapp/route', 'production');
 
     const res = await POST(
       post(

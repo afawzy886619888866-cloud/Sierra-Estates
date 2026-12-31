@@ -6,7 +6,7 @@ import { isAdminConsoleRole } from '../apps/sierra-estates-realty/lib/server/aut
 
 describe('Admin Page & Portal Architecture Test Suite', () => {
   const ROOT_DIR = path.resolve(__dirname, '..');
-  const ADMIN_DIR = path.join(ROOT_DIR, 'apps', 'sierra-estates-realty', 'app', 'admin');
+  const ADMIN_DIR = path.join(ROOT_DIR, 'apps', 'sierra-estates-realty', 'app', '(en)', 'admin');
   const VIEWS_DIR = path.join(ADMIN_DIR, 'views');
 
   describe('Admin Portal File Structure & View Inventory', () => {
@@ -16,7 +16,7 @@ describe('Admin Page & Portal Architecture Test Suite', () => {
       expect(fs.existsSync(path.join(ADMIN_DIR, 'page.tsx'))).toBe(true);
     });
 
-    it('should declare all core management views in app/admin/views', () => {
+    it('should declare all core management views in app/(en)/admin/views', () => {
       const requiredViews = [
         'DashboardView.tsx',
         'ListingsView.tsx',

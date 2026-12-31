@@ -2,7 +2,7 @@
  * R12 — a locale tree must not silently fall behind its sibling (RULES.md).
  *
  * The failure: every /ar page rendered a white-on-white header because
- * app/ar/layout.tsx loaded two stylesheets while app/(site)/layout.tsx loaded
+ * app/(ar)/ar/layout.tsx loaded two stylesheets while app/(en)/(site)/layout.tsx loaded
  * seven, and the dark header gradient came from one the Arabic tree never
  * loaded. Nobody noticed until the navigation was unreadable.
  *
@@ -15,8 +15,8 @@ import { main, readText, isEntrypoint } from './lib.mjs';
 export const id = 'r12-locale-stylesheets';
 export const title = 'the Arabic tree loads what the site tree loads, or the gap is declared';
 
-const SITE = 'apps/sierra-estates-realty/app/(site)/layout.tsx';
-const AR = 'apps/sierra-estates-realty/app/ar/layout.tsx';
+const SITE = 'apps/sierra-estates-realty/app/(en)/(site)/layout.tsx';
+const AR = 'apps/sierra-estates-realty/app/(ar)/ar/layout.tsx';
 
 /** Gaps that exist today, with the reason each is safe to leave open. */
 const DECLARED_GAPS = new Map([

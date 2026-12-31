@@ -40,7 +40,7 @@ jest.mock('@sierra-estates/db', () => ({
   insertRecord: jest.fn().mockResolvedValue({}),
 }));
 
-import { GET as routeGet, POST as routePost } from '../app/api/admin/inventory-ai/route';
+import { GET as routeGet, POST as routePost } from '../app/(en)/api/admin/inventory-ai/route';
 
 function makeNextRequest(url: string, init?: RequestInit): NextRequest {
   return new Request(url, init) as unknown as NextRequest;

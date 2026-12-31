@@ -37,7 +37,7 @@ describe('POST /api/orchestrate', () => {
   let POST: (req: NextRequest) => Promise<Response>;
 
   beforeAll(async () => {
-    ({ POST } = await import('@/app/api/orchestrate/route'));
+    ({ POST } = await import('@/app/(en)/api/orchestrate/route'));
   });
 
   test('returns 401 when X-SBR-SECRET-KEY is missing', async () => {

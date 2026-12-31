@@ -34,7 +34,7 @@ const ALLOW = new Map([
     'ids a message it has just sent: the provider id when there is one, a labelled SIMULATED_ id in the simulation branch',
   ],
   [
-    'apps/sierra-estates-realty/app/api/admin/deals/route.ts',
+    'apps/sierra-estates-realty/app/(en)/api/admin/deals/route.ts',
     'mints the id of a NEW deal row once, at insert; nothing re-reads the row by a re-derived id',
   ],
   [

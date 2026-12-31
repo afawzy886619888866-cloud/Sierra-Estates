@@ -7,7 +7,7 @@
  * with a real image, how many 404 or placeholder."
  *
  * This asks exactly that, for the image the card shows. The card uses
- * `img || images[0]` (the mapping in app/api/listings/route.ts), so this checks
+ * `img || images[0]` (the mapping in app/(en)/api/listings/route.ts), so this checks
  * that one URL per unit and nothing else. It reads; it never writes.
  *
  * Classes:

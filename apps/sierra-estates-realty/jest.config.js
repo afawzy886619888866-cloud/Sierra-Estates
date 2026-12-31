@@ -29,7 +29,7 @@ const config = {
   },
   collectCoverageFrom: [
     'lib/**/*.{ts,tsx}',
-    'app/api/**/*.{ts,tsx}',
+    'app/(en)/api/**/*.{ts,tsx}',
     '!**/*.d.ts',
     '!**/node_modules/**',
     '!**/.next/**',

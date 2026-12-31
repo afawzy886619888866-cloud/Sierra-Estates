@@ -11,7 +11,7 @@
  * The rule has three parts, and this guard holds all three:
  *
  *   1. the artifact names the commit it was built from, so the served bytes can
- *      be asked (app/api/version/route.ts, fed by NEXT_PUBLIC_BUILD_SHA at
+ *      be asked (app/(en)/api/version/route.ts, fed by NEXT_PUBLIC_BUILD_SHA at
  *      build time);
  *   2. the deploy asks the served bytes and fails on a mismatch
  *      (scripts/verify-served-commit.mjs in the deploy workflow);
@@ -25,7 +25,7 @@ export const id = 'r30-deploy-proves-served-commit';
 export const title = 'a deploy is proven by the served commit, not by its own report';
 
 const WORKFLOW = '.github/workflows/deploy-cloudflare.yml';
-const ROUTE = 'apps/sierra-estates-realty/app/api/version/route.ts';
+const ROUTE = 'apps/sierra-estates-realty/app/(en)/api/version/route.ts';
 const SCRIPT = 'scripts/verify-served-commit.mjs';
 const VERIFY_STEP = /name:\s*(?:Verify|Prove|Read-back)/i;
 

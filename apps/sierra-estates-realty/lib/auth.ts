@@ -253,7 +253,7 @@ export function tryDemoLogin(email: string, password: string): Session | null {
   // This path previously accepted a hardcoded list of passwords — including
   // "admin", "password", "123456" and "12345678" — and its final condition was
   // `... || isKnownStaffPass`, which made the email check irrelevant. The route
-  // calling it (app/api/auth/route.ts, Path C) has no environment gate, so any
+  // calling it (app/(en)/api/auth/route.ts, Path C) has no environment gate, so any
   // POST /api/auth with any email and one of those passwords was issued a signed
   // session cookie with role "admin" in production. The list is gone.
   //

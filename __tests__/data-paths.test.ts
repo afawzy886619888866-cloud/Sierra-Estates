@@ -95,7 +95,7 @@ interface DeclaredPath {
 const PATHS: DeclaredPath[] = [
   {
     id: 'property-finder',
-    receiver: 'apps/sierra-estates-realty/app/api/properties/sync/route.ts',
+    receiver: 'apps/sierra-estates-realty/app/(en)/api/properties/sync/route.ts',
     writes: ['listings'],
     lands: 'listings',
     via: "upsertCanonicalListing('property_finder'",
@@ -103,7 +103,7 @@ const PATHS: DeclaredPath[] = [
   },
   {
     id: 'whatsapp-harvest',
-    receiver: 'apps/sierra-estates-realty/app/api/ingest/whatsapp/route.ts',
+    receiver: 'apps/sierra-estates-realty/app/(en)/api/ingest/whatsapp/route.ts',
     writes: ['broker_listings'],
     lands: 'listings',
     via: "upsertCanonicalListing('whatsapp_scrape'",
@@ -111,7 +111,7 @@ const PATHS: DeclaredPath[] = [
   },
   {
     id: 'direct-intake',
-    receiver: 'apps/sierra-estates-realty/app/api/easy-listing/route.ts',
+    receiver: 'apps/sierra-estates-realty/app/(en)/api/easy-listing/route.ts',
     writes: ['listings', 'map_sheet_entries'],
     via: "insertRecord<{ id: string }>('listings'",
     readBy: 'GET /api/admin/listings',
@@ -124,7 +124,7 @@ const PATHS: DeclaredPath[] = [
   },
   {
     id: 'site-inquiry',
-    receiver: 'apps/sierra-estates-realty/app/api/inquiries/route.ts',
+    receiver: 'apps/sierra-estates-realty/app/(en)/api/inquiries/route.ts',
     writes: ['inquiries', 'leads'],
     via: "insertRecord<{ id: string }>('inquiries'",
     readBy: 'GET /api/admin/leads',
@@ -179,9 +179,9 @@ const PATHS: DeclaredPath[] = [
  * in the repo, which is exactly where a wrong write would hurt most.
  */
 const UNOWNED_RECEIVERS = [
-  'apps/sierra-estates-realty/app/api/properties/sync/route.ts',
-  'apps/sierra-estates-realty/app/api/ingest/whatsapp/route.ts',
-  'apps/sierra-estates-realty/app/api/inquiries/route.ts',
+  'apps/sierra-estates-realty/app/(en)/api/properties/sync/route.ts',
+  'apps/sierra-estates-realty/app/(en)/api/ingest/whatsapp/route.ts',
+  'apps/sierra-estates-realty/app/(en)/api/inquiries/route.ts',
   'workflows/03-media-harvester/index.js',
 ];
 
@@ -333,7 +333,7 @@ describe('B. outbound: every declared table has one owner, every receiver a home
  * ──────────────────────────────────────────────────────────────────────────── */
 
 describe('C. privacy: the public surface never reads a phone column', () => {
-  const PUBLIC_ROOTS = ['apps/sierra-estates-realty/app/(site)', 'apps/sierra-estates-realty/components/site'];
+  const PUBLIC_ROOTS = ['apps/sierra-estates-realty/app/(en)/(site)', 'apps/sierra-estates-realty/components/site'];
   const PHONE_COLUMNS = /(owner_phone|broker_phone|ownerPhone|brokerPhone)/;
 
   function walk(target: string, out: string[] = []): string[] {

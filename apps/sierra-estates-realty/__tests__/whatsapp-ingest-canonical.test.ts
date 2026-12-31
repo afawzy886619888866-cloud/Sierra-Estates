@@ -101,7 +101,7 @@ jest.mock('@/lib/server/google-ai', () => ({
   GoogleAIService: { generateContent: jest.fn() },
 }));
 
-import { POST } from '../app/api/ingest/whatsapp/route';
+import { POST } from '../app/(en)/api/ingest/whatsapp/route';
 import { NextRequest } from 'next/server';
 
 const mocked = jest.requireMock('@sierra-estates/db') as {

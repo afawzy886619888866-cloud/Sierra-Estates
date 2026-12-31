@@ -709,7 +709,7 @@ export interface WhatsAppOutreachConfig {
 }
 
 // ─── Property Owners (CRM/PF sync) ───────────────────────────────────
-// Written by app/api/crm/property-finder on unit import. Keyed by phone
+// Written by app/(en)/api/crm/property-finder on unit import. Keyed by phone
 // (cleanMobileId) as the doc ID — one owner doc per phone number.
 
 export interface Owner extends BaseDocument {
@@ -720,7 +720,7 @@ export interface Owner extends BaseDocument {
 
 // ─── Viewing Requests (inbound, pre-confirmation) ────────────────────
 // Distinct from `Viewing` (COLLECTIONS.viewings): this is the raw inbound
-// request from the public site (app/api/viewing-requests); once an agent
+// request from the public site (app/(en)/api/viewing-requests); once an agent
 // schedules it, a Viewing row is created.
 
 export type ViewingRequestStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed';
@@ -738,7 +738,7 @@ export interface ViewingRequest extends BaseDocument {
 }
 
 // ─── Follow-ups (agent task management) ──────────────────────────────
-// app/api/admin/followups. Each agent sees their own; admins see all.
+// app/(en)/api/admin/followups. Each agent sees their own; admins see all.
 
 export type FollowupType = 'call' | 'whatsapp' | 'email' | 'meeting' | 'viewing' | 'other';
 export type FollowupStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled' | 'overdue';
@@ -757,7 +757,7 @@ export interface Followup extends BaseDocument {
 }
 
 // ─── Pages (public-site CMS) ─────────────────────────────────────────
-// app/api/admin/pages (write) + app/api/pages/[slug] (public read).
+// app/(en)/api/admin/pages (write) + app/(en)/api/pages/[slug] (public read).
 // Lets admins edit public-site copy without a code deploy.
 
 export type PageSlug =
@@ -774,7 +774,7 @@ export interface Page extends BaseDocument {
 }
 
 // ─── Knowledge Base (AI agent reference notes) ───────────────────────
-// app/api/admin/knowledge-base. Falls back to scanning the Obsidian vault
+// app/(en)/api/admin/knowledge-base. Falls back to scanning the Obsidian vault
 // locally when this collection is empty (dev mode).
 
 export interface KnowledgeBaseEntry extends BaseDocument {
@@ -786,7 +786,7 @@ export interface KnowledgeBaseEntry extends BaseDocument {
 }
 
 // ─── Bot Commands (operator control plane) ───────────────────────────
-// app/api/admin/bots. Bots (whatsapp-scraper, n8n, the orchestration
+// app/(en)/api/admin/bots. Bots (whatsapp-scraper, n8n, the orchestration
 // agents) poll/subscribe to this queue; their live status is a sibling
 // doc at system_status/{botId} (see SystemStatus below).
 
@@ -803,7 +803,7 @@ export interface BotCommand extends BaseDocument {
 
 // ─── System Status (per-bot heartbeat doc, NOT a collection) ─────────
 // Doc path: system_status/{botId} — written by WhatsAppStatusService,
-// the scraper heartbeat, and app/api/admin/bots. Not added to COLLECTIONS
+// the scraper heartbeat, and app/(en)/api/admin/bots. Not added to COLLECTIONS
 // since callers address it by doc path, not a queried collection.
 
 export interface SystemStatus {
@@ -828,8 +828,8 @@ export interface FailedOrchestration {
 }
 
 // ─── Search Queries (semantic-search analytics) ──────────────────────
-// Populated by app/api/search/semantic; aggregated by
-// app/api/admin/search-insights.
+// Populated by app/(en)/api/search/semantic; aggregated by
+// app/(en)/api/admin/search-insights.
 
 export interface SearchQueryLog {
   query: string;

@@ -1,7 +1,7 @@
 /**
  * Owner-privacy redaction helpers — the single shared implementation of the
  * repo's concierge doctrine (precedent: scripts/sanitize-public-downloads.mjs
- * and app/api/inventory/download/route.ts), applied to every surface that
+ * and app/(en)/api/inventory/download/route.ts), applied to every surface that
  * can reach owner-adjacent data:
  *   · /api/inventory (description free-text scrub)
  *   · /api/listings + /api/listings/spatial (description scrub)

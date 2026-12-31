@@ -40,12 +40,12 @@ const TEXT_EXTENSIONS = new Set([
 ]);
 
 const PUBLIC_SURFACE_PREFIXES = [
-  'apps/sierra-estates-realty/app/(site)/',
-  'apps/sierra-estates-realty/app/ar/',
-  'apps/sierra-estates-realty/app/u/',
+  'apps/sierra-estates-realty/app/(en)/(site)/',
+  'apps/sierra-estates-realty/app/(ar)/ar/',
+  'apps/sierra-estates-realty/app/(en)/u/',
   'apps/sierra-estates-realty/components/site/',
   'apps/sierra-estates-realty/components/client/',
-  'apps/sierra-estates-realty/app/api/feeds/',
+  'apps/sierra-estates-realty/app/(en)/api/feeds/',
 ];
 
 const PUBLIC_OWNER_PHONE_ALLOWED = new Set([

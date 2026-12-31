@@ -2,7 +2,7 @@
  * Phase 10 (CRM PIPELINE) — lead automation timers.
  *
  * Pure decision logic (unit-testable, no I/O) + the cron entry point lives at
- * app/api/cron/lead-timers/route.ts.
+ * app/(en)/api/cron/lead-timers/route.ts.
  *
  * Rules:
  *   1. A lead parked in a pre-handover stage longer than that stage's SLA

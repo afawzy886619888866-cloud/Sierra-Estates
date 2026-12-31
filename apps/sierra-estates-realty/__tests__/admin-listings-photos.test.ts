@@ -20,7 +20,7 @@ jest.mock('@/lib/services/StorageService', () => ({
   },
 }));
 
-import { POST } from '../app/api/admin/listings/photos/route';
+import { POST } from '../app/(en)/api/admin/listings/photos/route';
 import { NextRequest } from 'next/server';
 import { verifyPortalRequest } from '@/lib/server/auth-guard';
 import { StorageService } from '@/lib/services/StorageService';
