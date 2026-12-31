@@ -278,9 +278,7 @@ const NOT_A_UNIT_PHOTO_HOSTS = new Set([
   'drive.usercontent.google.com',
   'docs.google.com',
 ]);
-const ACTIVE_SUPABASE_HOST = 'tyubilswpgmyjiaiyogh.supabase.co';
-const isNonCanonicalSupabaseHost = (host) =>
-  host.endsWith('.supabase.co') && host !== ACTIVE_SUPABASE_HOST;
+const DEAD_MEDIA_HOSTS = ['gaxfqcietzoonlmatiot.supabase.co'];
 
 export function isUsableSheetPhoto(value) {
   if (typeof value !== 'string') return false;
@@ -298,8 +296,7 @@ export function isUsableSheetPhoto(value) {
   if (STOCK_PHOTO_PATTERNS.some((p) => lower.includes(p))) return false;
   const host = url.hostname.toLowerCase();
   if (NOT_A_UNIT_PHOTO_HOSTS.has(host)) return false;
-  if (isNonCanonicalSupabaseHost(host)) return false;
-  if (host.endsWith('.supabase.co') && url.pathname.includes('/storage/')) return false;
+  if (DEAD_MEDIA_HOSTS.includes(host)) return false;
   return true;
 }
 
@@ -450,6 +447,24 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
       });
     }
     const photos = parsePhotos(at('photos'));
+    // THE SHEET HAS TWO PHONE COLUMNS AND USUALLY ONLY ONE IS FILLED
+    // (2026-12-31). Owner_Phone is blank on most rows while Phone carries the
+    // number - 4,995 of 7,206 rows. columnIndex() resolves a field to the FIRST
+    // alias column it finds, so at('ownerPhone') read the blank Owner_Phone cell
+    // and returned '': the row went to the database with no contact, the gate
+    // held the unit for "no owner contact", and the storefront lost the unit.
+    // Read every alias and take the first that carries digits.
+    const firstPhoneCell = () => {
+      for (const name of ['Owner_Phone', 'Phone']) {
+        const idx = header.findIndex((h) => normalizeKey(h) === normalizeKey(name));
+        if (idx < 0) continue;
+        const value = String(raw[idx] ?? '').trim();
+        if (/\d/.test(value)) return value;
+      }
+      return '';
+    };
+    // The number this row will carry, or '' when no cell says anything usable.
+    const ownerPhone = normalizePhone(firstPhoneCell());
     // Only a cell that carries a URL the site would show counts as "the sheet
     // has a photo". A stock picture, a bare "https://" or the words "No
     // Photos" are not new information about this unit.
@@ -517,7 +532,15 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
       furnishing_status: at('furnishing') || null,
       floor: at('floor') || null,
       owner_type: /broker|وسيط/.test(at('advertiser').toLowerCase()) ? 'broker' : 'owner',
-      owner_phone: normalizePhone(at('ownerPhone')) || null,
+      // THE PHONE IS WRITTEN ONLY WHEN THE SHEET HAS ONE (2026-12-31).
+      // Same rule as the photos below, and for the same reason: PostgREST
+      // merges duplicates column by column, so a key that is present is a write
+      // and a key that is absent is untouched. An empty or unusable cell
+      // therefore leaves the number already on the row alone instead of erasing
+      // it. Without this the nightly run wiped the 59 contacts backfilled from
+      // this same sheet at 01:41Z on 2026-12-31, the gate re-judged those rows
+      // as having no contact, and the storefront fell from 140 back to 86.
+      ...(ownerPhone ? { owner_phone: ownerPhone } : {}),
       description: at('description') || null,
       // PHOTOS ARE ONLY WRITTEN WHEN THE SHEET HAS SOME (2026-12-30).
       // PostgREST merges duplicates column by column, so a key that is present
