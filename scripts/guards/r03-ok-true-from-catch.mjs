@@ -23,7 +23,7 @@ const WRITE_IN_BODY = /\b(insertRecord|insertRecords|updateRecord|updateRecordsW
  */
 const ALLOW = new Map([
   [
-    'apps/sierra-estates-realty/app/api/telegram/webhook/route.ts',
+    'apps/sierra-estates-realty/app/(en)/api/telegram/webhook/route.ts',
     'a duplicate update id means Telegram replayed an update we already handled; ok:true with deduplicated:true is the truth there',
   ],
 ]);

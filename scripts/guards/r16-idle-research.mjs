@@ -42,7 +42,7 @@ import { main, readText, trackedFiles, isEntrypoint } from './lib.mjs';
 export const id = 'r16-idle-research';
 export const title = 'idle free budget is spent on the business, and never on a paid key';
 
-const ROUTE = 'apps/sierra-estates-realty/app/api/cron/research-sweep/route.ts';
+const ROUTE = 'apps/sierra-estates-realty/app/(en)/api/cron/research-sweep/route.ts';
 const RUNNER = 'scripts/research-sweep-run.mjs';
 const WORKFLOW = '.github/workflows/research-sweep.yml';
 const CORE = 'apps/sierra-estates-realty/lib/server/research/core.ts';
@@ -50,9 +50,9 @@ const LEDGER = 'apps/sierra-estates-realty/lib/server/research/ledger.ts';
 const FLEET = 'agents/fleet.json';
 const JOBS = 'apps/sierra-estates-realty/lib/server/automation-jobs.ts';
 const DISPATCH = 'apps/sierra-estates-realty/lib/server/cron-dispatch.ts';
-const INGEST_ROUTE = 'apps/sierra-estates-realty/app/api/cron/research-ingest/route.ts';
+const INGEST_ROUTE = 'apps/sierra-estates-realty/app/(en)/api/cron/research-ingest/route.ts';
 const SWEEP_SOURCE = 'apps/sierra-estates-realty/lib/inventory/sweep-source.ts';
-const QUEUE_ROUTE = 'apps/sierra-estates-realty/app/api/admin/queue/needs-media/route.ts';
+const QUEUE_ROUTE = 'apps/sierra-estates-realty/app/(en)/api/admin/queue/needs-media/route.ts';
 const BENCHMARK_MODULE = 'apps/sierra-estates-realty/lib/server/research/market-benchmark.ts';
 const BENCHMARK_DATA = 'ops/research/market-benchmark-2026-12-22.json';
 
