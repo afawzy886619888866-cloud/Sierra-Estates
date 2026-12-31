@@ -51,7 +51,17 @@ INSTANCE_LINE_MAP = {name: f"line-{i + 1}" for i, name in enumerate(INSTANCES)}
 
 SHEET_ID = os.getenv("UNITS_SHEET_ID", "1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY")
 SHEET_GID = os.getenv("UNITS_SHEET_GID", "1734301610")
-SHEET_CSV_URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=out:csv&gid={SHEET_GID}"
+
+# The master sheet is private (2026-12-31): the anonymous gviz/export URL this
+# lane used to build returns 401, and a 401 inside pd.read_csv looks like a
+# transient network error, so the lane retried three times and carried on with
+# no rows. The URL now comes from the station config (scripts/gateway/
+# sierra-config.ps1), which resolves it through the service account, and there
+# is no anonymous fallback here at all.
+SHEET_CSV_URL = os.getenv("SHEET_CSV_URL", "").strip()
+SHEET_SA_KEY_PATH = os.getenv("SHEET_SA_KEY_PATH", "").strip()
+SHEET_AUTH_TOKEN = os.getenv("SHEET_AUTH_TOKEN", "").strip()
+SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly"
 
 CHECKPOINT_FILE = "sierra_checkpoint.json"
 MASTER_DB_FILE = "Sierra_Estates_Master_Units.xlsx"
@@ -104,10 +114,88 @@ def detect_phone_col(df):
             return col
     return df.columns[1] if len(df.columns) > 1 else df.columns[0]
 
+def _mint_sheet_token():
+    """A Sheets access token from the station's service-account key file.
+
+    Signing RS256 needs `cryptography`; when it is absent the lane says so by
+    name instead of retrying a request that cannot succeed. An operator-supplied
+    SHEET_AUTH_TOKEN is used first, so a station without the package still works
+    for as long as that token lives.
+    """
+    if SHEET_AUTH_TOKEN:
+        return SHEET_AUTH_TOKEN
+    if not SHEET_SA_KEY_PATH:
+        raise RuntimeError(
+            "no Google credential: set SHEET_SA_KEY_PATH to a service-account key file "
+            "(or GOOGLE_APPLICATION_CREDENTIALS, which the gateway maps to it) or "
+            "SHEET_AUTH_TOKEN to a live access token. The master sheet is private."
+        )
+    try:
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import padding
+    except ImportError:
+        raise RuntimeError(
+            "SHEET_SA_KEY_PATH is set but the `cryptography` package is not installed, so the "
+            "service-account JWT cannot be signed. Install it (pip install cryptography) or set "
+            "SHEET_AUTH_TOKEN."
+        )
+    import base64 as _b64
+    import urllib.parse
+
+    def _b64url(raw: bytes) -> str:
+        return _b64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+    with open(SHEET_SA_KEY_PATH, "rb") as fh:
+        key = json.load(fh)
+    now = int(time.time())
+    header = _b64url(json.dumps({"alg": "RS256", "typ": "JWT"}, separators=(",", ":")).encode())
+    claims = _b64url(json.dumps({
+        "iss": key["client_email"],
+        "scope": SHEETS_SCOPE,
+        "aud": "https://oauth2.googleapis.com/token",
+        "iat": now,
+        "exp": now + 3600,
+    }, separators=(",", ":")).encode())
+    unsigned = f"{header}.{claims}"
+    private_key = serialization.load_pem_private_key(key["private_key"].encode(), password=None)
+    signature = private_key.sign(unsigned.encode(), padding.PKCS1v15(), hashes.SHA256())
+    body = urllib.parse.urlencode({
+        "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        "assertion": f"{unsigned}.{_b64url(signature)}",
+    })
+    res = requests.post("https://oauth2.googleapis.com/token", data=body, timeout=30)
+    if res.status_code != 200 or "access_token" not in res.json():
+        raise RuntimeError(f"service-account token exchange failed (HTTP {res.status_code}): {res.text[:200]}")
+    return res.json()["access_token"]
+
+
 def fetch_sheet_data(retries=3):
+    if not SHEET_CSV_URL:
+        print("[Sheet Sync] No sheet reader configured (SHEET_CSV_URL is empty). The master sheet is "
+              "private; the gateway config resolves the URL through the service account. Refusing to "
+              "fall back to the anonymous gviz URL, which returns 401.")
+        return None
     for attempt in range(retries):
         try:
-            df = pd.read_csv(SHEET_CSV_URL, dtype=str)
+            if "sheets.googleapis.com/v4/" in SHEET_CSV_URL:
+                token = _mint_sheet_token()
+                res = requests.get(SHEET_CSV_URL, headers={"Authorization": f"Bearer {token}"}, timeout=45)
+                if res.status_code != 200:
+                    raise RuntimeError(f"Sheets API HTTP {res.status_code}: {res.text[:200]}")
+                values = (res.json().get("valueRanges") or [{}])[0].get("values") or []
+                if len(values) < 2:
+                    raise RuntimeError("Sheets API returned no rows for the master tab")
+                header, *body = values
+                df = pd.DataFrame(body, columns=[str(c).strip() for c in header], dtype=str)
+            else:
+                headers = {}
+                if SHEET_AUTH_TOKEN or SHEET_SA_KEY_PATH:
+                    headers["Authorization"] = f"Bearer {_mint_sheet_token()}"
+                res = requests.get(SHEET_CSV_URL, headers=headers, timeout=45)
+                if res.status_code != 200:
+                    raise RuntimeError(f"sheet fetch HTTP {res.status_code}: {res.text[:200]}")
+                from io import StringIO
+                df = pd.read_csv(StringIO(res.text), dtype=str)
             df.columns = [str(c).strip() for c in df.columns]
             return df
         except Exception as e:
