@@ -18,6 +18,7 @@ import {
   STORABLE_STATUSES,
   statusForLabel,
 } from '../apps/sierra-estates-realty/lib/admin/listing-status';
+import { mapSpaToListingPatch } from '../apps/sierra-estates-realty/lib/server/admin-spa-mappers';
 
 const ROOT = path.resolve(__dirname, '..');
 const APP = path.join(ROOT, 'apps/sierra-estates-realty');
@@ -90,5 +91,20 @@ describe('both callers refuse before they write', () => {
     expect(guard).toBeGreaterThan(-1);
     expect(source).toContain("error: 'status_not_settable'");
     expect(guard).toBeLessThan(source.indexOf("updateRecord('listings', id"));
+  });
+});
+
+describe('the route applies the decision instead of letting the mapper clamp', () => {
+  it('the mapper alone still clamps Rented to active, which is why the route must override', () => {
+    // The clamp is not a bug in the mapper: it exists so an unknown value cannot
+    // violate the status constraint. It becomes a lie only when it is the last
+    // word on a value a person chose.
+    expect(mapSpaToListingPatch({ status: 'Rented' }).status).toBe('active');
+    expect(statusForLabel('Rented')).toMatchObject({ ok: true, status: 'rented' });
+  });
+
+  it('the route assigns the decided status to the patch it writes', () => {
+    const source = fs.readFileSync(ROUTE, 'utf8');
+    expect(source).toContain('patch.status = statusDecision.status');
   });
 });

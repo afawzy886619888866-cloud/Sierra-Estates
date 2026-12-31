@@ -60,11 +60,18 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     // active. A write that lands the wrong value is worse than one that fails: it
     // leaves a trail that reads as success. The label-to-status rule lives in
     // lib/admin/listing-status.ts, where it is tested without a client.
-    if (typeof patchSource.status === 'string') {
-      const decision = statusForLabel(patchSource.status);
-      if (!decision.ok) {
-        return NextResponse.json({ error: 'status_not_settable', reason: decision.reason }, { status: 400 });
-      }
+    //
+    // The decision is APPLIED, not merely checked (2026-12-31, second miss): the
+    // first version refused what it could not map and then let the mapper clamp
+    // what it could, so Rented was accepted here and written as 'active' below.
+    // Validating a value and then not using it is the same lie one layer down.
+    const statusDecision =
+      typeof patchSource.status === 'string' ? statusForLabel(patchSource.status) : null;
+    if (statusDecision && !statusDecision.ok) {
+      return NextResponse.json({ error: 'status_not_settable', reason: statusDecision.reason }, { status: 400 });
+    }
+    if (statusDecision?.ok) {
+      patch.status = statusDecision.status;
     }
 
     // A person confirming the unit is still available moves the freshness clock.
