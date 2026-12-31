@@ -11,6 +11,7 @@ import {
 } from '@/lib/prompts/leila';
 import { isSupabaseStorageUrl, rewriteToR2PublicUrl } from '@/lib/media/r2-media';
 import { classifyClientIntent, extractIntakeFastTier } from '@/lib/server/leila-fast-tier';
+import { sanitizeOutboundText } from '@/lib/server/outbound-privacy-firewall';
 
 // Re-exported because callers and tests take the intake prompt from this module (main's contract).
 export { LEILA_CLIENT_INTAKE_PROMPT_AR };
@@ -786,12 +787,18 @@ export async function handleLeilaLine2Message(
   let savedClientRequest = false;
   let matchedUnits: LeilaInventoryUnit[] = [];
   const rawOwnerPhones: string[] = [];
+  const rawOwnerNames: string[] = [];
 
   if (hasSearchCriteria) {
     const rawUnits = await deps.searchInventory(mergedPrefs);
     for (const r of rawUnits) {
       if (r.owner_phone) rawOwnerPhones.push(String(r.owner_phone));
       if (r.Owner_Phone) rawOwnerPhones.push(String(r.Owner_Phone));
+      // The owner's name travels in the same row and must not reach a client
+      // either (2026-12-31): the firewall strips phones AND names AND notes.
+      for (const key of ['owner_name', 'Owner_Name', 'contact_name', 'Contact_Name']) {
+        if (r[key]) rawOwnerNames.push(String(r[key]));
+      }
     }
     matchedUnits = rawUnits
       .filter((r) => String(r.status || 'available').toLowerCase() === 'available')
@@ -870,6 +877,11 @@ export async function handleLeilaLine2Message(
   }
 
   replyText = redactOwnerPhonesFromText(replyText, rawOwnerPhones);
+  // The same guard for names and internal notes, at the one point every reply passes.
+  replyText = sanitizeOutboundText(replyText, {
+    ownerPhones: rawOwnerPhones,
+    ownerNames: rawOwnerNames,
+  });
 
   const updatedMemory: LeilaClientMemory = {
     phone: clientPhone,
@@ -965,7 +977,12 @@ export async function handleLine2ConciergeWithFailover(
     if (!res.ok || !res.replyText) {
       throw new Error(res.error || 'openclaw_failed');
     }
-    const safeReply = redactOwnerPhonesFromText(res.replyText, ownerPhones);
+    // This path only holds the sanitised units and the owner phones it collected,
+    // so the phone guard is what it can apply; the name and note guard runs on the
+    // primary path where the raw row is in scope.
+    const safeReply = sanitizeOutboundText(redactOwnerPhonesFromText(res.replyText, ownerPhones), {
+      ownerPhones,
+    });
     const nextMem: LeilaClientMemory = {
       ...workingMem,
       turns: [
