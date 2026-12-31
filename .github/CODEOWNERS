@@ -16,8 +16,12 @@
 # signal lives in the lane guard (.github/workflows/lane-guard.yml), which reads
 # the `Lane:` and `Owner:` lines and the changed files; a crossing is declared on
 # a `Cross-lane:` line naming the other lane's owner, and the reviewer checks
-# that declaration against this map. Enabling "Require review from Code Owners"
-# is what makes this file bite.
+# that declaration against this map.
+#
+# DO NOT ENABLE "Require review from Code Owners" ON THIS REPOSITORY. With one
+# human account every line below resolves to the same person, so turning it on
+# would make every pull request in the repo wait on him - which is the thing he
+# asked us to stop doing on 2026-12-31. The guard enforces; this file maps.
 #
 # Why these paths: the deploy pipeline and security rules have each been
 # silently overwritten by unrelated work in this repo, reintroducing bugs that
@@ -60,10 +64,10 @@
 # they are mapped here and flagged where the boundary is a judgement call rather
 # than a fact.
 #
-# UNSURE (flagged, not guessed): whether these belong to `automation`, which
-# owns the workflows and OpenClaw skills, or to a backend agent the registry
-# does not have yet. The architecture document calls this the fleet lane's
-# backend surface; the registry has no id for it.
+# These are `automation`'s (owner ruling, 2026-12-31): it owns the workflows and
+# OpenClaw skills, and this is where that work actually lands. The registry has
+# no backend agent id at all - that is the gap, and it is named here rather than
+# filled by inventing an eighth agent.
 /apps/sierra-estates-realty/lib/server/          @afawzy886619888866-cloud
 /apps/sierra-estates-realty/lib/llm/             @afawzy886619888866-cloud
 /apps/sierra-estates-realty/lib/openclaw/        @afawzy886619888866-cloud
@@ -72,14 +76,13 @@
 # admin-console's.
 /apps/sierra-estates-realty/app/api/             @afawzy886619888866-cloud
 
-# UNSURE: the catalogue read and mapping. The public page (site-frontend) and
-# the inventory pipeline (listings-growth) both depend on it, and it is neither
-# of their packages.
+# site-frontend's (owner ruling, 2026-12-31): the public catalogue is its
+# surface and it is the one blamed when a mapping breaks. listings-growth
+# depends on it too and reviews as a cross-lane change.
 /apps/sierra-estates-realty/lib/inventory/       @afawzy886619888866-cloud
 
-# UNSURE: the Cloudflare Workers and their configuration. The app Worker is
-# deployment plumbing; the outreach Worker behaves like automation's. One path,
-# two plausible lanes.
+# automation's (owner ruling, 2026-12-31): the outreach Worker is the one that
+# behaves like automation; the app Worker is plumbing that ships with it.
 /infra/cloudflare/                               @afawzy886619888866-cloud
 
 # Shared ground that belongs to no lane: a change here needs a human, not a
