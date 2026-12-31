@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 31 Dec 2026, 06:14 Cairo · commit `2bab29747`. The open questions come from the queue;
+> Generated 31 Dec 2026, 06:32 Cairo · commit `bf1f23156`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -10,12 +10,6 @@
 - **The question:** A person must add the PROTECTION_TOKEN secret to the repo’s Settings → Secrets, commit/merge the prepared PR, and verify that the next scheduled protection‑check succeeds.
 - **Lane:** automation · **waiting:** 4d 2h · **source:** automation_runs protection-check
 - **Next action after his answer:** Open the last failed run of protection-check (2026-12-31T03:01:05.11+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
-
-### inventory-snapshot has failed twice in a row
-
-- **The question:** A person must add the missing `INVENTORY_DB_URL` variable to the inventory‑snapshot job configuration and restart the scheduler so the next run can succeed.
-- **Lane:** data-core · **waiting:** 5d 0h · **source:** automation_runs inventory-snapshot
-- **Next action after his answer:** Open the last failed run of inventory-snapshot (2026-12-30T03:41:13.266+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head
 
