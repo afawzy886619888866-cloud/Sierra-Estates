@@ -264,6 +264,11 @@ describe('OpenClaw COO (4 Roles + 6 Skills + Closed-Loop agent_jobs + Owner Fire
       expect(resolveModelTier('group_filter')).toBe('fast');
       expect(resolveModelTier('watchdog_ping')).toBe('fast');
 
+      // This assertion used to read `provider: 'aws-bedrock'`, `fallbackUsed: false`
+      // for an IAM-only environment - and that was the bug, not the contract: the
+      // router has no SigV4 path, so with no AWS_BEDROCK_API_KEY the request went to
+      // Gemini while the label claimed Bedrock (2026-12-31). The IAM pair no longer
+      // counts as readiness, and the decision now says what actually executes.
       const withAws = selectTieredRoute('ceo_strategy', {
         env: {
           AWS_REGION: 'us-east-1',
@@ -273,10 +278,11 @@ describe('OpenClaw COO (4 Roles + 6 Skills + Closed-Loop agent_jobs + Owner Fire
         },
       });
       expect(withAws.tier).toBe('heavy');
-      expect(withAws.provider).toBe('aws-bedrock');
-      expect(withAws.model).toBe(DEFAULT_BEDROCK_HEAVY_MODEL);
-      expect(withAws.region).toBe('us-east-1');
-      expect(withAws.fallbackUsed).toBe(false);
+      expect(withAws.provider).toBe('gemini');
+      expect(withAws.model).toBe(DEFAULT_GEMINI_HEAVY_MODEL);
+      expect(withAws.region).toBeNull();
+      expect(withAws.fallbackUsed).toBe(true);
+      expect(withAws.reason).toContain('AWS_BEDROCK_API_KEY');
 
       const withoutAws = selectTieredRoute('code_review', { env: {} });
       expect(withoutAws.tier).toBe('heavy');
@@ -318,6 +324,44 @@ describe('OpenClaw COO (4 Roles + 6 Skills + Closed-Loop agent_jobs + Owner Fire
       expect(res.decision.provider).toBe('gemini');
       expect(res.decision.fallbackUsed).toBe(true);
       expect(res.content).toBe('Verified Gemini fallback answer');
+    });
+
+    it('with AWS_BEDROCK_API_KEY absent: provider is gemini and fallbackUsed is true, exactly', async () => {
+      // The proof that the false green is gone. An IAM pair is present and would
+      // once have made the router report aws-bedrock; the request must now be
+      // reported as what it is - Gemini, with the fallback named.
+      const warnings: string[] = [];
+      const mockFetch = jest.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ choices: [{ message: { content: 'gemini answer' } }] }),
+      }) as unknown as typeof fetch;
+
+      const res = await routeTieredCompletion(
+        { task: 'ceo_strategy', prompt: 'Summarize Q4 conversion.' },
+        {
+          env: {
+            AWS_REGION: 'us-east-1',
+            AWS_ACCESS_KEY_ID: 'AKIA_TEST_KEY_ID',
+            AWS_SECRET_ACCESS_KEY: 'test-secret-access-key',
+            GEMINI_API_KEY: 'test-gemini-key',
+          } as Record<string, string>,
+          fetchImpl: mockFetch,
+          log: { warn: (m: string) => warnings.push(m) },
+        },
+      );
+
+      expect(res.ok).toBe(true);
+      expect(res.decision.provider).toBe('gemini');
+      expect(res.decision.fallbackUsed).toBe(true);
+      expect(res.decision.model).toBe(DEFAULT_GEMINI_HEAVY_MODEL);
+      // and the fallback is loud: one structured warning naming the reason
+      expect(warnings).toHaveLength(1);
+      const telemetry = JSON.parse(warnings[0]);
+      expect(telemetry.event).toBe('llm.completion');
+      expect(telemetry.provider).toBe('gemini');
+      expect(telemetry.fallbackUsed).toBe(true);
+      expect(telemetry.fallbackReason).toBe('missing_aws_bedrock_api_key');
+      expect(typeof telemetry.latencyMs).toBe('number');
     });
   });
 

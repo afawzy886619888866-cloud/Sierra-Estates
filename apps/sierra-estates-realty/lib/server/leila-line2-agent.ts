@@ -10,6 +10,7 @@ import {
   LEILA_PUBLIC_SITE,
 } from '@/lib/prompts/leila';
 import { isSupabaseStorageUrl, rewriteToR2PublicUrl } from '@/lib/media/r2-media';
+import { classifyClientIntent, extractIntakeFastTier } from '@/lib/server/leila-fast-tier';
 
 // Re-exported because callers and tests take the intake prompt from this module (main's contract).
 export { LEILA_CLIENT_INTAKE_PROMPT_AR };
@@ -629,10 +630,34 @@ export async function handleLeilaLine2Message(
     updatedAt: nowIso,
   };
 
-  const mergedPrefs = extractLeadPreferences(event.message, {
+  const rulePrefs = extractLeadPreferences(event.message, {
     ...prevMem.preferences,
     ...(event.clientName ? { clientName: event.clientName } : {}),
   });
+
+  // Fast tier (2026-12-31): the rules stay authoritative; the model only fills
+  // the facets Arabic free text left empty, and never invents a value. With no
+  // provider configured this returns the rules' answer unchanged.
+  let mergedPrefs: LeilaLeadPreferences = rulePrefs;
+  try {
+    const filled = await extractIntakeFastTier(event.message, {
+      dealType: rulePrefs.dealType,
+      budgetMax: rulePrefs.budgetMax,
+      bedrooms: rulePrefs.bedrooms,
+      compound: rulePrefs.compound,
+    });
+    if (filled.source === 'llm') {
+      mergedPrefs = {
+        ...rulePrefs,
+        ...(filled.dealType ? { dealType: filled.dealType } : {}),
+        ...(filled.budgetMax ? { budgetMax: filled.budgetMax } : {}),
+        ...(filled.bedrooms ? { bedrooms: filled.bedrooms } : {}),
+        ...(filled.compound ? { compound: filled.compound } : {}),
+      };
+    }
+  } catch {
+    // The fast tier must never cost a client a reply.
+  }
 
   const nextTurns: LeilaConversationTurn[] = [
     ...prevMem.turns.slice(-18),
@@ -828,7 +853,16 @@ export async function handleLeilaLine2Message(
       `أهلاً بحضرتك! استلمت تفاصيل طلبك${savedNote}. ممكن بس تأكدلي ${!mergedPrefs.budgetMax ? 'الميزانية التقريبية' : 'عدد الغرف المطلوب'} وهنجهزلك أفضل اختيارات متاحة ونتواصل معاك من رقمنا الرسمي ${LEILA_PUBLIC_PHONE}.`;
   } else {
     skillUsed = 'lead_qualification';
-    stage = 'greeting';
+    // Fast tier: when the rules recognise nothing, ask the model whether this is
+    // a greeting, a question or something else. It decides the stage (which drives
+    // follow-up), never the words: the reply stays the one intake card.
+    let intent: Awaited<ReturnType<typeof classifyClientIntent>> | null = null;
+    try {
+      intent = await classifyClientIntent(event.message);
+    } catch {
+      intent = null;
+    }
+    stage = intent && (intent.intent === 'faq' || intent.intent === 'unknown') ? 'qualifying' : 'greeting';
     // The structured intake prompt is main's contract (tests: unit-code-2027, openclaw-coo-4roles).
     // With nothing qualified yet it returns the full Arabic intake list; with partial details it
     // asks only for what is missing. One prompt, one place.

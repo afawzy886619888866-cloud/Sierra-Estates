@@ -82,22 +82,69 @@ export function resolveModelTier(taskOrSkill: string, explicitTier?: ModelTier):
   return 'fast';
 }
 
-/** True when AWS region + Bedrock credentials (API key or IAM access pair) are set. */
+/**
+ * The environment this router actually reads.
+ *
+ * `AWS_BEDROCK_API_KEY` is the single source of truth for "is Bedrock on": the
+ * request carries it as a Bearer token. `AWS_ACCESS_KEY_ID` /
+ * `AWS_SECRET_ACCESS_KEY` are NOT used - there is no SigV4 signing and no AWS
+ * SDK here - so they no longer make the router claim Bedrock is ready
+ * (2026-12-31). Accepting them was a false green: the label said aws-bedrock
+ * while the request went to Gemini.
+ */
+export const BEDROCK_ENV_KEYS = [
+  'AWS_REGION',
+  'AWS_BEDROCK_API_KEY',
+  'AWS_BEDROCK_HEAVY_MODEL_ID',
+  'AWS_BEDROCK_FAST_MODEL_ID',
+] as const;
+
+/** Bedrock fast tier default, so Tier-1 can reach Bedrock without extra config. */
+export const DEFAULT_BEDROCK_FAST_MODEL = 'anthropic.claude-3-5-haiku-20241022-v1:0';
+
+export interface BedrockReadiness {
+  ready: boolean;
+  region: string | null;
+  /** Environment names that would make Bedrock ready but are absent. */
+  missing: string[];
+  /** Environment names that are set but never used by this router. */
+  ignored: string[];
+}
+
+/** What Bedrock needs, and what it does not, stated by the code that uses it. */
+export function bedrockReadiness(env: Record<string, string | undefined> = process.env): BedrockReadiness {
+  const region = ((env.AWS_REGION || env.AWS_DEFAULT_REGION || '') as string).trim();
+  const apiKey = ((env.AWS_BEDROCK_API_KEY || '') as string).trim();
+  const accessKeyId = ((env.AWS_ACCESS_KEY_ID || '') as string).trim();
+  const secretAccessKey = ((env.AWS_SECRET_ACCESS_KEY || '') as string).trim();
+
+  const missing: string[] = [];
+  if (!region) missing.push('AWS_REGION');
+  if (!apiKey) missing.push('AWS_BEDROCK_API_KEY');
+
+  const ignored: string[] = [];
+  if (accessKeyId || secretAccessKey) {
+    // Set but never read for a request: there is no SigV4 path in this file.
+    if (accessKeyId) ignored.push('AWS_ACCESS_KEY_ID');
+    if (secretAccessKey) ignored.push('AWS_SECRET_ACCESS_KEY');
+  }
+
+  return { ready: missing.length === 0, region: region || null, missing, ignored };
+}
+
+/** True when the router can actually call Bedrock: a region and the Bearer key. */
 export function isAwsBedrockConfigured(
   env?: Record<string, string | undefined>,
 ): boolean {
-  const region = ((env ? env.AWS_REGION : process.env.AWS_REGION) || (env ? env.AWS_DEFAULT_REGION : process.env.AWS_DEFAULT_REGION) || '').trim();
-  if (!region) return false;
-  const bearerKey = ((env ? env.AWS_BEDROCK_API_KEY : process.env.AWS_BEDROCK_API_KEY) || '').trim();
-  const accessKeyId = ((env ? env.AWS_ACCESS_KEY_ID : process.env.AWS_ACCESS_KEY_ID) || '').trim();
-  const secretAccessKey = ((env ? env.AWS_SECRET_ACCESS_KEY : process.env.AWS_SECRET_ACCESS_KEY) || '').trim();
-  const iamPair = Boolean(accessKeyId && secretAccessKey);
-  return Boolean(bearerKey || iamPair);
+  return bedrockReadiness(env ?? process.env).ready;
 }
 
 /**
  * Deterministic 2-tier model & provider selection.
- * Never throws when AWS env vars are missing — falls back cleanly to Gemini.
+ *
+ * `provider` and `fallbackUsed` describe what would actually execute, not what
+ * was hoped for: when Bedrock is not ready, the answer is gemini with
+ * fallbackUsed true and a reason naming the missing environment.
  */
 export function selectTieredRoute(
   taskOrSkill: string,
@@ -108,11 +155,11 @@ export function selectTieredRoute(
 ): TierRouteDecision {
   const env = options?.env ?? process.env;
   const tier = resolveModelTier(taskOrSkill, options?.tier);
-  const awsReady = isAwsBedrockConfigured(env);
-  const region = (env.AWS_REGION || env.AWS_DEFAULT_REGION || '').trim() || null;
+  const readiness = bedrockReadiness(env);
+  const region = readiness.region;
 
   if (tier === 'heavy') {
-    if (awsReady && region) {
+    if (readiness.ready && region) {
       const bedrockModel = (env.AWS_BEDROCK_MODEL_ID || '').trim() || DEFAULT_BEDROCK_HEAVY_MODEL;
       return {
         tier: 'heavy',
@@ -120,7 +167,7 @@ export function selectTieredRoute(
         model: bedrockModel,
         region,
         fallbackUsed: false,
-        reason: 'AWS Bedrock credentials present; routing heavy workload to Bedrock Sonnet.',
+        reason: 'Bedrock is ready (region + AWS_BEDROCK_API_KEY); heavy workload stays on Bedrock.',
         estimatedSavingsPct: 0,
       };
     }
@@ -131,22 +178,21 @@ export function selectTieredRoute(
       model: geminiHeavy,
       region: null,
       fallbackUsed: true,
-      reason: 'AWS Bedrock env unset; falling back cleanly to Gemini heavy tier.',
+      reason: `Bedrock is not ready (missing ${readiness.missing.join(', ') || 'configuration'}); heavy workload runs on Gemini.`,
       estimatedSavingsPct: 0,
     };
   }
 
-  // Fast tier: use Bedrock Haiku/Nova only if explicitly configured with AWS creds;
-  // otherwise default to Gemini 2.5 Flash (70-85% cost reduction).
-  const bedrockFastModel = (env.AWS_BEDROCK_FAST_MODEL_ID || '').trim();
-  if (awsReady && region && bedrockFastModel) {
+  // Fast tier: Bedrock when it is genuinely ready, otherwise Gemini 2.5 Flash.
+  if (readiness.ready && region) {
+    const bedrockFastModel = (env.AWS_BEDROCK_FAST_MODEL_ID || '').trim() || DEFAULT_BEDROCK_FAST_MODEL;
     return {
       tier: 'fast',
       provider: 'aws-bedrock',
       model: bedrockFastModel,
       region,
       fallbackUsed: false,
-      reason: 'AWS Bedrock fast model configured (Haiku/Nova) for high-volume low-cost tier.',
+      reason: 'Bedrock is ready (region + AWS_BEDROCK_API_KEY); fast workload stays on Bedrock.',
       estimatedSavingsPct: 78,
     };
   }
@@ -157,33 +203,85 @@ export function selectTieredRoute(
     provider: 'gemini',
     model: geminiFast,
     region: null,
-    fallbackUsed: false,
-    reason: 'Fast tier routed to Gemini 2.5 Flash for 70-85% cost reduction.',
+    fallbackUsed: true,
+    reason: `Bedrock is not ready (missing ${readiness.missing.join(', ') || 'configuration'}); fast workload runs on Gemini.`,
     estimatedSavingsPct: 80,
   };
 }
 
+/** Structured telemetry for one completion: what ran, for how long, and why. */
+export interface TierTelemetry {
+  event: 'llm.completion';
+  tier: ModelTier;
+  provider: TierProvider;
+  model: string;
+  latencyMs: number;
+  fallbackUsed: boolean;
+  /** Present only when a provider was tried and did not serve the request. */
+  fallbackReason?: string;
+}
+
+interface TelemetryLogger {
+  info?: (message: string) => void;
+  warn?: (message: string) => void;
+}
+
 /**
- * Execute a tiered completion call with clean automatic fallback from AWS Bedrock
- * to Gemini OpenAI-compatible endpoint when Bedrock is unavailable or unconfigured.
+ * Execute a tiered completion call.
+ *
+ * The result's `decision` describes the provider that ACTUALLY served the
+ * request. A Bedrock attempt that does not serve - no key, non-2xx, thrown
+ * error or timeout - produces a structured warning naming the reason, and the
+ * returned decision says gemini with `fallbackUsed: true`. A fallback can no
+ * longer look like success in a log, a metric or a caller's report.
  */
 export async function routeTieredCompletion(
   request: TierCompletionRequest,
   options?: {
     env?: Record<string, string | undefined>;
     fetchImpl?: typeof fetch;
+    log?: TelemetryLogger;
   },
 ): Promise<TierCompletionResult> {
   const env = options?.env ?? process.env;
   const fetchFn = options?.fetchImpl ?? fetch;
+  const log: TelemetryLogger = options?.log ?? (console as unknown as TelemetryLogger);
+  const startedAt = Date.now();
   const decision = selectTieredRoute(request.task, { tier: request.tier, env });
 
   const maxTokens = request.maxTokens ?? (decision.tier === 'heavy' ? 1500 : 512);
   const temperature = request.temperature ?? (decision.tier === 'heavy' ? 0.3 : 0.1);
 
+  const warn = (telemetry: TierTelemetry) => {
+    try {
+      log.warn?.(JSON.stringify(telemetry));
+    } catch {
+      // Logging must never break a completion.
+    }
+  };
+  const note = (telemetry: TierTelemetry) => {
+    try {
+      log.info?.(JSON.stringify(telemetry));
+    } catch {
+      // Logging must never break a completion.
+    }
+  };
+
+  // A fallback is loud even when it is decided up front: Bedrock not ready at
+  // selection time is still a fallback, and it names what is missing.
+  let fallbackReason: string | undefined;
+  if (decision.provider !== 'aws-bedrock' && decision.fallbackUsed) {
+    const readiness = bedrockReadiness(env);
+    fallbackReason = readiness.missing.length
+      ? `missing_${readiness.missing.join('_and_').toLowerCase()}`
+      : 'bedrock_not_ready';
+  }
+
   if (decision.provider === 'aws-bedrock' && decision.region) {
     const bedrockKey = (env.AWS_BEDROCK_API_KEY || '').trim();
-    if (bedrockKey) {
+    if (!bedrockKey) {
+      fallbackReason = 'missing_aws_bedrock_api_key';
+    } else {
       try {
         const endpoint = `https://bedrock-runtime.${decision.region}.amazonaws.com/model/${encodeURIComponent(decision.model)}/converse`;
         const res = await fetchFn(endpoint, {
@@ -204,44 +302,73 @@ export async function routeTieredCompletion(
           };
           const text = data.output?.message?.content?.[0]?.text ?? '';
           if (text) {
+            note({
+              event: 'llm.completion',
+              tier: decision.tier,
+              provider: 'aws-bedrock',
+              model: decision.model,
+              latencyMs: Date.now() - startedAt,
+              fallbackUsed: false,
+            });
             return { ok: true, decision, content: text };
           }
+          fallbackReason = 'bedrock_empty_content';
+        } else {
+          fallbackReason = `bedrock_http_${res.status}`;
         }
-      } catch {
-        // Fall through to Gemini automatic fallback below
+      } catch (err) {
+        fallbackReason = `bedrock_error:${err instanceof Error ? err.message : String(err)}`;
       }
     }
+  } else if (decision.provider === 'aws-bedrock' && !decision.region) {
+    fallbackReason = 'missing_aws_region';
   }
 
-  // Gemini OpenAI-compatible fallback (or primary fast path)
+  // Gemini serves the request, and says so.
   const geminiKey = (
     env.GEMINI_API_KEY ||
     env.GOOGLE_AI_API_KEY ||
     env.GOOGLE_GENAI_API_KEY ||
     ''
   ).trim();
+  const geminiModel =
+    decision.tier === 'heavy'
+      ? (env.GEMINI_HEAVY_MODEL || '').trim() || DEFAULT_GEMINI_HEAVY_MODEL
+      : (env.GEMINI_FAST_MODEL || '').trim() || DEFAULT_GEMINI_FAST_MODEL;
+
   const fallbackDecision: TierRouteDecision =
     decision.provider === 'aws-bedrock'
       ? {
           tier: decision.tier,
           provider: 'gemini',
-          model:
-            decision.tier === 'heavy'
-              ? (env.GEMINI_HEAVY_MODEL || '').trim() || DEFAULT_GEMINI_HEAVY_MODEL
-              : (env.GEMINI_FAST_MODEL || '').trim() || DEFAULT_GEMINI_FAST_MODEL,
+          model: geminiModel,
           region: null,
           fallbackUsed: true,
-          reason: 'Bedrock request fell back to Gemini endpoint.',
+          reason: `Bedrock did not serve the request (${fallbackReason ?? 'unknown'}); Gemini ran it.`,
           estimatedSavingsPct: decision.tier === 'fast' ? 80 : 0,
         }
       : decision;
+
+  if (fallbackReason) {
+    warn({
+      event: 'llm.completion',
+      tier: fallbackDecision.tier,
+      provider: 'gemini',
+      model: geminiModel,
+      latencyMs: Date.now() - startedAt,
+      fallbackUsed: true,
+      fallbackReason,
+    });
+  }
 
   if (!geminiKey) {
     return {
       ok: false,
       decision: fallbackDecision,
       content: '',
-      error: 'No Gemini or AWS Bedrock API key configured in environment.',
+      error: fallbackReason
+        ? `Bedrock did not serve the request (${fallbackReason}) and no Gemini key is configured.`
+        : 'No Gemini or Bedrock API key configured in environment.',
     };
   }
 
@@ -275,6 +402,16 @@ export async function routeTieredCompletion(
       choices?: Array<{ message?: { content?: string } }>;
     };
     const content = data.choices?.[0]?.message?.content ?? '';
+    if (content && !fallbackReason) {
+      note({
+        event: 'llm.completion',
+        tier: fallbackDecision.tier,
+        provider: 'gemini',
+        model: fallbackDecision.model,
+        latencyMs: Date.now() - startedAt,
+        fallbackUsed: fallbackDecision.fallbackUsed,
+      });
+    }
     return {
       ok: Boolean(content),
       decision: fallbackDecision,
