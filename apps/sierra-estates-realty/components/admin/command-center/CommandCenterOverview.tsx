@@ -29,6 +29,7 @@ import ConsoleGauge from '@/components/admin/console/ConsoleGauge';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CONSOLE_NAV } from '../console-nav';
+import SidebarWhatsAppQr from './SidebarWhatsAppQr';
 import {
   Activity,
   Bot,
@@ -505,9 +506,7 @@ export default function CommandCenterOverview() {
         </nav>
 
         <div className="dg-side-foot">
-          <span className="dg-qr-box">
-            <img src="/admin/sierra-whatsapp-qr.png" alt="WhatsApp — Sierra Estates concierge" />
-          </span>
+          <SidebarWhatsAppQr lang={lang} />
           <div className="dg-side-tag">{t('sideTag')}</div>
           <div className="dg-side-phone">{SiteConfig.contact.whatsappDisplay}</div>
         </div>

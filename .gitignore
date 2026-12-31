@@ -270,6 +270,12 @@ apps/agents/whatsapp-multi-session/qr_*.png
 apps/agents/whatsapp-multi-session/.tmp/
 # Multi-session runtime output (QR-login screenshots, session dumps) - never commit
 apps/agents/whatsapp-multi-session/logs/
+# WhatsApp pairing codes are session material, never source: the bot writes
+# apps/agents/whatsapp-bot/qr.png at runtime, and the old public mirrors are
+# retired (2026-12-31). A scannable code in a public repo is a session anyone
+# can take; the ignore is by name so a re-run cannot commit one again.
+qr.png
+**/whatsapp_qr*.png
 
 # Large multi-MB Property Finder bulk XML drafts (generated locally / CI artifacts;
 # canonical tracked sample propertyfinder-feed.xml stays <5MB per git-weight policy)
