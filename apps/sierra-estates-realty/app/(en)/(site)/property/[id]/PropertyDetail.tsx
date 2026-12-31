@@ -36,11 +36,6 @@ export default function PropertyDetail({
   // back into the catalogue has to stay in Arabic.
   const propertiesHref = isAr ? '/ar/properties' : '/properties';
   const unitBasePath = isAr ? '/ar/property' : '/property';
-  // The type arrives in English from the inventory row. On the Arabic page the
-  // heading must not read "Property in Madinaty": it is the first line a
-  // visitor reads, and one English word there undoes the rest of the page.
-  const typeWord = isAr ? arabicPropertyType(p.type) : p.type || 'Property';
-  const inWord = isAr ? 'في' : 'in';
   // A client who asked for this unit's photos arrives here with their token, so
   // the page tells them where the request stands instead of looking like they
   // never asked. No token, no banner: another client's request is not ours to show.
@@ -115,6 +110,12 @@ export default function PropertyDetail({
   }, [id]);
 
   const p: CardListing | undefined = liveUnit || undefined;
+  // The type arrives in English from the inventory row. On the Arabic page the
+  // heading must not read "Property in Madinaty": it is the first line a
+  // visitor reads, and one English word there undoes the rest of the page.
+  // Declared here, after p: the type comes from the row.
+  const typeWord = isAr ? arabicPropertyType(p?.type) : p?.type || 'Property';
+  const inWord = isAr ? 'في' : 'in';
 
   const [photo, setPhoto] = useState<string | null>(null);
   const [failedPhotos, setFailedPhotos] = useState<string[]>([]);
