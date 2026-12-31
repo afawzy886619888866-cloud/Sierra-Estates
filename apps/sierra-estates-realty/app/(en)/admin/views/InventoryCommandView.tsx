@@ -645,33 +645,77 @@ export default function InventoryCommandView({
     };
   }, [allUnits]);
 
-  /* ── Status mutation (live PATCH with local fallback) ── */
-  const applyStatus = useCallback(async (unitId: string, nextLabel: string) => {
+  /* ── Status mutation (live PATCH, and it says what really happened) ──
+   * The target is the row's primary key, from reconfirmTarget — the same helper
+   * the confirm button uses. Until 2026-12-31 this posted `u.sierraCode ||
+   * u.code || u.id`, and listings.id is text, so a code matched no row: the
+   * route answered 404, the console printed "Applied locally" and blamed an
+   * unreachable database while it was answering fine. Every status change made
+   * on this screen was lost that way.
+   *
+   * The optimistic row move stays, because it keeps the table responsive, but a
+   * failed write puts the row back and says what the server actually answered. */
+  const applyStatus = useCallback(async (row: any, nextLabel: string) => {
+    const displayId = String(row?.sierraCode || row?.code || row?.id || "");
+    const previous = row?.status;
+    const target = reconfirmTarget(row);
+    const label = displayId || "unit";
     setAllUnits((prev) =>
       prev.map((u) =>
-        (u.sierraCode || u.code || u.id) === unitId
+        (u.sierraCode || u.code || u.id) === displayId
           ? { ...u, status: nextLabel }
           : u,
       ),
     );
     setDrawerUnit((d) =>
-      d && d.id === unitId ? { ...d, status: nextLabel } : d,
+      d && d.id === displayId ? { ...d, status: nextLabel } : d,
     );
+    const putBack = () => {
+      setAllUnits((prev) =>
+        prev.map((u) =>
+          (u.sierraCode || u.code || u.id) === displayId
+            ? { ...u, status: previous }
+            : u,
+        ),
+      );
+      setDrawerUnit((d) =>
+        d && d.id === displayId ? { ...d, status: previous } : d,
+      );
+    };
+    if (!target) {
+      putBack();
+      showNotice(
+        `${label}: this row carries no database id, so nothing was saved.`,
+        "err",
+      );
+      return;
+    }
     try {
       const res = await fetch(
-        `/api/admin/listings/${encodeURIComponent(unitId)}`,
+        `/api/admin/listings/${encodeURIComponent(target)}`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ status: nextLabel }),
         },
       );
-      showNotice(
-        res.ok ? "Saved to database ✓" : "Applied locally (DB unreachable)",
-        res.ok ? "ok" : "err",
-      );
+      const data = await res.json().catch(() => ({} as any));
+      if (res.ok) {
+        showNotice("Saved to database ✓", "ok");
+      } else {
+        putBack();
+        const why = data?.error ? ` (${data.error})` : "";
+        showNotice(
+          `Not saved: the server answered ${res.status}${why}. The row was put back.`,
+          "err",
+        );
+      }
     } catch {
-      showNotice("Applied locally — DB unreachable", "err");
+      putBack();
+      showNotice(
+        "Not saved: the console could not reach the server. The row was put back.",
+        "err",
+      );
     }
   }, []);
 
@@ -757,10 +801,15 @@ export default function InventoryCommandView({
   const bulkSetStatus = useCallback(
     async (label: string) => {
       const ids = Array.from(selectedIds);
-      for (const id of ids) await applyStatus(id, label);
+      // The selection holds display ids; the write needs the rows themselves so
+      // applyStatus can take each one's primary key.
+      const rows = allUnits.filter((u) =>
+        ids.includes(String(u.sierraCode || u.code || u.id)),
+      );
+      for (const row of rows) await applyStatus(row, label);
       setSelectedIds(new Set());
     },
-    [selectedIds, applyStatus],
+    [selectedIds, applyStatus, allUnits],
   );
 
   const toggleSelect = (id: string) => {
@@ -1570,7 +1619,7 @@ export default function InventoryCommandView({
                                   ? "Under Offer"
                                   : meta.label
                               }
-                              onChange={(e) => applyStatus(id, e.target.value)}
+                              onChange={(e) => applyStatus(u, e.target.value)}
                               className={`text-[10px] font-bold rounded-lg px-2.5 py-1 border cursor-pointer outline-none transition-all ${meta.cls}`}
                             >
                               <option
@@ -1910,7 +1959,7 @@ export default function InventoryCommandView({
                                   ? "Under Offer"
                                   : meta.label
                               }
-                              onChange={(e) => applyStatus(id, e.target.value)}
+                              onChange={(e) => applyStatus(u, e.target.value)}
                               className={`flex-1 text-[10px] font-bold rounded-lg px-2 py-1.5 border cursor-pointer outline-none transition-all ${meta.cls}`}
                             >
                               <option

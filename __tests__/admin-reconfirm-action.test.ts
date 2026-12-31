@@ -122,3 +122,32 @@ describe('the route the button calls', () => {
     expect(source).not.toContain('updatedAt');
   });
 });
+
+describe('the status control on the same row', () => {
+  const source = fs.readFileSync(VIEW, 'utf8');
+  const handler = source.slice(source.indexOf('const applyStatus'), source.indexOf('const showNotice'));
+  const bulk = source.slice(source.indexOf('const bulkSetStatus'), source.indexOf('const toggleSelect'));
+
+  it('writes by primary key, through the same helper as the confirm button', () => {
+    expect(handler).toContain('reconfirmTarget(row)');
+    expect(handler).toContain('encodeURIComponent(target)');
+    expect(handler).not.toContain('encodeURIComponent(unitId)');
+  });
+
+  it('is called with the row, not with the label it is drawn with', () => {
+    expect(source).toContain('applyStatus(u, e.target.value)');
+    expect(source).not.toContain('applyStatus(id, e.target.value)');
+    expect(bulk).toContain('await applyStatus(row, label)');
+  });
+
+  it('stops blaming the database for a write the server refused', () => {
+    expect(handler).not.toContain('DB unreachable');
+    expect(handler).toContain('The row was put back');
+    expect(handler).toContain('${res.status}');
+  });
+
+  it('puts the row back when the write fails, so the table stops lying', () => {
+    expect(handler).toContain('const putBack');
+    expect(handler).toContain('putBack();');
+  });
+});
