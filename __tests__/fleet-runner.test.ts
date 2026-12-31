@@ -24,6 +24,7 @@
 import { describe, expect, it } from 'vitest';
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import {
@@ -328,8 +329,12 @@ describe('the loop, against a server that answers like the queue', () => {
     expect(lines.some((l) => l.startsWith('verdict: refused'))).toBe(true);
   });
 
-  it('requeues a failure under the ceiling and stops as failed_after_retries at it', async () => {
+  it('counts its own failures for the ceiling, not the row\'s attempts', async () => {
+    // The row says attempts=9 — the mixed counter the ingest writes — and this
+    // runner must ignore it: one failure is one failure, so the first pass
+    // requeues instead of parking a live item as failed_after_retries.
     const failing = { broken: { lane: 'analytics', expectedResult: 'anything', async run() { throw new Error('the sheet answered 530'); } } };
+    const stateFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fleet-runner-')), 'state.json');
     const make = (attempts) => {
       const item = { ...ITEM, next_action: 'broken', attempts };
       return async ({ path: route, body }) => {
@@ -339,31 +344,52 @@ describe('the loop, against a server that answers like the queue', () => {
       };
     };
 
-    const first = await startQueueServer(make(1));
-    const requeued = await runOnce({
-      client: createQueueClient({ baseUrl: first.baseUrl, secret: 's' }),
-      worker: 'w',
-      lane: 'analytics',
-      handlers: failing,
-    });
-    await first.close();
-    expect(requeued.outcome).toBe('blocked');
-    expect(requeued.reason).toBe('requeued');
+    const pass = async (attempts) => {
+      const server = await startQueueServer(make(attempts));
+      const result = await runOnce({
+        client: createQueueClient({ baseUrl: server.baseUrl, secret: 's' }),
+        worker: 'w',
+        lane: 'analytics',
+        handlers: failing,
+        maxAttempts: 3,
+        stateFile,
+      });
+      await server.close();
+      return { result, calls: server.calls };
+    };
+
+    const first = await pass(9);
+    expect(first.result.reason).toBe('requeued');
     expect(first.calls.some((c) => c.body?.action === 'close' && c.body.outcome === 'requeue')).toBe(true);
 
-    const third = await startQueueServer(make(3));
-    const stopped = await runOnce({
-      client: createQueueClient({ baseUrl: third.baseUrl, secret: 's' }),
-      worker: 'w',
-      lane: 'analytics',
-      handlers: failing,
-      maxAttempts: 3,
-    });
-    await third.close();
-    expect(stopped.reason).toBe('failed_after_retries');
+    const second = await pass(9);
+    expect(second.result.reason).toBe('requeued');
+
+    const third = await pass(9);
+    expect(third.result.reason).toBe('failed_after_retries');
     const stop = third.calls.find((c) => c.body?.action === 'stop');
     expect(stop.body.reason).toBe('failed_after_retries');
+    expect(stop.body.note).toContain('this runner failed 3 time(s)');
     expect(stop.body.note).toContain('the sheet answered 530');
+  });
+
+  it('clears its own failure count once an item is worked', async () => {
+    const stateFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fleet-runner-')), 'state.json');
+    fs.writeFileSync(stateFile, JSON.stringify({ [ITEM.id]: { failures: 2, last_failure_at: new Date().toISOString() } }));
+    const server = await startQueueServer(({ path: route, body }) => {
+      if (route === '/api/cron/work-queue') return { body: { success: true, board: BOARD } };
+      if (body.action === 'claim') return { body: { success: true, count: 1, items: [ITEM] } };
+      return { body: { success: true, action: body.action } };
+    });
+    const result = await runOnce({
+      client: createQueueClient({ baseUrl: server.baseUrl, secret: 's' }),
+      worker: 'w',
+      lane: 'analytics',
+      stateFile,
+    });
+    await server.close();
+    expect(result.outcome).toBe('worked');
+    expect(JSON.parse(fs.readFileSync(stateFile, 'utf8'))).toEqual({});
   });
 
   it('writes nothing when the claim is gone mid-work', async () => {

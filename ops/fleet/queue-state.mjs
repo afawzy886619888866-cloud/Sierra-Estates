@@ -92,6 +92,14 @@ export function summarizeFromRows(rows, { now = new Date(), abandoned = null } =
     const expires = time(row.lease_expires_at);
     return expires !== null && expires <= nowMs;
   };
+  // "Worked" is read from closed_at, never from finished_at.
+  //
+  // finished_at exists on the table and is NULL on every row (checked
+  // 2026-12-31): none of the nine work_queue functions writes it, and
+  // work_queue_close sets closed_at. A column that is always null is worse than
+  // no column, because it looks like the answer. closed_at is the only field
+  // that says when an item was worked, with updated_at as the fallback for a row
+  // whose closed_at was never written.
   const workedToday = (row) => {
     if (row.status !== 'done') return false;
     const closed = time(row.closed_at) ?? time(row.updated_at);
