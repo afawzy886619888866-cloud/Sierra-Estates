@@ -197,6 +197,15 @@ jobs:
               count_in listings published_broker_group "$PUB&source_channel=eq.broker_group"
               count_in listings published_inbound_spy "$PUB&source_channel=eq.whatsapp_inbound_spy"
               count_in listings published_broker "$PUB&source_channel=eq.broker"
+              # The values the first 1,000 published rows showed but the policy
+              # does not name: two spellings of an allowed source, a category
+              # like Broker Network, and four WhatsApp intake variants.
+              count_in listings published_direct_owner "$PUB&source_channel=eq.Direct%20Owner"
+              count_in listings published_property_finder_underscore "$PUB&source_channel=eq.property_finder"
+              count_in listings published_wa_usb "$PUB&source_channel=eq.whatsapp_usb_import"
+              count_in listings published_wa_broker "$PUB&source_channel=eq.whatsapp_broker"
+              count_in listings published_wa_cable "$PUB&source_channel=eq.whatsapp_cable_import"
+              count_in listings published_wa_owner "$PUB&source_channel=eq.whatsapp_owner"
               count_in listings all_source_null "source_channel=is.null"
               count_in listings all_rows ""
               ;;
