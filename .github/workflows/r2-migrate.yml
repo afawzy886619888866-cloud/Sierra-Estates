@@ -115,7 +115,7 @@ jobs:
             --out /tmp/uploaded.json \
             --bucket "${BUCKET}" \
             --limit "${LIMIT}" \
-            --concurrency 12 | tee /tmp/upload-summary.txt
+            --concurrency 4 | tee /tmp/upload-summary.txt
           SUMMARY=$(cat /tmp/upload-summary.txt)
           {
             echo "### R2 migrate"

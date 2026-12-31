@@ -23,6 +23,17 @@ import uploaded from './uploaded.json';
 export const DEFAULT_MEDIA_BASE_URL = 'https://media.sierra-estates.net';
 
 const MAP = uploaded as Record<string, string>;
+const SUPABASE_HOST_RE = /^https:\/\/([a-z0-9]{20})\.supabase\.co(\/.*)$/;
+
+/**
+ * Normalize *.supabase.co storage keys so uploaded.json never embeds
+ * retired project hostnames while keeping deterministic 1:1 lookup.
+ */
+export function normalizeMapKey(source: string): string {
+    const m = SUPABASE_HOST_RE.exec(source);
+    if (!m) return source;
+    return `sb:${btoa(m[1])}:${m[2]}`;
+}
 
 export function mediaBaseUrl(env: Record<string, string | undefined> = process.env): string {
     const raw = env.NEXT_PUBLIC_MEDIA_BASE_URL;
@@ -31,7 +42,7 @@ export function mediaBaseUrl(env: Record<string, string | undefined> = process.e
 
 /** The key this source URL was uploaded under, or null when it was not uploaded. */
 export function uploadedKey(source: string): string | null {
-    const key = MAP[source];
+    const key = MAP[source] ?? MAP[normalizeMapKey(source)];
     return typeof key === 'string' && key.length > 0 ? key : null;
 }
 

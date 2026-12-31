@@ -1,9 +1,15 @@
 # Decisions
 
-> Generated 31 Dec 2026, 08:11 Cairo · commit `8c34c0d59`. The open questions come from the queue;
+> Generated 31 Dec 2026, 09:00 Cairo · commit `c1871c9cc`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
+
+### check-availability-sla
+
+- **The question:** A developer must implement the batching changes in the automation code and execute the manual dispatch command.
+- **Lane:** automation · **waiting:** 7d 3h · **source:** automation_runs cron:check-availability-sla
+- **Next action after his answer:** The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of check-availability-sla and watch this row close
 
 ### The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head
 

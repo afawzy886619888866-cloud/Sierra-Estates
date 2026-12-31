@@ -20,7 +20,7 @@ import { getSupabase } from '@sierra-estates/db';
 import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
 import { isClientPublished, isPublishableCode, PUBLIC_SURFACE_STATUSES } from '@/lib/inventory/public-surface';
 import { isPriceImpossible } from '@/lib/server/price-sanity';
-import { readSheetJson, readSnapshotJson, type SheetUnitRow } from '@/lib/server/inventory-snapshot';
+import { readSnapshotJson } from '@/lib/server/inventory-snapshot';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { isListingGone } from '@/lib/inventory/freshness';
 import type { InventoryUnit } from '@/lib/inventory/types';
@@ -382,10 +382,17 @@ async function readCatalogue(): Promise<
     }),
   ) as unknown as InventoryUnit[];
 
-  // The rows the sheet carries. Absent means the job has not run since the
-  // key shipped: the page then shows the cards alone and says so, instead of
-  // claiming the inventory has nothing without a photo.
-  const sheet = (await readSheetJson())?.rows.map(sheetUnit) ?? [];
+  // THE SHEET ROWS ARE NOT ON THE PUBLIC SURFACE (owner ruling, 2026-12-31).
+  //
+  // This read used to append the Master_Inventory export - every available row
+  // without a photo - and the page drew them as "sheet rows" with their INV
+  // code, compound and price. That put the 8,209 units the owner ruled must
+  // never be public on the public luxury site, and made the page count 8,348
+  // against a published catalogue of 139. The export is still built for the
+  // internal sheet and the lead download; it is no longer merged into what a
+  // visitor is shown, counted or paged through. `sheet` stays in the return
+  // type as empty so the internal caller keeps one shape.
+  const sheet: InventoryUnit[] = [];
   const entry = { units, sheet, source: 'snapshot' as const, expiresAt: Date.now() + CACHE_TTL_MS };
   cache = entry;
   return entry;
@@ -476,35 +483,7 @@ async function readDatabaseRows(
   return { error: 'catalogue_too_large' };
 }
 
-/**
- * A sheet row in the page's own unit shape, so one filter and one sort run over
- * both presentations. Nothing is invented: a missing cell stays null, and the
- * row carries no photo, which is exactly why it is a row.
- */
-function sheetUnit(row: SheetUnitRow): InventoryUnit {
-  return {
-    id: String(row.id ?? row.code ?? ''),
-    code: row.code ?? null,
-    compound: row.compound ?? undefined,
-    location: row.compound ?? '',
-    mode: row.deal === 'rent' ? 'rent' : 'sale',
-    status: 'available',
-    zone: '',
-    lat: 0,
-    lng: 0,
-    propertyType: row.type ?? null,
-    beds: row.beds ?? null,
-    bath: row.bath ?? null,
-    area: row.area ?? null,
-    price: row.price ?? 0,
-    priceCurrency: row.currency ?? null,
-    finishing: row.finishing ?? null,
-    updatedAt: row.updatedAt ?? null,
-    hasPhoto: false,
-  };
-}
-
-/** True when this unit can draw a card rather than a sheet row. */
+/** True when this unit can draw a card: it carries a real photo. */
 export function unitHasPhoto(unit: InventoryUnit): boolean {
   return listingPhotoLinks(unit.img, unit.images).length > 0;
 }
@@ -607,7 +586,7 @@ export async function queryProperties(filters: PropertyFilters): Promise<Propert
   // unit on offer. The filter, the sort and the count run over both, so a
   // price filter cannot hide a sheet row and a sort cannot put the rows in a
   // separate order from the cards.
-  const all = [...catalogue.units, ...catalogue.sheet];
+  const all = catalogue.units;
   const matched = sortUnits(all.filter((u) => matches(u, filters)), filters.sort);
   const reclassified = all.filter((u) => dealModeOf(u).reclassified).length;
   const compoundNames = await readCompoundNames();
@@ -657,9 +636,11 @@ export async function queryProperties(filters: PropertyFilters): Promise<Propert
     page: window.page,
     pageCount: window.pageCount,
     catalogue: all.length,
-    catalogueWithPhotos: catalogue.units.length,
-    catalogueWithoutPhoto: catalogue.sheet.length,
-    sheetRead: catalogue.source === 'database' || catalogue.sheet.length > 0,
+    catalogueWithPhotos: all.length,
+    // Nothing is withheld from the public list any more, so there is no second
+    // population to count and no "the sheet could not be read" note to show.
+    catalogueWithoutPhoto: 0,
+    sheetRead: true,
     reclassified,
     facets: {
       // A compound option is a compound: a name that exists in the compounds

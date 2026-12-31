@@ -516,7 +516,7 @@ export default function DashboardView({
             icon: '👥',
             valueCls: 'text-gold-400',
             rail: 'from-gold-600 to-gold-400',
-            chip: 'bg-[#0a192f]/90 border-gold-700/60 text-gold-300',
+            chip: 'bg-[var(--bg-e)] border-[var(--bd-s)] text-[var(--gold)]',
           },
           {
             label: isAr ? 'متوسط قيمة الصفقة' : 'Avg Deal Value',
@@ -691,39 +691,39 @@ export default function DashboardView({
             </div>
 
             {/* App 3: WhatsApp Sender */}
-            <div className="clay-card p-5 flex flex-col justify-between border border-[#0a192f]/40 hover:border-gold-500/60 transition-all group bg-[#0a192f]/15">
+            <div className="clay-card p-5 flex flex-col justify-between border border-[var(--bd)] hover:border-[var(--bd-s)] transition-all group bg-[var(--bg-e)]">
               <div>
                 <div className="flex items-start justify-between gap-2 mb-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#071422]/30 border border-gold-700/40 flex items-center justify-center text-xl shadow-inner group-hover:scale-105 transition-transform text-gold-400">
+                  <div className="w-10 h-10 rounded-xl bg-[var(--surf)] border border-[var(--bd)] flex items-center justify-center text-xl shadow-inner group-hover:scale-105 transition-transform text-[var(--gold)]">
                     <Send className="w-5 h-5" />
                   </div>
-                  <span className="px-2 py-0.5 rounded-full bg-[#0a192f] border border-gold-700 text-gold-300 text-[10px] font-mono font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-[var(--surf)] border border-[var(--bd-s)] text-[var(--gold)] text-[10px] font-mono font-bold">
                     15 Groups Live
                   </span>
                 </div>
-                <h4 className="text-base font-bold text-white font-mono group-hover:text-gold-300 transition-colors">
+                <h4 className="text-base font-bold text-[var(--tx)] font-mono group-hover:text-[var(--gold)] transition-colors">
                   {isAr ? 'مرسل الواتساب المجدول' : 'WhatsApp Outreach & Sender'}
                 </h4>
-                <p className="text-xs text-slate-400 mt-1 line-clamp-2">
+                <p className="text-xs text-[var(--tx-m)] mt-1 line-clamp-2">
                   {isAr
                     ? 'إرسال العروض الفاخرة وجدولة الحملات وإرسال ملفات PDF مع تنظيم فترات الإرسال.'
                     : 'Scheduled client outreach, PDF proposal broadcasts, and automated broker photo collection.'}
                 </p>
-                <div className="grid grid-cols-2 gap-2 my-3 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80 font-mono text-[11px]">
+                <div className="grid grid-cols-2 gap-2 my-3 p-2.5 rounded-lg bg-[var(--surf2)] border border-[var(--bd)] font-mono text-[11px]">
                   <div>
-                    <span className="text-slate-500 block text-[9px] uppercase">Gateway Device</span>
-                    <span className="text-white font-bold">Local · :2785</span>
+                    <span className="text-[var(--tx-f)] block text-[9px] uppercase">Gateway Device</span>
+                    <span className="text-[var(--tx)] font-bold">Local · :2785</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block text-[9px] uppercase">Delivery Engine</span>
-                    <span className="text-gold-400 font-bold">OpenWA + Fallback</span>
+                    <span className="text-[var(--tx-f)] block text-[9px] uppercase">Delivery Engine</span>
+                    <span className="text-[var(--gold)] font-bold">OpenWA + Fallback</span>
                   </div>
                 </div>
               </div>
-              <div className="flex items-center gap-2 pt-2 border-t border-slate-800/80">
+              <div className="flex items-center gap-2 pt-2 border-t border-[var(--bd)]">
                 <button
                   onClick={() => navigate && navigate('whatsapp_outreach')}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#071422]/40 hover:bg-[#0a192f]/60 border border-gold-700/60 text-gold-200 text-xs font-mono font-bold transition-all cursor-pointer"
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[var(--surf)] hover:bg-[var(--surf2)] border border-[var(--bd-s)] text-[var(--tx)] text-xs font-mono font-bold transition-all cursor-pointer"
                 >
                   <span>{isAr ? 'فتح مرسل الواتساب' : 'Open WhatsApp Sender'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -731,7 +731,7 @@ export default function DashboardView({
                 <button
                   onClick={() => navigate && navigate('whatsapp_chat_import')}
                   title={isAr ? 'استيراد المحادثات' : 'Import WA Chats'}
-                  className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
+                  className="p-2 rounded-lg bg-[var(--surf)] border border-[var(--bd)] text-[var(--tx-m)] hover:text-[var(--tx)] transition-colors cursor-pointer"
                 >
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
@@ -981,16 +981,16 @@ export default function DashboardView({
               <a
                 href="/downloads/Sierra_Estates_Resale_Master.xlsx"
                 download="Sierra_Estates_Resale_Master.xlsx"
-                className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-900/80 border border-gold-700/50 hover:bg-[#0a192f]/40 hover:border-gold-600 text-left transition-all group cursor-pointer"
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[var(--bg-e)] border border-[var(--bd)] hover:border-[var(--bd-s)] text-left transition-all group cursor-pointer"
               >
-                <div className="w-8 h-8 rounded-lg bg-[#0a192f]/60 flex items-center justify-center text-gold-400 shrink-0 group-hover:scale-110 transition-transform">
+                <div className="w-8 h-8 rounded-lg bg-[var(--surf)] flex items-center justify-center text-[var(--gold)] shrink-0 group-hover:scale-110 transition-transform">
                   <Download className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <span className="block text-xs font-bold text-white group-hover:text-gold-400 truncate">
+                  <span className="block text-xs font-bold text-[var(--tx)] group-hover:text-[var(--gold)] truncate">
                     Resale Master
                   </span>
-                  <span className="block text-[10px] text-slate-400 font-mono">
+                  <span className="block text-[10px] text-[var(--tx-m)] font-mono">
                     Owners & Brokers · 5,532 units
                   </span>
                 </div>
@@ -1287,7 +1287,7 @@ export default function DashboardView({
                 {isAr ? 'أعلى 5 كمبوندات في المخزون الحي' : 'Top 5 compounds in the live inventory'}
               </p>
             </div>
-            <span className="clay-stat-badge bg-[#0a192f]/70 border border-gold-700 text-gold-300">
+            <span className="clay-stat-badge bg-[var(--surf)] border border-[var(--bd-s)] text-[var(--gold)]">
               LIVE DATA
             </span>
           </div>

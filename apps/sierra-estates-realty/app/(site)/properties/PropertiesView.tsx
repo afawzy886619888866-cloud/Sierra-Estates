@@ -27,7 +27,7 @@ import {
   type SortKey,
 } from '@/lib/inventory/properties-contract';
 import type { InventoryUnit } from '@/lib/inventory/types';
-import { PhotoRequestDialog, SheetRow } from './SheetRow';
+import SourceRequest from './SourceRequest';
 import '@/app/site-styles/available-units.css';
 import '@/app/site-styles/properties-filter.css';
 import '@/app/site-styles/properties-sheet.css';
@@ -158,11 +158,6 @@ export default function PropertiesView({ result }: { result: PropertyQueryResult
     return query ? `/properties?${query}` : '/properties';
   };
   const filtered = hasAnyFilter(f);
-  const [requestFor, setRequestFor] = useState<InventoryUnit | null>(null);
-  const [requested, setRequested] = useState<Record<string, true>>({});
-  const markRequested = useCallback((unitId: string) => {
-    setRequested((prev) => ({ ...prev, [unitId]: true }));
-  }, []);
 
   if (!result.ok) {
     return (
@@ -398,12 +393,9 @@ export default function PropertiesView({ result }: { result: PropertyQueryResult
             ? `${result.catalogueWithPhotos.toLocaleString('ar-EG')} وحدة بصور · بتتعرض كارت`
             : `${result.catalogueWithPhotos.toLocaleString('en-US')} with photos · a card each`}
         </span>
-        <span>
-          <i className="au-legend-mark au-legend-row" aria-hidden />
-          {isAr
-            ? `${result.catalogueWithoutPhoto.toLocaleString('ar-EG')} بدون صور · صف زي الشيت، واطلب الصورة`
-            : `${result.catalogueWithoutPhoto.toLocaleString('en-US')} without photos · a sheet row, with the photo request on it`}
-        </span>
+        {/* The photo-less sheet rows used to be listed here as a second
+            population. The owner ruled on 2026-12-31 that they are never public,
+            so the legend describes one list: the photographed catalogue. */}
       </p>
 
       {!result.sheetRead && (
@@ -427,19 +419,9 @@ export default function PropertiesView({ result }: { result: PropertyQueryResult
         </p>
       ) : (
         <div className="au-grid">
-          {drawn.map((unit) =>
-            photoLinks(unit).length > 0 ? (
-              <Card key={unit.id} unit={unit} isAr={isAr} />
-            ) : (
-              <SheetRow
-                key={unit.id}
-                unit={unit}
-                isAr={isAr}
-                requested={Boolean(requested[unit.id])}
-                onRequest={setRequestFor}
-              />
-            ),
-          )}
+          {drawn.map((unit) => (
+            <Card key={unit.id} unit={unit} isAr={isAr} />
+          ))}
         </div>
       )}
 
@@ -491,14 +473,7 @@ export default function PropertiesView({ result }: { result: PropertyQueryResult
         </nav>
       )}
 
-      {requestFor && (
-        <PhotoRequestDialog
-          unit={requestFor}
-          isAr={isAr}
-          onClose={() => setRequestFor(null)}
-          onSent={markRequested}
-        />
-      )}
+      <SourceRequest isAr={isAr} mode={f.mode} />
 
       <p className="au-data-note">
         {isAr
