@@ -19,6 +19,7 @@ import {
   type CeoEscalationAlert,
   type ProofOfExecution,
 } from '@/lib/openclaw/agent-jobs';
+import { routeTieredCompletion } from '@/lib/llm/bedrock-tier-router';
 import {
   OFFICIAL_BROKER_GROUP_URL,
   SIERRA_PUBLIC_ADVISOR_EN,
@@ -137,11 +138,38 @@ export async function runCeoWatchdogDigest(params: {
     ...optimizationNotes.map((n) => `- ${n}`),
   ].join('\n');
 
+  // Heavy tier (2026-12-31): the CEO digest is the OpenClaw COO path's one heavy
+  // call site. The facts above stay deterministic; the model only turns them into
+  // a sentence a person reads, and the route it took is recorded with the briefing
+  // so a Gemini fallback can never be mistaken for Bedrock again.
+  let narrative = '';
+  let route = null;
+  try {
+    const completion = await routeTieredCompletion({
+      task: 'ceo_strategy',
+      tier: 'heavy',
+      systemPrompt:
+        'You are the Sierra Estates COO. In at most three sentences, state what needs the CEO\'s attention ' +
+        'today. Use only the facts given. Never invent a number, a listing, a price or an owner detail.',
+      prompt: digestText,
+      maxTokens: 300,
+      temperature: 0.2,
+    });
+    route = completion.decision;
+    if (completion.ok) narrative = completion.content.trim();
+  } catch {
+    // A digest without a narrative is still a digest.
+  }
+
   const writeRes = await params.memoryAdapter.writeCeoBriefing(
     `daily:${dateKey}`,
     {
       dateKey,
       subsystems: params.subsystems,
+      ...(narrative ? { narrative } : {}),
+      ...(route
+        ? { modelProvider: route.provider, modelTier: route.tier, fallbackUsed: route.fallbackUsed }
+        : {}),
       jobsSummary: {
         totalChecked: actionable.length,
         verifiedDone,

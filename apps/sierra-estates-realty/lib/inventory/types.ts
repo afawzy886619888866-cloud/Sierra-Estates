@@ -123,6 +123,17 @@ export interface InventoryResponse {
   source: 'supabase' | 'domain' | 'live' | 'snapshot' | 'excel-hybrid' | 'none';
   count: number;
   /**
+   * PAGING (2026-12-31). `count` is the size of this response; `total` is how
+   * many units the filters matched before paging. A pager needs both to say
+   * "page 2 of 6" honestly, and a client that ignores these fields keeps the
+   * old whole-catalogue behaviour. Present only when a limit, page or offset
+   * was asked for.
+   */
+  total?: number;
+  page?: number;
+  pageSize?: number;
+  offset?: number;
+  /**
    * PARTIAL HONESTY (2026-11-13): false when the payload was produced under
    * degraded conditions — a pagination page failed after retry (partial
    * dataset) or the payload is a stale-served previous good read. Consumers
