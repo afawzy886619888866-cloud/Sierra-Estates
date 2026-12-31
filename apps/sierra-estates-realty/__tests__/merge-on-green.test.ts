@@ -101,6 +101,7 @@ describe('mergeOne', () => {
         const ok = await mergeOne({
             pr: PR,
             readChecks: async () => [green(REALTY), green(LANE)],
+            readFiles: async () => ['docs/notes.md'],
             merge: async (number, sha) => { merged.push([number, sha]); return { sha: 'squashed' }; },
             sleep: async () => {},
         });
@@ -110,13 +111,14 @@ describe('mergeOne', () => {
 
     it('never merges a draft or a pull request against another base', async () => {
         const merge = async () => { throw new Error('must not merge'); };
-        expect(await mergeOne({ pr: { ...PR, draft: true }, readChecks: async () => [], merge })).toBe(false);
-        expect(await mergeOne({ pr: { ...PR, base: { ref: 'release' } }, readChecks: async () => [], merge })).toBe(false);
+        const readFiles = async () => [];
+        expect(await mergeOne({ pr: { ...PR, draft: true }, readChecks: async () => [], readFiles, merge })).toBe(false);
+        expect(await mergeOne({ pr: { ...PR, base: { ref: 'release' } }, readChecks: async () => [], readFiles, merge })).toBe(false);
     });
 
     it('does not merge when a required context is red', async () => {
         const merge = async () => { throw new Error('must not merge'); };
-        const ok = await mergeOne({ pr: PR, readChecks: async () => [green(REALTY), red(LANE)], merge, sleep: async () => {} });
+        const ok = await mergeOne({ pr: PR, readChecks: async () => [green(REALTY), red(LANE)], readFiles: async () => [], merge, sleep: async () => {} });
         expect(ok).toBe(false);
     });
 });
@@ -141,11 +143,58 @@ describe('the sha the checks are read on', () => {
         const ok = await mergeOne({
             pr: PR,
             readChecks: async (sha) => { seen.push(sha); return [green(REALTY), green(LANE)]; },
+            readFiles: async () => ['docs/notes.md'],
             merge: async (number, sha) => { merged.push([number, sha]); return { sha: 'squashed' }; },
             sleep: async () => {},
         });
         expect(ok).toBe(true);
         expect(seen).toEqual(['abc123']);
         expect(merged).toEqual([[944, 'abc123']]);
+    });
+});
+
+describe('customer-facing changes do not auto-merge', () => {
+    const { customerSurfaceHits } = require('../../../.github/scripts/merge-on-green.cjs');
+
+    it('names a route, a component, a token and the publish gate as customer surface', () => {
+        expect(customerSurfaceHits(['apps/sierra-estates-realty/app/(ar)/ar/page.tsx'])).toHaveLength(1);
+        expect(customerSurfaceHits(['apps/sierra-estates-realty/app/(en)/(site)/properties/page.tsx'])).toHaveLength(1);
+        expect(customerSurfaceHits(['apps/sierra-estates-realty/components/site/SiteShell.tsx'])).toHaveLength(1);
+        expect(customerSurfaceHits(['apps/sierra-estates-realty/app/tokens/colors.css'])).toHaveLength(1);
+        expect(customerSurfaceHits(['apps/sierra-estates-realty/lib/inventory/public-surface.ts'])).toHaveLength(1);
+        expect(customerSurfaceHits(['apps/sierra-estates-realty/lib/server/properties-query.ts'])).toHaveLength(1);
+    });
+
+    it('leaves CI, docs, tests and internal libs alone', () => {
+        expect(customerSurfaceHits([
+            '.github/workflows/ci.yml',
+            'docs/PROJECT.md',
+            'apps/sierra-estates-realty/__tests__/merge-on-green.test.ts',
+            'apps/sierra-estates-realty/lib/server/automation-jobs.ts',
+            'workflows/14-sheets-supabase-sync/sync.js',
+        ])).toEqual([]);
+    });
+
+    it('does not merge a pull request that touches customer surface, and says which file', async () => {
+        const merge = async () => { throw new Error('must not merge'); };
+        const comments: string[] = [];
+        const ok = await mergeOne({
+            pr: PR,
+            readChecks: async () => [green(REALTY), green(LANE)],
+            readFiles: async () => ['apps/sierra-estates-realty/app/(ar)/ar/page.tsx'],
+            merge,
+            comment: async (_n: number, body: string) => { comments.push(body); },
+            sleep: async () => {},
+        });
+        expect(ok).toBe(false);
+        expect(comments).toHaveLength(1);
+        expect(comments[0]).toContain('app/(ar)/ar/page.tsx');
+        expect(comments[0]).toContain('customer or an owner');
+    });
+
+    it('does not merge when it cannot read the diff at all', async () => {
+        const merge = async () => { throw new Error('must not merge'); };
+        const ok = await mergeOne({ pr: PR, readChecks: async () => [green(REALTY), green(LANE)], merge, sleep: async () => {} });
+        expect(ok).toBe(false);
     });
 });

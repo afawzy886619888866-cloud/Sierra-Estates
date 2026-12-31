@@ -25,6 +25,64 @@ const REQUIRED = [
   'One lane, one owner',
 ];
 
+/**
+ * WHAT MAY NOT AUTO-MERGE (2026-12-31, owner ruling relayed by main).
+ *
+ * The owner ruled that anything changing what a customer or an owner sees waits
+ * for his word. "Green means merged" shipped a route change to main while nobody
+ * was looking, which is the robot quietly overruling the person. So this list is
+ * the mechanical definition of customer-facing surface: the routes, the
+ * components they render, the design tokens and stylesheet layers, the publish
+ * gate and the public inventory read paths. A pull request that touches any of
+ * them is left open with a comment saying which file did it.
+ *
+ * Everything else - CI, docs, tests, internal libs, the workflows - still merges
+ * on green. The point is not to slow the loop down; it is to stop the loop
+ * shipping the wrong thing unattended.
+ *
+ * Prefixes end with '/', exact entries do not. Both the current route-group
+ * shape and the pre-2026-12-31 shape are listed, so a stale branch cannot slip
+ * a route change through by naming the old path.
+ */
+const CUSTOMER_SURFACE = [
+  // the routes a visitor opens
+  'apps/sierra-estates-realty/app/(en)/(site)/',
+  'apps/sierra-estates-realty/app/(ar)/',
+  'apps/sierra-estates-realty/app/(site)/',
+  'apps/sierra-estates-realty/app/ar/',
+  'apps/sierra-estates-realty/app/u/',
+  'apps/sierra-estates-realty/app/(en)/u/',
+  // the components those routes render
+  'apps/sierra-estates-realty/components/site/',
+  'apps/sierra-estates-realty/components/client/',
+  // the design tokens and the stylesheet layers
+  'apps/sierra-estates-realty/app/tokens/',
+  'apps/sierra-estates-realty/app/site-styles/',
+  'apps/sierra-estates-realty/app/globals.css',
+  'apps/sierra-estates-realty/app/client-home.css',
+  // the publish gate
+  'apps/sierra-estates-realty/lib/inventory/public-surface.ts',
+  'apps/sierra-estates-realty/lib/inventory/public-selection.ts',
+  'apps/sierra-estates-realty/lib/inventory/tier-pipeline.ts',
+  'apps/sierra-estates-realty/lib/inventory/properties-contract.ts',
+  'apps/sierra-estates-realty/lib/inventory/public-page-map.ts',
+  // the public inventory read paths
+  'apps/sierra-estates-realty/lib/server/properties-query.ts',
+  'apps/sierra-estates-realty/lib/server/public-listing-count.ts',
+  'apps/sierra-estates-realty/lib/server/public-listing-detail.ts',
+  'apps/sierra-estates-realty/lib/realtime/listings-realtime-logic.ts',
+];
+
+const isCustomerSurface = (file) =>
+  CUSTOMER_SURFACE.some((rule) => (rule.endsWith('/') ? file.startsWith(rule) : file === rule));
+
+/** The changed files that make a pull request customer-facing. */
+function customerSurfaceHits(files) {
+  return (files ?? [])
+    .map((entry) => (typeof entry === 'string' ? entry : entry?.filename))
+    .filter((file) => Boolean(file) && isCustomerSurface(file));
+}
+
 const isSuccess = (run) => run?.status === 'completed' && run?.conclusion === 'success';
 
 /** The newest run for each name. A name can appear more than once. */
@@ -91,9 +149,37 @@ async function waitForGreen({
 }
 
 /** Merge one pull request if, and only if, its head is green. */
-async function mergeOne({ pr, readChecks, merge, log = () => {}, ...rest }) {
+async function mergeOne({ pr, readChecks, merge, readFiles, comment, log = () => {}, ...rest }) {
   if (pr.draft) { log(`#${pr.number} is a draft; not merging.`); return false; }
   if (pr.base?.ref !== 'main') { log(`#${pr.number} targets ${pr.base?.ref}; not merging.`); return false; }
+  // Customer-facing surface waits for the owner. Fails closed: without a way to
+  // read the diff, the merge cannot be shown safe, so it does not happen.
+  if (typeof readFiles !== 'function') {
+    log(`#${pr.number}: no changed-file reader, so this merge cannot be shown safe; not merging.`);
+    return false;
+  }
+  const hits = customerSurfaceHits(await readFiles(pr.number));
+  if (hits.length > 0) {
+    const shown = hits.slice(0, 5).join(', ');
+    const more = hits.length > 5 ? ` and ${hits.length - 5} more` : '';
+    log(`#${pr.number} changes customer-facing surface (${shown}${more}); left open for the owner's word.`);
+    if (typeof comment === 'function') {
+      await comment(
+        pr.number,
+        [
+          '**Not auto-merging: this changes what a customer or an owner sees.**',
+          '',
+          `The owner ruled on 2026-12-31 that customer-facing changes wait for his word. This diff touches:`,
+          '',
+          ...hits.slice(0, 20).map((file) => `- \`${file}\``),
+          hits.length > 20 ? `- ...and ${hits.length - 20} more` : '',
+          '',
+          'Merge it by hand once he has approved it, or say why it is a repair and not a change in behaviour.',
+        ].filter(Boolean).join('\n'),
+      );
+    }
+    return false;
+  }
   const head = pr.head.sha;
   // The head goes with the question (2026-12-24). It was computed here and then
   // not passed, so readChecks received `undefined` and every candidate died on
@@ -147,6 +233,21 @@ async function main() {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ merge_method: 'squash', sha }),
   });
+  const readFiles = async (number) => {
+    const files = [];
+    for (let page = 1; page <= 3; page += 1) {
+      const batch = await call(`/repos/${owner}/${name}/pulls/${number}/files?per_page=100&page=${page}`);
+      if (!Array.isArray(batch) || batch.length === 0) break;
+      files.push(...batch.map((file) => file.filename));
+      if (batch.length < 100) break;
+    }
+    return files;
+  };
+  const comment = (number, body) => call(`/repos/${owner}/${name}/issues/${number}/comments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ body }),
+  });
 
   const log = (message) => console.log(message);
 
@@ -175,7 +276,7 @@ async function main() {
       log(`#${candidate.number} could not be read: no head sha; not merging.`);
       continue;
     }
-    if (await mergeOne({ pr, readChecks, merge, log })) merged += 1;
+    if (await mergeOne({ pr, readChecks, merge, readFiles, comment, log })) merged += 1;
   }
   log(`merged ${merged} of ${candidates.length}`);
 }
@@ -187,4 +288,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { REQUIRED, newestByName, verdict, waitForGreen, mergeOne };
+module.exports = { REQUIRED, CUSTOMER_SURFACE, isCustomerSurface, customerSurfaceHits, newestByName, verdict, waitForGreen, mergeOne };
