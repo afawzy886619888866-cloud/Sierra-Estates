@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 31 Dec 2026, 10:31 Cairo · commit `bc7055c93` · read 2026-12-31T08:31:20Z.
+> Generated 31 Dec 2026, 10:46 Cairo · commit `82748c337` · read 2026-12-31T08:46:21Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -96,10 +96,10 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 7m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52930837905 |
-| protection-check has failed twice in a row | automation | 2h | The job's newest run succeeded at 2026-12-31T05:32:19.413+00:00 (run c534b219-0703-4767-98d9-e9069b802f9c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T05:45:58.998Z. |
-| job-liveness | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52909176181 |
-| protection-check | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52909178009 |
+| production-smoke | automation | 22m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52930837905 |
+| protection-check has failed twice in a row | automation | 3h | The job's newest run succeeded at 2026-12-31T05:32:19.413+00:00 (run c534b219-0703-4767-98d9-e9069b802f9c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T05:45:58.998Z. |
+| job-liveness | automation | 3h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52909176181 |
+| protection-check | automation | 3h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52909178009 |
 | inventory-snapshot has failed twice in a row | data-core | 4h | The job's newest run succeeded at 2026-12-31T04:16:28.957+00:00 (run 48a27db0-7147-4e7a-a3c2-33a2526867a3), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T04:31:01.747Z. |
 | inventory-snapshot | automation | 4h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52899890731 |
 
@@ -122,12 +122,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | Job | Last run | Status | Error |
 |---|---|---|---|
 | queue-executor | 0m ago | skipped | — |
-| staleness-guard | 0m ago | success | — |
 | work-queue | 0m ago | skipped | — |
 | tasks-reminders | 0m ago | skipped | — |
-| production-smoke | 3m ago | success | — |
-| lead-timers | 3m ago | skipped | — |
-| sync-leads | 20m ago | skipped | — |
+| staleness-guard | 15m ago | success | — |
+| production-smoke | 18m ago | success | — |
+| lead-timers | 18m ago | skipped | — |
+| sync-leads | 36m ago | skipped | — |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
 | expire-photo-requests | 2h ago | skipped | — |
@@ -135,10 +135,10 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | client-matches | 2h ago | skipped | — |
 | sync-listings | 2h ago | skipped | — |
 | brain-brief | 2h ago | success | — |
-| job-liveness | 2h ago | success | — |
-| protection-check | 2h ago | success | — |
+| job-liveness | 3h ago | success | — |
+| protection-check | 3h ago | success | — |
 | inventory-snapshot | 4h ago | success | — |
-| memory-consolidation | 4h ago | success | — |
+| memory-consolidation | 5h ago | success | — |
 | inventory-sync | 5h ago | success | — |
 | expire-reservations | 6h ago | skipped | — |
 | maintenance | 6h ago | skipped | — |
@@ -146,9 +146,9 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | client-followup | 15h ago | skipped | — |
 | whatsapp-dispatch | 15h ago | skipped | — |
 | stack-health | 17h ago | success | — |
-| agent-fleet | 17h ago | failed | the job reported failure with no cause |
+| agent-fleet | 18h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 18h ago | success | — |
-| docs-rag-eval | 20h ago | success | — |
+| docs-rag-eval | 21h ago | success | — |
 
 ## Known defects
 
@@ -181,6 +181,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-29T15:01:03.522+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-29T15:10:36.274+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
