@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-31T13:24:24Z",
-  "generated_at_cairo": "31 Dec 2026, 15:24",
-  "commit": "c1944a155",
+  "generated_at": "2026-12-31T14:18:28Z",
+  "generated_at_cairo": "31 Dec 2026, 16:18",
+  "commit": "e005d0a0e",
   "counts": {
-    "waiting_on_him": 63,
+    "waiting_on_him": 62,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
     "finished_24h": 6,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "29 jobs, window back to 2026-12-29T21:46:03.208+00:00"
+      "detail": "30 jobs, window back to 2026-12-29T22:45:57.238+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2302,48 +2302,6 @@
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       },
       {
-        "id": "7bee5ab5-fd27-45cc-976f-107784b10f9a",
-        "source": "automation_runs",
-        "source_ref": "cron:check-availability-sla",
-        "title": "check-availability-sla",
-        "detail": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger",
-        "lane": "automation",
-        "next_action": "The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of check-availability-sla and watch this row close",
-        "priority": 50,
-        "status": "waiting",
-        "stop_reason": "needs_ahmed_decision",
-        "stop_note": "A developer must implement the batching changes in the automation code and execute the manual dispatch command.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 2,
-        "evidence": null,
-        "created_at": "2026-12-24T03:00:57.324283+00:00",
-        "updated_at": "2026-12-31T06:31:04.688211+00:00",
-        "closed_at": null,
-        "failure_count": 3,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "اتأكد من التوافر SLA",
-        "next_action_ar": "التشغيل مات على حد الـsubrequests أو الـCPU: جمّع الكتابات عشان الطلب الواحد يفضل تحت 50، وبعدين شغّل check-availability-sla مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "مطور لازم يطبق تغييرات التجميع في كود الأتمتة ويشغّل أمر الإرسال اليدوي.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of check-availability-sla and watch this row close"
-      },
-      {
         "id": "6460c1ac-de62-4cd0-bae5-64f2602371b5",
         "source": "brain/known-defects",
         "source_ref": "3ae292abdbd84d10",
@@ -3193,33 +3151,75 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "failed",
-      "started_at": "2026-12-31T13:23:32.039+00:00",
-      "error": "the job reported failure with no cause"
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-31T13:23:29.599+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-31T13:16:08.208+00:00",
+      "started_at": "2026-12-31T14:15:59.231+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-31T13:16:02.146+00:00",
+      "started_at": "2026-12-31T14:15:55.305+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-31T13:15:56.839+00:00",
+      "started_at": "2026-12-31T14:15:54.132+00:00",
+      "error": null
+    },
+    {
+      "job": "client-followup",
+      "status": "skipped",
+      "started_at": "2026-12-31T14:10:44.399+00:00",
+      "error": null
+    },
+    {
+      "job": "whatsapp-dispatch",
+      "status": "skipped",
+      "started_at": "2026-12-31T14:10:39.441+00:00",
+      "error": null
+    },
+    {
+      "job": "stack-health",
+      "status": "success",
+      "started_at": "2026-12-31T13:52:47.133+00:00",
+      "error": null
+    },
+    {
+      "job": "origin-503-watch",
+      "status": "success",
+      "started_at": "2026-12-31T13:48:57.038+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "failed",
+      "started_at": "2026-12-31T13:42:45.829+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-31T13:42:35.061+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-31T13:31:07.411+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2026-12-31T13:27:17.58+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-31T13:25:38.429+00:00",
       "error": null
     },
     {
@@ -3229,33 +3229,9 @@
       "error": null
     },
     {
-      "job": "client-followup",
-      "status": "skipped",
-      "started_at": "2026-12-31T13:10:38.045+00:00",
-      "error": null
-    },
-    {
-      "job": "whatsapp-dispatch",
-      "status": "skipped",
-      "started_at": "2026-12-31T13:10:35.368+00:00",
-      "error": null
-    },
-    {
       "job": "agent-fleet",
       "status": "success",
       "started_at": "2026-12-31T12:55:59.678+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-31T12:45:59.362+00:00",
-      "error": null
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2026-12-31T12:26:43.124+00:00",
       "error": null
     },
     {
@@ -3268,12 +3244,6 @@
       "job": "research-sweep",
       "status": "skipped",
       "started_at": "2026-12-31T12:25:53.072+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-31T12:25:39.088+00:00",
       "error": null
     },
     {
@@ -3352,12 +3322,6 @@
       "job": "maintenance",
       "status": "skipped",
       "started_at": "2026-12-31T02:10:36.417+00:00",
-      "error": null
-    },
-    {
-      "job": "stack-health",
-      "status": "success",
-      "started_at": "2026-12-30T14:49:20.57+00:00",
       "error": null
     },
     {
