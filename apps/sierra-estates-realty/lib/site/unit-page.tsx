@@ -8,7 +8,7 @@ import { readPublicListing } from '@/lib/server/public-listing-detail';
 import { requestByToken } from '@/lib/inventory/photo-requests';
 import { MONEY_UNKNOWN, formatMoney } from '@/lib/format/money';
 import { PUBLIC_SITE_ORIGIN } from '@/lib/units-studio/share';
-import { arabicPropertyType } from '@/lib/site/property-type-ar';
+import { arabicPropertyType } from '@/lib/site/inventory-terms-ar';
 
 /**
  * One unit page, rendered by both trees.

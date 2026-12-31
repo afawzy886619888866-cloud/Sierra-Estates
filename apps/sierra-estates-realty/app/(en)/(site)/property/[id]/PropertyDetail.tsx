@@ -18,7 +18,7 @@ import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import PropertyIntelligenceDossier from '@/components/site/PropertyIntelligenceDossier';
 import { SiteConfig } from '@/lib/config';
-import { arabicPropertyType } from '@/lib/site/property-type-ar';
+import { arabicPropertyType, arabicInventoryTerm } from '@/lib/site/inventory-terms-ar';
 import VirtualTourViewer from '@/components/virtual-tour/VirtualTourViewer';
 
 export default function PropertyDetail({
@@ -463,29 +463,38 @@ export default function PropertyDetail({
               </div>
 
               {/* Upfront Essential Metrics */}
+              {/* A spec we do not have is left out, not printed as a question mark
+                  (2026-12-31). "Beds ?" reads as a broken page to the client, and
+                  the row's silence is not something the page can answer. */}
               <div className="specs-grid rv">
-                <div className="spec-box">
-                  <span>{t('beds')}</span>
-                  <b><BedDouble style={{ width: 15, height: 15 }} /> {p.beds > 0 ? p.beds : '?'}</b>
-                </div>
-                <div className="spec-box">
-                  <span>{t('baths')}</span>
-                  <b><Bath style={{ width: 15, height: 15 }} /> {p.bath > 0 ? p.bath : '?'}</b>
-                </div>
-                <div className="spec-box">
-                  <span>{isAr ? 'المساحة' : 'Area'}</span>
-                  <b><Scaling style={{ width: 15, height: 15 }} /> {p.area > 0 ? p.area : '?'} m²</b>
-                </div>
+                {p.beds > 0 && (
+                  <div className="spec-box">
+                    <span>{t('beds')}</span>
+                    <b><BedDouble style={{ width: 15, height: 15 }} /> {p.beds}</b>
+                  </div>
+                )}
+                {p.bath > 0 && (
+                  <div className="spec-box">
+                    <span>{t('baths')}</span>
+                    <b><Bath style={{ width: 15, height: 15 }} /> {p.bath}</b>
+                  </div>
+                )}
+                {p.area > 0 && (
+                  <div className="spec-box">
+                    <span>{isAr ? 'المساحة' : 'Area'}</span>
+                    <b><Scaling style={{ width: 15, height: 15 }} /> {p.area} m²</b>
+                  </div>
+                )}
                 {p.finishing && (
                   <div className="spec-box">
                     <span>{isAr ? 'التشطيب' : 'Finishing'}</span>
-                    <b style={{ color: '#C9A84C' }}><Paintbrush style={{ width: 15, height: 15 }} /> {p.finishing}</b>
+                    <b style={{ color: '#C9A84C' }}><Paintbrush style={{ width: 15, height: 15 }} /> {isAr ? arabicInventoryTerm(p.finishing) : p.finishing}</b>
                   </div>
                 )}
                 {liveExtra.furnishing && (
                   <div className="spec-box">
                     <span>{isAr ? 'الفرش' : 'Furnishing'}</span>
-                    <b>{liveExtra.furnishing}</b>
+                    <b>{isAr ? arabicInventoryTerm(liveExtra.furnishing) : liveExtra.furnishing}</b>
                   </div>
                 )}
                 {p.availability && (
