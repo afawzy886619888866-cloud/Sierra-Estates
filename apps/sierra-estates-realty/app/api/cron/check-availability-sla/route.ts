@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
 
     // Workflow #1 24h Owner SLA Alarm: flag any Direct Owner row stuck in
     // CONTACTED or MISSING_PHOTOS for >24h and send a Telegram alarm to main.
-    let ownerSla24h: { checked: number; breaches: number; sampleCodes: string[]; telegramAlertSent: boolean } = {
+    const ownerSla24h: { checked: number; breaches: number; sampleCodes: string[]; telegramAlertSent: boolean } = {
       checked: 0,
       breaches: 0,
       sampleCodes: [],
