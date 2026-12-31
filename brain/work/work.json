@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-31T10:59:04Z",
-  "generated_at_cairo": "31 Dec 2026, 12:59",
-  "commit": "b20e32f03",
+  "generated_at": "2026-12-31T11:07:20Z",
+  "generated_at_cairo": "31 Dec 2026, 13:07",
+  "commit": "fdd14bcf5",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-29T18:30:56.915+00:00"
+      "detail": "28 jobs, window back to 2026-12-29T18:39:36.463+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3193,33 +3193,39 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2026-12-31T10:50:59.151+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-31T10:50:43.371+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-31T10:46:00.769+00:00",
+      "started_at": "2026-12-31T11:01:04.219+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-31T11:01:00.743+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-31T10:45:58.005+00:00",
+      "started_at": "2026-12-31T11:00:58.877+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-31T10:45:55.242+00:00",
+      "started_at": "2026-12-31T11:00:56.144+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2026-12-31T10:59:32.697+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-31T10:59:22.43+00:00",
       "error": null
     },
     {
@@ -3262,12 +3268,6 @@
       "job": "docs-rag-eval",
       "status": "success",
       "started_at": "2026-12-31T10:02:57.008+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-31T10:01:01.991+00:00",
       "error": null
     },
     {
