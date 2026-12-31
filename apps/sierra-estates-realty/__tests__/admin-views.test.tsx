@@ -8,15 +8,15 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import AgentsView from '../app/admin/views/AgentsView';
-import AlertsView from '../app/admin/views/AlertsView';
-import DashboardView from '../app/admin/views/DashboardView';
-import HealthView from '../app/admin/views/HealthView';
-import ListingsView from '../app/admin/views/ListingsView';
-import MonitoringView from '../app/admin/views/MonitoringView';
-import RecommendationsView from '../app/admin/views/RecommendationsView';
-import RoleManagerView from '../app/admin/views/RoleManagerView';
-import SecurityView from '../app/admin/views/SecurityView';
+import AgentsView from '../app/(en)/admin/views/AgentsView';
+import AlertsView from '../app/(en)/admin/views/AlertsView';
+import DashboardView from '../app/(en)/admin/views/DashboardView';
+import HealthView from '../app/(en)/admin/views/HealthView';
+import ListingsView from '../app/(en)/admin/views/ListingsView';
+import MonitoringView from '../app/(en)/admin/views/MonitoringView';
+import RecommendationsView from '../app/(en)/admin/views/RecommendationsView';
+import RoleManagerView from '../app/(en)/admin/views/RoleManagerView';
+import SecurityView from '../app/(en)/admin/views/SecurityView';
 
 function render(el: React.ReactElement): string {
   return renderToStaticMarkup(el);

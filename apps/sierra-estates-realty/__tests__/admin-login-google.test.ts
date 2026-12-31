@@ -4,7 +4,7 @@
  */
 
 import { isAdminEmail, tryDemoLogin, signSession } from '../lib/auth';
-import { POST, GET } from '../app/api/auth/route';
+import { POST, GET } from '../app/(en)/api/auth/route';
 import { NextRequest } from 'next/server';
 
 describe('Admin Login & Google Mail Authentication', () => {

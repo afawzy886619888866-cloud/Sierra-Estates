@@ -20,7 +20,7 @@ const check = (body: string, files: string[], author?: string) =>
   checkLane({ files, body, fleet: FLEET, lanes: LANE_FILE, author });
 
 const SITE_FILE = 'apps/sierra-estates-realty/components/site/Hero.tsx';
-const ADMIN_FILE = 'apps/sierra-estates-realty/app/admin/page.tsx';
+const ADMIN_FILE = 'apps/sierra-estates-realty/app/(en)/admin/page.tsx';
 const SHARED_FILE = 'docs/notes.md';
 
 describe('reading the declaration', () => {

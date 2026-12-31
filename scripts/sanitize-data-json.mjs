@@ -282,7 +282,7 @@ const TEXT_TARGETS = [
   'apps/sierra-estates-realty/data/houyez-properties.ts',
   'apps/sierra-estates-realty/public/sierra-blu-manager.html',
   'apps/sierra-estates-realty/public/unit-normalizer.html',
-  'apps/sierra-estates-realty/app/admin/intelligence/AgentIntelligence.tsx',
+  'apps/sierra-estates-realty/app/(en)/admin/intelligence/AgentIntelligence.tsx',
   // Docs carrying real owner numbers in prose/report tables:
   'docs/INVENTORY_WHATSAPP_REPORT.md',
   'docs/archive/reports/INVENTORY_WHATSAPP_REPORT.md',

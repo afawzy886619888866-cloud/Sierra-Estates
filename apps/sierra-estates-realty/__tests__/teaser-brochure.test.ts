@@ -1,6 +1,6 @@
 import { TearSheetGenerator, TearSheetListingInput } from '../../../packages/agents-core/src/memo-generator';
-import { POST as postTeaserGenerate } from '../app/api/teasers/generate/route';
-import { POST as postWealthTearsheet } from '../app/api/wealth/tearsheet/route';
+import { POST as postTeaserGenerate } from '../app/(en)/api/teasers/generate/route';
+import { POST as postWealthTearsheet } from '../app/(en)/api/wealth/tearsheet/route';
 import { NextRequest } from 'next/server';
 
 // M1 hardening: these suites call guarded route handlers directly. The

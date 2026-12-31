@@ -48,7 +48,7 @@ jest.mock('next/cache', () => ({
   revalidatePath: jest.fn(),
 }));
 
-import { POST } from '@/app/api/listings/add/route';
+import { POST } from '@/app/(en)/api/listings/add/route';
 
 const COMPLETE = {
   submitterRole: 'Direct Owner',

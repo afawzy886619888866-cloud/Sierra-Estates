@@ -25,7 +25,7 @@ const SUCCESS = /NextResponse\.json\(\s*\{[^}]*\b(ok|success)\s*:\s*true/s;
  * Routes whose run id comes from the work itself, not from a dispatcher run.
  */
 const DECLARED = new Map([
-  ['apps/sierra-estates-realty/app/api/cron/client-followup/route.ts', 'echoes the id buildDailyPlan minted for its own plan row; there is no dispatcher run to write'],
+  ['apps/sierra-estates-realty/app/(en)/api/cron/client-followup/route.ts', 'echoes the id buildDailyPlan minted for its own plan row; there is no dispatcher run to write'],
 ]);
 
 export function check() {

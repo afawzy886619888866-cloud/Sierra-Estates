@@ -22,7 +22,7 @@ import SierraMark from '@/components/brand/SierraMark';
  *
  * THE CHROME FAMILY IS THE CONSOLE'S OWN (docs/admin-board-rules.md §11)
  * .iq-root → .iq-shell → .iq-sidebar + .iq-main → .iq-content, from
- * app/admin/itqane-console.css. This file adds a rail and a breadcrumb bar to
+ * app/(en)/admin/itqane-console.css. This file adds a rail and a breadcrumb bar to
  * that family rather than inventing a second one; console-shell.css changes the
  * colours of those same classes and nothing else.
  *

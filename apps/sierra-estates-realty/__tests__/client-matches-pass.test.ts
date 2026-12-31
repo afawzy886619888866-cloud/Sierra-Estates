@@ -56,7 +56,7 @@ jest.mock('@/lib/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));
 
-import { GET } from '../app/api/cron/client-matches/route';
+import { GET } from '../app/(en)/api/cron/client-matches/route';
 
 const originalCronSecret = process.env.CRON_SECRET;
 

@@ -44,31 +44,31 @@ check('lib degrades gracefully when migration not applied', !!lib && /soul-not-m
 check('lib carries the privacy lock (no raw phone numbers)', !!lib && /privacy lock/i.test(lib));
 
 // 3. Routes
-const adminRoute = read('apps/sierra-estates-realty/app/api/admin/soul/route.ts');
+const adminRoute = read('apps/sierra-estates-realty/app/(en)/api/admin/soul/route.ts');
 check('admin route /api/admin/soul exists', !!adminRoute);
 check('admin route is verifyAdminRequest-guarded', !!adminRoute && /verifyAdminRequest/.test(adminRoute));
 check('admin route zod-validated', !!adminRoute && /safeParse/.test(adminRoute));
-const agentRoute = read('apps/sierra-estates-realty/app/api/agents/soul/route.ts');
+const agentRoute = read('apps/sierra-estates-realty/app/(en)/api/agents/soul/route.ts');
 check('agent route /api/agents/soul exists', !!agentRoute);
 check('agent route uses the SBR shared secret', !!agentRoute && /x-sbr-secret-key/.test(agentRoute) && /SBR_SECRET_KEY/.test(agentRoute));
 check('agent route rejects phone-number content (privacy lock ③)', !!agentRoute && /looksLikePhone/.test(agentRoute));
-const cronRoute = read('apps/sierra-estates-realty/app/api/cron/memory-consolidation/route.ts');
+const cronRoute = read('apps/sierra-estates-realty/app/(en)/api/cron/memory-consolidation/route.ts');
 check('cron route memory-consolidation exists', !!cronRoute);
 check('cron route is verifyCronRequest-guarded', !!cronRoute && /verifyCronRequest/.test(cronRoute));
 
 // 4. Automation wiring
-const dispatch = read('apps/sierra-estates-realty/app/api/cron/dispatch/[job]/route.ts');
+const dispatch = read('apps/sierra-estates-realty/app/(en)/api/cron/dispatch/[job]/route.ts');
 check('dispatcher maps memory-consolidation', !!dispatch && /'memory-consolidation': \(\) => import\('\.\.\/\.\.\/memory-consolidation\/route'\)/.test(dispatch));
 const jobs = read('apps/sierra-estates-realty/lib/server/automation-jobs.ts');
 check('automation registry registers memory-consolidation (dedupe 12h)', !!jobs && /name: 'memory-consolidation'/.test(jobs) && /dedupeHours: 12/.test(jobs));
 
 // 5. Admin UI wiring
-const view = read('apps/sierra-estates-realty/app/admin/views/SuperBrokerMemoryView.tsx');
+const view = read('apps/sierra-estates-realty/app/(en)/admin/views/SuperBrokerMemoryView.tsx');
 check('admin view SuperBrokerMemoryView exists', !!view);
 check('view hits /api/admin/soul', !!view && /\/api\/admin\/soul/.test(view));
 check('view has a Consolidate action', !!view && /consolidate/.test(view));
 check('view is bilingual (ar/en)', !!view && /labelEn|lang === 'ar'|isAr/.test(view) && /الروح/.test(view));
-const portal = read('apps/sierra-estates-realty/app/admin/AdminPortal.tsx');
+const portal = read('apps/sierra-estates-realty/app/(en)/admin/AdminPortal.tsx');
 check('portal imports SuperBrokerMemoryView', !!portal && /import SuperBrokerMemoryView from '@\/app\/admin\/views\/SuperBrokerMemoryView'/.test(portal));
 check('portal tab super_broker_memory registered', !!portal && /id: 'super_broker_memory'/.test(portal));
 check('portal case super_broker_memory renders view', !!portal && /case 'super_broker_memory':return <SuperBrokerMemoryView/.test(portal));
@@ -76,26 +76,26 @@ const nav = read('apps/sierra-estates-realty/lib/admin-nav-access.ts');
 check('nav access grants super_broker_memory (default-deny map)', !!nav && /super_broker_memory: \['automation:read'\]/.test(nav));
 
 // 6. Engine hooks — the Soul grows from real engines
-const ingest = read('apps/sierra-estates-realty/app/api/ingest/whatsapp/route.ts');
+const ingest = read('apps/sierra-estates-realty/app/(en)/api/ingest/whatsapp/route.ts');
 check('engine hook: whatsapp ingest remembers listings', !!ingest && /soulRemember/.test(ingest) && /whatsapp-ingest/.test(ingest));
 check('engine hook: whatsapp ingest omits sender phone from Soul content', !!ingest && /no phone numbers \(privacy lock/.test(ingest));
-const sla = read('apps/sierra-estates-realty/app/api/cron/check-availability-sla/route.ts');
+const sla = read('apps/sierra-estates-realty/app/(en)/api/cron/check-availability-sla/route.ts');
 check('engine hook: availability engine remembers SLA sweeps', !!sla && /availability-engine/.test(sla));
-const price = read('apps/sierra-estates-realty/app/api/cron/price-index/route.ts');
+const price = read('apps/sierra-estates-realty/app/(en)/api/cron/price-index/route.ts');
 check('engine hook: price-index engine remembers snapshots', !!price && /price-index-engine/.test(price));
-const catalog = read('apps/sierra-estates-realty/app/api/cron/llm-catalog-refresh/route.ts');
+const catalog = read('apps/sierra-estates-realty/app/(en)/api/cron/llm-catalog-refresh/route.ts');
 check('engine hook: llm-router remembers fleet health', !!catalog && /llm-fleet-health/.test(catalog));
 
 // 7. Secrets hygiene — no literal credentials anywhere in the Soul
 const soulFiles = [
   'apps/sierra-estates-realty/lib/memory/broker-soul.ts',
   'apps/sierra-estates-realty/lib/server/agent-bearer.ts',
-  'apps/sierra-estates-realty/app/api/admin/soul/route.ts',
-  'apps/sierra-estates-realty/app/api/agents/soul/route.ts',
-  'apps/sierra-estates-realty/app/api/agents/openclaw/v1/chat/completions/route.ts',
-  'apps/sierra-estates-realty/app/api/agents/openclaw/v1/models/route.ts',
-  'apps/sierra-estates-realty/app/api/cron/memory-consolidation/route.ts',
-  'apps/sierra-estates-realty/app/admin/views/SuperBrokerMemoryView.tsx',
+  'apps/sierra-estates-realty/app/(en)/api/admin/soul/route.ts',
+  'apps/sierra-estates-realty/app/(en)/api/agents/soul/route.ts',
+  'apps/sierra-estates-realty/app/(en)/api/agents/openclaw/v1/chat/completions/route.ts',
+  'apps/sierra-estates-realty/app/(en)/api/agents/openclaw/v1/models/route.ts',
+  'apps/sierra-estates-realty/app/(en)/api/cron/memory-consolidation/route.ts',
+  'apps/sierra-estates-realty/app/(en)/admin/views/SuperBrokerMemoryView.tsx',
   'supabase/migrations/20261120_054_super_broker_memory.sql',
 ];
 const secretPattern = /(ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AIza[A-Za-z0-9_\-]{20,}|Bearer [A-Za-z0-9_\-]{25,})/;
@@ -109,7 +109,7 @@ check('no literal secrets in Soul files', secretsClean);
 // 8. OpenClaw gateway — OpenAI-compatible API for the user's OpenClaw agent
 const bearer = read('apps/sierra-estates-realty/lib/server/agent-bearer.ts');
 check('agent bearer auth helper exists (SBR_SECRET_KEY, constant-time)', !!bearer && /verifyBearerSecret/.test(bearer) && /timingSafeEqual/.test(bearer) && /SBR_SECRET_KEY/.test(bearer));
-const ocChat = read('apps/sierra-estates-realty/app/api/agents/openclaw/v1/chat/completions/route.ts');
+const ocChat = read('apps/sierra-estates-realty/app/(en)/api/agents/openclaw/v1/chat/completions/route.ts');
 check('OpenClaw chat/completions route exists (OpenAI-compatible)', !!ocChat && /chat\.completion/.test(ocChat) && /choices/.test(ocChat));
 check('OpenClaw gateway is bearer-guarded (never a real LLM key)', !!ocChat && /verifyBearerSecret/.test(ocChat));
 check('OpenClaw gateway routes through the free-provider LLM router', !!ocChat && /routeChatCompletion/.test(ocChat) && /agent: 'openclaw'/.test(ocChat));
@@ -117,7 +117,7 @@ check('OpenClaw gateway injects Soul memory before answering', !!ocChat && /soul
 check('OpenClaw gateway remembers the exchange on the spine', !!ocChat && /soulRemember/.test(ocChat) && /'openclaw'/.test(ocChat));
 check('OpenClaw gateway enforces the privacy lock on user content', !!ocChat && /looksLikePhone/.test(ocChat) && /422/.test(ocChat));
 check('OpenClaw gateway is non-streaming (honest 400 on stream:true)', !!ocChat && /stream/.test(ocChat) && /non-streaming only/.test(ocChat));
-const ocModels = read('apps/sierra-estates-realty/app/api/agents/openclaw/v1/models/route.ts');
+const ocModels = read('apps/sierra-estates-realty/app/(en)/api/agents/openclaw/v1/models/route.ts');
 check('OpenClaw models route exists (soul-auto + enabled defaults)', !!ocModels && /soul-auto/.test(ocModels) && /listProviders/.test(ocModels));
 
 // 9. Zero-dep Google client port (googleapis removed from the app, 2026-11-21)

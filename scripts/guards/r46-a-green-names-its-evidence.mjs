@@ -82,7 +82,7 @@ const PROBES = [
  */
 export const BASELINE = new Map([
   [
-    'apps/sierra-estates-realty/app/api/cron/work-queue/route.ts::conditional-success-without-error',
+    'apps/sierra-estates-realty/app/(en)/api/cron/work-queue/route.ts::conditional-success-without-error',
     'the pump answers 200 with success:false and no error field, so the dispatcher can only record "unsuccessful result (HTTP 200)"; fixed by pump-names-its-failure.patch',
   ],
   [
@@ -110,35 +110,35 @@ export const BASELINE = new Map([
   // person paying it has the sentence to write rather than a file to re-read.
   // PAID_BY below is when this list has to be empty.
   [
-    'apps/sierra-estates-realty/app/api/cron/check-availability-sla/route.ts::green-without-evidence',
+    'apps/sierra-estates-realty/app/(en)/api/cron/check-availability-sla/route.ts::green-without-evidence',
     'the SLA watcher; its green should name how many listings it checked and how many breaches it raised',
   ],
   [
-    'apps/sierra-estates-realty/app/api/cron/expire-reservations/route.ts::green-without-evidence',
+    'apps/sierra-estates-realty/app/(en)/api/cron/expire-reservations/route.ts::green-without-evidence',
     'returns lapsed reservations to the market; its green should name how many listings it released and how many owner notifications it queued',
   ],
   [
-    'apps/sierra-estates-realty/app/api/cron/llm-catalog-refresh/route.ts::green-without-evidence',
+    'apps/sierra-estates-realty/app/(en)/api/cron/llm-catalog-refresh/route.ts::green-without-evidence',
     'probes every enabled free-LLM provider and stores what it discovers; its green should name how many providers answered and how many models it wrote',
   ],
   [
-    'apps/sierra-estates-realty/app/api/cron/maintenance/route.ts::green-without-evidence',
+    'apps/sierra-estates-realty/app/(en)/api/cron/maintenance/route.ts::green-without-evidence',
     'the daily hygiene audit that flags stale listings; its green should name how many it flagged and how many it left alone',
   ],
   [
-    'apps/sierra-estates-realty/app/api/cron/price-index/route.ts::green-without-evidence',
+    'apps/sierra-estates-realty/app/(en)/api/cron/price-index/route.ts::green-without-evidence',
     'the monthly price-index snapshot; its green should name how many compounds it benchmarked and how many snapshots it wrote',
   ],
   [
-    'apps/sierra-estates-realty/app/api/cron/sync-leads/route.ts::green-without-evidence',
+    'apps/sierra-estates-realty/app/(en)/api/cron/sync-leads/route.ts::green-without-evidence',
     'pulls Property Finder leads and drains the WhatsApp queue; its green should name leads pulled and messages queued',
   ],
   [
-    'apps/sierra-estates-realty/app/api/cron/sync-listings/route.ts::green-without-evidence',
+    'apps/sierra-estates-realty/app/(en)/api/cron/sync-listings/route.ts::green-without-evidence',
     'pulls Property Finder listings; its green should name how many listings it read and how many it wrote',
   ],
   [
-    'apps/sierra-estates-realty/app/api/cron/sync-master-sheet/route.ts::green-without-evidence',
+    'apps/sierra-estates-realty/app/(en)/api/cron/sync-master-sheet/route.ts::green-without-evidence',
     'asks the inventory workflow to run rather than reading the sheet itself; its green should name the workflow run it started, because the sync happens after the response',
   ],
 ]);

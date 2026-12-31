@@ -28,7 +28,7 @@
  * instead of piling up duplicates. A row a bot is holding is never touched,
  * and neither is a parked one: see work-queue-park.ts.
  *
- * Runs inside the existing pump (app/api/cron/work-queue), on the Cloudflare
+ * Runs inside the existing pump (app/(en)/api/cron/work-queue), on the Cloudflare
  * slot that already fires every fifteen minutes. No new trigger, no new secret,
  * no second clock.
  *

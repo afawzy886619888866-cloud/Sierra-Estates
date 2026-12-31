@@ -26,7 +26,7 @@ jest.mock('@/lib/server/auth-guard', () => ({
     new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 }),
 }));
 
-import { GET, resetOwnerOutreachCache } from '@/app/api/admin/owner-outreach/route';
+import { GET, resetOwnerOutreachCache } from '@/app/(en)/api/admin/owner-outreach/route';
 import { NextRequest } from 'next/server';
 
 /** The real boundary conversion, not a copy of it: if `records.ts` ever stops

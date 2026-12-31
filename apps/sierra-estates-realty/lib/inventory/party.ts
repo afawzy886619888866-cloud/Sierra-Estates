@@ -10,7 +10,7 @@
  * A broker test exists too, but only as the second question — a row that says
  * owner anywhere wins, because that is the rule the owner gave.
  *
- * Both the public inventory producer (app/api/inventory/route.ts, whose
+ * Both the public inventory producer (app/(en)/api/inventory/route.ts, whose
  * `segments` block feeds the site) and the admin units studio call this, so the
  * two can never disagree about what an owner unit is. Changing the rule means
  * changing this file.

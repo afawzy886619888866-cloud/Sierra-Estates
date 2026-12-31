@@ -30,7 +30,7 @@ jest.mock('@/lib/logger', () => ({
 }));
 
 // The route imports the cron handler in-process — mock the module itself.
-jest.mock('../app/api/cron/sync-leads/route', () => ({
+jest.mock('../app/(en)/api/cron/sync-leads/route', () => ({
     GET: (...a: unknown[]) => mockCronSyncLeads(...a),
 }));
 
@@ -76,7 +76,7 @@ jest.mock('@/lib/server/google-ai', () => ({
     GoogleAIService: { generateContent: jest.fn().mockResolvedValue('') },
 }));
 
-import { POST as syncPf } from '../app/api/admin/leads/sync-pf/route';
+import { POST as syncPf } from '../app/(en)/api/admin/leads/sync-pf/route';
 
 const APP_DIR = join(__dirname, '..');
 const REPO_ROOT = join(APP_DIR, '..', '..');
@@ -88,13 +88,13 @@ beforeEach(() => {
 // ─── B12: no cron secret in the browser bundle ───────────────────────────────
 describe('B12 — cron secret never crosses to the browser', () => {
     it('AdminPortal no longer references NEXT_PUBLIC_CRON_SECRET or the sierra-cron fallback', () => {
-        const source = readFileSync(join(APP_DIR, 'app', 'admin', 'AdminPortal.tsx'), 'utf8');
+        const source = readFileSync(join(APP_DIR, 'app', '(en)', 'admin', 'AdminPortal.tsx'), 'utf8');
         expect(source).not.toContain('NEXT_PUBLIC_CRON_SECRET');
         expect(source).not.toContain('sierra-cron');
     });
 
     it('the PF sync button calls the admin-authenticated proxy, not the cron endpoint', () => {
-        const source = readFileSync(join(APP_DIR, 'app', 'admin', 'AdminPortal.tsx'), 'utf8');
+        const source = readFileSync(join(APP_DIR, 'app', '(en)', 'admin', 'AdminPortal.tsx'), 'utf8');
         expect(source).toContain("fetch('/api/admin/leads/sync-pf'");
         expect(source).not.toContain("fetch('/api/cron/sync-leads'");
     });
@@ -185,7 +185,7 @@ describe('WhatsApp webhook X-Hub-Signature-256 hardening', () => {
         // Hoisted jest.mock factories above survive resetModules, so the
         // route's whole service graph loads mocked — same pattern the
         // webhook-fail-closed suite uses for this route.
-        const { POST } = await import('../app/api/webhooks/whatsapp/route');
+        const { POST } = await import('../app/(en)/api/webhooks/whatsapp/route');
         const req = new NextRequest('https://sierra-estates.net/api/webhooks/whatsapp', {
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-sbr-secret-key': 'bridge-secret', ...headers },
@@ -225,7 +225,7 @@ describe('WhatsApp webhook X-Hub-Signature-256 hardening', () => {
 // ─── Service-role least-privilege pin (Phase 4 Fix 1 regression) ─────────────
 describe('service-role least privilege', () => {
     it('public /api/inventory reads through the anon client under database RLS', () => {
-        const source = readFileSync(join(APP_DIR, 'app', 'api', 'inventory', 'route.ts'), 'utf8');
+        const source = readFileSync(join(APP_DIR, 'app', '(en)', 'api', 'inventory', 'route.ts'), 'utf8');
         expect(source).toContain('getSupabase');
         expect(source).not.toContain('getSupabaseAdmin');
     });
@@ -234,7 +234,7 @@ describe('service-role least privilege', () => {
 // ─── Public publish gate pins (activation plan Phase D) ─────────────────────
 describe('public publish gate — every public listing surface filters publish_status', () => {
     it('/api/inventory gates the Supabase query AND drops unverified local-file tiers', () => {
-        const source = readFileSync(join(APP_DIR, 'app', 'api', 'inventory', 'route.ts'), 'utf8');
+        const source = readFileSync(join(APP_DIR, 'app', '(en)', 'api', 'inventory', 'route.ts'), 'utf8');
         // The gate runs inside the query (RLS migration 020 may be unapplied).
         expect(source).toContain('.eq("publish_status", "PUBLISHABLE")');
         // Unverified local-file sources must never merge into the public GET.
@@ -251,7 +251,7 @@ describe('public publish gate — every public listing surface filters publish_s
 
     it('/api/feeds/property-finder exports only verified (PUBLISHABLE) units', () => {
         const source = readFileSync(
-            join(APP_DIR, 'app', 'api', 'feeds', 'property-finder', 'route.ts'),
+            join(APP_DIR, 'app', '(en)', 'api', 'feeds', 'property-finder', 'route.ts'),
             'utf8'
         );
         expect(source).toContain("publishStatus: 'PUBLISHABLE'");
@@ -260,7 +260,7 @@ describe('public publish gate — every public listing surface filters publish_s
     });
 
     it('/api/matches filters status AND publish_status inside the query', () => {
-        const source = readFileSync(join(APP_DIR, 'app', 'api', 'matches', 'route.ts'), 'utf8');
+        const source = readFileSync(join(APP_DIR, 'app', '(en)', 'api', 'matches', 'route.ts'), 'utf8');
         expect(source).toContain(`{ column: "publish_status", op: "eq", value: "PUBLISHABLE" }`);
     });
 });

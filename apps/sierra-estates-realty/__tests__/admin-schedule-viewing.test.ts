@@ -11,7 +11,7 @@ jest.mock('@/lib/server/auth-guard', () => ({
   unauthorizedResponse: (...args: unknown[]) => unauthorizedResponseMock(...args),
 }));
 
-import { POST } from '@/app/api/admin/schedule-viewing/route';
+import { POST } from '@/app/(en)/api/admin/schedule-viewing/route';
 import { NextRequest } from 'next/server';
 
 const makeReq = (body: unknown) =>

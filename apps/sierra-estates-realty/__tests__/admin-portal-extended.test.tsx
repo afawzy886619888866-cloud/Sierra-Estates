@@ -13,7 +13,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { HarnessBenchmarkCard } from '@/components/admin/HarnessBenchmarkCard';
 import { NegotiationSimulator } from '@/components/admin/NegotiationSimulator';
-import { LeadsPage } from '@/app/admin/AdminPortal';
+import { LeadsPage } from '@/app/(en)/admin/AdminPortal';
 
 function render(el: React.ReactElement): string {
   return renderToStaticMarkup(el);

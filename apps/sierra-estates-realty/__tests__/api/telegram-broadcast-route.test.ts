@@ -21,7 +21,7 @@ jest.mock('@sierra-estates/db', () => ({
   insertRecord: (...args: unknown[]) => insertRecordMock(...args),
 }));
 
-import { POST } from '@/app/api/telegram/broadcast/route';
+import { POST } from '@/app/(en)/api/telegram/broadcast/route';
 
 // M1 hardening: these suites call guarded route handlers directly. The
 // real verifyRequest requires Supabase or the module-load SBR_SECRET_KEY,

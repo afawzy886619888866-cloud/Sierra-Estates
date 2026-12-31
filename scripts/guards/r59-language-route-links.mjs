@@ -98,7 +98,7 @@ export function check() {
   const violations = [];
   const files = new Set(trackedFiles());
   const arPages = [...files].filter(
-    (file) => file.startsWith(`${APP}/app/ar/`) && /\/page\.tsx$/.test(file),
+    (file) => file.startsWith(`${APP}/app/(ar)/ar/`) && /\/page\.tsx$/.test(file),
   );
 
   for (const page of arPages) {

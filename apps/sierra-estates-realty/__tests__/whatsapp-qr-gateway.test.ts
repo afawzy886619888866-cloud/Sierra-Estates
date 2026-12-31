@@ -1,4 +1,4 @@
-import { GET } from '@/app/api/whatsapp/qr/route';
+import { GET } from '@/app/(en)/api/whatsapp/qr/route';
 
 /**
  * /api/whatsapp/qr contract:

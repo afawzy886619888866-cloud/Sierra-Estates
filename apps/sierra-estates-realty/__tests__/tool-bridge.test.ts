@@ -4,7 +4,7 @@ import {
   validateAndAuthorizeTool,
 } from '../lib/mcp/tool-bridge';
 import { OAuthStore } from '../lib/mcp/oauth-store';
-import { POST } from '../app/api/mcp/route';
+import { POST } from '../app/(en)/api/mcp/route';
 
 describe('MCP Tool Bridge & Schema Authorization Suite (M10.3)', () => {
   let readOnlyToken: string;

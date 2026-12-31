@@ -186,7 +186,7 @@ Write ONLY the message. No extra text.`;
 /**
  * Builds the WhatsApp portfolio message body (pure — safe to import from client
  * or server). The actual outbound send is enqueued server-side via
- * lib/server/whatsapp-queue in app/api/concierge/send-whatsapp.
+ * lib/server/whatsapp-queue in app/(en)/api/concierge/send-whatsapp.
  */
 export function buildPortfolioMessage(portfolio: ConciergeSelection): string {
   return `

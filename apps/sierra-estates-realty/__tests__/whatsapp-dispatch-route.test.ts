@@ -6,7 +6,7 @@ jest.mock('@/lib/server/whatsapp-drain', () => ({
   drainWhatsAppQueue: (...args: unknown[]) => mockDrainWhatsAppQueue(...args),
 }));
 
-import { GET } from '../app/api/cron/whatsapp-dispatch/route';
+import { GET } from '../app/(en)/api/cron/whatsapp-dispatch/route';
 
 const originalCronSecret = process.env.CRON_SECRET;
 

@@ -25,7 +25,7 @@ import crypto from 'crypto';
 import { getSupabaseAdmin } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
 import { resolveLocation } from '@/lib/inventory/gazetteer';
-import { bustInventoryCache } from '@/app/api/inventory/route';
+import { bustInventoryCache } from '@/app/(en)/api/inventory/route';
 
 export const NULL_CELL = 'NULL';
 export const RENT_PRICE_CEILING_EGP = 400_000;

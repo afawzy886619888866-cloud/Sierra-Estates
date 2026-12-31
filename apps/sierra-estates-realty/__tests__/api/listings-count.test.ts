@@ -43,7 +43,7 @@ jest.mock('@/lib/supabase', () => ({
   },
 }));
 
-import { GET } from '@/app/api/listings/count/route';
+import { GET } from '@/app/(en)/api/listings/count/route';
 
 const SURFACE_RULE = 'the whole available-with-photos surface';
 

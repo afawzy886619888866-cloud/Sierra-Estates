@@ -34,7 +34,7 @@ jest.mock('@/lib/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 
-import { GET } from '../app/api/cron/lead-timers/route';
+import { GET } from '../app/(en)/api/cron/lead-timers/route';
 
 const ORIGINAL_SECRET = process.env.CRON_SECRET;
 const SECRET = 'cron-s3cret';

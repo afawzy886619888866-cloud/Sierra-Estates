@@ -286,7 +286,7 @@ describe('Mission 3 — sheets↔supabase sync mapping', () => {
 describe('Mission 4 — guardian fleet wiring', () => {
   it('all 5 guardians + paced-outreach-bot are registered in the admin fleet', () => {
     const route = fs.readFileSync(
-      path.join(__dirname, '..', 'apps', 'sierra-estates-realty', 'app', 'api', 'admin', 'bots', 'route.ts'), 'utf8');
+      path.join(__dirname, '..', 'apps', 'sierra-estates-realty', 'app', '(en)', 'api', 'admin', 'bots', 'route.ts'), 'utf8');
     for (const id of ['paced-outreach-bot', 'scribe-guardian', 'curator-guardian', 'atlas-sync-guardian', 'antigravity-closer-guardian', 'ops-watchdog']) {
       expect(route).toContain(`'${id}'`);
     }

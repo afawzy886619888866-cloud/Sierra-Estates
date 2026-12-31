@@ -43,7 +43,7 @@ describe('Backend Services, Cloud Functions & APIs Test Suite', () => {
     it('should schedule night + morning dispatch windows in GitHub Actions and pin the job registry', () => {
       // The scheduling contract lives in .github/workflows/automations.yml,
       // which calls the Phase 11 dispatcher (see
-      // apps/sierra-estates-realty/app/api/cron/dispatch/[job]/route.ts)
+      // apps/sierra-estates-realty/app/(en)/api/cron/dispatch/[job]/route.ts)
       // with the same Bearer CRON_SECRET contract over the job
       // registry in lib/server/automation-jobs.ts. The contract pinned
       // here: both windows are scheduled AND the legacy per-job endpoints
@@ -69,7 +69,7 @@ describe('Backend Services, Cloud Functions & APIs Test Suite', () => {
           `job '${job}' must be registered in the automation-jobs registry`
         ).toBe(true);
         expect(
-          fs.existsSync(path.join(ROOT_DIR, 'apps/sierra-estates-realty/app/api/cron', job)),
+          fs.existsSync(path.join(ROOT_DIR, 'apps/sierra-estates-realty/app/(en)/api/cron', job)),
           `job route /api/cron/${job} must still exist as a dispatcher-invocable endpoint`
         ).toBe(true);
       }

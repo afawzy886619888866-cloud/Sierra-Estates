@@ -8,7 +8,7 @@ jest.mock('@/lib/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 
-import { POST } from '@/app/api/houyez/seed/route';
+import { POST } from '@/app/(en)/api/houyez/seed/route';
 import type { NextRequest } from 'next/server';
 
 function makeReq(headers: Record<string, string> = {}, body: unknown = {}): NextRequest {

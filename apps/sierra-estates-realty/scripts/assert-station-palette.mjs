@@ -33,7 +33,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const FILE = join(HERE, '..', 'app', 'admin', 'whatsapp', 'whatsapp-identity.css');
+const FILE = join(HERE, '..', 'app', '(en)', 'admin', 'whatsapp', 'whatsapp-identity.css');
 const CONTEXT = "html[data-clay='on']";
 const EXPECT = { '--iq-bg': '#0a1930', '--iq-gold': '#d6c388' };
 

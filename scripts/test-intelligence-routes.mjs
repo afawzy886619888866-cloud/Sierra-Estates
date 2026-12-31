@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { POST as codePost, GET as codeGet } from '../apps/sierra-estates-realty/app/api/intelligence/code/route.ts';
-import { POST as valuationPost } from '../apps/sierra-estates-realty/app/api/intelligence/valuation/route.ts';
-import { POST as legalAuditPost } from '../apps/sierra-estates-realty/app/api/intelligence/legal-audit/route.ts';
-import { POST as closingSimulatorPost } from '../apps/sierra-estates-realty/app/api/intelligence/closing-simulator/route.ts';
-import { POST as matchingPost } from '../apps/sierra-estates-realty/app/api/intelligence/matching/route.ts';
+import { POST as codePost, GET as codeGet } from '../apps/sierra-estates-realty/app/(en)/api/intelligence/code/route.ts';
+import { POST as valuationPost } from '../apps/sierra-estates-realty/app/(en)/api/intelligence/valuation/route.ts';
+import { POST as legalAuditPost } from '../apps/sierra-estates-realty/app/(en)/api/intelligence/legal-audit/route.ts';
+import { POST as closingSimulatorPost } from '../apps/sierra-estates-realty/app/(en)/api/intelligence/closing-simulator/route.ts';
+import { POST as matchingPost } from '../apps/sierra-estates-realty/app/(en)/api/intelligence/matching/route.ts';
 
 console.log('🧪 Testing Next.js App Router Intelligence Routes...');
 

@@ -5,12 +5,12 @@ import { useEffect, useState } from 'react';
 /**
  * One identity for the admin: theme, language, and the two controls that set them.
  *
- * Mounted once, in `app/admin/layout.tsx`, so every console page gets the same
+ * Mounted once, in `app/(en)/admin/layout.tsx`, so every console page gets the same
  * two switches in the same place and the same palette, instead of each page
  * carrying its own copy — or, worse, none.
  *
  * It mirrors two stored keys onto `<html>`, which is what the clay tokens in
- * `app/admin/design/tokens.css` read:
+ * `app/(en)/admin/design/tokens.css` read:
  *   admin_theme  'light' (default) | 'dark'   → data-theme, data-clay="on"
  *   admin_lang   'en'   (default) | 'ar'      → dir="ltr" | "rtl"
  *
