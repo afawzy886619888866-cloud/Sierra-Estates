@@ -48,15 +48,12 @@ export interface LeilaLeadPreferences {
   dealType?: 'rent' | 'sale';
   budgetMax?: number;
   bedrooms?: number;
+  /** Furnishing state, as main's structured intake reads it (U/S/K/F). */
   furnishing?: 'U' | 'S' | 'K' | 'F';
   areaSqm?: number;
   clientName?: string;
 }
 
-/**
- * Build a concise, structured Arabic client intake prompt asking only for
- * missing qualification facets (or the full 5-point intake card on greeting).
- */
 export function buildStructuredArabicIntakePrompt(prefs: LeilaLeadPreferences): string {
   const missing: string[] = [];
   if (!prefs.dealType) missing.push('شراء ولا إيجار');
@@ -826,11 +823,15 @@ export async function handleLeilaLine2Message(
   } else if (hasSearchCriteria) {
     skillUsed = 'lead_qualification';
     stage = 'qualifying';
-    const savedNote = savedClientRequest ? ' (تم تسجيل طلبك في قائمة المتابعة)' : '';
-    replyText = `${buildStructuredArabicIntakePrompt(mergedPrefs)}${savedNote}`;
+    const savedNote = savedClientRequest ? ' وسجّلت طلبك عندنا في قائمة الطلبات' : '';
+    replyText =
+      `أهلاً بحضرتك! استلمت تفاصيل طلبك${savedNote}. ممكن بس تأكدلي ${!mergedPrefs.budgetMax ? 'الميزانية التقريبية' : 'عدد الغرف المطلوب'} وهنجهزلك أفضل اختيارات متاحة ونتواصل معاك من رقمنا الرسمي ${LEILA_PUBLIC_PHONE}.`;
   } else {
     skillUsed = 'lead_qualification';
     stage = 'greeting';
+    // The structured intake prompt is main's contract (tests: unit-code-2027, openclaw-coo-4roles).
+    // With nothing qualified yet it returns the full Arabic intake list; with partial details it
+    // asks only for what is missing. One prompt, one place.
     replyText = LEILA_CLIENT_INTAKE_PROMPT_AR;
   }
 
@@ -864,4 +865,114 @@ export async function handleLeilaLine2Message(
   };
 }
 
-export { LEILA_PROMPT, LEILA_CLIENT_INTAKE_PROMPT_AR, ACTIVE_SUPABASE_REF, RETIRED_SUPABASE_REF };
+/**
+ * Primary/Fallback Line-2 Orchestrator: Leila <-> OpenClaw sharing `public.client_memory`.
+ * If the primary agent throws or returns failure, automatically fails over to the secondary
+ * agent using the SAME persisted client memory record.
+ */
+export async function handleLine2ConciergeWithFailover(
+  event: LeilaInboundEvent,
+  deps: LeilaDependencies = createSupabaseLeilaDependencies(),
+  { primary = 'leila' }: { primary?: 'leila' | 'openclaw' } = {},
+): Promise<LeilaReplyResult> {
+  if (!isLeilaAllowedChannel(event.sessionId, event.businessNumber)) {
+    return {
+      handled: false,
+      rejectedReason: `channel_isolation_blocked:${event.sessionId}`,
+      skillUsed: 'blocked_channel',
+      replyText: '',
+      matchedUnits: [],
+      savedClientRequest: false,
+      bookedViewing: false,
+      handedOffToAhmed: false,
+      memory: null,
+      corpusLoaded: loadLeilaCorpusProfile().loadedFromDisk,
+    };
+  }
+
+  const clientPhone = normalizeEgyptClientPhone(event.clientPhone) || event.clientPhone;
+  const runOpenClaw = async (failoverTriggered: boolean): Promise<LeilaReplyResult> => {
+    if (!deps.callOpenClaw) {
+      throw new Error('openclaw_handler_unavailable');
+    }
+    const nowIso = new Date().toISOString();
+    const prevMem = (await deps.loadMemory(clientPhone)) || {
+      phone: clientPhone,
+      channelLine: 'line-2' as const,
+      activeAgent: 'openclaw' as const,
+      preferences: {},
+      turns: [],
+      lastCitedUnitCodes: [],
+      stage: 'greeting' as const,
+      updatedAt: nowIso,
+    };
+    const mergedPrefs = extractLeadPreferences(event.message, {
+      ...prevMem.preferences,
+      ...(event.clientName ? { clientName: event.clientName } : {}),
+    });
+    let rawUnits: Array<Record<string, unknown>> = [];
+    if (mergedPrefs.compound || mergedPrefs.dealType || mergedPrefs.budgetMax) {
+      try {
+        rawUnits = await deps.searchInventory(mergedPrefs);
+      } catch {
+        rawUnits = [];
+      }
+    }
+    const ownerPhones = rawUnits
+      .flatMap((r) => [String(r.owner_phone || ''), String(r.Owner_Phone || '')])
+      .filter(Boolean);
+    const matchedUnits = rawUnits
+      .filter((r) => String(r.status || 'available').toLowerCase() === 'available')
+      .map(sanitizePublicUnit)
+      .slice(0, 3);
+
+    const workingMem: LeilaClientMemory = { ...prevMem, preferences: mergedPrefs, activeAgent: 'openclaw' };
+    const res = await deps.callOpenClaw({ event, memory: workingMem, matchedUnits });
+    if (!res.ok || !res.replyText) {
+      throw new Error(res.error || 'openclaw_failed');
+    }
+    const safeReply = redactOwnerPhonesFromText(res.replyText, ownerPhones);
+    const nextMem: LeilaClientMemory = {
+      ...workingMem,
+      turns: [
+        ...prevMem.turns.slice(-18),
+        { role: 'client', text: event.message, at: nowIso },
+        { role: 'openclaw', text: safeReply, at: nowIso },
+      ],
+      lastCitedUnitCodes: matchedUnits.length > 0 ? matchedUnits.map((u) => u.code) : prevMem.lastCitedUnitCodes,
+      stage: matchedUnits.length > 0 ? 'matching' : prevMem.stage,
+      updatedAt: nowIso,
+    };
+    await deps.saveMemory(nextMem);
+    return {
+      handled: true,
+      activeAgent: 'openclaw',
+      failoverTriggered,
+      skillUsed: 'openclaw_concierge',
+      replyText: safeReply,
+      matchedUnits,
+      savedClientRequest: false,
+      bookedViewing: false,
+      handedOffToAhmed: false,
+      memory: nextMem,
+      corpusLoaded: loadLeilaCorpusProfile().loadedFromDisk,
+    };
+  };
+
+  if (primary === 'leila') {
+    try {
+      return await handleLeilaLine2Message(event, deps);
+    } catch {
+      return await runOpenClaw(true);
+    }
+  }
+
+  try {
+    return await runOpenClaw(false);
+  } catch {
+    const fallback = await handleLeilaLine2Message(event, deps);
+    return { ...fallback, activeAgent: 'leila', failoverTriggered: true };
+  }
+}
+
+export { LEILA_PROMPT };
