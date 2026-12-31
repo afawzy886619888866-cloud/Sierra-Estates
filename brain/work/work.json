@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-31T03:45:58Z",
-  "generated_at_cairo": "31 Dec 2026, 05:45",
-  "commit": "23a4513ee",
+  "generated_at": "2026-12-31T04:14:47Z",
+  "generated_at_cairo": "31 Dec 2026, 06:14",
+  "commit": "2bab29747",
   "counts": {
     "waiting_on_him": 64,
     "blocked_on_system": 0,
-    "queued_unclaimed": 1,
+    "queued_unclaimed": 0,
     "finished_24h": 2,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-29T06:00:55.709+00:00"
+      "detail": "28 jobs, window back to 2026-12-29T06:45:55.511+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2723,50 +2723,7 @@
       }
     ],
     "blocked": [],
-    "queued": [
-      {
-        "id": "b9b12ea0-88f5-49a8-93e6-5956c6e625cd",
-        "source": "automation_runs",
-        "source_ref": "cron:inventory-snapshot",
-        "title": "inventory-snapshot",
-        "detail": "the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close",
-        "priority": 50,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 12,
-        "evidence": null,
-        "created_at": "2026-12-26T03:40:22.790926+00:00",
-        "updated_at": "2026-12-31T03:41:10.437048+00:00",
-        "closed_at": null,
-        "failure_count": 12,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "صورة المخزون",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-snapshot، وبعدين شغّل inventory-snapshot مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "شخص يجب أن يزودنا برسالة الخطأ الأخيرة من تشغيل الأتمتة، ثم يطبق الإصلاح ويُشغّل يدويًا مرة واحدة مهمة inventory‑snapshot.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close"
-      }
-    ],
+    "queued": [],
     "finished": [
       {
         "id": "5e560e0c-ee62-497e-88da-548afef42e21",
@@ -3110,45 +3067,63 @@
   },
   "ledger": [
     {
-      "job": "work-queue",
-      "status": "in_flight",
-      "started_at": "2026-12-31T03:45:57.945+00:00",
+      "job": "client-matches",
+      "status": "success",
+      "started_at": "2026-12-31T04:10:36.929+00:00",
       "error": null
     },
     {
-      "job": "tasks-reminders",
+      "job": "sync-leads",
       "status": "skipped",
-      "started_at": "2026-12-31T03:45:55.632+00:00",
+      "started_at": "2026-12-31T04:10:36.783+00:00",
       "error": null
     },
     {
-      "job": "inventory-snapshot",
-      "status": "failed",
-      "started_at": "2026-12-31T03:41:08.512+00:00",
-      "error": "the job reported failure with no cause"
+      "job": "sync-listings",
+      "status": "skipped",
+      "started_at": "2026-12-31T04:10:36.556+00:00",
+      "error": null
     },
     {
       "job": "production-smoke",
       "status": "failed",
-      "started_at": "2026-12-31T03:38:26.67+00:00",
+      "started_at": "2026-12-31T04:04:20.495+00:00",
       "error": "the job reported failure with no cause"
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-31T03:38:13.762+00:00",
-      "error": null
-    },
-    {
-      "job": "memory-consolidation",
-      "status": "success",
-      "started_at": "2026-12-31T03:36:29.746+00:00",
+      "started_at": "2026-12-31T04:03:58.588+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-31T03:31:01.891+00:00",
+      "started_at": "2026-12-31T04:01:09.268+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-31T04:01:05.649+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-31T04:00:56.598+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-snapshot",
+      "status": "failed",
+      "started_at": "2026-12-31T03:54:22.469+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "memory-consolidation",
+      "status": "success",
+      "started_at": "2026-12-31T03:36:29.746+00:00",
       "error": null
     },
     {
@@ -3251,24 +3226,6 @@
       "job": "docs-rag-eval",
       "status": "success",
       "started_at": "2026-12-30T11:34:22.946+00:00",
-      "error": null
-    },
-    {
-      "job": "sync-leads",
-      "status": "skipped",
-      "started_at": "2026-12-30T10:10:38.503+00:00",
-      "error": null
-    },
-    {
-      "job": "client-matches",
-      "status": "success",
-      "started_at": "2026-12-30T06:10:58.656+00:00",
-      "error": null
-    },
-    {
-      "job": "sync-listings",
-      "status": "success",
-      "started_at": "2026-12-30T06:10:41.619+00:00",
       "error": null
     },
     {
