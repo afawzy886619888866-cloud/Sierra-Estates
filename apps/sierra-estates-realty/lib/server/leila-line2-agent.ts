@@ -48,6 +48,8 @@ export interface LeilaLeadPreferences {
   dealType?: 'rent' | 'sale';
   budgetMax?: number;
   bedrooms?: number;
+  /** Furnishing state, as main's structured intake reads it (U/S/K/F). */
+  furnishing?: 'U' | 'S' | 'K' | 'F';
   areaSqm?: number;
   clientName?: string;
 }
