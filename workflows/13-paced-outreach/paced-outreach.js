@@ -128,7 +128,6 @@ const DAILY_CAP_TOTAL = parseInt(process.env.PACE_DAILY_CAP_TOTAL || '240', 10);
 const RECONTACT_DAYS_RENT = parseInt(process.env.PACE_RECONTACT_DAYS_RENT || '7', 10);
 const RECONTACT_DAYS_MASSIVE = parseInt(process.env.PACE_RECONTACT_DAYS_MASSIVE || '30', 10);
 const CONCIERGE_LINE = 'line-2'; // Hermes Sales #1 (+201133892192) — hard-excluded everywhere
-const PROTECTED_SALES_ARENA_LINES = new Set(['line-2', 'line-3', 'line-4', 'line-5']); // 2x2 Sales Arena (Hermes: line-2/3, OpenClaw: line-4/5)
 
 function isSkippedConflictOrReviewRow(row) {
   if (!row || typeof row !== 'object') return false;
@@ -513,7 +512,11 @@ function assignLines(readyLines) {
   const normalized = (readyLines || [])
     .map((l) => (typeof l === 'string' ? l : (l && (l.uuid || l.name || l.id)) || ''))
     .filter(Boolean);
-  const usable = normalized.filter((l) => l !== CONCIERGE_LINE && !PROTECTED_SALES_ARENA_LINES.has(l));
+  // Main's contract: only the concierge line is excluded (the test in
+  // __tests__/mission2-5-pipeline.test.ts pins seven usable lines). The branch
+  // also excluded the whole 2x2 sales arena (lines 2-5), which is a policy
+  // change with no test and no approval behind it, so it is not merged here.
+  const usable = normalized.filter((l) => l !== CONCIERGE_LINE);
   const a = [];
   const b = [];
   usable.forEach((l, i) => (i % 2 === 0 ? a : b).push(l));
