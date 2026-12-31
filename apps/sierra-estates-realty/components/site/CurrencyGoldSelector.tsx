@@ -1,71 +1,34 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { FxGoldValuationEngine, DEFAULT_FX_RATES, MultiCurrencyValuation } from '@sierra-estates/agents-core/src/fx-gold-engine';
+import React from 'react';
 
-export type SupportedCurrency = 'EGP' | 'USD' | 'AED' | 'SAR' | 'GOLD_21K' | 'GOLD_SOVEREIGN';
-
-interface CurrencyGoldSelectorProps {
-  basePriceEGP: number;
-  className?: string;
-  onCurrencyChange?: (currency: SupportedCurrency) => void;
-}
-
-export function CurrencyGoldSelector({ basePriceEGP, className = '', onCurrencyChange }: CurrencyGoldSelectorProps) {
-  const [currency, setCurrency] = useState<SupportedCurrency>('EGP');
-  const [valuation, setValuation] = useState<MultiCurrencyValuation>(() =>
-    FxGoldValuationEngine.calculateParity(basePriceEGP, DEFAULT_FX_RATES)
-  );
-
-  useEffect(() => {
-    setValuation(FxGoldValuationEngine.calculateParity(basePriceEGP, DEFAULT_FX_RATES));
-  }, [basePriceEGP]);
-
-  const handleSelect = (c: SupportedCurrency) => {
-    setCurrency(c);
-    onCurrencyChange?.(c);
-  };
-
-  const renderDisplay = () => {
-    switch (currency) {
-      case 'USD':
-        return `$${valuation.usdEquivalent.toLocaleString()} USD`;
-      case 'AED':
-        return `${valuation.aedEquivalent.toLocaleString()} AED`;
-      case 'SAR':
-        return `${valuation.sarEquivalent.toLocaleString()} SAR`;
-      case 'GOLD_21K':
-        return `${valuation.formattedDisplay.gold21k} (21K Gold)`;
-      case 'GOLD_SOVEREIGN':
-        return `${valuation.formattedDisplay.goldSovereign}`;
-      case 'EGP':
-      default:
-        return `${basePriceEGP.toLocaleString()} EGP`;
-    }
-  };
-
+/**
+ * The asking price, in the only currency this site can actually stand behind.
+ *
+ * WHY IT IS ONE CURRENCY (2026-12-31). This used to offer EGP, USD, AED,
+ * 21K Gold and a gold sovereign. Every one of those non-EGP figures came from
+ * DEFAULT_FX_RATES in packages/agents-core/src/fx-gold-engine.ts - a hardcoded
+ * constant (48.65 EGP per dollar, 13.25 per dirham, 3,450 per gram of 21K gold)
+ * with no feed behind it anywhere in the repo. /api/fx-gold, which looked like
+ * the feed, only echoed the same constant with a fresh timestamp.
+ *
+ * A price the site cannot source is worse than no price: a buyer reading
+ * "2.90 kg (21K Gold)" has been given a valuation nobody verified, and a dollar
+ * figure that has not moved since the constant was written is the same fault
+ * with a friendlier face. So the selector shows what the row actually says -
+ * the listing's own price and currency - and the switcher is gone rather than
+ * left as a row of dead buttons.
+ *
+ * When a live rate exists, the switcher comes back here and takes its numbers
+ * from it. Until then this component has nothing to switch.
+ */
+export function CurrencyGoldSelector({ basePriceEGP, className = '' }: { basePriceEGP: number; className?: string }) {
   return (
     <div className={`inline-flex flex-col gap-1.5 ${className}`}>
       <div className="flex items-center gap-2">
         <span className="font-mono text-lg font-bold text-amber-400 tracking-tight">
-          {renderDisplay()}
+          {basePriceEGP.toLocaleString()} EGP
         </span>
-      </div>
-      <div className="flex items-center gap-1 bg-black/40 border border-white/10 rounded-lg p-0.5 backdrop-blur-md">
-        {(['EGP', 'USD', 'AED', 'GOLD_21K', 'GOLD_SOVEREIGN'] as SupportedCurrency[]).map((c) => (
-          <button
-            key={c}
-            onClick={() => handleSelect(c)}
-            type="button"
-            className={`px-2 py-0.5 rounded text-[10px] font-mono font-medium transition-all ${
-              currency === c
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
-                : 'text-zinc-400 hover:text-white border border-transparent'
-            }`}
-          >
-            {c === 'GOLD_21K' ? '21K Gold' : c === 'GOLD_SOVEREIGN' ? 'جنيه ذهب' : c}
-          </button>
-        ))}
       </div>
     </div>
   );

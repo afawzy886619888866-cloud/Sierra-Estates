@@ -28,6 +28,7 @@ import { listingPhotoLinks } from '@/lib/inventory/photo-links';
  */
 import { NextResponse } from "next/server";
 import { isPriceImpossible } from '@/lib/server/price-sanity';
+import { toPublicUnit } from '@/lib/inventory/public-payload';
 import { logger } from "@/lib/logger";
 import { InventoryQueryService } from "@/lib/services/inventory-query";
 import type { PropertyStatus } from "@/lib/services/inventory-query";
@@ -502,7 +503,11 @@ async function fetchSupabaseListings(compoundQuery?: string): Promise<InventoryR
           leftOutToSheet: selection.leftOut,
         },
         hiddenWithoutPhoto: servableUnits.length - selection.poolCount,
-        units: visibleUnits,
+        // PUBLIC BOUNDARY (2026-12-31): this is the response the Supabase read
+        // actually serves, and it was the one path the first pass missed - the
+        // preview still carried agent, rawLocation and publishToClient because
+        // only the later payload was stripped. Same helper, same rule.
+        units: visibleUnits.map(toPublicUnit),
       };
       if (isAll && !partial) {
         cachedSupabaseListings = {
@@ -771,7 +776,10 @@ export async function GET(request: Request) {
     compoundCounts,
     compoundSheetCounts,
     compoundSegmentCounts: sourceResponse?.compoundSegmentCounts,
-    units: filteredUnits,
+    // PUBLIC BOUNDARY (2026-12-31): strip staff and internal fields, and snap
+    // the pin to a ~200 m grid, at the last step before serialisation so the
+    // filters and paging above still see what they need.
+    units: filteredUnits.map(toPublicUnit),
   };
 
     const body = JSON.stringify(payload);

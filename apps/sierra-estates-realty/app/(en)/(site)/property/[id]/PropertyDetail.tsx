@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  MapPin, BedDouble, Bath, Scaling, Phone, Calendar, ArrowRight, FileText, Paintbrush, CheckCircle2, Send,
+  MapPin, BedDouble, Bath, Scaling, Phone, Calendar, ArrowRight, FileText, Paintbrush, CheckCircle2, Send, Headset,
 } from 'lucide-react';
 import SiteShell from '@/components/site/SiteShell';
 import PropertyCard, { type CardListing } from '@/components/site/PropertyCard';
@@ -632,9 +632,13 @@ export default function PropertyDetail({
                         {isRent ? (isAr ? 'إيجار شهري' : 'Monthly Rent') : (isAr ? 'سعر البيع الإجمالي (معلن)' : 'Asking Price')}
                       </div>
 
-                      {hasPrice && (
+                      {/* EGP only, and only when the row carries an EGP price.
+                          The fallback used to convert p.usd back at a hardcoded
+                          48.65 - a second fixed rate, in the client, producing
+                          a pound figure nobody quoted (2026-12-31). */}
+                      {p.egpM > 0 && (
                         <div style={{ marginBottom: 16 }}>
-                          <CurrencyGoldSelector basePriceEGP={p.egpM ? p.egpM * 1_000_000 : p.usd * 48.65} />
+                          <CurrencyGoldSelector basePriceEGP={p.egpM * 1_000_000} />
                         </div>
                       )}
 
@@ -789,12 +793,15 @@ export default function PropertyDetail({
                   <span>{isAr ? 'استفسار عام عن هذه الوحدة' : 'General inquiry about this unit'}</span>
                 </a>
 
+                {/* No staff name (2026-12-31). The public payload no longer
+                    carries one: an advisor is a role here, not a person, and a
+                    name on the page is a name a buyer can ring around. */}
                 <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 10 }}>
                   <span className="av" style={{ width: 36, height: 36, display: 'grid', placeItems: 'center', borderRadius: '50%', background: 'var(--navy)', color: '#fff', fontSize: 12, fontWeight: 700 }}>
-                    {p.agent.split(' ').map((w) => w[0]).join('')}
+                    <Headset style={{ width: 16, height: 16 }} />
                   </span>
                   <span style={{ fontSize: 12.5 }}>
-                    <b style={{ display: 'block' }}>{p.agent}</b>
+                    <b style={{ display: 'block' }}>{isAr ? 'مستشار سييرا إيستيتس' : 'Sierra Estates advisory'}</b>
                     <span style={{ color: 'var(--muted)' }}>{isAr ? 'مستشار عقاري' : 'Listing advisor'}</span>
                   </span>
                 </div>
