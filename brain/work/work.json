@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-31T00:35:23Z",
-  "generated_at_cairo": "31 Dec 2026, 02:35",
-  "commit": "3f769c05b",
+  "generated_at": "2026-12-31T02:19:22Z",
+  "generated_at_cairo": "31 Dec 2026, 04:19",
+  "commit": "945dee057",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
-    "queued_unclaimed": 1,
+    "queued_unclaimed": 0,
     "finished_24h": 3,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-29T01:15:58.49+00:00"
+      "detail": "28 jobs, window back to 2026-12-29T03:07:06.928+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2681,50 +2681,7 @@
       }
     ],
     "blocked": [],
-    "queued": [
-      {
-        "id": "b9b12ea0-88f5-49a8-93e6-5956c6e625cd",
-        "source": "automation_runs",
-        "source_ref": "cron:inventory-snapshot",
-        "title": "inventory-snapshot",
-        "detail": "the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close",
-        "priority": 50,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 10,
-        "evidence": null,
-        "created_at": "2026-12-26T03:40:22.790926+00:00",
-        "updated_at": "2026-12-31T00:31:38.480021+00:00",
-        "closed_at": null,
-        "failure_count": 10,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "صورة المخزون",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-snapshot، وبعدين شغّل inventory-snapshot مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "شخص يجب أن يزودنا برسالة الخطأ الأخيرة من تشغيل الأتمتة، ثم يطبق الإصلاح ويُشغّل يدويًا مرة واحدة مهمة inventory‑snapshot.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix inventory-snapshot, then force one dispatch of inventory-snapshot and watch this row close"
-      }
-    ],
+    "queued": [],
     "finished": [
       {
         "id": "5e560e0c-ee62-497e-88da-548afef42e21",
@@ -3110,88 +3067,94 @@
   },
   "ledger": [
     {
-      "job": "inventory-snapshot",
-      "status": "failed",
-      "started_at": "2026-12-31T00:31:35.977+00:00",
-      "error": "the job reported failure with no cause"
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-31T00:31:00.983+00:00",
+      "started_at": "2026-12-31T02:16:15.514+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-31T00:30:56.896+00:00",
+      "started_at": "2026-12-31T02:16:03.145+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-31T00:30:54.388+00:00",
+      "started_at": "2026-12-31T02:15:57.869+00:00",
       "error": null
     },
     {
-      "job": "production-smoke",
-      "status": "failed",
-      "started_at": "2026-12-31T00:26:51.271+00:00",
-      "error": "the job reported failure with no cause"
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2026-12-31T00:26:46.632+00:00",
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-31T02:10:42.703+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-31T00:26:36.908+00:00",
+      "started_at": "2026-12-31T02:10:38.452+00:00",
       "error": null
     },
     {
       "job": "expire-photo-requests",
       "status": "skipped",
-      "started_at": "2026-12-31T00:25:47.841+00:00",
+      "started_at": "2026-12-31T02:10:37.61+00:00",
       "error": null
+    },
+    {
+      "job": "expire-reservations",
+      "status": "skipped",
+      "started_at": "2026-12-31T02:10:36.782+00:00",
+      "error": null
+    },
+    {
+      "job": "maintenance",
+      "status": "skipped",
+      "started_at": "2026-12-31T02:10:36.417+00:00",
+      "error": null
+    },
+    {
+      "job": "ingest-tiers",
+      "status": "success",
+      "started_at": "2026-12-31T02:07:34.433+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-snapshot",
+      "status": "failed",
+      "started_at": "2026-12-31T02:01:14.976+00:00",
+      "error": "inventory-snapshot has not succeeded for 60.3 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-31T00:31:35.977+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52870990678\",\"reportedBy\":\"workflow\"}"
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-31T01:46:08.772+00:00",
+      "error": null
+    },
+    {
+      "job": "job-liveness",
+      "status": "failed",
+      "started_at": "2026-12-31T01:38:42.254+00:00",
+      "error": "1 scheduled job did not run inside the window its own registry promises: inventory-snapshot"
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2026-12-31T01:27:33.526+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "failed",
+      "started_at": "2026-12-31T00:56:23.11+00:00",
+      "error": "the job reported failure with no cause"
     },
     {
       "job": "research-sweep",
       "status": "success",
       "started_at": "2026-12-31T00:25:45.17+00:00",
       "error": "workflow concluded success"
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-31T00:25:37.044+00:00",
-      "error": null
-    },
-    {
-      "job": "expire-reservations",
-      "status": "skipped",
-      "started_at": "2026-12-31T00:10:59.796+00:00",
-      "error": null
-    },
-    {
-      "job": "maintenance",
-      "status": "skipped",
-      "started_at": "2026-12-31T00:10:59.268+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-31T00:01:13.529+00:00",
-      "error": null
-    },
-    {
-      "job": "job-liveness",
-      "status": "failed",
-      "started_at": "2026-12-30T20:43:02.383+00:00",
-      "error": "1 scheduled job did not run inside the window its own registry promises: inventory-snapshot"
     },
     {
       "job": "client-followup",
@@ -3233,12 +3196,6 @@
       "job": "docs-rag-eval",
       "status": "success",
       "started_at": "2026-12-30T11:34:22.946+00:00",
-      "error": null
-    },
-    {
-      "job": "ingest-tiers",
-      "status": "success",
-      "started_at": "2026-12-30T10:42:19.709+00:00",
       "error": null
     },
     {
