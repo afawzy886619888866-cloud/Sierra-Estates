@@ -63,12 +63,23 @@ const validation = require('../lib/listing-validation');
 const { dedupKey } = require('../lib/dedup-index');
 const egressBreaker = require('../lib/egress-circuit-breaker');
 
-// Unset means DRY now. It used to mean live: WF_DRY_RUN unset fell through to
-// '0', '0' matched the not-dry list, and a run that had a credential cleared the
+// ── the dry-run default (2026-12-26, made explicit 2026-12-31) ─────────────
+// Unset means DRY. It used to mean live: WF_DRY_RUN unset fell through to '0',
+// '0' matched the not-dry list, and a run that had a credential cleared the
 // master tab and rewrote it. A sync whose column contract is wrong must not be
-// armed by default. Anyone who relied on the old default sets WF_DRY_RUN=0
-// explicitly (2026-12-26).
-const DRY_RUN = !/^(0|false|no)$/i.test(process.env.WF_DRY_RUN ?? '1');
+// armed by default.
+//
+// Live is opt-in, and only by name: exactly 0, false or no. Everything else -
+// absent, empty, '1', 'true', 'yes', 'live', a typo, a stray space - is a dry
+// run. That is deliberate: an unrecognised value has to fail safe, because the
+// failure mode on the other side is the owner's master inventory sheet being
+// cleared and rewritten under a different column set.
+const LIVE_VALUES = ['0', 'false', 'no'];
+function isDryRun(value) {
+  if (value === undefined || value === null) return true;
+  return !LIVE_VALUES.includes(String(value).trim().toLowerCase());
+}
+const DRY_RUN = isDryRun(process.env.WF_DRY_RUN);
 const BATCH_SIZE = parseInt(process.env.SYNC_BATCH_SIZE || '50', 10);
 const MASTER_TAB = process.env.MASTER_INVENTORY_TAB || 'Master_Inventory';
 const REAL_TAB = process.env.REAL_AVAILABLE_TAB || 'Real_Available_Units';
@@ -606,6 +617,23 @@ function classifyBrokerTier(row = {}) {
  * Fallback writer when GOOGLE_SERVICE_ACCOUNT_JSON is unset:
  * POSTs JSON (`upsert_units`) directly to WF_SHEET_WRITE_URL (Code.gs Web App).
  */
+/**
+ * The Apps Script writer patches rows by Unit_Code through the deployed web app.
+ * It cannot read the target tab's header row from here, so it cannot prove the
+ * column contract the way the Sheets-API path does before it clears anything.
+ * A live write down that path therefore needs a second, explicit yes - the same
+ * rule as the dry-run default: absent means no.
+ */
+function requireAppsScriptLiveOptIn(env = process.env) {
+  const v = String(env.WF_APPS_SCRIPT_LIVE ?? '').trim().toLowerCase();
+  if (v === '1' || v === 'true' || v === 'yes') return true;
+  throw new Error(
+    'live Apps Script write refused: this path cannot read the target tab header, so it cannot prove the column contract. ' +
+      'Set GOOGLE_SERVICE_ACCOUNT_JSON so the header-checked Sheets path runs, ' +
+      'or set WF_APPS_SCRIPT_LIVE=1 to accept an unverified write.',
+  );
+}
+
 async function pushUnitsViaAppsScript(writeUrl, payload = {}, opts = {}) {
   const targetUrl = String(writeUrl || WRITE_URL || '').trim();
   const dryRun = opts.dryRun ?? DRY_RUN;
@@ -695,6 +723,18 @@ async function main() {
   }
 
   log(`sync start${DRY_RUN ? ' (DRY-RUN)' : ''}${useAppsScript ? ' (AppsScript-fallback)' : ctx ? '' : ' (local-mirror-fallback)'} — master=${MASTER_TAB} real=${REAL_TAB} batch=${BATCH_SIZE}`);
+  if (!DRY_RUN) {
+    // A live run has to be visible in the log, not inferred from the absence of
+    // a DRY-RUN marker. Anyone reading this transcript should be able to tell
+    // within one line that a destructive write is about to happen, what it will
+    // touch, and which variable armed it.
+    const book = ctx?.spreadsheetId || MASTER.workbookId || '(unresolved workbook)';
+    log('════════ LIVE RUN ════════');
+    log(`LIVE RUN — armed by WF_DRY_RUN=${JSON.stringify(process.env.WF_DRY_RUN)} (live values: ${LIVE_VALUES.join(', ')}).`);
+    log(`LIVE RUN — this run will CLEAR and REWRITE '${MASTER_TAB}' and '${REAL_TAB}' in workbook ${book}.`);
+    log('LIVE RUN — both tabs\' header rows are read first; a header this sync cannot map aborts before anything is cleared.');
+    log('════════ LIVE RUN ════════');
+  }
   const circuit = egressBreaker.getCircuitState(STATE_DIR);
   if (circuit.open) {
     log(`SKIPPED — Supabase egress circuit OPEN until ${circuit.until} (${circuit.reason})`);
@@ -954,6 +994,7 @@ async function main() {
     summary.dbToSheet = masterRows.length;
     summary.sheetWriteOk = true;
   } else if (useAppsScript) {
+    if (!DRY_RUN) requireAppsScriptLiveOptIn();
     // Prioritize realRows + most recently updated masterRows within APPS_SCRIPT_MAX_ROWS.
     const sortedRecentMaster = [...merged.values()]
       .sort((a, b) => (Date.parse(b.Last_Action_Timestamp || 0) || 0) - (Date.parse(a.Last_Action_Timestamp || 0) || 0))
@@ -1136,6 +1177,9 @@ if (require.main === module) {
 module.exports = {
   MASTER_HEADERS,
   REAL_HEADERS,
+  isDryRun,
+  requireAppsScriptLiveOptIn,
+  headerOrder,
   loadDbListings,
   readPublicSheetCsv,
   parseCsvText,
