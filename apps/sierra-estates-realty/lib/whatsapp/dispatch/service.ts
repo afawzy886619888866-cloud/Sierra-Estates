@@ -14,7 +14,12 @@ import {
   resolveDailyCap,
   resolveDispatchLine,
 } from '@/lib/whatsapp/dispatch/line-guard';
-import { alreadySentToday, normalizePhone, sentCountOn } from '@/lib/whatsapp/dispatch/job-store';
+import {
+  alreadySentToday,
+  normalizePhone,
+  sentCountOn,
+  type DispatchJobStore,
+} from '@/lib/whatsapp/dispatch/job-store';
 import { assertNoOwnerLeak, buildUnitCard, sanitizeOutboundMessage } from '@/lib/whatsapp/dispatch/privacy-firewall';
 import { verifiedPhotoUrls } from '@/lib/whatsapp/dispatch/photo-gate';
 import type {
@@ -72,7 +77,7 @@ export interface DispatcherDeps {
   sleep?: (ms: number) => Promise<void>;
   /** Injected so tests can prove preview sends nothing. */
   send?: DispatchSender;
-  store: import('@/lib/whatsapp/dispatch/job-store').DispatchJobStore;
+  store: DispatchJobStore;
   loadUnit?: (unitCode: string) => Promise<DispatchUnit | null>;
   loadCampaign?: (filter: CampaignFilter) => Promise<CampaignRow[]>;
   countReplies?: (jobId: string) => Promise<number>;
@@ -372,7 +377,7 @@ export class WhatsappDispatcher {
   }
 
   /** STOP by jobId. Takes effect before the next recipient in a running job. */
-  stop(jobId: string): DispatchCampaignStatus | Promise<DispatchCampaignStatus> {
+  async stop(jobId: string): Promise<DispatchCampaignStatus> {
     const job = this.deps.store.get(String(jobId ?? '').trim());
     if (!job) throw new DispatchJobError('unknown_job', 'unknown jobId');
     if (job.status !== 'completed' && job.status !== 'expired') job.status = 'stopped';
