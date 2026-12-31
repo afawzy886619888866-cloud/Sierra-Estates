@@ -259,12 +259,17 @@ describe('guardrail 4 — preview sends zero, confirm needs a valid jobId', () =
     expect(preview.photoCount).toBe(1);
   });
 
-  it('refuses an unknown jobId', async () => {
+  it('tells the admin an unknown jobId is an expired preview, not a typo', async () => {
     const { dispatcher, sent } = makeDispatcher({});
-    await expect(dispatcher.confirm({ jobId: 'job_does_not_exist', confirmedBy: 'owner' })).rejects.toThrow(
-      DispatchJobError,
-    );
+    await expect(
+      dispatcher.confirm({ jobId: 'job_does_not_exist', confirmedBy: 'owner' }),
+    ).rejects.toThrow(/preview expired and nothing was sent[\s\S]*Run the preview again/);
     expect(sent).toHaveLength(0);
+    try {
+      await dispatcher.confirm({ jobId: 'job_does_not_exist', confirmedBy: 'owner' });
+    } catch (error) {
+      expect((error as DispatchJobError).code).toBe('expired_preview');
+    }
   });
 
   it('refuses an expired jobId', async () => {
@@ -331,6 +336,50 @@ describe('guardrail 4 — preview sends zero, confirm needs a valid jobId', () =
     expect(status.outcomes[0].error).toBe('daily_cap_reached');
     expect(resolveDailyCap({ DISPATCH_DAILY_CAP: '1' })).toBe(1);
     expect(resolveDailyCap({})).toBe(50);
+  });
+
+  it('refuses a CRM batch whose units carry no client phone, and says what to do', async () => {
+    const store = new InMemoryDispatchJobStore();
+    const dispatcher = new WhatsappDispatcher({
+      store,
+      send: async () => ({ ok: true }),
+      env: { DISPATCH_SEND_DELAY_MIN_SEC: '0', DISPATCH_SEND_DELAY_MAX_SEC: '0' },
+      sleep: async () => undefined,
+      loadCampaign: async () => [{ unit: unit(), recipients: [] }],
+    });
+    await expect(
+      dispatcher.previewCampaign({ filter: { source: 'crm' }, requestedBy: 'owner' }),
+    ).rejects.toThrow(/no client phone[\s\S]*clientPhones[\s\S]*client_phone/);
+    expect(store.all()).toHaveLength(0);
+  });
+
+  it('pairs clientPhones with units in row order, and refuses a count mismatch', async () => {
+    const store = new InMemoryDispatchJobStore();
+    const dispatcher = new WhatsappDispatcher({
+      store,
+      send: async () => ({ ok: true }),
+      env: { DISPATCH_SEND_DELAY_MIN_SEC: '0', DISPATCH_SEND_DELAY_MAX_SEC: '0' },
+      sleep: async () => undefined,
+      loadCampaign: async () => [
+        { unit: unit({ unitCode: 'SE27S-HAYAT-6U-24M-01' }), recipients: [] },
+        { unit: unit({ unitCode: 'SE27S-HAYAT-6U-24M-02' }), recipients: [] },
+      ],
+    });
+    await expect(
+      dispatcher.previewCampaign({
+        filter: { source: 'crm' },
+        requestedBy: 'owner',
+        clientPhones: ['01000000001'],
+      }),
+    ).rejects.toThrow(/counts must match/);
+
+    const preview = await dispatcher.previewCampaign({
+      filter: { source: 'crm' },
+      requestedBy: 'owner',
+      clientPhones: ['01000000001', '01000000002'],
+    });
+    expect(preview.recipientCount).toBe(2);
+    expect(preview.sampleMessage).toContain('SE27S-HAYAT-6U-24M-01');
   });
 
   it('deduplicates the same phone for the same unit inside one campaign', async () => {

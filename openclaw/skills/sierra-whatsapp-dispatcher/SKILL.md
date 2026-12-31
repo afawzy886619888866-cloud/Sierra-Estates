@@ -37,9 +37,17 @@ handler: apps/sierra-estates-realty/lib/openclaw/skills/sierra-whatsapp-dispatch
 
 `{ intent: 'dispatch_batch', filter: { source: 'crm' | 'sheet', month: '2026-11', status: 'available', spreadsheetId?, sheetRange? } }`
 
-- **CRM:** Supabase REST read of `units` with a whitelisted column list
-  (`DISPATCH_SOURCE_COLUMNS` + owner columns, which are read only so the firewall
-  can strip them). Filtered by `month` and `status`.
+- **CRM:** Supabase REST read of `units`/`listings` with a whitelisted column
+  list (`DISPATCH_SOURCE_COLUMNS` + owner columns, which are read only so the
+  firewall can strip them). `status` filters the `status` column; `month`
+  (`YYYY-MM`) filters a `created_at` range, and each row's own month is
+  `published_at` falling back to `created_at`, because neither table has a month
+  column. Currency comes from `price_currency`. Photos come from `images`, which
+  may be URLs or `{url|src}` objects; `photos` is often null.
+- **CRM has no client column.** `public.listings` names the unit, not the person,
+  so a CRM batch passes `clientPhones` — one number per selected unit, paired in
+  row order. A count mismatch is refused before anything is queued, and a batch
+  with no numbers at all says so instead of quietly sending nothing.
 - **Sheet:** a named range through the Sheets API. The header row names the
   columns; `mapSheetValues()` maps them. Read-only, and never a formula-driven
   `Live_Owners_Sale` / `Live_Owners_Rent` tab.
@@ -73,7 +81,10 @@ handler: apps/sierra-estates-realty/lib/openclaw/skills/sierra-whatsapp-dispatch
    `Live_Owners_Rent`.
 4. **Two-step dry run, then confirm.** `preview` sends zero messages and returns a
    `jobId` that expires (`DISPATCH_JOB_TTL_SECONDS`, default 900). `confirm`
-   requires a valid, unexpired, unconfirmed jobId; sends are paced at a randomized
+   requires a valid, unexpired, unconfirmed jobId. The job store is in memory, so
+   a dispatcher restart drops every preview: a confirm for a jobId that no longer
+   exists answers `410 expired_preview` — "the preview expired and nothing was
+   sent, run the preview again" — never "unknown job". `confirm` also sends are paced at a randomized
    20–45s (`DISPATCH_SEND_DELAY_MIN_SEC` / `DISPATCH_SEND_DELAY_MAX_SEC`), capped
    by `DISPATCH_DAILY_CAP` (default 50), stoppable by jobId, and every outcome is
    logged with `sent | failed | skipped`, timestamp, `unitCode` and `jobId`.
