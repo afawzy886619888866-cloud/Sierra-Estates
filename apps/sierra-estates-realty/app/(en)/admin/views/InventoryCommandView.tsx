@@ -46,6 +46,7 @@ import {
 } from "lucide-react";
 
 import { resolveLocation } from "@/lib/inventory/gazetteer";
+import { reconfirmTarget } from "@/lib/admin/reconfirm-target";
 import { exportCSV } from "./admin-shared";
 import {
   UnitDetailDrawer,
@@ -281,6 +282,11 @@ export default function InventoryCommandView({
   const [assignedLeads, setAssignedLeads] = useState<Record<string, string>>(
     {},
   );
+  /* "A person looked at this unit and it is still available." Two bits of state,
+     both keyed by the row's primary key: which row is mid-request, and which
+     rows this session has confirmed (so the button can say so afterwards). */
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [confirmedAt, setConfirmedAt] = useState<Record<string, string>>({});
 
   const [allUnits, setAllUnits] = useState<any[]>(() => buildUnifiedBaseline());
   /** The table's own counts (see /api/admin/listings `totals`). Null when the
@@ -669,8 +675,58 @@ export default function InventoryCommandView({
     }
   }, []);
 
-  const showNotice = (text: string, type: "ok" | "err" = "ok") => {
-    setNotice({ type, text });
+  /* ── "Still available" — a confirmation, not an availability edit ────────
+   * The dropdown changes what a unit IS; this says a person checked it and it
+   * is still there. They are different acts and they stay different controls.
+   *
+   * POST /api/admin/listings/[id]/reconfirm writes exactly two columns
+   * (reconfirmed_at, reconfirm_note) and an audit_logs row. The id is the row's
+   * primary key, taken from reconfirmTarget — never the code the row is drawn
+   * with, which is what the dropdown posts.
+   *
+   * There is no optimistic update here on purpose. The status dropdown moves the
+   * row first and says "Applied locally" when the write fails; that is how a
+   * broken write looks like a success. This button says nothing happened unless
+   * the server said it did. */
+  const confirmStillAvailable = useCallback(async (row: any) => {
+    const target = reconfirmTarget(row);
+    const label = String(row?.sierraCode || row?.code || row?.id || "unit");
+    if (!target) {
+      showNotice(
+        `${label}: no database id on this row, so nothing was confirmed.`,
+        "err",
+      );
+      return;
+    }
+    setConfirmingId(target);
+    try {
+      const res = await fetch(
+        `/api/admin/listings/${encodeURIComponent(target)}/reconfirm`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          // The note is optional at the endpoint and unused here: a person
+          // confirming a unit types nothing, and the audit row still records
+          // who did it and when.
+          body: JSON.stringify({}),
+        },
+      );
+      const data = await res.json().catch(() => ({} as any));
+      if (res.ok && data?.ok && typeof data?.reconfirmedAt === "string") {
+        setConfirmedAt((prev) => ({ ...prev, [target]: data.reconfirmedAt }));
+        showNotice(`${label} confirmed still available ✓`, "ok");
+      } else {
+        const why = data?.error ? ` (${data.error})` : "";
+        showNotice(`Not confirmed: the server said ${res.status}${why}`, "err");
+      }
+    } catch {
+      showNotice("Not confirmed: the console could not reach the server.", "err");
+    } finally {
+      setConfirmingId(null);
+    }
+  }, []);
+
+  const showNotice = (text: string, type: "ok" | "err" = "ok") => {    setNotice({ type, text });
     setTimeout(() => setNotice(null), 3500);
   };
 
@@ -1418,6 +1474,12 @@ export default function InventoryCommandView({
                       const phone = ownerPhone(u);
                       const isOwner = isDirectOwner(u);
                       const finishing = normalizeFinishing(u.finishing);
+                      // The confirmation posts to the primary key, not to the
+                      // code this row is drawn with (see lib/admin/reconfirm-target).
+                      const confirmTarget = reconfirmTarget(u);
+                      const confirmedHere = confirmTarget
+                        ? confirmedAt[confirmTarget]
+                        : undefined;
 
                       return (
                         <tr
@@ -1542,6 +1604,26 @@ export default function InventoryCommandView({
                                 On Hold
                               </option>
                             </select>
+                            {status === "available" && confirmTarget && (
+                              <button
+                                type="button"
+                                onClick={() => confirmStillAvailable(u)}
+                                disabled={confirmingId === confirmTarget}
+                                title="A person looked at this unit and it is still available today. Sets the date the public card prints as Checked, and records who confirmed it."
+                                className={`mt-1 w-full flex items-center justify-center gap-1 text-[9px] font-bold rounded-md px-1.5 py-1 border transition-all cursor-pointer disabled:opacity-50 ${
+                                  confirmedHere
+                                    ? "bg-emerald-500/20 text-emerald-200 border-emerald-500/40"
+                                    : "bg-emerald-500/10 text-emerald-300 border-emerald-500/25 hover:bg-emerald-500/20"
+                                }`}
+                              >
+                                {confirmingId === confirmTarget ? (
+                                  <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                                ) : (
+                                  <Check className="w-2.5 h-2.5" />
+                                )}
+                                {confirmedHere ? "Confirmed ✓" : "Still available"}
+                              </button>
+                            )}
                           </td>
                           <td className="px-3 py-2.5">
                             <div className="text-[11px] text-slate-200 font-medium truncate max-w-30">
