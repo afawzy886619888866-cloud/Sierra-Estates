@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-31T04:52:32Z",
-  "generated_at_cairo": "31 Dec 2026, 06:52",
-  "commit": "b5e868226",
+  "generated_at": "2026-12-31T05:02:08Z",
+  "generated_at_cairo": "31 Dec 2026, 07:02",
+  "commit": "e6a1e23f0",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-29T08:15:57.412+00:00"
+      "detail": "28 jobs, window back to 2026-12-29T08:30:58.747+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3109,39 +3109,45 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "failed",
+      "started_at": "2026-12-31T05:01:19.018+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-31T05:01:07.889+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-31T04:45:58.081+00:00",
+      "started_at": "2026-12-31T05:01:05.386+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-31T05:01:04.931+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-31T04:45:56.786+00:00",
+      "started_at": "2026-12-31T05:00:59.991+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-31T04:45:55.184+00:00",
+      "started_at": "2026-12-31T05:00:55.716+00:00",
       "error": null
     },
     {
       "job": "llm-catalog-refresh",
       "status": "success",
       "started_at": "2026-12-31T04:27:18.703+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "failed",
-      "started_at": "2026-12-31T04:26:40.113+00:00",
-      "error": "the job reported failure with no cause"
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-31T04:26:22.188+00:00",
       "error": null
     },
     {
@@ -3154,12 +3160,6 @@
       "job": "inventory-snapshot",
       "status": "success",
       "started_at": "2026-12-31T04:16:28.957+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-31T04:16:07.022+00:00",
       "error": null
     },
     {

@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 31 Dec 2026, 06:52 Cairo · commit `b5e868226`. The open questions come from the queue;
+> Generated 31 Dec 2026, 07:02 Cairo · commit `e6a1e23f0`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -8,7 +8,7 @@
 ### protection-check has failed twice in a row
 
 - **The question:** A person must add the PROTECTION_TOKEN secret to the repo’s Settings → Secrets, commit/merge the prepared PR, and verify that the next scheduled protection‑check succeeds.
-- **Lane:** automation · **waiting:** 4d 2h · **source:** automation_runs protection-check
+- **Lane:** automation · **waiting:** 4d 3h · **source:** automation_runs protection-check
 - **Next action after his answer:** Open the last failed run of protection-check (2026-12-31T03:01:05.11+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head
