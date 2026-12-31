@@ -115,7 +115,19 @@ const pagerStep: CSSProperties = {
   whiteSpace: 'nowrap',
 };
 
-export default function PropertiesView({ result }: { result: PropertyQueryResult }) {
+export default function PropertiesView({
+  result,
+  basePath = '/properties',
+}: {
+  result: PropertyQueryResult;
+  /**
+   * The route this view is mounted on. /ar/properties renders the same component
+   * as /properties, and every link it builds has to stay on the route the reader
+   * is already on: a "next page" that drops the /ar prefix sends an Arabic
+   * reader to the English site, and so does changing a filter (2026-12-31).
+   */
+  basePath?: string;
+}) {
   const { isAr } = useSite();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -125,10 +137,10 @@ export default function PropertiesView({ result }: { result: PropertyQueryResult
     (next: PropertyFilters) => {
       const query = filtersToQuery(next);
       startTransition(() => {
-        router.replace(query ? `/properties?${query}` : '/properties', { scroll: false });
+        router.replace(query ? `${basePath}?${query}` : basePath, { scroll: false });
       });
     },
-    [router],
+    [router, basePath],
   );
 
   const set = useCallback(
@@ -155,7 +167,7 @@ export default function PropertiesView({ result }: { result: PropertyQueryResult
   // built from the filters the visitor is looking at.
   const hrefFor = (patch: Partial<PropertyFilters>) => {
     const query = filtersToQuery({ ...f, ...patch });
-    return query ? `/properties?${query}` : '/properties';
+    return query ? `${basePath}?${query}` : basePath;
   };
   const filtered = hasAnyFilter(f);
 
