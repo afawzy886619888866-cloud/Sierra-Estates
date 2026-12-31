@@ -7,6 +7,12 @@ reads this table and both migration directories and fails when a number is
 claimed twice without being marked `historical`, when a file has no row, when a
 row names no file, or when the app mirror and the root disagree.
 
+**This table cannot see a pull request that has not merged.** Two lanes took 167
+on the same day (31 Dec 2026), and 168 the same afternoon, because each read the
+next free number from the folders and this file. Production's
+`public.schema_migrations` is the authority — read it before picking a number,
+then add the row here in the same commit as the file.
+
 State is `merged` when the file is on main, `claimed` when it is in an open pull
 request. The PR column is `-` where the number predates this ledger. Files that
 predate the `<date>_<number>_` convention carry `legacy` in the number column.
