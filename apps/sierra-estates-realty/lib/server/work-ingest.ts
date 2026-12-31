@@ -43,6 +43,7 @@ import {
     LEDGER_SOURCE,
     LEDGER_WINDOW,
     buildLedgerItems,
+    keepOpenDecision,
     verification,
     type IngestOutcome,
     type LedgerRow,
@@ -170,50 +171,52 @@ export async function upsertItems(
             // that was actually found written on it - and with one next action a
             // bot or a person can take.
             //
-            // AN UNCHANGED READ IS NOT AN ATTEMPT (2026-12-24). A row with no
-            // plain twin - cron:agent-fleet and cron:work-queue are the two on
-            // production - is never in the batch the pump builds, so every pass
-            // re-reads its job, gets the same answer, and used to rewrite the row
-            // and add one to its attempt count. That made two parked rows climb
-            // 11 and 12 by doing nothing, and it made a person reading "tried 12
-            // times" believe twelve attempts had happened. When the answer is the
-            // one already written on the row, there is nothing to say and nothing
-            // to count: leave it exactly as it is.
-            // A PARKED ROW'S ATTEMPT COUNT IS FINISHED (2026-12-24). The first
-            // version of this skipped the write when the sentence had not
-            // changed, and that only held for a job that was quiet: a job that
-            // runs every fifteen minutes produces a new sentence every pass, so
-            // cron:work-queue still climbed 13 -> 14 at 18:31 while
-            // cron:agent-fleet sat still at 12. An ingest read is not an attempt,
-            // whatever the read says. Once a row is parked as needing a person,
-            // the read keeps the evidence and the next action fresh and leaves
-            // the count alone.
-            const sentenceNow = verdict.sentence;
-            const alreadyParked = row.stop_reason === 'needs_a_person';
-            if (alreadyParked && row.evidence === sentenceNow) {
+            // AN INGEST READ IS NOT AN ATTEMPT (2026-12-24, corrected 2026-12-31).
+            // The first fix skipped the write when the sentence had not changed,
+            // which only held for a quiet job: a job that runs every fifteen
+            // minutes produces a new sentence every pass, so cron:work-queue
+            // climbed 13 -> 14 while cron:agent-fleet sat still at 12. The second
+            // version kept incrementing for every pass that was not already
+            // parked as needs_a_person, and its own comment said it did not.
+            //
+            // The rule now, in one place (keepOpenDecision in
+            // work-ingest-rules.ts, no database in it): attempts counts PARKS,
+            // not reads. First park takes one and parks as recovery_unverified; a
+            // second, different read takes one more and escalates to
+            // needs_a_person; after that the count is finished. A read that says
+            // the same thing as the row writes nothing at all.
+            //
+            // And a claimed row is not the ingest's to touch: a row a worker
+            // holds keeps its status, its token and its count, because the update
+            // below filters on status and the decision refuses a claimed row
+            // before it is ever built.
+            const decision = keepOpenDecision(row, row.source_ref, verdict.sentence);
+            if (!decision.write) {
+                // claimed / done / unchanged: nothing is written at all. Not the
+                // evidence, not the next action, and above all not the count.
                 continue;
             }
-            const attempts = alreadyParked ? row.attempts ?? 0 : (row.attempts ?? 0) + 1;
-            const exhausted = attempts >= 2;
-            const nextAction = `Read the last run of ${row.source_ref} in automation_runs and decide whether the failure is gone. The ingest last saw: ${verdict.sentence}`;
             const { error } = await db
                 .from('work_queue')
                 .update({
                     status: 'waiting',
-                    stop_reason: exhausted ? 'needs_a_person' : 'recovery_unverified',
-                    stop_note: exhausted
-                        ? `Reported no longer failing, not verified, and two reads have not settled it. ${verdict.sentence}`
-                        : `Reported no longer failing, not verified. ${verdict.sentence}`,
-                    next_action: nextAction,
-                    evidence: sentenceNow,
-                    attempts,
+                    stop_reason: decision.stopReason,
+                    stop_note: decision.stopNote,
+                    next_action: decision.nextAction,
+                    evidence: verdict.sentence,
+                    attempts: decision.attempts,
                     claimed_by: null,
                     claim_token: null,
                     claimed_at: null,
                     lease_expires_at: null,
                     updated_at: now,
                 })
-                .eq('id', row.id);
+                .eq('id', row.id)
+                // The guard, in the write itself. A check-then-write would leave
+                // the window this is here to close: a row claimed between the
+                // read and the update is not touched.
+                .in('status', ['queued', 'waiting'])
+                .select('id');
             if (error) throw new Error(`keep open ${row.source_ref}: ${error.message}`);
         }
     }
