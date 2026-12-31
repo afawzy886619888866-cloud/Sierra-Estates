@@ -66,13 +66,41 @@ COMMENT ON COLUMN public.work_queue.result_met IS
 COMMENT ON COLUMN public.work_queue.result_checked_by IS
   'The worker that judged the result (the claim holder), so a review can ask who decided it was right.';
 
--- The two redefined constraints below are the UNION of every reason and every
--- status branch the chain already accepts, plus failed_after_retries. Two were
--- easy to lose and both would have failed this migration on the rows production
--- already holds: 'merged' (migration 144, a cron-prefixed duplicate that was
--- merged) and the whole status='failed' branch with its reason 'job_failed'
--- (migration 133, a PC job that ran and came back non-zero). A constraint is not
--- a place to tidy a vocabulary.
+-- Both constraints below were redefined against PRODUCTION, not against the
+-- files, because the files and production disagree (checked 2026-12-31):
+--
+--   live work_queue_status_known         : queued, claimed, waiting, done, failed
+--   live work_queue_stop_needs_a_reason  : (queued|claimed with no reason and no
+--                                          note) OR (waiting with a reason and a
+--                                          note) OR (done with finished /
+--                                          closed_unverified / merged and a note)
+--   live work_queue_reason_known         : the 098 list plus needs_a_person,
+--                                          model_malformed, recovery_unverified,
+--                                          merged and job_failed
+--
+-- Two consequences, both deliberate:
+--
+--   · 'merged' and 'recovery_unverified' are kept. They are in production, and
+--     migration 143's file (which claims it was never applied) does not list
+--     'merged' at all — the file is not the source of truth here.
+--   · NO status='failed' branch is added. 133's file has one, but production's
+--     constraint has none, so a failed row is unwritable today. Adding the branch
+--     would not fix a bug, it would invent a state production has never had, on a
+--     table the PC job runner writes to. 'job_failed' stays in
+--     work_queue_reason_known (133 put it there, and no row can carry it while
+--     the other constraint has no failed branch), and nothing here makes that
+--     state writable. That contradiction is someone else's change, with its own
+--     evidence.
+--
+-- So the only thing these two constraints gain is failed_after_retries, in the
+-- waiting branch. A constraint is not a place to tidy a vocabulary.
+--
+-- Both are added NOT VALID, the same choice migration 143 made for its dismissal
+-- rule and for the same reason: the 123 rows already in the table were written
+-- under a constraint this file cannot see, and a deploy that fails on one legacy
+-- row helps nobody. NOT VALID applies the rule to every write from now on and
+-- leaves the rows that are already there visible rather than rewriting or
+-- deleting them. A later migration can validate them once someone has looked.
 --
 -- ───────────────────────────────────────────────────────────────────────────
 -- 2. The fourth legitimate stop.
@@ -102,7 +130,7 @@ ALTER TABLE public.work_queue ADD CONSTRAINT work_queue_reason_known CHECK (
     'finished',
     'closed_unverified'
   )
-);
+) NOT VALID;
 
 ALTER TABLE public.work_queue DROP CONSTRAINT IF EXISTS work_queue_stop_needs_a_reason;
 ALTER TABLE public.work_queue ADD CONSTRAINT work_queue_stop_needs_a_reason CHECK (
@@ -119,11 +147,7 @@ ALTER TABLE public.work_queue ADD CONSTRAINT work_queue_stop_needs_a_reason CHEC
   (status = 'done'
     AND stop_reason IN ('finished', 'closed_unverified', 'merged')
     AND stop_note IS NOT NULL AND length(btrim(stop_note)) > 0)
-  OR
-  (status = 'failed'
-    AND stop_reason = 'job_failed'
-    AND stop_note IS NOT NULL AND length(btrim(stop_note)) > 0)
-);
+) NOT VALID;
 
 -- ───────────────────────────────────────────────────────────────────────────
 -- 3. The worker's stop vocabulary, as one list.

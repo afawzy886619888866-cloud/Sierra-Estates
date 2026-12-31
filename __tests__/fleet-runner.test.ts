@@ -156,7 +156,10 @@ describe('the migration against the chain it lands on', () => {
   }
 
   const mine = (name) => {
-    const pattern = new RegExp(`CONSTRAINT\\s+${name}\\s+CHECK\\s*\\(([\\s\\S]*?)\\n\\);`);
+    // The constraint may be added NOT VALID (167 does, so a legacy row cannot
+    // fail the deploy), which puts " NOT VALID" between the close and the
+    // semicolon.
+    const pattern = new RegExp(`CONSTRAINT\\s+${name}\\s+CHECK\\s*\\(([\\s\\S]*?)\\n\\)(?:\\s*NOT\\s+VALID)?;`);
     return pattern.exec(sql)?.[1] ?? '';
   };
 
@@ -177,20 +180,35 @@ describe('the migration against the chain it lands on', () => {
     expect([...inMine].filter((r) => !allowed.has(r))).toEqual(['failed_after_retries']);
   });
 
-  it('keeps every status branch the chain ever allowed', () => {
-    const chain = chainConstraint('work_queue_stop_needs_a_reason');
-    const statuses = new Set();
-    for (const block of chain) {
-      for (const match of block.body.matchAll(/status\s+IN\s*\(([^)]*)\)/g)) {
-        for (const s of match[1].matchAll(/'([a-z_]+)'/g)) statuses.add(s[1]);
-      }
-      for (const match of block.body.matchAll(/status\s*=\s*'([a-z_]+)'/g)) statuses.add(match[1]);
-    }
-    expect(statuses.size).toBeGreaterThan(1);
+  it('adds no status branch, and keeps every waiting reason the chain allowed', () => {
+    // Production's constraint (read live, 2026-12-31) has exactly three branches:
+    // queued/claimed with nothing written, waiting with a reason and a note, done
+    // with finished/closed_unverified/merged. It has NO branch for status='failed',
+    // so a failed row is unwritable today. 133's file has one; adding it here would
+    // invent a state production has never had, on a table the PC job runner writes
+    // to. This test is what keeps that decision made.
     const body = mine('work_queue_stop_needs_a_reason');
-    for (const status of statuses) {
-      expect(body, `the ${status} branch is in the chain but not in 167`).toMatch(new RegExp(`'${status}'`));
+    const branches = new Set();
+    for (const match of body.matchAll(/status\s+IN\s*\(([^)]*)\)/g)) {
+      for (const s of match[1].matchAll(/'([a-z_]+)'/g)) branches.add(s[1]);
     }
+    for (const match of body.matchAll(/status\s*=\s*'([a-z_]+)'/g)) branches.add(match[1]);
+    expect([...branches].sort()).toEqual(['claimed', 'done', 'queued', 'waiting']);
+    expect(body).not.toMatch(/'failed'/);
+
+    // Every reason an earlier migration allowed for a waiting row is still allowed.
+    const waiting = new Set();
+    for (const block of chainConstraint('work_queue_stop_needs_a_reason')) {
+      for (const match of block.body.matchAll(/status\s*=\s*'waiting'([\s\S]*?)(?:\)\s*OR|\n\s*\);)/g)) {
+        for (const r of match[1].matchAll(/'([a-z][a-z_]{2,40})'/g)) waiting.add(r[1]);
+      }
+    }
+    expect(waiting.size).toBeGreaterThan(3);
+    const mineWaiting = /status\s*=\s*'waiting'([\s\S]*?)(?:\)\s*OR|\n\s*\);)/.exec(body)[1];
+    for (const reason of waiting) {
+      expect(mineWaiting, `${reason} was allowed for a waiting row and 167 dropped it`).toContain(`'${reason}'`);
+    }
+    expect(mineWaiting).toContain("'failed_after_retries'");
   });
 
   it('is the same file in both migration directories, and in the ledger', () => {
