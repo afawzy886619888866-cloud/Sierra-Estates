@@ -57,7 +57,7 @@ jobs:
           CUTOFF: '2026-12-20T22:00:00Z'
           DEDUPE_OUT: dedupe-out
         run: node "ops/dedupe/${{ inputs.script }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: dedupe-out

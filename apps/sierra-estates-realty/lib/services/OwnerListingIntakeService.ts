@@ -55,6 +55,7 @@ import { WhatsAppParserService } from '@/lib/services/WhatsAppParserService';
 import { escapeTelegramHtml, sendTelegramMessage } from '@/lib/telegram';
 import { deriveCityFromCompound } from '@/lib/services/AugustOwnersAgentService';
 import { resolveUnitCode } from '@/lib/server/unit-codes';
+import { StorageService } from '@/lib/services/StorageService';
 
 export type IntakeSource =
   | 'whatsapp-august-owners'
@@ -1070,35 +1071,25 @@ export class OwnerListingIntakeService {
     };
   }
 
-  // ── 8+9+10: real photos → Supabase Storage → same intake/unit ──
+  // ── 8+9+10: real photos → Cloudflare R2 (zero Supabase Storage egress) ──
   private static async storeMedia(
     msg: OwnerIntakeMessage,
     code: string,
   ): Promise<string[]> {
     if (!msg.media?.length) return [];
-    const url = usableEnv('NEXT_PUBLIC_SUPABASE_URL') || usableEnv('SUPABASE_URL');
-    const serviceKey = usableEnv('SUPABASE_SERVICE_ROLE_KEY');
-    if (!url || !serviceKey) {
-      logger.warn('[OwnerIntake] Supabase Storage not configured — media held in intake raw state only');
-      return [];
-    }
-    const adminClient = createClient(url, serviceKey, { auth: { persistSession: false } });
     const urls: string[] = [];
     for (const [i, m] of msg.media.entries()) {
       try {
-        const ext = /png/i.test(m.mimeType) ? 'png' : /webp/i.test(m.mimeType) ? 'webp' : 'jpg';
-        const path = `whatsapp/${code}_${Date.now()}_${i}.${ext}`;
-        const { error } = await adminClient.storage
-          .from('listing-photos')
-          .upload(path, Buffer.from(m.data, 'base64'), { contentType: m.mimeType, upsert: false });
-        if (error) {
-          logger.warn(`[OwnerIntake] media upload failed: ${error.message}`);
-          continue;
-        }
-        const { data } = adminClient.storage.from('listing-photos').getPublicUrl(path);
-        if (data?.publicUrl) urls.push(data.publicUrl);
-      } catch (err: any) {
-        logger.warn(`[OwnerIntake] media upload error (non-fatal): ${err?.message}`);
+        const publicUrl = await StorageService.uploadPropertyMedia(
+          code,
+          m.data,
+          m.mimeType,
+          `whatsapp-${code}-${i}.jpg`,
+          i,
+        );
+        if (publicUrl) urls.push(publicUrl);
+      } catch (err: unknown) {
+        logger.warn(`[OwnerIntake] R2 media upload error (non-fatal): ${err instanceof Error ? err.message : String(err)}`);
       }
     }
     return urls;

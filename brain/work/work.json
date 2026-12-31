@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-30T22:17:26Z",
-  "generated_at_cairo": "31 Dec 2026, 00:17",
-  "commit": "37a224593",
+  "generated_at": "2026-12-31T03:14:20Z",
+  "generated_at_cairo": "31 Dec 2026, 05:14",
+  "commit": "b6edfd4c0",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-28T22:01:07.537+00:00"
+      "detail": "28 jobs, window back to 2026-12-29T04:01:10.896+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3067,76 +3067,100 @@
   },
   "ledger": [
     {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2026-12-30T22:16:10.594+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-30T22:16:07.261+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-30T22:16:01.625+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-30T22:15:56.973+00:00",
-      "error": null
-    },
-    {
       "job": "production-smoke",
       "status": "failed",
-      "started_at": "2026-12-30T21:35:52.949+00:00",
+      "started_at": "2026-12-31T03:13:59.375+00:00",
       "error": "the job reported failure with no cause"
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-30T21:35:27.508+00:00",
+      "started_at": "2026-12-31T03:13:37.292+00:00",
       "error": null
     },
     {
-      "job": "llm-catalog-refresh",
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-31T03:01:08.794+00:00",
+      "error": null
+    },
+    {
+      "job": "protection-check",
+      "status": "failed",
+      "started_at": "2026-12-31T03:01:05.11+00:00",
+      "error": "protection-check has not succeeded for 36.0 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-29T14:57:49.676+00:00; it has run since (newest row 2026-12-30T14:13:37.876+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52767356219\",\"reportedBy\":\"workflow\"}"
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-31T03:00:58.758+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-31T03:00:55.256+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
       "status": "success",
-      "started_at": "2026-12-30T21:26:28.883+00:00",
-      "error": null
-    },
-    {
-      "job": "expire-photo-requests",
-      "status": "skipped",
-      "started_at": "2026-12-30T21:25:38.223+00:00",
-      "error": null
-    },
-    {
-      "job": "research-sweep",
-      "status": "skipped",
-      "started_at": "2026-12-30T21:25:36.957+00:00",
+      "started_at": "2026-12-31T02:31:20.606+00:00",
       "error": null
     },
     {
       "job": "check-availability-sla",
       "status": "skipped",
-      "started_at": "2026-12-30T21:25:33.256+00:00",
+      "started_at": "2026-12-31T02:10:42.703+00:00",
       "error": null
     },
     {
-      "job": "job-liveness",
-      "status": "failed",
-      "started_at": "2026-12-30T20:43:02.383+00:00",
-      "error": "1 scheduled job did not run inside the window its own registry promises: inventory-snapshot"
+      "job": "expire-photo-requests",
+      "status": "skipped",
+      "started_at": "2026-12-31T02:10:37.61+00:00",
+      "error": null
+    },
+    {
+      "job": "expire-reservations",
+      "status": "skipped",
+      "started_at": "2026-12-31T02:10:36.782+00:00",
+      "error": null
+    },
+    {
+      "job": "maintenance",
+      "status": "skipped",
+      "started_at": "2026-12-31T02:10:36.417+00:00",
+      "error": null
+    },
+    {
+      "job": "ingest-tiers",
+      "status": "success",
+      "started_at": "2026-12-31T02:07:34.433+00:00",
+      "error": null
     },
     {
       "job": "inventory-snapshot",
       "status": "failed",
-      "started_at": "2026-12-30T20:01:10.191+00:00",
-      "error": "inventory-snapshot has not succeeded for 54.2 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-30T03:41:13.266+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52672865651\",\"reportedBy\":\"workflow\"}"
+      "started_at": "2026-12-31T02:01:14.976+00:00",
+      "error": "inventory-snapshot has not succeeded for 60.3 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-31T00:31:35.977+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52870990678\",\"reportedBy\":\"workflow\"}"
+    },
+    {
+      "job": "job-liveness",
+      "status": "failed",
+      "started_at": "2026-12-31T01:38:42.254+00:00",
+      "error": "1 scheduled job did not run inside the window its own registry promises: inventory-snapshot"
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2026-12-31T01:27:33.526+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "success",
+      "started_at": "2026-12-31T00:25:45.17+00:00",
+      "error": "workflow concluded success"
     },
     {
       "job": "client-followup",
@@ -3163,12 +3187,6 @@
       "error": "the job reported failure with no cause"
     },
     {
-      "job": "protection-check",
-      "status": "failed",
-      "started_at": "2026-12-30T14:13:37.876+00:00",
-      "error": "the job reported failure with no cause"
-    },
-    {
       "job": "mutation-log-guard",
       "status": "success",
       "started_at": "2026-12-30T14:03:43.977+00:00",
@@ -3178,12 +3196,6 @@
       "job": "docs-rag-eval",
       "status": "success",
       "started_at": "2026-12-30T11:34:22.946+00:00",
-      "error": null
-    },
-    {
-      "job": "ingest-tiers",
-      "status": "success",
-      "started_at": "2026-12-30T10:42:19.709+00:00",
       "error": null
     },
     {
@@ -3220,18 +3232,6 @@
       "job": "inventory-sync",
       "status": "success",
       "started_at": "2026-12-30T03:24:16.836+00:00",
-      "error": null
-    },
-    {
-      "job": "expire-reservations",
-      "status": "skipped",
-      "started_at": "2026-12-30T02:10:38.169+00:00",
-      "error": null
-    },
-    {
-      "job": "maintenance",
-      "status": "skipped",
-      "started_at": "2026-12-30T02:10:37.388+00:00",
       "error": null
     }
   ],

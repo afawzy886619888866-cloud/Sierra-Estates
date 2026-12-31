@@ -22,7 +22,7 @@ import { isClientPublished, isPublishableCode, PUBLIC_SURFACE_STATUSES } from '@
 import { isPriceImpossible } from '@/lib/server/price-sanity';
 import { readSheetJson, readSnapshotJson, type SheetUnitRow } from '@/lib/server/inventory-snapshot';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
-import { isListingExpired } from '@/lib/inventory/freshness';
+import { isListingGone } from '@/lib/inventory/freshness';
 import type { InventoryUnit } from '@/lib/inventory/types';
 import {
   DEFAULT_SHOW,
@@ -412,14 +412,14 @@ export async function readCatalogueFromDatabase(): Promise<
     // photographed units onto the page, the rest to the sheet list.
     const withPhoto = mapped.filter((u) => listingPhotoLinks(u.img, u.images).length > 0);
     const sheet = mapped.filter((u) => listingPhotoLinks(u.img, u.images).length === 0);
-    // THE 30-DAY CLOCK (2026-12-25). The grid carries a listing only while it
-    // is inside its freshness window: the later of "went live" and "a person
-    // last confirmed it is still available" (lib/inventory/freshness.ts).
-    // Applied on the same read that feeds the count and the cards, so the
-    // number the page prints and the cards it draws cannot disagree. An expired
-    // unit is not deleted or re-statused; it simply stops being served.
+    // GONE, NOT OLD (owner ruling, 2026-12-30). The grid carries a listing until
+    // the owner says the unit is gone - sold, rented, unavailable, off-market,
+    // archived or withdrawn - and not merely because its ad is old. Applied on
+    // the same read that feeds the count and the cards, so the number the page
+    // prints and the cards it draws cannot disagree. The date is still shown; an
+    // aged ad is a prompt to re-confirm, not a reason to hide a live unit.
     const entry = {
-      units: withPhoto.filter((u) => !isListingExpired(u)),
+      units: withPhoto.filter((u) => !isListingGone(u)),
       sheet,
       source: 'database' as const,
       expiresAt: Date.now() + CACHE_TTL_MS,

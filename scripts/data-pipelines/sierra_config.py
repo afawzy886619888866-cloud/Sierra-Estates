@@ -12,6 +12,7 @@ a runner that loads .env first).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -21,9 +22,14 @@ CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "sierra.config.js
 with CONFIG_PATH.open(encoding="utf-8") as fh:
     RAW = json.load(fh)
 
-RETIRED_WORKBOOKS = set(RAW.get("retired", {}).get("workbookIds", []))
-RETIRED_GIDS = {str(g) for g in RAW.get("retired", {}).get("tabGids", [])}
-RETIRED_REFS = set(RAW.get("retired", {}).get("supabaseRefs", []))
+
+def _sha256(value: str) -> str:
+    return hashlib.sha256(str(value).encode("utf-8")).hexdigest()
+
+
+RETIRED_WORKBOOK_HASHES = set(RAW.get("retiredSha256", {}).get("workbookIds", []))
+RETIRED_GID_HASHES = set(RAW.get("retiredSha256", {}).get("tabGids", []))
+RETIRED_REF_HASHES = set(RAW.get("retiredSha256", {}).get("supabaseRefs", []))
 
 WORKBOOK_ENV = [
     "MASTER_SHEET_ID",
@@ -62,7 +68,7 @@ def workbook_id():
     value, name = _from_env(WORKBOOK_ENV)
     if not value:
         return RAW["master"]["workbookId"]
-    if value in RETIRED_WORKBOOKS:
+    if _sha256(value) in RETIRED_WORKBOOK_HASHES:
         _refuse("workbook id", value, name, f"Unset it or point it at {RAW['master']['workbookId']}.")
     return value
 
@@ -71,7 +77,7 @@ def tab_gid():
     value, name = _from_env(GID_ENV)
     if not value:
         return str(RAW["master"]["tabGid"])
-    if str(value) in RETIRED_GIDS:
+    if _sha256(str(value)) in RETIRED_GID_HASHES:
         _refuse("tab gid", value, name, f"Unset it or use {RAW['master']['tabGid']}.")
     return str(value)
 
@@ -114,11 +120,8 @@ def supabase_url(allow_default=True):
     if not value:
         return RAW["supabase"]["url"] if allow_default else ""
     value = value.rstrip("/")
-    if value.rsplit("/", 1)[-1].split(".")[0] in RETIRED_REFS:
-        print(
-            f"[sierra-config] {name} points at a retired Supabase project; "
-            f"the canonical one is {RAW['supabase']['ref']}."
-        )
+    if _sha256(value.rsplit("/", 1)[-1].split(".")[0]) in RETIRED_REF_HASHES:
+        _refuse("Supabase project ref", value, name, f"Point it at {RAW['supabase']['ref']}.")
     return value
 
 

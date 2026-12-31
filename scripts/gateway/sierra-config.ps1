@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Sierra Estates configuration for PowerShell — the same config/sierra.config.json
   the Node and Python loaders read.
@@ -25,10 +25,16 @@ function Get-SierraEnvValue([string[]] $Names) {
     return $null
 }
 
+function Get-Sha256Hex([string] $Text) {
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes($Text)
+    $hash = [System.Security.Cryptography.SHA256]::HashData($bytes)
+    return ([System.BitConverter]::ToString($hash)).Replace('-', '').ToLowerInvariant()
+}
+
 function Get-SierraWorkbookId {
     $hit = Get-SierraEnvValue @('MASTER_SHEET_ID','UNITS_SHEET_ID','INVENTORY_SHEET_ID','GOOGLE_SHEET_ID','TELEGRAM_MASTER_SHEET_ID')
     if (-not $hit) { return $SierraConfigRaw.master.workbookId }
-    if ($SierraConfigRaw.retired.workbookIds -contains $hit.value) {
+    if ($SierraConfigRaw.retiredSha256.workbookIds -contains (Get-Sha256Hex $hit.value)) {
         throw "[sierra-config] $($hit.name) sets a retired workbook id ($($hit.value)). Unset it or use $($SierraConfigRaw.master.workbookId)."
     }
     return $hit.value
@@ -37,7 +43,7 @@ function Get-SierraWorkbookId {
 function Get-SierraTabGid {
     $hit = Get-SierraEnvValue @('MASTER_SHEET_GID','UNITS_SHEET_GID','OWNERS_SHEET_GID','INVENTORY_SHEET_GID','GOOGLE_SHEET_GID')
     if (-not $hit) { return [string]$SierraConfigRaw.master.tabGid }
-    if ($SierraConfigRaw.retired.tabGids -contains $hit.value) {
+    if ($SierraConfigRaw.retiredSha256.tabGids -contains (Get-Sha256Hex $hit.value)) {
         throw "[sierra-config] $($hit.name) sets a retired tab gid ($($hit.value)). Unset it or use $($SierraConfigRaw.master.tabGid)."
     }
     return [string]$hit.value

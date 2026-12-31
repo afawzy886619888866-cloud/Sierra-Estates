@@ -4,8 +4,8 @@
  * resolved.
  *
  * WHY (2026-12-26). The master sheet id was written into 55 files and the tab
- * gid into about twenty, with three different gids in circulation. One of them,
- * 1127958606, belongs to a third, older workbook: on the public gviz CSV path
+ * gid into about twenty, with three different gids in circulation. One of them
+ * belonged to a third, older workbook: on the public gviz CSV path
  * Google ignores an unknown gid and answers with the FIRST tab, so a reader that
  * asked for "the owner tab" silently read whatever tab happened to be first,
  * and on the authenticated Sheets API path it threw "gid not found". Nobody got
@@ -29,15 +29,18 @@
  *   supabase().url
  */
 
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const CONFIG_PATH = path.join(__dirname, 'sierra.config.json');
 const RAW = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
 
-const RETIRED_WORKBOOKS = new Set(RAW.retired.workbookIds || []);
-const RETIRED_GIDS = new Set((RAW.retired.tabGids || []).map(String));
-const RETIRED_REFS = new Set(RAW.retired.supabaseRefs || []);
+const sha256 = (value) => crypto.createHash('sha256').update(String(value || '')).digest('hex');
+
+const RETIRED_WORKBOOK_HASHES = new Set(RAW.retiredSha256?.workbookIds || []);
+const RETIRED_GID_HASHES = new Set(RAW.retiredSha256?.tabGids || []);
+const RETIRED_REF_HASHES = new Set(RAW.retiredSha256?.supabaseRefs || []);
 
 /** Workbook id, most specific name first. One order, documented. */
 const WORKBOOK_ENV = [
@@ -80,7 +83,7 @@ function refuse(kind, value, source, fix) {
 function resolveWorkbookId() {
   const hit = fromEnv(WORKBOOK_ENV);
   if (!hit) return RAW.master.workbookId;
-  if (RETIRED_WORKBOOKS.has(hit.value)) {
+  if (RETIRED_WORKBOOK_HASHES.has(sha256(hit.value))) {
     throw refuse(
       'workbook id',
       hit.value,
@@ -97,7 +100,7 @@ function resolveWorkbookId() {
 function resolveTabGid() {
   const hit = fromEnv(GID_ENV);
   if (!hit) return String(RAW.master.tabGid);
-  if (RETIRED_GIDS.has(hit.value)) {
+  if (RETIRED_GID_HASHES.has(sha256(hit.value))) {
     throw refuse(
       'tab gid',
       hit.value,
@@ -210,12 +213,12 @@ function supabase(opts = {}) {
   }
   const url = hit.value.replace(/\/+$/, '');
   const ref = supabaseRefOf(url);
-  if (ref && RETIRED_REFS.has(ref)) {
-    // Not a hard failure: a live host may still legitimately run against the old
-    // project until it is migrated. It is never silent, though.
-    console.warn(
-      `[sierra-config] ${hit.name} points at the retired Supabase project ${ref}; ` +
-        `the canonical one is ${RAW.supabase.ref}. See docs/SUPABASE_PROJECT_REFS.md.`,
+  if (ref && RETIRED_REF_HASHES.has(sha256(ref))) {
+    throw refuse(
+      'Supabase project ref',
+      ref,
+      hit.name,
+      `Point it at ${RAW.supabase.ref}. See config/sierra-system-manifest.json.`,
     );
   }
   return { url, ref, source: hit.name };

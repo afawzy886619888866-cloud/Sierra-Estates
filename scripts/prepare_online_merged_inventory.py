@@ -5,7 +5,7 @@ sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='repla
 
 # 1. Fetch current Online Sheet rows
 sheet_id = '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY'
-gid = '1127958606'
+gid = '1734301610'
 url = f'https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&gid={gid}'
 req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
 content = urllib.request.urlopen(req).read().decode('utf-8')

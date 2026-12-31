@@ -110,7 +110,7 @@ export class RagInventoryService {
         units = units.filter((u: Unit) => u.price <= acceptableMax);
       }
 
-      // If database has few or no matches, fetch directly from live Google Sheet (tab 341562911)
+      // If database has few or no matches, fetch directly from live Google Sheet (Master_Inventory gid 1734301610)
       if (units.length < 3) {
         try {
           const sheetUnits = await GoogleSheetBridge.searchUnits({

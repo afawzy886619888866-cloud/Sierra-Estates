@@ -19,7 +19,7 @@ import {
 import { SiteConfig } from '@/lib/config';
 
 export const SILK: [number, number, number, number] = [0.16, 1, 0.3, 1];
-const PHONE = '+2 ' + SiteConfig.contact.whatsappLocal;
+const PHONE = SiteConfig.contact.whatsappDisplay;
 const WHATSAPP = `https://wa.me/${SiteConfig.contact.whatsapp}`;
 
 /* Entrance reveal — translateY only, opacity ends at 1, respects reduced motion. */

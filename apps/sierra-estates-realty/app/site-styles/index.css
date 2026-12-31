@@ -796,3 +796,15 @@ a:hover{color:var(--pri-d);}
     #vtv-poster > span:nth-child(6) { padding:8px 12px; gap:12px; }
     #vtv-poster > span:nth-child(6) span:nth-child(odd) > span:first-child { font-size:18px; }
   }
+
+/* ── CONTRAST (2026-12-28) ────────────────────────────────────────────────
+   The .net-banner and the inquiry panel are dark surfaces in BOTH themes
+   (background: var(--navy)), but the light theme's heading colour reached
+   them and painted navy on navy: measured 1:1 on the live page for
+   "We don't sell only our own units..." and "Sierra is the perfect choice".
+   The inquiry's selected toggle was white on white (background var(--pri)
+   resolves light in the light theme). Values only; no layout change. */
+[data-theme="light"] .net-banner .nb-left h3{color:#fff}
+[data-theme="light"] .net-banner .nb-left p{color:rgba(255,255,255,.86)}
+[data-theme="light"] .perfect .pf-left h2{color:#fff}
+[data-theme="light"] .inq .seg button.on{background:#0A192F;border-color:#0A192F;color:#fff}

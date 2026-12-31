@@ -278,7 +278,9 @@ const NOT_A_UNIT_PHOTO_HOSTS = new Set([
   'drive.usercontent.google.com',
   'docs.google.com',
 ]);
-const DEAD_MEDIA_HOSTS = ['gaxfqcietzoonlmatiot.supabase.co'];
+const ACTIVE_SUPABASE_HOST = 'tyubilswpgmyjiaiyogh.supabase.co';
+const isNonCanonicalSupabaseHost = (host) =>
+  host.endsWith('.supabase.co') && host !== ACTIVE_SUPABASE_HOST;
 
 export function isUsableSheetPhoto(value) {
   if (typeof value !== 'string') return false;
@@ -296,7 +298,8 @@ export function isUsableSheetPhoto(value) {
   if (STOCK_PHOTO_PATTERNS.some((p) => lower.includes(p))) return false;
   const host = url.hostname.toLowerCase();
   if (NOT_A_UNIT_PHOTO_HOSTS.has(host)) return false;
-  if (DEAD_MEDIA_HOSTS.includes(host)) return false;
+  if (isNonCanonicalSupabaseHost(host)) return false;
+  if (host.endsWith('.supabase.co') && url.pathname.includes('/storage/')) return false;
   return true;
 }
 

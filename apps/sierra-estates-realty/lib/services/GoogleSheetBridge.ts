@@ -3,7 +3,7 @@
  * 
  * Connects WhatsApp Parser & Conversational Bots directly to Google Apps Script Web App (/exec).
  * Enables bi-directional sync:
- *  1. POST: Appends newly parsed WhatsApp listings with uploaded photo URLs to Sheet (gid: 341562911).
+ *  1. POST: Appends newly parsed WhatsApp listings with uploaded photo URLs to Sheet (gid: 1734301610).
  *  2. GET: Queries live available units with photos for Leila, Lola, and Stage-9 Closer Bot.
  */
 

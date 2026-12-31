@@ -82,9 +82,9 @@ function isConcierge(digits) {
 
 // Known non-phone digit runs that match the Egyptian mobile SHAPE but are
 // functional identifiers — scrubbing them would break integrations:
-//   · 1127958606 — the master Google Sheet id (gid), referenced across
+//   · 1734301610 — the master Google Sheet id (gid), referenced across
 //     workflows, scripts, docs and the Apps Script engine.
-const ID_ALLOWLIST = new Set(['1127958606']);
+const ID_ALLOWLIST = new Set(['1734301610']);
 
 function isAllowedId(digits) {
   return ID_ALLOWLIST.has(digits) || ID_ALLOWLIST.has(digits.slice(-10));

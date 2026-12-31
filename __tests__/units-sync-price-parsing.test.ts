@@ -1,7 +1,7 @@
 /**
  * Tests: 08-units-sync price parsing (no-fabrication era, 2026-10-25).
  *
- * The live owner sheet (324 rows, gid 1127958606) carries THREE price
+ * The live owner sheet (Master_Inventory, gid 1734301610) carries THREE price
  * dialects: explicit-currency ('8,340,000 EGP'), unlabeled numbers
  * ('8,500,000' sale scale, '28,000' rent scale) and explicit USD
  * ('1,400$', '700$'). The previous `digits()` parser mangled everything:
