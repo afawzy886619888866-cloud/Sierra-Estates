@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-31T03:28:43Z",
-  "generated_at_cairo": "31 Dec 2026, 05:28",
-  "commit": "17b47da94",
+  "generated_at": "2026-12-31T04:14:47Z",
+  "generated_at_cairo": "31 Dec 2026, 06:14",
+  "commit": "2bab29747",
   "counts": {
     "waiting_on_him": 64,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 3,
+    "finished_24h": 2,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-29T05:01:03.167+00:00"
+      "detail": "28 jobs, window back to 2026-12-29T06:45:55.511+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2808,48 +2808,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last run of cron:llm-catalog-refresh in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-30T06:25:50.452+00:00 (run 43b8e83a-2364-45a3-92a5-81f01c81656d) — worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger. It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
-        "id": "66c1a910-823c-472b-9a43-4dbe97068a7b",
-        "source": "automation_runs",
-        "source_ref": "cron:research-sweep",
-        "title": "research-sweep",
-        "detail": "research-sweep has not succeeded for 9.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Its last success was 2026-12-29T18:25:49.971+00:00; it has run since (newest row 2026-12-30T03:25:45.826+00:00, status handed_off), and that run does not count as a success.",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix research-sweep, then force one dispatch of research-sweep and watch this row close",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 25 failures by a success run",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 17,
-        "evidence": "success run",
-        "created_at": "2026-12-22T15:27:12.706629+00:00",
-        "updated_at": "2026-12-30T03:31:59.105015+00:00",
-        "closed_at": "2026-12-30T03:31:59.105015+00:00",
-        "failure_count": 25,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "مسح بحث",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح research-sweep، وبعدين شغّل research-sweep مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "استخرج سجل الخطأ الأخير لتشغيل research‑sweep من سجلات automation_runs أو نظام المراقبة حتى يمكن تحليله وإصلاح المشكلة.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix research-sweep, then force one dispatch of research-sweep and watch this row close"
       }
     ],
     "malformed": [
@@ -3109,6 +3067,72 @@
   },
   "ledger": [
     {
+      "job": "client-matches",
+      "status": "success",
+      "started_at": "2026-12-31T04:10:36.929+00:00",
+      "error": null
+    },
+    {
+      "job": "sync-leads",
+      "status": "skipped",
+      "started_at": "2026-12-31T04:10:36.783+00:00",
+      "error": null
+    },
+    {
+      "job": "sync-listings",
+      "status": "skipped",
+      "started_at": "2026-12-31T04:10:36.556+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "failed",
+      "started_at": "2026-12-31T04:04:20.495+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-31T04:03:58.588+00:00",
+      "error": null
+    },
+    {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2026-12-31T04:01:09.268+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2026-12-31T04:01:05.649+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-31T04:00:56.598+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-snapshot",
+      "status": "failed",
+      "started_at": "2026-12-31T03:54:22.469+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "memory-consolidation",
+      "status": "success",
+      "started_at": "2026-12-31T03:36:29.746+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-31T03:31:00.359+00:00",
+      "error": null
+    },
+    {
       "job": "llm-catalog-refresh",
       "status": "success",
       "started_at": "2026-12-31T03:26:24.799+00:00",
@@ -3133,39 +3157,9 @@
       "error": null
     },
     {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-31T03:25:32.02+00:00",
-      "error": null
-    },
-    {
       "job": "inventory-sync",
       "status": "success",
       "started_at": "2026-12-31T03:25:01.088+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "failed",
-      "started_at": "2026-12-31T03:23:36.609+00:00",
-      "error": "the job reported failure with no cause"
-    },
-    {
-      "job": "queue-executor",
-      "status": "success",
-      "started_at": "2026-12-31T03:16:05.814+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-31T03:15:59.614+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-31T03:15:56.71+00:00",
       "error": null
     },
     {
@@ -3173,12 +3167,6 @@
       "status": "failed",
       "started_at": "2026-12-31T03:01:05.11+00:00",
       "error": "protection-check has not succeeded for 36.0 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-29T14:57:49.676+00:00; it has run since (newest row 2026-12-30T14:13:37.876+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52767356219\",\"reportedBy\":\"workflow\"}"
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-31T02:31:20.606+00:00",
-      "error": null
     },
     {
       "job": "expire-reservations",
@@ -3197,12 +3185,6 @@
       "status": "success",
       "started_at": "2026-12-31T02:07:34.433+00:00",
       "error": null
-    },
-    {
-      "job": "inventory-snapshot",
-      "status": "failed",
-      "started_at": "2026-12-31T02:01:14.976+00:00",
-      "error": "inventory-snapshot has not succeeded for 60.3 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-31T00:31:35.977+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52870990678\",\"reportedBy\":\"workflow\"}"
     },
     {
       "job": "job-liveness",
@@ -3247,33 +3229,9 @@
       "error": null
     },
     {
-      "job": "sync-leads",
-      "status": "skipped",
-      "started_at": "2026-12-30T10:10:38.503+00:00",
-      "error": null
-    },
-    {
-      "job": "client-matches",
-      "status": "success",
-      "started_at": "2026-12-30T06:10:58.656+00:00",
-      "error": null
-    },
-    {
-      "job": "sync-listings",
-      "status": "success",
-      "started_at": "2026-12-30T06:10:41.619+00:00",
-      "error": null
-    },
-    {
       "job": "brain-brief",
       "status": "success",
       "started_at": "2026-12-30T06:06:32.75+00:00",
-      "error": null
-    },
-    {
-      "job": "memory-consolidation",
-      "status": "success",
-      "started_at": "2026-12-30T03:36:26.813+00:00",
       "error": null
     }
   ],
