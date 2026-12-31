@@ -39,7 +39,7 @@ import { createQueueClient, main, runOnce } from '../ops/fleet/runner.mjs';
 import fleetQueue from '../ops/brain/sections/fleet-queue.mjs';
 
 const ROOT = path.resolve(__dirname, '..');
-const MIGRATION = path.join(ROOT, 'supabase/migrations/20261231_167_work_queue_result_and_abandonment.sql');
+const MIGRATION = path.join(ROOT, 'supabase/migrations/20261231_168_work_queue_result_and_abandonment.sql');
 const ROUTE = path.join(ROOT, 'apps/sierra-estates-realty/app/(en)/api/queue/route.ts');
 
 const sql = fs.readFileSync(MIGRATION, 'utf8');
@@ -145,7 +145,7 @@ describe('the migration against the chain it lands on', () => {
   function chainConstraint(name) {
     const files = fs
       .readdirSync(MIGRATIONS)
-      .filter((f) => f.endsWith('.sql') && !f.includes('_167_'))
+      .filter((f) => f.endsWith('.sql') && !f.includes('_168_'))
       .sort();
     const blocks = [];
     for (const file of files) {
@@ -213,10 +213,10 @@ describe('the migration against the chain it lands on', () => {
   });
 
   it('is the same file in both migration directories, and in the ledger', () => {
-    const mirror = path.join(ROOT, 'apps/sierra-estates-realty/supabase/migrations/20261231_167_work_queue_result_and_abandonment.sql');
+    const mirror = path.join(ROOT, 'apps/sierra-estates-realty/supabase/migrations/20261231_168_work_queue_result_and_abandonment.sql');
     expect(fs.readFileSync(mirror, 'utf8')).toBe(sql);
     const ledger = fs.readFileSync(path.join(ROOT, 'supabase/MIGRATION_NUMBERS.md'), 'utf8');
-    expect(ledger).toContain('| 167 | 20261231_167_work_queue_result_and_abandonment.sql |');
+    expect(ledger).toContain('| 168 | 20261231_168_work_queue_result_and_abandonment.sql |');
   });
 });
 
@@ -499,6 +499,6 @@ describe('the brief carries the same line', () => {
     expect(result.status).toBe('ok');
     expect(result.metrics.map((m) => m.key)).not.toContain('fleet.queue_abandoned_24h');
     expect(result.notes.join(' ')).toMatch(/abandoned not-read/);
-    expect(result.notes.join(' ')).toMatch(/migration 20261231_167/);
+    expect(result.notes.join(' ')).toMatch(/migration 20261231_168/);
   });
 });

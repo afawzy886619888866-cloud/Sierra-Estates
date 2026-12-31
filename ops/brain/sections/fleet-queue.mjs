@@ -111,7 +111,7 @@ export default {
     }
     if (resultColumnsMissing) {
       notes.push(
-        'The result columns are not in the database yet (migration 20261231_167_work_queue_result_and_abandonment.sql): "worked" here counts closed rows, and nothing yet records whether the result was judged against what was asked for.',
+        'The result columns are not in the database yet (migration 20261231_168_work_queue_result_and_abandonment.sql): "worked" here counts closed rows, and nothing yet records whether the result was judged against what was asked for.',
       );
     }
     if (abandoned === null) {
