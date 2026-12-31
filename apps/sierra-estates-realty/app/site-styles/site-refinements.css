@@ -737,9 +737,13 @@
   justify-content: center;
   gap: 3px;
   font-size: 10px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--ink, #1b2f4b);
   transition: all 180ms ease;
   position: relative;
+}
+
+[data-theme="dark"] .bn-item {
+  color: rgba(255, 255, 255, 0.86);
 }
 
 .bn-item:active {
@@ -1385,6 +1389,17 @@ section.block:has(.cta){background:linear-gradient(180deg,var(--white) 0%,var(--
   font-size: 12px;
   color: var(--muted);
   font-weight: 600;
+}
+
+.cp-btn-secondary {
+  background: transparent !important;
+  color: var(--ink, #1b2f4b) !important;
+  border: 1px solid var(--line-2, rgba(27, 47, 75, 0.22)) !important;
+}
+[data-theme="dark"] .cp-btn-secondary {
+  background: transparent !important;
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
 }
 
 .cp-inv-btn {

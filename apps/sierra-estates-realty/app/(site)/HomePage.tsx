@@ -1363,8 +1363,8 @@ export default function HomePage({ initialListingCount = null }: { initialListin
               </a>
             </div>
             <div style={{ marginTop: 14, display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
-              <Mail className="i" />
-              <a href="mailto:info@Sierra-Estates.net">info@Sierra-Estates.net</a>
+              <Mail className="i" style={{ color: '#0A192F' }} />
+              <a href="mailto:info@Sierra-Estates.net" style={{ color: '#0A192F', fontWeight: 600 }}>info@Sierra-Estates.net</a>
             </div>
           </div>
         </div>
