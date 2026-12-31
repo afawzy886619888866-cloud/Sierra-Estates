@@ -826,7 +826,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
               </p>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <Link href="/compounds" className="sec-link" style={{ color: '#8a6a2c', fontWeight: 700, fontSize: 14, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <Link href={localizedHref('/compounds', isAr)} className="sec-link" style={{ color: '#8a6a2c', fontWeight: 700, fontSize: 14, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <span>
                   {isAr
                     ? `${SHEET_TOTALS.pinned} كمبوند على الخريطة من ${SHEET_TOTALS.compounds} في الشيت`
@@ -1125,7 +1125,7 @@ export default function HomePage({ initialListingCount = null }: { initialListin
               <h2>{t('cpdTit')}</h2>
               <p>{t('cpdSub')}</p>
             </div>
-            <Link href="/compounds" className="sec-link">
+            <Link href={localizedHref('/compounds', isAr)} className="sec-link">
               <span>{t('allCpds')}</span> <ArrowRight className="i" />
             </Link>
           </div>

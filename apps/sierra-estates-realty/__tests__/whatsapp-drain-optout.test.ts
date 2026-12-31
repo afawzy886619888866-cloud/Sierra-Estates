@@ -17,6 +17,16 @@ jest.mock('@/lib/whatsapp/opt-out', () => ({
   gateOutbound: (...args: unknown[]) => mockGateOutbound(...args),
 }));
 
+// The drain lease is a database row in production; these tests are about what the
+// drain does with a row once it has one, so the lease is granted here.
+jest.mock('@/lib/server/whatsapp-drain-lock', () => ({
+  DRAIN_LOCK_TTL_SECONDS: 180,
+  drainHolderName: () => 'test:jest',
+  acquireDrainLock: async () => ({ lock: { token: 'test-token', holder: 'test:jest', expiresAt: '' }, refusal: null }),
+  releaseDrainLock: async () => true,
+  readDrainLockState: async () => ({ holder: 'test:jest', live: true }),
+}));
+
 jest.mock('@/lib/server/whatsapp-queue', () => ({
   getOutreachConfig: (...args: unknown[]) => mockGetOutreachConfig(...args),
   isWithinOperatingHours: () => true,

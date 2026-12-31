@@ -45,14 +45,14 @@ export const EditorialRibbon: React.FC<EditorialRibbonProps> = ({
             <span className="font-bold text-emerald-600 dark:text-emerald-400">9.4%</span>
           </div>
 
-          <span className="text-stone-300 dark:text-stone-700">·</span>
+          <span className="text-stone-500 dark:text-stone-700">·</span>
 
           <div className="flex items-center gap-1.5">
             <span className="text-stone-400">{isAr ? 'المربع الذهبي:' : 'Golden Square:'}</span>
             <span className="font-bold text-amber-700 dark:text-amber-400">Verified Allocations</span>
           </div>
 
-          <span className="text-stone-300 dark:text-stone-700">·</span>
+          <span className="text-stone-500 dark:text-stone-700">·</span>
 
           <div className="hidden sm:flex items-center gap-1.5">
             <span className="text-stone-400">{isAr ? 'المركز الإشعاعي:' : 'Hub:'}</span>

@@ -77,6 +77,14 @@ describe('a change that cannot be split', () => {
     expect(declared.problems).toEqual([]);
   });
 
+  it('names the lane a file is in when a fleet change crosses into another owner', () => {
+    const result = check('Lane: fleet\nOwner: data-core', ['agents/fleet.json', ADMIN_FILE]);
+    const message = result.problems.join(' ');
+    expect(message).toMatch(/belongs to admin-console, not to data-core/);
+    expect(message).toMatch(/is in the fleet lane/);
+    expect(message).toContain('Cross-lane: admin-console');
+  });
+
   it('still refuses a third owner that nobody named', () => {
     const result = check(
       'Lane: fleet\nOwner: data-core\nCross-lane: automation (lockstep)',
@@ -112,12 +120,25 @@ describe('the review and anti-gravity lanes', () => {
     expect(delegated.touched).toEqual([{ file: 'workflows/07-daily-digest/digest.js', agent: 'automation' }]);
   });
 
-  it('anti-gravity cannot reach into a second owner path', () => {
-    const result = check(
+  it('anti-gravity crosses into a second owner path only by naming it and saying why', () => {
+    // 2026-12-31 (owner ruling): a crossing is allowed when it is declared. What
+    // is not allowed is an undeclared one, and the failure has to say which file
+    // took the pull request out of lane and which lane that file is in - a guard
+    // that only says "cross-lane required" teaches nobody anything.
+    const bare = check(
       'Lane: anti-gravity\nOrder: the five false-success jobs\nOwner: automation',
       ['workflows/07-daily-digest/digest.js', ADMIN_FILE],
     );
-    expect(result.problems.join(' ')).toMatch(/belongs to admin-console, not to automation/);
+    const message = bare.problems.join(' ');
+    expect(message).toMatch(/belongs to admin-console, not to automation/);
+    expect(message).toMatch(/is in the fleet lane/);
+    expect(message).toContain('Cross-lane: admin-console');
+
+    const declared = check(
+      'Lane: anti-gravity\nOrder: the five false-success jobs\nOwner: automation\nCross-lane: admin-console (the admin token chain is read by the digest)',
+      ['workflows/07-daily-digest/digest.js', ADMIN_FILE],
+    );
+    expect(declared.problems).toEqual([]);
   });
 });
 

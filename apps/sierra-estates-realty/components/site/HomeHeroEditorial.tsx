@@ -117,7 +117,7 @@ export default function HomeHeroEditorial({ compoundCount }: { compoundCount: nu
               <span>{isAr ? 'الوحدات المتاحة والأسعار' : 'Available properties'}</span>
               <Sparkles size={14} />
             </Link>
-            <Link href="/compounds" className="hx-btn hx-btn-line">
+            <Link href={`${prefix}/compounds`} className="hx-btn hx-btn-line">
               <span>{t('exploreMapBtn')}</span>
               <MapIcon size={14} />
             </Link>

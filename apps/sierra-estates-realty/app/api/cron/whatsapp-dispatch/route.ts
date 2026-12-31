@@ -57,6 +57,9 @@ export async function GET(req: NextRequest) {
     //                                    dispatcher records as `skipped` with
     //                                    the reason, not as a green run.
     const gatewayDown = summary.skipped === 'gateway-unreachable';
+    // A refused pass is the lease doing its job, and the green has to say so
+    // rather than look like an idle queue: the other station is the drainer.
+    const lockedElsewhere = summary.skipped === 'drain-locked-elsewhere';
     const heldBack = summary.eligible > 0 && summary.sent === 0;
     const success = summary.failed === 0 && !gatewayDown && !heldBack;
 
@@ -67,7 +70,16 @@ export async function GET(req: NextRequest) {
         : undefined;
 
     return NextResponse.json(
-      { success, ...summary, ...(error ? { error } : {}) },
+      {
+        success,
+        ...summary,
+        ...(lockedElsewhere
+          ? {
+              note: `another station holds the drain (${summary.drainHolder ?? 'unnamed'}); this pass claimed nothing on purpose`,
+            }
+          : {}),
+        ...(error ? { error } : {}),
+      },
       { status: success ? 200 : 500 },
     );
   } catch (error: any) {
