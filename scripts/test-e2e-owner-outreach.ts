@@ -29,7 +29,10 @@ const SANDBOX_UNIT_CODE = 'TEST-E2E-OWNER-001';
 const SANDBOX_OWNER_PHONE = ['+20', '10', '9988', '7766'].join('');
 const KING_MASTER_ID = '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
 
-// Pin canonical King Master ID & Master_Inventory gid (prevents stale local .env gid 1127958606)
+// Pin the canonical King Master workbook and the Master_Inventory tab gid, so a
+// stale local .env cannot point this test at a retired tab. The retired value is
+// deliberately not written here: the guardian hash-matches retired identifiers
+// anywhere in the tree, comments included, and quoting one is a violation.
 process.env.MASTER_SHEET_ID = KING_MASTER_ID;
 process.env.MASTER_SHEET_GID = '1734301610';
 process.env.UNITS_SHEET_ID = KING_MASTER_ID;
