@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 31 Dec 2026, 04:42 Cairo · commit `18d7a2a20` · read 2026-12-31T02:42:55Z.
+> Generated 31 Dec 2026, 04:55 Cairo · commit `f3f526cd1` · read 2026-12-31T02:55:22Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -118,25 +118,25 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 5m ago | failed | the job reported failure with no cause |
-| lead-timers | 5m ago | skipped | — |
-| queue-executor | 12m ago | skipped | — |
-| staleness-guard | 12m ago | success | — |
-| work-queue | 12m ago | skipped | — |
-| tasks-reminders | 12m ago | skipped | — |
-| check-availability-sla | 32m ago | skipped | — |
-| expire-photo-requests | 32m ago | skipped | — |
-| expire-reservations | 32m ago | skipped | — |
-| maintenance | 32m ago | skipped | — |
-| ingest-tiers | 35m ago | success | — |
-| inventory-snapshot | 42m ago | failed | inventory-snapshot has not succeeded for 60.3 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-31T00:31:35.977+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52870990678","reportedBy":"workflow"} |
+| production-smoke | 2m ago | failed | the job reported failure with no cause |
+| lead-timers | 2m ago | skipped | — |
+| queue-executor | 9m ago | skipped | — |
+| work-queue | 9m ago | skipped | — |
+| tasks-reminders | 9m ago | skipped | — |
+| staleness-guard | 24m ago | success | — |
+| check-availability-sla | 45m ago | skipped | — |
+| expire-photo-requests | 45m ago | skipped | — |
+| expire-reservations | 45m ago | skipped | — |
+| maintenance | 45m ago | skipped | — |
+| ingest-tiers | 48m ago | success | — |
+| inventory-snapshot | 54m ago | failed | inventory-snapshot has not succeeded for 60.3 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-31T00:31:35.977+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52870990678","reportedBy":"workflow"} |
 | job-liveness | 1h ago | failed | 1 scheduled job did not run inside the window its own registry promises: inventory-snapshot |
 | llm-catalog-refresh | 1h ago | success | — |
 | research-sweep | 2h ago | success | workflow concluded success |
 | client-followup | 9h ago | skipped | — |
 | whatsapp-dispatch | 9h ago | skipped | — |
-| stack-health | 11h ago | success | — |
-| agent-fleet | 11h ago | failed | the job reported failure with no cause |
+| stack-health | 12h ago | success | — |
+| agent-fleet | 12h ago | failed | the job reported failure with no cause |
 | protection-check | 12h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 12h ago | success | — |
 | docs-rag-eval | 15h ago | success | — |
@@ -178,6 +178,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-29T03:25:32.743+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-29T03:31:04.911+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
