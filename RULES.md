@@ -29,7 +29,7 @@ and does not restate their contents.
 
 1. [How to work](#1-how-to-work)
 2. [Data: in, stored, out](#2-data-in-stored-out)
-3. [The rules](#3-the-rules) — R1 to R69
+3. [The rules](#3-the-rules) — R1 to R70
 4. [Secrets and variables](#4-secrets-and-variables)
 5. [What this file replaced](#5-what-this-file-replaced)
 
@@ -1006,6 +1006,13 @@ seen to fail, because those are different claims.
 - **Failure.** Two, both ours, both on 2026-12-31. (1) An R2 error was reported to Ahmed without checking it, and had to be corrected flatly in the conversation. (2) A batch of 404s was connected to that night's deploy before the deploy's own commit list was read, and had to be corrected; the 404s were expired listings that the catalogue kept because the snapshot never selected the dates the freshness rule reads (R54).
 - **Fix.** None in code. Both were corrections in the conversation.
 - **Check.** None, and none claimed: no test fails on a wrong sentence. The nearest thing that exists is R17's guard, which fails on a figure that was never read from a source, and R46's, which fails when a green run does not name what it changed. Neither covers a cause offered without reading it.
+
+### R70 - The writer is part of the surface
+
+- **Rule.** When a surface serves something a job wrote earlier - a KV object, a nightly snapshot, a generated file, a cached body - the surface is not fixed until the writer is fixed too, and the copy already stored is part of the surface until it is rebuilt. Reading the route tells you what it maps; it does not tell you what it answers with.
+- **Failure.** Two, both ours, both on 2026-12-31, both the same shape. (1) The public inventory payload was stripped of staff names, the sheet's raw location string and the staff moderation switch, and the endpoint was reported clean; the preview still returned all three. `/api/inventory` does not answer from the route's mapper at all: it streams a JSON object out of Workers KV, written once a day by `scripts/inventory/snapshot-to-kv.mts` through `.github/workflows/inventory-snapshot.yml`, with no parsing on the request path - deliberately, because that is how the endpoint avoids Cloudflare 1102 on cold starts. The rule had to be applied where the body is BUILT, and the stored copy stayed wrong until the job ran again. (2) A watchdog watched whether the HTTP call returned, not whether the outreach produced anything, so it reported health while the thing it watched produced nothing.
+- **Fix.** `lib/inventory/public-payload.ts` (`toPublicUnit` / `toPublicRecord`) is applied at both boundaries - the route's payloads and the snapshot builder's payload - and `lib/inventory/public-geo.ts` snaps the pin to a ~200 m grid in both, so the two cannot drift. The snapshot was rebuilt by dispatching the workflow on `main` after the merge, and the live endpoint was read afterwards rather than assumed.
+- **Check.** `__tests__/public-payload-privacy.test.ts` holds the helper: the fields are gone, `aiFairPrice` stays, the pin is on the grid, no pin is invented. Nothing yet fails when a NEW writer bypasses the helper - that is the gap this rule names, and it is stated rather than papered over.
 
 ### Numbering
 
