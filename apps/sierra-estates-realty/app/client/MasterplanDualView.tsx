@@ -24,7 +24,10 @@ export default function MasterplanDualView() {
   return (
     <div className="mpv-root relative min-h-screen">
       {/* Floating Engine Switcher Bar matching Sierra Estates identity */}
-      <div className="fixed top-20 right-4 lg:right-8 z-50 flex items-center bg-[#061122]/92 backdrop-blur-md border border-amber-500/40 rounded-full p-1 shadow-2xl shadow-black/60">
+      <div
+        className="fixed top-20 right-4 lg:right-8 z-50 flex items-center bg-[#061122]/92 backdrop-blur-md border border-amber-500/40 rounded-full p-1 shadow-2xl shadow-black/60"
+        style={{ backgroundColor: 'rgba(6, 17, 34, 0.92)' }}
+      >
         <button
           onClick={() => setViewMode('gis')}
           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
@@ -32,6 +35,10 @@ export default function MasterplanDualView() {
               ? 'bg-[#094cb2] text-white shadow-md shadow-[#094cb2]/40'
               : 'text-slate-300 hover:text-white'
           }`}
+          style={{
+            backgroundColor: viewMode === 'gis' ? '#094cb2' : 'transparent',
+            color: '#ffffff',
+          }}
           title="Switch to original 4K GIS Leaflet Spatial Masterplan"
         >
           <Map className="w-3.5 h-3.5 text-cyan-300" />
@@ -45,6 +52,10 @@ export default function MasterplanDualView() {
               ? 'bg-amber-600 text-white shadow-md shadow-amber-600/40'
               : 'text-slate-300 hover:text-white'
           }`}
+          style={{
+            backgroundColor: viewMode === 'registry' ? '#b45309' : 'transparent',
+            color: '#ffffff',
+          }}
           title="Switch to Cadastral Master Registry with Excel sheets, comparison & yields"
         >
           <FileSpreadsheet className="w-3.5 h-3.5 text-amber-300" />
