@@ -1137,8 +1137,8 @@ export default function HomePage({ initialListingCount = null }: { initialListin
                 <div className="co-scrim" />
                 <div className="co-count">AI {c.ai.toFixed(1)} · {c.g}</div>
                 <div className="co-body">
-                  <h4>{c.n}</h4>
-                  <span>{c.z} · EGP {c.priceM}M avg</span>
+                  <h4 className="co-title">{c.n}</h4>
+                  <span className="co-meta">{c.z} · EGP {c.priceM}M avg</span>
                 </div>
               </Link>
             ))}

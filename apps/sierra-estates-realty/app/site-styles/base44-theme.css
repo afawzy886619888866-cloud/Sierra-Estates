@@ -12,7 +12,15 @@
 [data-theme="light"] .se-site,.se-site{
   --navy:var(--sierra-navy);--ink:var(--sierra-navy);--text:var(--sierra-ink);--muted:var(--sierra-muted);
   --line:var(--sierra-border);--line-2:var(--sierra-border);--bg:var(--sierra-bg);--surface:var(--sierra-surface);--surface-2:#ffffff;
-  --pri:var(--sierra-gold);--pri-d:var(--sierra-gold-dark);--pri-soft:#fbf6e6;--accent:var(--sierra-gold);
+  /* --sierra-gold and --sierra-gold-dark are only defined on the homepage
+     scope (home-light.css); quiet-system.css says the golds stay undefined on
+     purpose elsewhere. This block loads after quiet-system.css, so without
+     fallbacks it won the cascade with an empty value and left --pri reading
+     as invalid on every non-home (site) page in the light theme — the
+     /ai-engine CTA band rendered transparent with white text at 1.05:1 and
+     its .btn-white inherited white-on-white at 1:1. The fallbacks are the
+     same identity golds quiet-system v1 mapped these names to. */
+  --pri:var(--sierra-gold,var(--brand-gold,#C49A45));--pri-d:var(--sierra-gold-dark,#9A7B3E);--pri-soft:#fbf6e6;--accent:var(--sierra-gold);
   --r-card:20px;--r-btn:999px;
 }
 [data-theme="dark"] .se-site{--navy:#0A1628;--ink:#F8F9FA;--pri:#D4AF37;--pri-d:#B8912B;--accent:#D4AF37}

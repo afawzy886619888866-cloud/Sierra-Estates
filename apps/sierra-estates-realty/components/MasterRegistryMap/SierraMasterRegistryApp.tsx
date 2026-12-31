@@ -385,7 +385,7 @@ export default function SierraMasterRegistryApp({
                     <Sparkles className="w-3.5 h-3.5" />
                     {isAr ? 'معاينة سريعة لجدول الوحدات والمخطط' : 'INSTANT INVENTORY & BLUEPRINT PREVIEW'}
                   </span>
-                  <h2 className="text-xl sm:text-2xl font-serif font-bold text-stone-900 dark:text-white">
+                  <h2 className="text-xl sm:text-2xl font-serif font-bold text-stone-900 dark:text-white" style={{ color: isDarkMode ? '#ffffff' : '#1c1917' }}>
                     {isAr
                       ? `سجل وحدات الإيجار وإعادة البيع — ${selectedCompound.nameAr}`
                       : `Active Rent & Resale Sheet — ${selectedCompound.nameEn}`}
@@ -402,6 +402,7 @@ export default function SierraMasterRegistryApp({
                   <button
                     onClick={() => setCurrentTab('excel')}
                     className="px-4 py-2 rounded-lg text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white shadow-sm transition-all cursor-pointer"
+                    style={{ backgroundColor: '#0e7490', color: '#ffffff' }}
                   >
                     {isAr ? 'فتح شيت الإكسل الكامل ←' : 'Expand Full Excel Sheet →'}
                   </button>

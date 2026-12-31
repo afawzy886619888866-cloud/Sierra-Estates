@@ -22,7 +22,7 @@ export default function MasterplanDualView() {
   const [viewMode, setViewMode] = useState<'gis' | 'registry'>('registry');
 
   return (
-    <div className="relative min-h-screen">
+    <div className="mpv-root relative min-h-screen">
       {/* Floating Engine Switcher Bar matching Sierra Estates identity */}
       <div className="fixed top-20 right-4 lg:right-8 z-50 flex items-center bg-[#061122]/92 backdrop-blur-md border border-amber-500/40 rounded-full p-1 shadow-2xl shadow-black/60">
         <button
