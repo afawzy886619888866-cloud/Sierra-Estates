@@ -43,7 +43,7 @@ jobs:
           DEDUPE_OUT: hormuz-out
           HORMOZ_SAMPLE: ${{ inputs.sample }}
         run: npx --yes tsx@4 ops/hormuz/review.ts
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: hormuz-review

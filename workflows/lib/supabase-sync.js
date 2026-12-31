@@ -13,10 +13,11 @@
  * in the Studio are respected as the source of truth.
  */
 const { requestJson } = require('./gateway-client');
+const egressBreaker = require('./egress-circuit-breaker');
 
 const SB_URL = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-const QUOTA_COOLDOWN_MS = parseInt(process.env.SUPABASE_402_COOLDOWN_MS || '900000', 10); // 15 min default
+const QUOTA_COOLDOWN_MS = parseInt(process.env.SUPABASE_402_COOLDOWN_MS || String(4 * 60 * 60 * 1000), 10); // 4 hr default
 
 let circuitOpenUntil = 0;
 let circuitReason = '';
@@ -26,6 +27,8 @@ function configured() {
 }
 
 function getCircuitState() {
+  const persisted = egressBreaker.getCircuitState();
+  if (persisted.open) return persisted;
   const open = Date.now() < circuitOpenUntil;
   return {
     open,
@@ -38,12 +41,15 @@ function getCircuitState() {
 function resetCircuitBreaker() {
   circuitOpenUntil = 0;
   circuitReason = '';
+  egressBreaker.clearCircuit();
 }
 
 function tripCircuitOnQuota(status, data) {
-  if (status === 402) {
+  const det = egressBreaker.detectEgressQuotaError(status, data);
+  if (det.tripped) {
     circuitOpenUntil = Date.now() + QUOTA_COOLDOWN_MS;
-    circuitReason = `HTTP 402: ${JSON.stringify(data || {}).slice(0, 200)}`;
+    circuitReason = det.reason;
+    void egressBreaker.tripCircuit({ source: 'supabase-sync', status, detail: data, cooldownMs: QUOTA_COOLDOWN_MS });
     return true;
   }
   return false;

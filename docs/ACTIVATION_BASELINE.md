@@ -1,6 +1,6 @@
 # ACTIVATION BASELINE — Phase A Freeze & Audit
 
-> **Superseded 2026-12-20.** The live project taking writes is `tyubilswpgmyjiaiyogh`. Everything below that names `gaxfqcietzoonlmatiot` records what was measured on the date it says, against that project. See `docs/SUPABASE_PROJECT_REFS.md` for the full inventory.
+> **Superseded 2026-12-20.** The live project taking writes is `tyubilswpgmyjiaiyogh`. Everything below that names `[retired-supabase-ref]` records what was measured on the date it says, against that project. See `docs/SUPABASE_PROJECT_REFS.md` for the full inventory.
 
 ```text
 PHASE:   A — Freeze and Audit Current Head
@@ -125,7 +125,7 @@ Probed directly (full detail + evidence in `docs/LIVE_ENVIRONMENT_GATE.md`):
 |---|---|---|
 | `https://sierra-estates.net` (client) | **Deployed + Live (HTTP 200)** | `/api/health` healthy v3.1.0, prod env, Supabase connected 210 ms |
 | `https://admin.sierra-estates.net` (admin SPA) | **Deployed + Live (HTTP 200)** | Static no-build SPA (`deploy/`) |
-| Supabase project `gaxfqcietzoonlmatiot.supabase.co` | **Live — CONNECTED (platform-verified)** | Health endpoint reports "Connected to Supabase PostgreSQL"; public API returns real rows |
+| Supabase project `[retired-supabase-ref].supabase.co` | **Live — CONNECTED (platform-verified)** | Health endpoint reports "Connected to Supabase PostgreSQL"; public API returns real rows |
 | OpenWA WhatsApp gateway `18.232.148.172:3000` | **Host UP (HTTP 200)** | Session/auth state requires gateway admin key — UNKNOWN |
 | Gemini (`gemini-2.0-flash`) | **Configured (self-reported)** | Independent generation test NOT performed (no key in audit env) |
 | Telegram / Excel sync | **Configured (self-reported)** | Independent delivery test NOT performed |
@@ -267,7 +267,7 @@ NEXT:       Human verification of the 50-unit pilot (data/PILOT_50_WORKSHEET.xls
 
 1. **Root Cause of 9,435 Anon-Visible Units**: An unledgered `DEFAULT 'PUBLISHABLE'` constraint on `public.listings.publish_status` automatically backfilled pre-existing rows upon creation and was omitted from the 022 defaults-drop migration.
 2. **Migration 025**: Dropped `publish_status` default constraint and demoted unverified rows to `REVIEW_REQUIRED`. Ledgered on live production at `2026-10-04T21:49:08Z`.
-3. **Workflow 08 Ingestion (+177 / +240 Rows)**: Identified `workflows/08-units-sync/sync.js` as the source of rows from Google Sheets (gid=1127958606) executed `2026-10-04T15:07:29-32Z`. Baseline 15,754 grew to 15,932 (+177 observed mid-run) and completed at 15,994 (+240 net additions). All 240 rows share `sync_source: 'sheets-units'`, `source_channel: 'sheets'`, `ref_id: null`, and SBR sheet codes. Patched in commit `871299e87` to hardcode `listing.publish_status = 'REVIEW_REQUIRED'` (never `PUBLISHABLE` without photos and staff verification).
+3. **Workflow 08 Ingestion (+177 / +240 Rows)**: Identified `workflows/08-units-sync/sync.js` as the source of rows from Google Sheets (gid=[retired-sheet-gid]) executed `2026-10-04T15:07:29-32Z`. Baseline 15,754 grew to 15,932 (+177 observed mid-run) and completed at 15,994 (+240 net additions). All 240 rows share `sync_source: 'sheets-units'`, `source_channel: 'sheets'`, `ref_id: null`, and SBR sheet codes. Patched in commit `871299e87` to hardcode `listing.publish_status = 'REVIEW_REQUIRED'` (never `PUBLISHABLE` without photos and staff verification).
 4. **Permanent Regression Test**: Probe row `probe-test-1791229563902` inserted without `publish_status` landed as `NULL` (proving default is dropped), verified invisible to `anon` under RLS Policy 020 (0 returned), and probe deleted cleanly (`id: 0b1803bc-8986-4753-a9c3-25615d32f917`).
 
 ---

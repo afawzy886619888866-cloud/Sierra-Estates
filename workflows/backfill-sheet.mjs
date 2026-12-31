@@ -44,6 +44,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { MASTER } from '../config/sierra-config.mjs';
+import { readSheetRows } from './lib/sheet-read.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -136,6 +137,31 @@ export function parseCsvLine(line) {
   }
   out.push(cur);
   return out.map((s) => s.trim());
+}
+
+/**
+ * Parse a whole CSV document (the gviz fallback shape). The line-at-a-time
+ * parser above is for the tracker export, which never quotes a newline; a
+ * Google Sheets export can, so the sheet path needs one that can.
+ */
+export function parseCsvText(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; } else inQ = false;
+      } else field += c;
+    } else if (c === '"') inQ = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n') { row.push(field); field = ''; rows.push(row); row = []; }
+    else if (c !== '\r') field += c;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows;
 }
 
 function rejectRecord(rec, reason) {
@@ -236,17 +262,22 @@ async function resolveSheetPhoneMap() {
   try {
     // Workbook and tab come from config/sierra.config.json; UNITS_SHEET_ID /
     // UNITS_SHEET_GID still override them (config/README.md).
-    const res = await fetch(MASTER.gvizUrl, {
-      signal: AbortSignal.timeout(10000),
+    //
+    // Read through workflows/lib/sheet-read.js, which goes service-account first
+    // (2026-12-31: the sheet is no longer link-shared, so the anonymous gviz
+    // fetch this used to make returns 401 and silently resolved zero phones -
+    // the backfill then matched nothing and looked like a clean run).
+    const rows = await readSheetRows({
+      spreadsheetId: MASTER.workbookId,
+      gid: MASTER.tabGid,
+      parseCsv: parseCsvText,
+      log: { log: (m) => logBoth(`[backfill] ${m}`), warn: (m) => logBoth(`[backfill] WARN ${m}`) },
     });
-    if (res.ok) {
-      const txt = await res.text();
-      const lines = txt.split('\n');
-      const headers = parseCsvLine(lines[0]).map((h) => h.replace(/^"|"$/g, '').trim());
+    if (rows.length > 0) {
+      const headers = rows[0].map((h) => String(h).trim());
       const mobIdx = headers.findIndex((h) => h.toLowerCase() === 'mobile');
       if (mobIdx >= 0) {
-        for (let i = 1; i < lines.length; i++) {
-          const cells = parseCsvLine(lines[i]);
+        for (const cells of rows.slice(1)) {
           const rawMob = cells[mobIdx];
           const clean = String(rawMob || '').replace(/\D/g, '');
           if (clean.length >= 7) map.set(clean.slice(-9), rawMob);

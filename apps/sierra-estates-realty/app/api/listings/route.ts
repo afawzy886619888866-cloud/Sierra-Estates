@@ -35,7 +35,7 @@ import { logger } from '@/lib/logger';
 import { getRecord, insertRecord, listRecords } from '@sierra-estates/db';
 import { toListingColumns, toListingRecord } from '@/lib/server/listing-columns';
 import { migrateMediaUrl } from '@/lib/media/remote-media';
-import { isListingExpired } from '@/lib/inventory/freshness';
+import { isListingGone } from '@/lib/inventory/freshness';
 import { requireRole } from '@/lib/auth';
 import type { Listing } from '@/lib/types';
 import { calculateHaversineDistanceKm } from '@/lib/server/spatial-utils';
@@ -310,7 +310,7 @@ async function attemptReadListings(signal: AbortSignal): Promise<ListingsRead> {
             // human re-confirmation — is more than 30 days old. See
             // lib/inventory/freshness.ts. Nothing is deleted; the row keeps its
             // owner, its history and its status.
-            !isListingExpired(item) &&
+            !isListingGone(item) &&
             !isPriceRefused({
               price: item.price,
               areaSqm: item.area_sqm ?? item.areaSqm,
@@ -554,7 +554,7 @@ export async function GET(request: Request) {
             if (!hasPublicPhoto(listing)) continue;
             if (!isPubliclyVisibleListingStatus(listing.status)) continue;
             // Same 30-day clock as the filter-mode read above.
-            if (isListingExpired(row as Record<string, unknown>)) continue;
+            if (isListingGone(row as Record<string, unknown>)) continue;
             kept.push(listing);
             if (kept.length >= limit) break;
           }

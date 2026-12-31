@@ -1,0 +1,80 @@
+name: Sierra Guardian (Pre-Merge Enforcement)
+
+# ONE CHECK, ONE HOME (2026-12-31). The first version of this file re-ran the
+# whole of ci.yml - install, package build, type-check, check:rules, test:ci -
+# on every push to every branch and on every pull request, so the repository
+# paid for the same checks twice and a red CI was red here too, telling nobody
+# anything new. It also fired on `push:` with no branch filter, which included
+# the bot's brain/rebuild pushes.
+#
+# What is unique to this workflow is the manifest: the system manifest is valid,
+# the closed Supabase refs and retired sheet ids are absent, and the env loader
+# refuses a mismatched ref. Those three checks are plain Node with no
+# dependencies, so this job installs nothing. Everything that needs node_modules
+# (type-check, tests, build, the RULES.md guards) runs in ci.yml and only there.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: sierra-guardian-${{ github.event_name }}-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  guardian:
+    name: Sierra Guardian · Manifest + Secrets + Legacy Purge
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Sierra Guardian static & manifest enforcement
+        run: node scripts/guards/sierra-guardian.mjs
+
+      - name: Sierra unified env kill-switch check
+        run: node lib/env/load-sierra-env.mjs --check
+        env:
+          CI: "true"
+          NEXT_PUBLIC_SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: test-anon-key
+          SUPABASE_SERVICE_ROLE_KEY: test-service-role-key
+
+      # The four suites this change brought with it. They import only relative
+      # files and node builtins, so they run without a workspace install; the
+      # rest of the root suite stays in ci.yml.
+      - name: Guardian and workflow unit tests
+        run: |
+          node --test \
+            workflows/__tests__/egress-circuit-breaker.test.mjs \
+            workflows/__tests__/workflow1-loopholes.test.mjs \
+            workflows/__tests__/instinct-3x3-publisher.test.mjs \
+            scripts/guards/__tests__/sierra-guardian.test.mjs
+
+      # A row per pull request, not per push: a status per branch push on every
+      # branch was a Telegram message per commit.
+      - name: Report pre-merge branch/PR status to system_state & Telegram
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GUARDIAN_STATUS: ${{ job.status }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+        run: node scripts/guards/report-guardian-status.mjs

@@ -1,6 +1,6 @@
 # arc → Sierra-Deploy — Production Consolidation & Readiness Report
 
-> **Superseded 2026-12-20.** The live project taking writes is `tyubilswpgmyjiaiyogh`. Everything below that names `gaxfqcietzoonlmatiot` records what was measured on the date it says, against that project. See `docs/SUPABASE_PROJECT_REFS.md` for the full inventory.
+> **Superseded 2026-12-20.** The live project taking writes is `tyubilswpgmyjiaiyogh`. Everything below that names `[retired-supabase-ref]` records what was measured on the date it says, against that project. See `docs/SUPABASE_PROJECT_REFS.md` for the full inventory.
 
 **Date:** 06 Sep 2026 (Updated for Production)  
 **Sources:** `ahmedfawzy8866/arc` (72,181 files indexed) · `Sierra-8866/Sierra-Deploy` (34,562 files)  
@@ -15,7 +15,7 @@ The technical survey established that candidate logic from legacy `arc` ancestor
 
 ### Key Architectural Mandates
 
-1. **Supabase is the Sole Authoritative Backend**: All tables, authentication, pgvector embeddings, and media storage are rooted in Supabase (`https://gaxfqcietzoonlmatiot.supabase.co`).
+1. **Supabase is the Sole Authoritative Backend**: All tables, authentication, pgvector embeddings, and media storage are rooted in Supabase (`https://[retired-supabase-ref].supabase.co`).
 2. **Legacy Firebase Architecture Decommissioned**: Ancestral branch dumps under `firebase/` are archived and decoupled from CI/CD deploy gates. No production traffic routes through Firebase.
 3. **Containerized Python Microservice**: Standalone backend workers (Property Finder sync, ECC memory, Valuation agent) run via the containerized FastAPI service in `apps/api/` deployed to Cloud Run.
 
@@ -120,5 +120,5 @@ The survey flagged `mempalace` (vector-memory library). Introducing `mempalace` 
    - Host: **Google Cloud Run**
    - Container: Built using `apps/api/Dockerfile`.
 3. **Database & Auth Plane**:
-   - Platform: **Supabase (`https://gaxfqcietzoonlmatiot.supabase.co`)**
+   - Platform: **Supabase (`https://[retired-supabase-ref].supabase.co`)**
    - Tables, RLS policies, and vector indexes confirmed active.

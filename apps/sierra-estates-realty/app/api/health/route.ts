@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { brainRAG } from '@sierra-estates/memory-engine';
-import { resolveTableName } from '@sierra-estates/db';
 import { validateEnv } from '@/lib/core';
 import { listRegisteredPrompts } from '@/lib/prompts';
 import { getAutomationStatusMatrix } from '@/lib/automations-registry';
@@ -61,7 +60,7 @@ export async function GET() {
     // kept this endpoint permanently degraded. Resolve the same way the app
     // reads, so the probe measures the real database the site runs on.
     const { count, error } = await supabase
-      .from(resolveTableName('properties'))
+      .from('listings')
       .select('id', { count: 'exact', head: true });
 
     supabaseLatencyMs = Date.now() - dbStart;

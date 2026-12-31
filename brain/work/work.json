@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-30T21:15:25Z",
-  "generated_at_cairo": "30 Dec 2026, 23:15",
-  "commit": "36b857285",
+  "generated_at": "2026-12-31T05:02:08Z",
+  "generated_at_cairo": "31 Dec 2026, 07:02",
+  "commit": "e6a1e23f0",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 3,
+    "finished_24h": 4,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-28T20:31:03.586+00:00"
+      "detail": "28 jobs, window back to 2026-12-29T08:30:58.747+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2302,34 +2302,34 @@
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       },
       {
-        "id": "6bb76dc1-1dc7-4fb4-9552-69023e8c99ba",
+        "id": "3bce7501-7f2f-4ea9-85a4-33564ee87fde",
         "source": "automation_runs",
-        "source_ref": "inventory-snapshot",
-        "title": "inventory-snapshot has failed twice in a row",
-        "detail": "Last failure 2026-12-30T03:41:13.266+00:00. Ledger says: the job reported failure with no cause",
-        "lane": "data-core",
-        "next_action": "Open the last failed run of inventory-snapshot (2026-12-30T03:41:13.266+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "source_ref": "protection-check",
+        "title": "protection-check has failed twice in a row",
+        "detail": "Last failure 2026-12-31T03:01:05.11+00:00. Ledger says: protection-check has not succeeded for 36.0 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-29T14:57:49.676+00:00; it has run since (newest row 2026-12-30T14:13:37.876+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52767356219\",\"reportedBy\":\"workflow\"}",
+        "lane": "automation",
+        "next_action": "Open the last failed run of protection-check (2026-12-31T03:01:05.11+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
         "priority": 0,
         "status": "waiting",
         "stop_reason": "needs_ahmed_decision",
-        "stop_note": "A person must add the missing `INVENTORY_DB_URL` variable to the inventory‑snapshot job configuration and restart the scheduler so the next run can succeed.",
+        "stop_note": "A person must add the PROTECTION_TOKEN secret to the repo’s Settings → Secrets, commit/merge the prepared PR, and verify that the next scheduled protection‑check succeeds.",
         "waiting_on": "Ahmed",
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
-        "attempts": 2,
+        "attempts": 3,
         "evidence": null,
-        "created_at": "2026-12-26T04:00:58.874+00:00",
-        "updated_at": "2026-12-30T03:46:29.832118+00:00",
-        "closed_at": "2026-12-26T04:16:00.823+00:00",
+        "created_at": "2026-12-27T02:01:01.28904+00:00",
+        "updated_at": "2026-12-31T03:16:26.914974+00:00",
+        "closed_at": "2026-12-29T02:15:56.288+00:00",
         "failure_count": 0,
         "last_failure": null,
         "last_failure_at": null,
         "last_output": null,
-        "title_ar": "inventory-snapshot فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فاشل لـ inventory-snapshot (2026-12-26T03:50:54.687+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو مش قادر تصلحه دلوقتي، اقفل الموضوع كـ انتظار بالسبب.",
-        "stop_note_ar": "شخص لازم يضيف المتغيّر البيئي `INVENTORY_DB_URL` إلى إعدادات مهمة inventory-snapshot ويعيد تشغيل جدولة المهمة.",
+        "title_ar": "فحص الحماية فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فشل لفحص الحماية (2026-12-27T01:45:59.005+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو ما تقدرش تصلحه دلوقتي، اقفل الموضوع كـ \"مستني\" مع السبب.",
+        "stop_note_ar": "شخص",
         "command": null,
         "command_args": {},
         "requested_by": null,
@@ -2341,7 +2341,7 @@
         "duration_ms": null,
         "dismissed_by": null,
         "dismissed_at": null,
-        "nextAction": "Open the last failed run of inventory-snapshot (2026-12-30T03:41:13.266+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
+        "nextAction": "Open the last failed run of protection-check (2026-12-31T03:01:05.11+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       },
       {
         "id": "6460c1ac-de62-4cd0-bae5-64f2602371b5",
@@ -2684,6 +2684,90 @@
     "queued": [],
     "finished": [
       {
+        "id": "6bb76dc1-1dc7-4fb4-9552-69023e8c99ba",
+        "source": "automation_runs",
+        "source_ref": "inventory-snapshot",
+        "title": "inventory-snapshot has failed twice in a row",
+        "detail": "Last failure 2026-12-30T03:41:13.266+00:00. Ledger says: the job reported failure with no cause",
+        "lane": "data-core",
+        "next_action": "Open the last failed run of inventory-snapshot (2026-12-30T03:41:13.266+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "priority": 0,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 2,
+        "evidence": "The job's newest run succeeded at 2026-12-31T04:16:28.957+00:00 (run 48a27db0-7147-4e7a-a3c2-33a2526867a3), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T04:31:01.747Z.",
+        "created_at": "2026-12-26T04:00:58.874+00:00",
+        "updated_at": "2026-12-31T04:31:01.747+00:00",
+        "closed_at": "2026-12-31T04:31:01.747+00:00",
+        "failure_count": 0,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "inventory-snapshot فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فاشل لـ inventory-snapshot (2026-12-26T03:50:54.687+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو مش قادر تصلحه دلوقتي، اقفل الموضوع كـ انتظار بالسبب.",
+        "stop_note_ar": "شخص لازم يضيف المتغيّر البيئي `INVENTORY_DB_URL` إلى إعدادات مهمة inventory-snapshot ويعيد تشغيل جدولة المهمة.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Open the last failed run of inventory-snapshot (2026-12-30T03:41:13.266+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
+      },
+      {
+        "id": "b9b12ea0-88f5-49a8-93e6-5956c6e625cd",
+        "source": "automation_runs",
+        "source_ref": "cron:inventory-snapshot",
+        "title": "inventory-snapshot",
+        "detail": "the job reported failure with no cause",
+        "lane": "automation",
+        "next_action": "Read the last run of cron:inventory-snapshot in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-31T03:54:22.469+00:00 (run 9205ca1d-20fe-469c-acce-3c1ec7f7eb67) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone.",
+        "priority": 50,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "resolved after 13 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52899890731",
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 13,
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52899890731",
+        "created_at": "2026-12-26T03:40:22.790926+00:00",
+        "updated_at": "2026-12-31T04:16:29.523078+00:00",
+        "closed_at": "2026-12-31T04:16:29.523078+00:00",
+        "failure_count": 13,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "صورة المخزون",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-snapshot، وبعدين شغّل inventory-snapshot مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "شخص يجب أن يزودنا برسالة الخطأ الأخيرة من تشغيل الأتمتة، ثم يطبق الإصلاح ويُشغّل يدويًا مرة واحدة مهمة inventory‑snapshot.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last run of cron:inventory-snapshot in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-31T03:54:22.469+00:00 (run 9205ca1d-20fe-469c-acce-3c1ec7f7eb67) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone."
+      },
+      {
         "id": "5e560e0c-ee62-497e-88da-548afef42e21",
         "source": "automation_runs",
         "source_ref": "llm-catalog-refresh",
@@ -2766,48 +2850,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last run of cron:llm-catalog-refresh in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-30T06:25:50.452+00:00 (run 43b8e83a-2364-45a3-92a5-81f01c81656d) — worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger. It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
-        "id": "66c1a910-823c-472b-9a43-4dbe97068a7b",
-        "source": "automation_runs",
-        "source_ref": "cron:research-sweep",
-        "title": "research-sweep",
-        "detail": "research-sweep has not succeeded for 9.1 h (expected at least every 6 h, 3-hourly slot, deduped to 6h). Its last success was 2026-12-29T18:25:49.971+00:00; it has run since (newest row 2026-12-30T03:25:45.826+00:00, status handed_off), and that run does not count as a success.",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix research-sweep, then force one dispatch of research-sweep and watch this row close",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 25 failures by a success run",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 17,
-        "evidence": "success run",
-        "created_at": "2026-12-22T15:27:12.706629+00:00",
-        "updated_at": "2026-12-30T03:31:59.105015+00:00",
-        "closed_at": "2026-12-30T03:31:59.105015+00:00",
-        "failure_count": 25,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "مسح بحث",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح research-sweep، وبعدين شغّل research-sweep مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "استخرج سجل الخطأ الأخير لتشغيل research‑sweep من سجلات automation_runs أو نظام المراقبة حتى يمكن تحليله وإصلاح المشكلة.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix research-sweep, then force one dispatch of research-sweep and watch this row close"
       }
     ],
     "malformed": [
@@ -3067,76 +3109,130 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "failed",
+      "started_at": "2026-12-31T05:01:19.018+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2026-12-31T05:01:07.889+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-30T21:01:16.994+00:00",
+      "started_at": "2026-12-31T05:01:05.386+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2026-12-31T05:01:04.931+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-30T21:01:04.561+00:00",
+      "started_at": "2026-12-31T05:00:59.991+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-30T21:00:57.748+00:00",
-      "error": null
-    },
-    {
-      "job": "job-liveness",
-      "status": "failed",
-      "started_at": "2026-12-30T20:43:02.383+00:00",
-      "error": "1 scheduled job did not run inside the window its own registry promises: inventory-snapshot"
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2026-12-30T20:31:13.729+00:00",
-      "error": null
-    },
-    {
-      "job": "inventory-snapshot",
-      "status": "failed",
-      "started_at": "2026-12-30T20:01:10.191+00:00",
-      "error": "inventory-snapshot has not succeeded for 54.2 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-30T03:41:13.266+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52672865651\",\"reportedBy\":\"workflow\"}"
-    },
-    {
-      "job": "production-smoke",
-      "status": "failed",
-      "started_at": "2026-12-30T19:59:51.841+00:00",
-      "error": "the job reported failure with no cause"
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2026-12-30T19:59:30.671+00:00",
+      "started_at": "2026-12-31T05:00:55.716+00:00",
       "error": null
     },
     {
       "job": "llm-catalog-refresh",
       "status": "success",
-      "started_at": "2026-12-30T19:27:29.619+00:00",
+      "started_at": "2026-12-31T04:27:18.703+00:00",
       "error": null
     },
     {
       "job": "check-availability-sla",
       "status": "skipped",
-      "started_at": "2026-12-30T19:25:58.061+00:00",
+      "started_at": "2026-12-31T04:25:36.306+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-snapshot",
+      "status": "success",
+      "started_at": "2026-12-31T04:16:28.957+00:00",
+      "error": null
+    },
+    {
+      "job": "client-matches",
+      "status": "success",
+      "started_at": "2026-12-31T04:10:36.929+00:00",
+      "error": null
+    },
+    {
+      "job": "sync-leads",
+      "status": "skipped",
+      "started_at": "2026-12-31T04:10:36.783+00:00",
+      "error": null
+    },
+    {
+      "job": "sync-listings",
+      "status": "skipped",
+      "started_at": "2026-12-31T04:10:36.556+00:00",
+      "error": null
+    },
+    {
+      "job": "memory-consolidation",
+      "status": "success",
+      "started_at": "2026-12-31T03:36:29.746+00:00",
       "error": null
     },
     {
       "job": "expire-photo-requests",
       "status": "skipped",
-      "started_at": "2026-12-30T18:25:44.839+00:00",
+      "started_at": "2026-12-31T03:25:43.023+00:00",
       "error": null
     },
     {
       "job": "research-sweep",
+      "status": "skipped",
+      "started_at": "2026-12-31T03:25:41.799+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-sync",
       "status": "success",
-      "started_at": "2026-12-30T18:25:40.95+00:00",
-      "error": "workflow concluded success"
+      "started_at": "2026-12-31T03:25:01.088+00:00",
+      "error": null
+    },
+    {
+      "job": "protection-check",
+      "status": "failed",
+      "started_at": "2026-12-31T03:01:05.11+00:00",
+      "error": "protection-check has not succeeded for 36.0 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-29T14:57:49.676+00:00; it has run since (newest row 2026-12-30T14:13:37.876+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52767356219\",\"reportedBy\":\"workflow\"}"
+    },
+    {
+      "job": "expire-reservations",
+      "status": "skipped",
+      "started_at": "2026-12-31T02:10:36.782+00:00",
+      "error": null
+    },
+    {
+      "job": "maintenance",
+      "status": "skipped",
+      "started_at": "2026-12-31T02:10:36.417+00:00",
+      "error": null
+    },
+    {
+      "job": "ingest-tiers",
+      "status": "success",
+      "started_at": "2026-12-31T02:07:34.433+00:00",
+      "error": null
+    },
+    {
+      "job": "job-liveness",
+      "status": "failed",
+      "started_at": "2026-12-31T01:38:42.254+00:00",
+      "error": "1 scheduled job did not run inside the window its own registry promises: inventory-snapshot"
     },
     {
       "job": "client-followup",
@@ -3163,12 +3259,6 @@
       "error": "the job reported failure with no cause"
     },
     {
-      "job": "protection-check",
-      "status": "failed",
-      "started_at": "2026-12-30T14:13:37.876+00:00",
-      "error": "the job reported failure with no cause"
-    },
-    {
       "job": "mutation-log-guard",
       "status": "success",
       "started_at": "2026-12-30T14:03:43.977+00:00",
@@ -3181,57 +3271,9 @@
       "error": null
     },
     {
-      "job": "ingest-tiers",
-      "status": "success",
-      "started_at": "2026-12-30T10:42:19.709+00:00",
-      "error": null
-    },
-    {
-      "job": "sync-leads",
-      "status": "skipped",
-      "started_at": "2026-12-30T10:10:38.503+00:00",
-      "error": null
-    },
-    {
-      "job": "client-matches",
-      "status": "success",
-      "started_at": "2026-12-30T06:10:58.656+00:00",
-      "error": null
-    },
-    {
-      "job": "sync-listings",
-      "status": "success",
-      "started_at": "2026-12-30T06:10:41.619+00:00",
-      "error": null
-    },
-    {
       "job": "brain-brief",
       "status": "success",
       "started_at": "2026-12-30T06:06:32.75+00:00",
-      "error": null
-    },
-    {
-      "job": "memory-consolidation",
-      "status": "success",
-      "started_at": "2026-12-30T03:36:26.813+00:00",
-      "error": null
-    },
-    {
-      "job": "inventory-sync",
-      "status": "success",
-      "started_at": "2026-12-30T03:24:16.836+00:00",
-      "error": null
-    },
-    {
-      "job": "expire-reservations",
-      "status": "skipped",
-      "started_at": "2026-12-30T02:10:38.169+00:00",
-      "error": null
-    },
-    {
-      "job": "maintenance",
-      "status": "skipped",
-      "started_at": "2026-12-30T02:10:37.388+00:00",
       "error": null
     }
   ],

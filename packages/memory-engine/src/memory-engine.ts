@@ -293,10 +293,7 @@ export class MemoryEngine {
  * deployment silently ran memory-only. It is honoured now.
  */
 function resolveStore(layer: string): MemoryStore {
-  // 'firestore' is still accepted so an existing MEMORY_PERSISTENCE value
-  // keeps selecting a durable store rather than silently falling back to
-  // in-memory; it resolves to Supabase like 'database' does.
-  if (layer === 'database' || layer === 'firestore' || layer === 'supabase') {
+  if (layer === 'database' || layer === 'supabase') {
     return new SupabaseMemoryStore()
   }
   return new InMemoryStore()

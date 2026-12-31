@@ -5,7 +5,7 @@ Two project refs are named in this repository:
 - **`tyubilswpgmyjiaiyogh` — the live project.** It is the one taking writes. Established by
   Ahmed on 2026-12-20, and now the canonical ref in
   `scripts/guards/r09-single-backend.mjs` and `.github/env-contract.json`.
-- **`gaxfqcietzoonlmatiot` — the old project.** It is still the default in operator scripts,
+- **`[retired-supabase-ref]` — the old project.** It is still the default in operator scripts,
   Apps Script engines and some documents, which is why this file exists.
 
 ## What was done in this pass (2026-12-20)

@@ -3013,12 +3013,12 @@ Execute a **Zero-Data-Loss, Additive-Only** consolidation and end-to-end system 
 ---
 
 ### MISSION 1: MERGE BOTH SUPABASE PROJECTS INTO ONE AUTHORITATIVE BACKEND
-Consolidate the secondary/legacy Supabase project into our primary authoritative Supabase PostgreSQL instance (`gaxfqcietzoonlmatiot.supabase.co`) without losing a single record, file, policy, or configuration:
+Consolidate the secondary/legacy Supabase project into our primary authoritative Supabase PostgreSQL instance (`[retired-supabase-ref].supabase.co`) without losing a single record, file, policy, or configuration:
 1. **Schema, Extensions & Security Parity:**
    - Diff all tables, columns, indexes, RPC functions, triggers, and 27+ SQL migrations across both Supabase projects (`public.listings`, `public.compounds`, `public.leads`, `public.owners`, `public.owner_outreach_log`, `public.unified_memory`, `public.whatsapp_queue`, `public.viewings`, `public.followups`, `audit_logs`).
    - Additively apply any missing columns, constraints, `pgvector` embeddings, and Row-Level Security (RLS) policies (preserving the strict `PUBLISHABLE`-only gate for public `anon` reads).
 2. **Additive Data & Field-Level Enrichment Merge:**
-   - Merge all rows from the secondary Supabase project into `gaxfqcietzoonlmatiot.supabase.co` using deterministic deduplication (`sync_hash` / normalized E.164 phone + canonical compound + unit type + area/price tolerance).
+   - Merge all rows from the secondary Supabase project into `[retired-supabase-ref].supabase.co` using deterministic deduplication (`sync_hash` / normalized E.164 phone + canonical compound + unit type + area/price tolerance).
    - **Never overwrite non-null data with null/empty values:** when a unit or owner exists in both projects, merge them by filling missing fields (`price`, `compound`, `bedrooms`, `bathrooms`, `area`, `floor`, `furnishing`, `finishing`, `media_urls`, `owner_name`, `owner_mobile`) from whichever project holds valid data.
 3. **Auth, Storage & Credentials Unification:**
    - Migrate and merge all `auth.users` and `public.profiles` accounts, roles, and permissions without resetting active passwords or sessions.
@@ -3071,7 +3071,7 @@ Canonical Database & System Hierarchy (Architecture Blueprint)
                                        ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │ 2. AUTHORITATIVE CORE (Single Source of Truth)                              │
-│    • Unified Supabase PostgreSQL (gaxfqcietzoonlmatiot.supabase.co)[cite: 19]         │
+│    • Unified Supabase PostgreSQL ([retired-supabase-ref].supabase.co)[cite: 19]         │
 │      Tables: public.listings | public.compounds | public.owners | leads[cite: 19]     │
 └───────┬──────────────────────────────┬──────────────────────────────┬───────┘
         │                              │                              │
@@ -3257,7 +3257,7 @@ PTT-20260806-WA0067
 using these skill plz organize this spreadsheet w…
 + 3
 
-دمج مشروعي Supabase في قاعدة واحدة (gaxfqcietzoonlmatiot.supabase.co):   
+دمج مشروعي Supabase في قاعدة واحدة ([retired-supabase-ref].supabase.co):   
 PTT-20260806-WA0067
 + 1
 
@@ -3701,7 +3701,7 @@ Revise the existing codebase and execute the following 4 in-place updates withou
 ### 1. SUPABASE TWO-PROJECT ADDITIVE MERGE SCRIPT (`scripts/merge-supabase-projects.mjs`)
 - Create a clean, idempotent Node script `scripts/merge-supabase-projects.mjs` (and add `"db:merge:supabase": "node scripts/merge-supabase-projects.mjs"` to root `package.json`) that reads `SECONDARY_SUPABASE_URL` + `SECONDARY_SUPABASE_SERVICE_ROLE_KEY` and primary `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` from `.env.local`:
   * Pulls all rows from secondary `listings`, `compounds`, `leads`, `owners`, `owner_outreach_log`, and `unified_memory`.
-  * Performs field-level enrichment upsert into primary Supabase (`gaxfqcietzoonlmatiot.supabase.co`) matching on `sync_hash` / normalized E.164 phone + canonical compound: fills missing `price`, `compound`, `bedrooms`, `bathrooms`, `area`, `floor`, `furnishing`, `finishing`, `owner_name`, `owner_mobile`, and `media_urls` without ever overwriting non-null data with empty/`"NULL"` values.
+  * Performs field-level enrichment upsert into primary Supabase (`[retired-supabase-ref].supabase.co`) matching on `sync_hash` / normalized E.164 phone + canonical compound: fills missing `price`, `compound`, `bedrooms`, `bathrooms`, `area`, `floor`, `furnishing`, `finishing`, `owner_name`, `owner_mobile`, and `media_urls` without ever overwriting non-null data with empty/`"NULL"` values.
   * Migrates missing `auth.users` / `public.profiles` records and copies missing files in the `property-media` storage bucket, rewriting legacy storage URLs in `public.listings`.
 
 ### 2. GOOGLE SHEETS (`Owners Rent` + `Owners Rent 2` -> `Owners Master`) & FULL-UNIT WEBHOOK SYNC

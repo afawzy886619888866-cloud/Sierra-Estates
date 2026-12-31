@@ -1,6 +1,6 @@
 # SIERRA ESTATES — PRODUCTION READINESS REPORT
 
-> **Superseded 2026-12-20.** The live project taking writes is `tyubilswpgmyjiaiyogh`. Everything below that names `gaxfqcietzoonlmatiot` records what was measured on the date it says, against that project. See `docs/SUPABASE_PROJECT_REFS.md` for the full inventory.
+> **Superseded 2026-12-20.** The live project taking writes is `tyubilswpgmyjiaiyogh`. Everything below that names `[retired-supabase-ref]` records what was measured on the date it says, against that project. See `docs/SUPABASE_PROJECT_REFS.md` for the full inventory.
 
 **Execution run:** 2026-10-15 · GLM autonomous production-recovery pass (working on `main`)
 **Baseline HEAD (start of this run):** `86b83b571a7528557c7199548da29e2f59a0d609` (`fix(outreach): dynamic checkpoint expansion…`)
@@ -123,7 +123,7 @@ See §4 matrix. Fail-closed dispatch (no Supabase → idle), paused-stays-paused
 **Fixed this run:** the fail-open runner control plane, the hard-coded tracker credential, unauthenticated pairing assets, the unauthenticated `sheet-bridge` admin route, the bridge's fallback credential and fabricated readiness.
 
 **Standing risks — rotation/actions that remain (all require human/owner access):**
-1. **ROTATE (required, unchanged):** legacy `service_role` JWT for Supabase project `gaxfqcietzoonlmatiot` — value remains recoverable in git history (removed from HEAD in `178bac90`). Supabase dashboard → Settings → API Keys → rotate. Until rotated, anyone with repo history access has full RLS-bypassing DB access.
+1. **ROTATE (required, unchanged):** legacy `service_role` JWT for Supabase project `[retired-supabase-ref]` — value remains recoverable in git history (removed from HEAD in `178bac90`). Supabase dashboard → Settings → API Keys → rotate. Until rotated, anyone with repo history access has full RLS-bypassing DB access.
 2. **ROTATE (required):** the `sb_secret_…` new-format secret exposed in a chat log (documented incident).
 3. **ROTATE after use:** the GitHub PAT shared in-chat for this run (used only for the push; never written to any file or commit).
 4. **Rotate/invalidate:** the old tracker credential `SE2026…` — the code path is removed; if the same value is used anywhere else (e.g., a bookmark, a monitoring probe), retire it.

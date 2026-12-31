@@ -9,6 +9,7 @@ import {
   LISTING_FRESH_DAYS,
   formatListingDate,
   isListingExpired,
+  isListingGone,
   isListingServable,
   listingAgeDays,
   listingAnchorDate,
@@ -51,10 +52,14 @@ describe('listingAnchorDate', () => {
   });
 });
 
-describe('expiry', () => {
-  it('serves a listing inside the window', () => {
+// THE AGE CLOCK IS A REPORTING QUESTION SINCE 2026-12-30. The owner's ruling -
+// "a unit stays available until the owner tells me it is rented" - moved the
+// serving decision from this clock to `isListingGone`. These cases still pin the
+// clock's own arithmetic, because the date on the card is real and the age is
+// what prompts a re-confirmation.
+describe('the age clock (reporting only)', () => {
+  it('reports a listing inside the window as inside it', () => {
     expect(isListingExpired({ published_at: daysAgo(LISTING_FRESH_DAYS - 1) }, NOW)).toBe(false);
-    expect(isListingServable({ published_at: daysAgo(1) }, NOW)).toBe(true);
   });
 
   it('treats exactly 30 days as still inside the window', () => {
@@ -70,22 +75,54 @@ describe('expiry', () => {
     expect(isListingExpired(row, NOW)).toBe(false);
   });
 
-  it('expires a listing whose re-confirmation has itself gone stale', () => {
+  it('reports an old re-confirmation as past the window', () => {
     const row = { published_at: daysAgo(200), reconfirmed_at: daysAgo(31) };
     expect(isListingExpired(row, NOW)).toBe(true);
   });
 
-  it('fails open: a row with no date at all is served, never expired', () => {
-    // A wrong expiry silently empties the site. A row we cannot date is a data
-    // defect to fix, not a unit to take down.
+  it('fails open: a row with no date at all is never past the window', () => {
+    // A row we cannot date is a data defect to fix, not a unit to take down.
     expect(isListingExpired({}, NOW)).toBe(false);
     expect(isListingExpired(null, NOW)).toBe(false);
-    expect(isListingServable(undefined, NOW)).toBe(true);
   });
 
   it('reports age from the anchor, or null', () => {
     expect(listingAgeDays({ published_at: daysAgo(10) }, NOW)).toBeCloseTo(10, 5);
     expect(listingAgeDays({}, NOW)).toBeNull();
+  });
+});
+
+// WHAT DECIDES WHETHER A UNIT IS ON THE SITE (owner ruling, 2026-12-30).
+describe('serving: gone, not old', () => {
+  it('serves a unit whose ad is old, as long as nobody said it is gone', () => {
+    expect(isListingServable({ published_at: daysAgo(400), status: 'active' }, NOW)).toBe(true);
+    expect(isListingServable({ published_at: daysAgo(400), status: 'available' }, NOW)).toBe(true);
+  });
+
+  it('refuses a unit the owner has marked gone, however fresh its ad', () => {
+    for (const status of ['sold', 'rented', 'unavailable', 'off-market', 'archived', 'withdrawn']) {
+      expect(isListingGone({ status, published_at: daysAgo(1) })).toBe(true);
+      expect(isListingServable({ status, published_at: daysAgo(1) })).toBe(false);
+    }
+  });
+
+  it('reads the availability column the same way as the status column', () => {
+    expect(isListingGone({ availability: 'Rented' })).toBe(true);
+    expect(isListingGone({ availability: 'available' })).toBe(false);
+  });
+
+  it('does not treat a missing status as gone', () => {
+    // Absence is a data defect to fix; the public reads already refuse anything
+    // outside the available vocabulary, so this rule must not double as a filter.
+    expect(isListingGone({})).toBe(false);
+    expect(isListingGone(null)).toBe(false);
+    expect(isListingServable(undefined)).toBe(true);
+  });
+
+  it('is not moved by the clock', () => {
+    const old = { published_at: daysAgo(999), status: 'active' };
+    expect(isListingServable(old, NOW)).toBe(true);
+    expect(isListingServable(old, new Date(NOW.getTime() + 365 * DAY))).toBe(true);
   });
 });
 

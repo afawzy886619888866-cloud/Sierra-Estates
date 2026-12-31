@@ -7,7 +7,7 @@
  * number with spaces in it.
  */
 import { describe, expect, it } from 'vitest';
-import { PHONE_FIELDS, PHONE_TABLES, PhoneSanityError, phoneProblem } from '../packages/db/lib/phone-sanity';
+import { CANONICAL_PHONE_TABLES, PHONE_FIELDS, PHONE_TABLES, PhoneSanityError, phoneProblem } from '../packages/db/lib/phone-sanity';
 
 describe('phoneProblem', () => {
   it('refuses a sentence in a phone column', () => {
@@ -60,14 +60,20 @@ describe('the send-path tables demand a canonical Egyptian mobile (2026-12-30)',
     expect(phoneProblem({ recipient_phone: '63063441043623', status: 'needs_review' }, { table: 'whatsapp_queue' })).toBeNull();
   });
 
-  it('covers listings, the base table behind the properties/units views', () => {
-    expect(phoneProblem({ owner_phone: '1004006170' }, { table: 'listings' })?.code).toBe('phone_missing_country_code');
+  it('does not hold listings to the send-path rule (2026-12-31)', () => {
+    // The sheet feeds listings with 4,306 ten-digit mobiles whose leading 0 was
+    // eaten. A strict rule here refuses the sync's own writes, and nothing
+    // dials a listing row, so the refusal protected nothing.
+    expect(phoneProblem({ owner_phone: '1004006170' }, { table: 'listings' })).toBeNull();
     expect(phoneProblem({ owner_phone: '201004006170' }, { table: 'listings' })).toBeNull();
+    expect(CANONICAL_PHONE_TABLES.has('listings')).toBe(false);
+    expect(CANONICAL_PHONE_TABLES.has('whatsapp_queue')).toBe(true);
   });
 
-  it('polices the two tables now', () => {
+  it('still polices the narrow rule on every listed table', () => {
     expect(PHONE_TABLES.has('whatsapp_queue')).toBe(true);
     expect(PHONE_TABLES.has('listings')).toBe(true);
+    expect(phoneProblem({ owner_phone: 'call the broker' }, { table: 'listings' })?.code).toBe('phone_is_text');
     // properties/units are views over listings (migration 041), not separate rows.
     expect(PHONE_TABLES.has('properties')).toBe(false);
   });

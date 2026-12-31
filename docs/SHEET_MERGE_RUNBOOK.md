@@ -1,6 +1,6 @@
 # Live Master Sheet Merge Runbook — 2026-10-17
 
-**Goal:** make the LIVE Google Sheet Owners-Rent tab (gid 1127958606) THE master
+**Goal:** make the LIVE Google Sheet Owners-Rent tab (gid [retired-sheet-gid]) THE master
 inventory, and merge the 1,503 verified rows currently sitting in
 `data/Online_Sheet_New_Rows_Only.csv` into it — with **zero duplication**
 (dedupe-guarded) and **zero errors** (phone-normalized matching, plain-text
