@@ -283,6 +283,18 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
                 <Phone className="i" style={{ width: 18, height: 18, color: '#10b981' }} />
                 <span>{isAr ? `واتساب بزنس (${SiteConfig.contact.whatsappDisplay})` : `WhatsApp Business (${SiteConfig.contact.whatsappDisplay})`}</span>
               </a>
+              {/* Tap to dial (2026-12-31): the header shows the number in this
+                  drawer, so the dial link sits next to it. Secondary to the
+                  WhatsApp entry above and styled with the drawer's own link and
+                  icon colours, not a new one. */}
+              <a
+                href={`tel:${SiteConfig.contact.whatsappE164}`}
+                className="mobile-drawer-link"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <Phone className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
+                <span>{isAr ? `اتصل بنا (${SiteConfig.contact.whatsappDisplay})` : `Call us (${SiteConfig.contact.whatsappDisplay})`}</span>
+              </a>
               <Link href={localizedHref('/request', isAr)} className={`mobile-drawer-link${active === 'contact' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
                 <Phone className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
                 <span>{t('reqNow')}</span>
