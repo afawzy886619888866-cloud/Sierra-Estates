@@ -156,14 +156,21 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({
+/**
+ * The one shell both trees render, so the two languages cannot drift apart in
+ * fonts, tokens or body markup. The language itself is the caller's: the root
+ * layout of each tree knows which tree it is, and passes it in.
+ */
+export function RootShell({
+  lang,
+  dir,
   children,
-}: Readonly<{ children: React.ReactNode }>) {
+}: Readonly<{ lang: 'en' | 'ar'; dir: 'ltr' | 'rtl'; children: React.ReactNode }>) {
   return (
     <html
-      lang="en"
+      lang={lang}
       data-theme="light"
-      dir="ltr"
+      dir={dir}
       className={[
         jakarta.variable,
         inter.variable,
@@ -183,21 +190,22 @@ export default function RootLayout({
     >
       <head>
         {/*
-          Runs before the first paint, so the document's language and direction
-          are right on the frame the visitor sees.
+          Theme only. Language and direction used to be patched here too,
+          because one root layout served both trees and a nested layout cannot
+          set html attributes: the server rendered every Arabic page as
+          lang="en" dir="ltr" and this script flipped it after paint, which
+          measured at ~1.9s on a phone (2026-12-22). Crawlers and anything
+          without JavaScript read the Arabic pages as English LTR for as long as
+          that was the only mechanism.
 
-          This is a stopgap, not the fix. The server still renders every route
-          with lang="en" dir="ltr" because one root layout serves both trees and
-          a nested layout cannot set html attributes; the Arabic direction was
-          only applied after hydration, which measured at ~1.9s on a phone
-          (2026-12-22) and meant every Arabic page painted LTR first and then
-          flipped. Crawlers and anything without JavaScript still read the
-          Arabic pages as English LTR. The real fix is a root layout per tree,
-          which is a structural change and gets its own change, not this one.
+          2026-12-31: each tree now has its own root layout, so the served HTML
+          carries the right lang and dir from the first byte and the patch is
+          gone. What is left is the theme, which is a stored client preference
+          and genuinely has to be read on the client.
         */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('hzp-theme')||'light';document.documentElement.setAttribute('data-theme',t);if(!localStorage.getItem('hzp-theme')){localStorage.setItem('hzp-theme','light');}var p=location.pathname;var ar=(p==='/ar'||p.indexOf('/ar/')===0);document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('hzp-theme')||'light';document.documentElement.setAttribute('data-theme',t);if(!localStorage.getItem('hzp-theme')){localStorage.setItem('hzp-theme','light');}}catch(e){}})();`,
           }}
         />
       </head>
