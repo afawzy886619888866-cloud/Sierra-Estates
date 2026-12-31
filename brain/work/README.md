@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 31 Dec 2026, 19:14 Cairo · commit `26c45dd43` · read 2026-12-31T17:14:43Z.
+> Generated 31 Dec 2026, 19:27 Cairo · commit `9f8f84d40` · read 2026-12-31T17:27:05Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -95,11 +95,11 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 4m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53005716780 |
+| production-smoke | automation | 17m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53005716780 |
 | protection-check has failed twice in a row | automation | 11h | The job's newest run succeeded at 2026-12-31T05:32:19.413+00:00 (run c534b219-0703-4767-98d9-e9069b802f9c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T05:45:58.998Z. |
 | job-liveness | automation | 11h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52909176181 |
 | inventory-snapshot has failed twice in a row | data-core | 12h | The job's newest run succeeded at 2026-12-31T04:16:28.957+00:00 (run 48a27db0-7147-4e7a-a3c2-33a2526867a3), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T04:31:01.747Z. |
-| inventory-snapshot | automation | 12h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52899890731 |
+| inventory-snapshot | automation | 13h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52899890731 |
 
 ## Malformed rows
 
@@ -119,34 +119,34 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| client-followup | 4m ago | success | — |
-| whatsapp-dispatch | 4m ago | skipped | — |
-| production-smoke | 4m ago | success | — |
-| lead-timers | 5m ago | skipped | — |
-| queue-executor | 14m ago | skipped | — |
-| work-queue | 14m ago | skipped | — |
-| tasks-reminders | 14m ago | skipped | — |
-| staleness-guard | 29m ago | success | — |
-| llm-catalog-refresh | 48m ago | success | — |
-| check-availability-sla | 49m ago | skipped | — |
-| expire-photo-requests | 1h ago | skipped | — |
-| research-sweep | 1h ago | success | workflow concluded success |
+| production-smoke | 1m ago | success | — |
+| lead-timers | 2m ago | skipped | — |
+| queue-executor | 11m ago | skipped | — |
+| work-queue | 11m ago | skipped | — |
+| tasks-reminders | 11m ago | skipped | — |
+| client-followup | 16m ago | success | — |
+| whatsapp-dispatch | 16m ago | skipped | — |
+| staleness-guard | 41m ago | success | — |
+| llm-catalog-refresh | 1h ago | success | — |
+| check-availability-sla | 1h ago | skipped | — |
+| expire-photo-requests | 2h ago | skipped | — |
+| research-sweep | 2h ago | success | workflow concluded success |
 | stack-health | 2h ago | success | — |
 | agent-fleet | 2h ago | failed | the job reported failure with no cause |
-| protection-check | 2h ago | failed | the job reported failure with no cause |
-| mutation-log-guard | 2h ago | success | — |
+| protection-check | 3h ago | failed | the job reported failure with no cause |
+| mutation-log-guard | 3h ago | success | — |
 | origin-503-watch | 3h ago | success | — |
 | inventory-snapshot | 4h ago | success | — |
 | catalogue-integrity | 5h ago | success | — |
 | docs-rag-eval | 5h ago | success | — |
 | ingest-tiers | 6h ago | success | — |
 | sync-leads | 7h ago | success | — |
-| job-liveness | 7h ago | success | — |
+| job-liveness | 8h ago | success | — |
 | client-matches | 11h ago | skipped | — |
 | sync-listings | 11h ago | skipped | — |
 | brain-brief | 11h ago | success | — |
 | memory-consolidation | 13h ago | success | — |
-| inventory-sync | 13h ago | success | — |
+| inventory-sync | 14h ago | success | — |
 | expire-reservations | 15h ago | skipped | — |
 | maintenance | 15h ago | skipped | — |
 
@@ -181,6 +181,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-30T02:27:11.362+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-30T02:32:40.151+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
-| brain/decisions | ok | 48 decisions in 48 file(s) |
+| brain/decisions | ok | 49 decisions in 49 file(s) |
