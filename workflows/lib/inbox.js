@@ -52,6 +52,9 @@ const MAX_BYTES = 2 * 1024 * 1024;
 const RECENT_GROUP_LISTINGS = new Map();
 const GROUP_LAST_REPLY_TS = new Map();
 const GROUP_COOLDOWN_MS = parseInt(process.env.WF_GROUP_COOLDOWN_MS || '15000', 10);
+// THE phone rule (workflows/lib/phone-utils.js). No private copy here.
+const { normalizePhone } = require('./phone-utils');
+
 const IN_FLIGHT_HASHES = new Set();
 
 let sheetsClientCache = null;
@@ -61,24 +64,18 @@ function groupChatIds() {
     .split(',').map((s) => s.trim()).filter(Boolean);
 }
 
-/** Normalize Egyptian mobile numbers from chatId or raw phone to E.164 (+201xxxxxxxxx). */
+/**
+ * Normalize an owner number from a chatId or a raw phone to E.164 (+201xxxxxxxxx).
+ *
+ * A NORMALISER, and a thin one: the rule is workflows/lib/phone-utils.js, and
+ * this only adds the "+" the sheet and the gateway expect. The values this
+ * function used to accept by its own arithmetic (it knew nothing of the
+ * 20201/2201/2001 duplicated-prefix corruptions) are the rule's business now,
+ * and a value the rule refuses comes back null so no caller writes or dials it.
+ */
 function normalizeOwnerPhone(raw) {
-  if (!raw) return null;
-  const cleaned = String(raw)
-    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-    .replace(/@.*$/, '')
-    .replace(/\D/g, '');
-  if (!cleaned) return null;
-  let local = cleaned;
-  if (local.startsWith('0020') && local.length === 14) local = local.slice(4);
-  else if (local.startsWith('20') && local.length === 12) local = local.slice(2);
-  if (local.startsWith('0') && local.length === 11 && /^01[0125]/.test(local)) {
-    return `+20${local.slice(1)}`;
-  }
-  if (local.length === 10 && /^1[0125]/.test(local)) {
-    return `+20${local}`;
-  }
-  return null;
+  const canonical = normalizePhone(raw);
+  return canonical ? `+${canonical}` : null;
 }
 
 /** Format current Cairo date DD/MM/YYYY for Google Sheet writeback parity. */
