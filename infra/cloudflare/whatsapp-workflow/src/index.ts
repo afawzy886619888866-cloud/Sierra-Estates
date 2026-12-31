@@ -6,6 +6,8 @@
  * Replaces EC2 se-workflow-runner cron.
  */
 
+import { loadServiceAccount, readSheetTab } from './google-sheets';
+
 export interface Env {
   SUPABASE_URL: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
@@ -19,6 +21,8 @@ export interface Env {
   WHATSAPP_API_URL?: string;
   WHATSAPP_API_TOKEN?: string;
   OPENWA_SESSION_ID?: string;
+  /** Service-account JSON (raw or base64) with read access to the master sheet. */
+  GOOGLE_SERVICE_ACCOUNT_JSON?: string;
 }
 
 interface OwnerCandidate {
@@ -80,38 +84,6 @@ function getCairoHour(tz = 'Africa/Cairo'): number {
   }
 }
 
-function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = '';
-  let inQ = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (inQ) {
-      if (c === '"') {
-        if (text[i + 1] === '"') {
-          field += '"';
-          i++;
-        } else inQ = false;
-      } else field += c;
-    } else if (c === '"') inQ = true;
-    else if (c === ',') {
-      row.push(field);
-      field = '';
-    } else if (c === '\n') {
-      row.push(field);
-      field = '';
-      if (row.length > 1 || row[0] !== '') rows.push(row);
-      row = [];
-    } else if (c !== '\r') field += c;
-  }
-  if (field !== '' || row.length) {
-    row.push(field);
-    if (row.length > 1 || row[0] !== '') rows.push(row);
-  }
-  return rows;
-}
-
 export default {
   // ── Scheduled Cron Handler (Cloudflare Cron Triggers) ─────────────────
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
@@ -143,6 +115,47 @@ export default {
       );
     }
 
+    // Proof endpoint: reads the master tab through the service account and
+    // returns counts, the tab name and the header row - never owner data. It is
+    // the check a deployment runs to show the Worker can read the sheet at all.
+    if (url.pathname === '/sheet-check') {
+      if (env.WHATSAPP_API_TOKEN && request.headers.get('X-API-Key') !== env.WHATSAPP_API_TOKEN) {
+        return new Response('Unauthorized', { status: 401 });
+      }
+      const creds = loadServiceAccount(env.GOOGLE_SERVICE_ACCOUNT_JSON);
+      if (!creds) {
+        return new Response(
+          JSON.stringify({
+            status: 'error',
+            error: 'GOOGLE_SERVICE_ACCOUNT_JSON is not set on this Worker; the sheet is private.',
+          }, null, 2),
+          { status: 503, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      try {
+        const read = await readSheetTab({
+          spreadsheetId: env.SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY',
+          gid: env.SHEET_GID || '1734301610',
+          creds,
+        });
+        return new Response(
+          JSON.stringify({
+            status: 'ok',
+            tab: read.tab,
+            rows: read.rows.length,
+            header: (read.rows[0] || []).slice(0, 12),
+            authenticatedAs: read.email,
+          }, null, 2),
+          { headers: { 'Content-Type': 'application/json' } },
+        );
+      } catch (err: any) {
+        return new Response(
+          JSON.stringify({ status: 'error', error: err?.message || 'sheet read failed' }, null, 2),
+          { status: 502, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+    }
+
     if (url.pathname === '/dispatch' && request.method === 'POST') {
       const body = await request.json().catch(() => ({})) as any;
       const dryRun = Boolean(body?.dryRun);
@@ -172,17 +185,35 @@ async function runOutreachCycle(env: Env, opts: { dryRun?: boolean; limitOverrid
 
   const sheetId = env.SHEET_ID || '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY';
   const sheetGid = env.SHEET_GID || '1734301610';
-  const gvizUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&gid=${sheetGid}`;
 
-  const res = await fetch(gvizUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-  if (!res.ok) {
-    return { status: 'error', error: `Sheet fetch failed (HTTP ${res.status})` };
+  // The master sheet is private (2026-12-31). This used to fetch the anonymous
+  // gviz CSV export, which now answers HTTP 401 - and reported that as a bare
+  // "Sheet fetch failed (HTTP 401)", which says nothing about the cause or the
+  // fix. A Worker cannot use GitHub's OIDC identity the way the Actions lanes
+  // do, so the credentials it can hold are a service-account key in a secret.
+  const creds = loadServiceAccount(env.GOOGLE_SERVICE_ACCOUNT_JSON);
+  if (!creds) {
+    return {
+      status: 'error',
+      error:
+        'sheet auth: GOOGLE_SERVICE_ACCOUNT_JSON is not set on this Worker. The master sheet is ' +
+        'private, so there is no anonymous read to fall back on; set the secret to a service-account ' +
+        'JSON with read access to the King Master tab. Do not re-share the sheet.',
+    };
   }
 
-  const csvText = await res.text();
-  const rows = parseCsv(csvText);
+  let rows: string[][];
+  let sheetRead: { tab: string; email: string; rows: number };
+  try {
+    const read = await readSheetTab({ spreadsheetId: sheetId, gid: sheetGid, creds });
+    rows = read.rows;
+    sheetRead = { tab: read.tab, email: read.email, rows: rows.length };
+  } catch (err: any) {
+    return { status: 'error', error: `sheet read failed: ${err?.message || 'unknown error'}` };
+  }
+
   if (!rows || rows.length <= 1) {
-    return { status: 'error', error: 'Sheet is empty or missing header' };
+    return { status: 'error', error: `Sheet is empty or missing header (tab "${sheetRead.tab}", ${rows.length} row(s))` };
   }
 
   const headers = rows[0].map((h) => h.trim().toLowerCase());
