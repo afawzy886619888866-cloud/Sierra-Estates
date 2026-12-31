@@ -2,8 +2,13 @@ name: Lane guard
 
 # Four workers, one repo, and no two of them on the same file. This job is the
 # enforcement for the lane rules in OWNERS.md: every pull request states its
-# lane, a fleet pull request names the agent whose paths it touches, and a
-# review or anti-gravity pull request touches no domain path at all.
+# lane, and every domain path it touches is either its own or declared.
+#
+# 2026-12-31 (owner ruling): the boundary stopped being "you may not touch".
+# A lane may work in another lane's path - fleet in the UI, anti-gravity in the
+# backend - but only with that lane's approval, declared on a `Cross-lane:` line
+# naming the owner whose path is being touched. An undeclared crossing fails,
+# and the failure names the file, the lane it is in and the line to add.
 #
 # Why here and not in CODEOWNERS: code owners must be GitHub accounts, and the
 # seven agents are not accounts. CODEOWNERS gets a human in front of every
