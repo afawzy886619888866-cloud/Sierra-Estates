@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sync Property Finder listings into the Firestore Properties collection."""
+"""Sync Property Finder listings into the Supabase listings table."""
 
 from __future__ import annotations
 
@@ -55,16 +55,6 @@ def sync_to_supabase(normalized: dict[str, Any]) -> str:
     resp.raise_for_status()
     return 'synced'
 
-
-def _load_firestore_client(project_id: str | None):
-    """Deprecated. Firestore target removed on 2026-09-20."""
-    raise RuntimeError(
-        'Firestore target is no longer supported. Re-run with --target=supabase (the default).'
-    )
-
-
-_NUMBER_SUFFIX_RE = re.compile(r'([\d,]+(?:\.\d+)?)\s*([km])(?![a-zA-Z\d])')
-_FIRST_NUMBER_RE = re.compile(r'[\d,]+(?:\.\d+)?')
 
 
 def _parse_number(value: Any) -> float:
@@ -123,7 +113,7 @@ def _default_arabic_title(property_type: str) -> str:
 
 
 def normalize_property(listing: dict[str, Any]) -> dict[str, Any]:
-    """Normalize Property Finder listing data into the Firestore schema."""
+    """Normalize Property Finder listing data into the Supabase schema."""
     location = _extract_location(listing)
     sync_hash = compute_sync_hash(listing)
     price = _parse_number(listing.get('UnitPrice') or listing.get('price'))
@@ -194,7 +184,7 @@ def fetch_property_finder_listings(limit: int | None, compound: str | None) -> l
 def main() -> int:
     """CLI entry point."""
     parser = argparse.ArgumentParser(description='Sync Property Finder listings into Supabase.')
-    parser.add_argument('--target', choices=('supabase', 'firestore'), default='supabase', help='Database target (default: supabase). Firestore is deprecated.')
+    parser.add_argument('--target', choices=('supabase',), default='supabase', help='Database target (default: supabase). Firestore is deprecated.')
     parser.add_argument('--dry-run', action='store_true', help='Show sync actions without writing.')
     parser.add_argument('--limit', type=int, default=None, help='Maximum number of Property Finder listings to fetch.')
     parser.add_argument('--compound', default=None, help='Optional compound name filter.')
@@ -203,7 +193,7 @@ def main() -> int:
 
     try:
         if args.target == 'firestore':
-            raise RuntimeError('Firestore target is no longer supported. Re-run with --target=supabase (the default).')
+            raise RuntimeError('Supabase target is no longer supported. Re-run with --target=supabase (the default).')
         listings = fetch_property_finder_listings(args.limit, args.compound)
 
         new_records = 0

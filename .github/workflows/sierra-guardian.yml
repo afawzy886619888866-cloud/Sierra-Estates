@@ -1,0 +1,88 @@
+name: Sierra Guardian (Pre-Merge Enforcement)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: sierra-guardian-${{ github.event_name }}-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PUPPETEER_SKIP_DOWNLOAD: "true"
+  PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: "true"
+
+jobs:
+  guardian:
+    name: Sierra Guardian · Manifest + Secrets + Legacy Purge + Type-check + Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 9.15.4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install workspace deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Sierra Guardian static & manifest enforcement
+        run: node scripts/guards/sierra-guardian.mjs
+
+      - name: Sierra unified env kill-switch check
+        run: node lib/env/load-sierra-env.mjs --check
+        env:
+          CI: "true"
+          NEXT_PUBLIC_SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: test-anon-key
+          SUPABASE_SERVICE_ROLE_KEY: test-service-role-key
+
+      - name: Repo Guards (RULES.md)
+        run: pnpm check:rules
+
+      - name: Build packages & type-check realty app (tsc --noEmit)
+        run: |
+          pnpm --filter "./packages/*" run build
+          pnpm --filter sierra-estates-client-page type-check
+
+      - name: CI Unit & E2E Tests
+        run: pnpm --filter sierra-estates-client-page test:ci
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: test-anon-key
+          SUPABASE_SERVICE_ROLE_KEY: test-service-role-key
+
+      - name: Node workflow & guardian E2E tests
+        run: |
+          node --test \
+            workflows/__tests__/egress-circuit-breaker.test.mjs \
+            workflows/__tests__/workflow1-loopholes.test.mjs \
+            workflows/__tests__/instinct-3x3-publisher.test.mjs \
+            scripts/guards/__tests__/sierra-guardian.test.mjs
+
+      - name: Report pre-merge branch/PR status to system_state & Telegram
+        if: always()
+        env:
+          GUARDIAN_STATUS: ${{ job.status }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+        run: node scripts/guards/report-guardian-status.mjs

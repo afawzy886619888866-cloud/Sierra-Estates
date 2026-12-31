@@ -81,7 +81,95 @@ const { getMergedOptOutDigits, isOptedOutDigits } = require('../lib/opt-out-guar
 const { alertFailure } = require('../lib/alert');
 const { MASTER, ownerLane } = require('../../config/sierra-config.cjs');
 const { loadFeedbackExcludeSet } = require('../lib/owner-feedback-registry');
-const { loadAllClaimedPhones, readLocalLedgers, claimOutreachPhone, releaseOutreachClaim } = require('../lib/outreach-dedupe');
+const { loadAllClaimedPhones, readLocalLedgers, claimOutreachPhone, releaseOutreachClaim, isClaimableOwnerRow } = require('../lib/outreach-dedupe');
+
+const HARD_EXCLUDED_OUTREACH_LINES = new Set(['line-2']); // Live clients ONLY (Leila + OpenClaw)
+const META_SAFE_ALLOWED_OUTREACH_LINES = new Set(['line-6', 'line-7']); // Dedicated owner outreach lines ONLY
+const META_SAFE_MIN_PER_HOUR = 3;
+const META_SAFE_MAX_PER_HOUR = 4;
+const META_SAFE_MIN_JITTER_MS = 3 * 60 * 1000;
+const META_SAFE_MAX_JITTER_MS = 7 * 60 * 1000;
+
+function nextMetaSafeJitterMs(rng = Math.random) {
+  const r = Math.min(1, Math.max(0, Number(rng())));
+  return Math.round(META_SAFE_MIN_JITTER_MS + r * (META_SAFE_MAX_JITTER_MS - META_SAFE_MIN_JITTER_MS));
+}
+
+function isSkippedConflictOrReviewRow(row) {
+  if (!row || typeof row !== 'object') return false;
+  const fields = [
+    row.tab,
+    row.source_tab,
+    row.sheet_tab,
+    row.status,
+    row.publish_status,
+    row.availability,
+    row.Availablty,
+    row.Listing_Status,
+    row.Contact_Status,
+    row.review_status,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return /\bconflicts?\b|needs_review|needs\s+review|review_required/i.test(fields);
+}
+
+function cairoHourOf(d = new Date()) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Africa/Cairo',
+      hour: '2-digit',
+      hour12: false,
+    }).formatToParts(d);
+    const val = parseInt((parts.find((p) => p.type === 'hour') || {}).value || '0', 10);
+    return Number.isFinite(val) ? val % 24 : d.getUTCHours();
+  } catch {
+    return (d.getUTCHours() + 2) % 24;
+  }
+}
+
+function evaluateMetaSafeRateLimit({
+  sessionName,
+  sentTimestampsMs = [],
+  nowMs = Date.now(),
+  maxPerHour = META_SAFE_MAX_PER_HOUR,
+  activeHours = [12, 20],
+  rng = Math.random,
+} = {}) {
+  const line = String(sessionName || '').trim().toLowerCase();
+  if (HARD_EXCLUDED_OUTREACH_LINES.has(line)) {
+    return { allowed: false, reason: 'line_2_hard_excluded', sentLastHour: 0, maxPerHour, nextJitterMs: 0 };
+  }
+  if (!META_SAFE_ALLOWED_OUTREACH_LINES.has(line)) {
+    return { allowed: false, reason: `line_not_in_meta_safe_outreach_pool:${line || 'unset'}`, sentLastHour: 0, maxPerHour, nextJitterMs: 0 };
+  }
+  const hour = cairoHourOf(new Date(nowMs));
+  const [startH, endH] = activeHours;
+  if (hour < startH || hour >= endH) {
+    return { allowed: false, reason: `outside_cairo_window:${hour}:00`, sentLastHour: 0, maxPerHour, nextJitterMs: 0 };
+  }
+  const oneHourAgo = nowMs - 60 * 60 * 1000;
+  const recent = (Array.isArray(sentTimestampsMs) ? sentTimestampsMs : []).filter(
+    (ts) => Number.isFinite(ts) && ts > oneHourAgo && ts <= nowMs,
+  );
+  const effectiveMax = Math.max(META_SAFE_MIN_PER_HOUR, Math.min(META_SAFE_MAX_PER_HOUR, Number(maxPerHour) || META_SAFE_MAX_PER_HOUR));
+  if (recent.length >= effectiveMax) {
+    return {
+      allowed: false,
+      reason: `hourly_cap_reached:${recent.length}/${effectiveMax}`,
+      sentLastHour: recent.length,
+      maxPerHour: effectiveMax,
+      nextJitterMs: nextMetaSafeJitterMs(rng),
+    };
+  }
+  return {
+    allowed: true,
+    reason: 'ok',
+    sentLastHour: recent.length,
+    maxPerHour: effectiveMax,
+    nextJitterMs: nextMetaSafeJitterMs(rng),
+  };
+}
 
 const WRITE_URL = process.env.WF_SHEET_WRITE_URL;
 const WRITE_SECRET = process.env.WF_SHEET_WRITE_SECRET;
@@ -1353,4 +1441,12 @@ module.exports = {
   ROTATE_SINGLE_LINE,
   mergeSupabaseOwners,
   classifyAndHandleOwnerReply,
+  evaluateMetaSafeRateLimit,
+  nextMetaSafeJitterMs,
+  isSkippedConflictOrReviewRow,
+  isClaimableOwnerRow,
+  META_SAFE_ALLOWED_OUTREACH_LINES,
+  META_SAFE_MIN_JITTER_MS,
+  META_SAFE_MAX_JITTER_MS,
+  META_SAFE_MAX_PER_HOUR,
 };

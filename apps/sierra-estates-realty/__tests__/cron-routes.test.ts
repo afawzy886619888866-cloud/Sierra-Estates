@@ -287,12 +287,12 @@ describe('/api/cron/maintenance', () => {
   });
 
   it('returns 500 when the audit throws', async () => {
-    flagStaleListings.mockRejectedValueOnce(new Error('firestore unavailable'));
+    flagStaleListings.mockRejectedValueOnce(new Error('supabase unavailable'));
 
     const res = await maintenance(authed());
 
     expect(res.status).toBe(500);
-    await expect(res.json()).resolves.toMatchObject({ error: 'firestore unavailable' });
+    await expect(res.json()).resolves.toMatchObject({ error: 'supabase unavailable' });
   });
 
   it('falls back to a generic message when the error has none', async () => {

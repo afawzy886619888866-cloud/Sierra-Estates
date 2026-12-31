@@ -33,8 +33,8 @@ export const BRAND = {
   shieldTight: SHIELD_TIGHT,
   shieldClearsafe: SHIELD_CLEARSAFE,
   shieldTightSize: SHIELD_TIGHT_SIZE,
-  /** Identity v2.0 tagline. No leading "THE". */
-  tagline: 'BEST DECISIONS, AI-DRIVEN',
+  /** Identity v3.0 tagline. Strictly NO leading "THE". */
+  tagline: 'BEST DECISIONS, AI-DRIVEN.',
   /** Company line that sits under the mark where the group is named. */
   companyLine: 'A Member of Emerald Real Estates Group',
 } as const;

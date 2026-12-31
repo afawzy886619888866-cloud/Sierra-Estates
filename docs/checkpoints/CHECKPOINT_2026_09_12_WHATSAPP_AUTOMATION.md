@@ -3,7 +3,7 @@
 **Date**: September 12, 2026  
 **Git Tag**: [`checkpoint-whatsapp-automation`](https://github.com/afawzy886619888866-cloud/Sierra-Estates/tree/checkpoint-whatsapp-automation)  
 **Commit**: `92afb7a361397ce42245e2ff262e194b070a0e24`  
-**Authoritative Backend**: Supabase PostgreSQL (`gaxfqcietzoonlmatiot.supabase.co`)  
+**Authoritative Backend**: Supabase PostgreSQL (`[retired-supabase-ref].supabase.co`)  
 **Public Contact**: `<agency-whatsapp>` (`https://wa.me/<agency-whatsapp>`)
 
 ---

@@ -336,30 +336,28 @@ async function run() {
         }
       }
 
-      // Also mirror to Supabase Storage if configured
-      if (sb) {
+      // Mirror unit photos strictly to Cloudflare R2 (zero Supabase Storage egress)
+      if (unitPhotosOnDisk.length > 0) {
+        const r2 = require('../../scripts/media/r2-s3-client.cjs');
         const uploadedUrls = [];
-        for (const photo of unitPhotosOnDisk) {
+        for (let idx = 0; idx < unitPhotosOnDisk.length; idx++) {
+          const photo = unitPhotosOnDisk[idx];
           try {
             const buf = fs.readFileSync(photo.fullPath);
-            const ext = path.extname(photo.fullPath).replace('.', '') || 'jpg';
-            const storagePath = `whatsapp-units/${u.unitCode}/${photo.filename}`;
-            const { error: uploadErr } = await sb.storage.from('property-media').upload(storagePath, buf, {
-              contentType: `image/${ext === 'png' ? 'png' : 'jpeg'}`,
-              upsert: true
+            const res = await r2.uploadUnitPhotoToR2({
+              unitCode: u.unitCode,
+              index: idx,
+              buffer: buf,
+              dryRun: process.env.WF_DRY_RUN === '1',
             });
-            if (!uploadErr) {
-              const { data: pubUrl } = sb.storage.from('property-media').getPublicUrl(storagePath);
-              if (pubUrl && pubUrl.publicUrl) {
-                uploadedUrls.push(pubUrl.publicUrl);
-                photosUploadedToSupabase++;
-              }
-            }
+            uploadedUrls.push(res.fullUrl);
+            photosUploadedToSupabase++;
           } catch (_) {}
         }
-        if (uploadedUrls.length > 0) {
+        if (sb && uploadedUrls.length > 0) {
           await sb.from('listings').update({
             images: uploadedUrls,
+            img: uploadedUrls[0],
             photo_count: uploadedUrls.length
           }).eq('code', u.unitCode);
         }

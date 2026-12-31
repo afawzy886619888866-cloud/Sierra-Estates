@@ -55,9 +55,9 @@ has to change a variable name — but the order is now one order, defined in
 
 - workbook `1sBOc09lZja4pUxhsjlMuIukCt-xMWB0VBqFfJljOa5c` — *Sierra Estates -
   Inventory*, June 2026;
-- gids `1127958606` (that workbook's `Owners-Rent` tab), `341562911` (its
-  `Team Units` tab) and `586486576` (the archive workbook's `Master_Inventory`);
-- Supabase project `gaxfqcietzoonlmatiot`.
+- gids `[retired-sheet-gid]` (that workbook's `Owners-Rent` tab), `[retired-sheet-gid]` (its
+  `Team Units` tab) and `[retired-sheet-gid]` (the archive workbook's `Master_Inventory`);
+- Supabase project `[retired-supabase-ref]`.
 
 If an environment variable still carries one, the loader stops with a message
 naming the variable and the value to use instead. That is deliberate: on the

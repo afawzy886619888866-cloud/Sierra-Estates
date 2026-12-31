@@ -12,7 +12,7 @@ const { loadWorkflowEnv } = require('../lib/google-sheets');
 
 loadWorkflowEnv(path.join(__dirname, '..'));
 
-const BUCKET = process.env.UNIT_PHOTOS_BUCKET || 'unit-photos';
+const BUCKET = process.env.R2_BUCKET_NAME || process.env.UNIT_PHOTOS_BUCKET || 'property-media';
 const MAX_WIDTH = 1920;
 const WEBP_QUALITY = 80;
 
@@ -65,12 +65,15 @@ function getSupabaseClient() {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
+const r2 = require('../../scripts/media/r2-s3-client.cjs');
+
 /**
- * Convert and upload unit images synchronously to `unit-photos/{unit_id}/{index}.webp`
- * and persist `images` + `photo_count`.
+ * Convert and upload unit images strictly to Cloudflare R2
+ * (`units/{unit_code}/{index}.webp` + `thumb-{index}.webp`) — ZERO Supabase Storage egress.
  */
 async function harvestUnitMedia({
   unitId,
+  unitCode = null,
   mediaItems = [],
   dryRun = !/^(0|false|no)$/i.test(process.env.WF_DRY_RUN || '0') || process.argv.includes('--dry-run'),
   supabaseClient = null,
@@ -78,39 +81,35 @@ async function harvestUnitMedia({
   fetchImpl = fetch,
 }) {
   if (!unitId) throw new Error('unitId is required');
+  const code = unitCode || unitId;
   const client = supabaseClient || (dryRun ? null : getSupabaseClient());
-  const supabaseUrl = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://supabase.local').replace(/\/$/, '');
+  const r2Cfg = r2.resolveR2Config(process.env);
 
   const uploadedUrls = [];
   const storagePaths = [];
 
   for (let i = 0; i < mediaItems.length; i++) {
-    const objectPath = `${unitId}/${i}.webp`;
-    const storagePath = `${BUCKET}/${objectPath}`;
-    const cdnUrl = `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${objectPath}`;
+    const { fullKey, thumbKey } = r2.buildUnitKeys(code, i);
+    const fullUrl = `${r2Cfg.publicBaseUrl}/${fullKey}`;
 
     if (dryRun) {
-      storagePaths.push(storagePath);
-      uploadedUrls.push(cdnUrl);
+      storagePaths.push(fullKey, thumbKey);
+      uploadedUrls.push(fullUrl);
       continue;
     }
 
     const rawBuf = await resolveBuffer(mediaItems[i], fetchImpl);
-    const webpBuf = await convertToWebp(rawBuf, sharpImpl);
-
-    if (client && client.storage) {
-      const uploadRes = await client.storage
-        .from(BUCKET)
-        .upload(objectPath, webpBuf, { contentType: 'image/webp', upsert: true });
-      if (uploadRes && uploadRes.error) {
-        throw new Error(`Storage upload failed (${objectPath}): ${uploadRes.error.message}`);
-      }
-      const pub = client.storage.from(BUCKET).getPublicUrl(objectPath);
-      uploadedUrls.push(pub?.data?.publicUrl || cdnUrl);
-    } else {
-      uploadedUrls.push(cdnUrl);
-    }
-    storagePaths.push(storagePath);
+    const uploaded = await r2.uploadUnitPhotoToR2({
+      unitCode: code,
+      index: i,
+      buffer: rawBuf,
+      dryRun: false,
+      config: r2Cfg,
+      fetchImpl,
+      sharpImpl,
+    });
+    uploadedUrls.push(uploaded.fullUrl);
+    storagePaths.push(uploaded.fullKey, uploaded.thumbKey);
   }
 
   if (!dryRun && client) {

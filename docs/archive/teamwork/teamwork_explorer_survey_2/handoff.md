@@ -52,7 +52,7 @@ Direct observations from the local filesystem and test executions:
 
 1. **Pacing & Pool Mechanics**:
    - Observation 1 proves the 240 msgs/day schedule, 45–55s typing delay, and line-2 exclusion are already implemented and tested in `workflows/13-paced-outreach`.
-   - However, Observation 1 also shows `loadCandidates()` only reads Supabase `listings`. Since the user requirement explicitly demands pulling from the verified Owners Sheet, `paced-outreach.js` must be updated to hybridize sheet ingestion (via `google-sheets.js` / GID `1127958606`) with Supabase records.
+   - However, Observation 1 also shows `loadCandidates()` only reads Supabase `listings`. Since the user requirement explicitly demands pulling from the verified Owners Sheet, `paced-outreach.js` must be updated to hybridize sheet ingestion (via `google-sheets.js` / GID `[retired-sheet-gid]`) with Supabase records.
 2. **Cold Outreach & Approval Gate**:
    - Observation 1 and 2 show Worker B (`massive-owners`) handles the cold owner intro, but there is no dedicated `public.cold_outreach_queue` table or 1-click approval button in Admin OS (`WhatsAppCommandCenter.tsx`). Thus, unverified apartment owners must be staged into a formal review queue before release.
 3. **Easy Listing Dual Codes & Latency Penalty**:
@@ -80,7 +80,7 @@ Requirements R2 and R3 have a very strong existing foundation in `workflows/` (`
 
 The remaining work to reach 100% compliance consists of 4 surgical, additive enhancements:
 1. **Easy Listing Dual-Code & Latency**: Update `easy-listing.ts` to emit BMM source codes and Sierra attribute codes, and stamp >24h latency with 5% commission penalty indicator.
-2. **Owners Sheet in Workflow 13**: Extend `workflows/13-paced-outreach/paced-outreach.js:loadCandidates()` to read from Google Sheet GID `1127958606` in addition to Supabase.
+2. **Owners Sheet in Workflow 13**: Extend `workflows/13-paced-outreach/paced-outreach.js:loadCandidates()` to read from Google Sheet GID `[retired-sheet-gid]` in addition to Supabase.
 3. **Duplicates Collection Migration**: Add `public.duplicates` table in Supabase and `COLLECTIONS.duplicates` in `schema.ts`.
 4. **Admin OS Outreach Approval Gate**: Add 1-click approval action in `WhatsAppCommandCenter.tsx` for cold outreach queue.
 

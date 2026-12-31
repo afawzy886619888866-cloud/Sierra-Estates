@@ -10,7 +10,7 @@ const token = process.env.SUPABASE_ACCESS_TOKEN;
 
 /**
  * Target project ref — explicit env only. The previous hardcoded fallback
- * ('gaxfqcietzoonlmatiot') silently targeted one specific project; consistent
+ * ('[retired-supabase-ref]') silently targeted one specific project; consistent
  * with packages/db credential resolution, we refuse to guess.
  */
 function resolveProjectRef() {

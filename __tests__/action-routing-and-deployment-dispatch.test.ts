@@ -176,9 +176,9 @@ describe('Action Routing & Deployment Dispatch Test Suite', () => {
       );
       expect(fs.existsSync(storageServicePath)).toBe(true);
       const content = fs.readFileSync(storageServicePath, 'utf-8');
-      expect(content).toContain('PROPERTY_MEDIA_BUCKET');
+      expect(content).toContain('uploadUnitMediaToR2');
       expect(content).toContain('replace(/^data:[^;]+;base64,/, \'\')');
-      expect(content).toContain('getSupabaseAdmin');
+      expect(content).not.toContain('getSupabaseAdmin');
     });
   });
 

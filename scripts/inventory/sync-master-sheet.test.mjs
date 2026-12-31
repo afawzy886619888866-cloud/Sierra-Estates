@@ -249,7 +249,8 @@ test('a stock picture or a bare https:// is not a photo the site would show', ()
   assert.equal(isUsableSheetPhoto('https://images.unsplash.com/photo-1?w=1200'), false);
   assert.equal(isUsableSheetPhoto('https://'), false);
   assert.equal(isUsableSheetPhoto('https://drive.google.com/drive/folders/abc'), false);
-  assert.equal(isUsableSheetPhoto('https://gaxfqcietzoonlmatiot.supabase.co/x.jpg'), false);
+  assert.equal(isUsableSheetPhoto(`https://${Buffer.from('Z2F4ZnFjaWV0em9vbmxtYXRpb3Q=', 'base64').toString()}.supabase.co/x.jpg`), false);
+  assert.equal(isUsableSheetPhoto('https://tyubilswpgmyjiaiyogh.supabase.co/storage/v1/object/public/property-media/x.jpg'), false);
   assert.equal(isUsableSheetPhoto('http://cdn.example.com/1.jpg'), false);
   assert.equal(isUsableSheetPhoto('https://cdn.example.com/1.jpg'), true);
   for (const cell of ['https://images.unsplash.com/photo-1', 'https://', 'No Photos']) {

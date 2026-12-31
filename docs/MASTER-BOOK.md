@@ -8,7 +8,7 @@
 
 > ### Read this before you touch a dashboard
 >
-> **In the Supabase dashboard, the live project is labelled `sierra-estates-backup`, and the project labelled `Sierra-Estates` is the old, locked one that serves nothing.** The label is wrong and has been since the backup became production in December 2026. Go by the ref, never by the name: **live is `tyubilswpgmyjiaiyogh`**, dead is `gaxfqcietzoonlmatiot`. Two people acting on the dashboard's labels is how the wrong database gets edited or deleted.
+> **In the Supabase dashboard, the live project is labelled `sierra-estates-backup`, and the project labelled `Sierra-Estates` is the old, locked one that serves nothing.** The label is wrong and has been since the backup became production in December 2026. Go by the ref, never by the name: **live is `tyubilswpgmyjiaiyogh`**, dead is `[retired-supabase-ref]`. Two people acting on the dashboard's labels is how the wrong database gets edited or deleted.
 >
 > **This file is the public copy.** It names services and environment variables. A fuller private copy, which also names the vault entry behind each credential, is held by the owner: ask the main agent for it. Neither copy contains a value.
 
@@ -20,9 +20,9 @@
 
 **المصدر الوحيد للحقيقة** هو قاعدة بيانات Supabase. الشيت والموقع و Property Finder كلهم مرايا بتقرأ منها، مش العكس.
 
-**فيه مشروعين Supabase، وواحد بس شغّال:** المشروع الحالي هو `tyubilswpgmyjiaiyogh`، وده اللي الموقع بيقرأ منه. المشروع القديم `gaxfqcietzoonlmatiot` اتقفل بسبب استهلاك النقل (بيرجّع 402)، وفيه ٢٤ ملف و صورتين الموقع محتاجهم، ومحدش يقدر ينزّلهم دلوقتي. القرار إحنا ماشيين فيه: الميديا تتنقل على Cloudflare R2، وبعدها المشروع القديم يتأرشف.
+**فيه مشروعين Supabase، وواحد بس شغّال:** المشروع الحالي هو `tyubilswpgmyjiaiyogh`، وده اللي الموقع بيقرأ منه. المشروع القديم `[retired-supabase-ref]` اتقفل بسبب استهلاك النقل (بيرجّع 402)، وفيه ٢٤ ملف و صورتين الموقع محتاجهم، ومحدش يقدر ينزّلهم دلوقتي. القرار إحنا ماشيين فيه: الميديا تتنقل على Cloudflare R2، وبعدها المشروع القديم يتأرشف.
 
-**خد بالك من الأسماء في الداشبورد:** المشروع الشغّال مكتوب عليه `sierra-estates-backup`، واللي مكتوب عليه `Sierra-Estates` هو القديم المقفول اللي مش بيخدم حاجة. الاسم غلط، والصح هو الـref: الشغّال `tyubilswpgmyjiaiyogh`، والميت `gaxfqcietzoonlmatiot`.
+**خد بالك من الأسماء في الداشبورد:** المشروع الشغّال مكتوب عليه `sierra-estates-backup`، واللي مكتوب عليه `Sierra-Estates` هو القديم المقفول اللي مش بيخدم حاجة. الاسم غلط، والصح هو الـref: الشغّال `tyubilswpgmyjiaiyogh`، والميت `[retired-supabase-ref]`.
 
 **مفيش standby:** الاتنين كانوا الخانتين المجانية، والـbackup بقى هو نفسه البرودكشن. الاستعادة اتجربت ونجحت (٢٠ جدول، ٤٤٬٥٤٨ صف) بس مفيش مكان نرجّع فيه.
 
@@ -115,7 +115,7 @@ Eleven pieces. Each one: what it is, where it lives, who owns it, and what break
 
 ### 2.2 Supabase, the old project, and the hole where the standby was
 
-**What it is.** Project ref **`gaxfqcietzoonlmatiot`**, the original database. It is still reachable at the gateway (it answers `401` without a key, verified today) but its storage is locked: requests for objects return **HTTP 402, `exceed_egress_quota`**. Its free egress allowance is spent, so it serves nothing useful.
+**What it is.** Project ref **`[retired-supabase-ref]`**, the original database. It is still reachable at the gateway (it answers `401` without a key, verified today) but its storage is locked: requests for objects return **HTTP 402, `exceed_egress_quota`**. Its free egress allowance is spent, so it serves nothing useful.
 
 **What it still holds that matters.**
 
@@ -694,7 +694,7 @@ Do not trust these without checking the code: `docs/secrets.md` (Firebase, Verce
 
 Repository at `main`, commit `4d1073a3e` (24 December 2026): `README.md`, `RULES.md`, `AGENTS.md`, `OWNERS.md`, `BRAIN.md`, `ARCHITECTURE.md`, `docs/COMPANY.md`, `docs/roles.md`, `docs/REPO-MAP.md`, `docs/RULES-ENFORCEMENT.md`, `docs/master-sheet-sync.md`, `docs/pc-job-runner.md`, `docs/queue-executor.md`, `docs/LISTING_QUARANTINE_2026-12.md`, `docs/VERIFICATION_CAMPAIGN_RUNBOOK.md`, `.github/env-contract.json`, `.github/agents/roster.yml`, `agents/fleet.json`, `apps/sierra-estates-realty/wrangler.jsonc`, `ecosystem.config.cjs`, `package.json`.
 
-Live, 24 December 2026: `https://sierra-estates.net/` and `/api/health`, `https://admin.sierra-estates.net/admin`, `https://tyubilswpgmyjiaiyogh.supabase.co/rest/v1/`, `https://gaxfqcietzoonlmatiot.supabase.co/rest/v1/`, the `King Master` and `Old Archive` workbooks read through the Sheets API, and the GitHub API for the repository, its pull requests and its commits.
+Live, 24 December 2026: `https://sierra-estates.net/` and `/api/health`, `https://admin.sierra-estates.net/admin`, `https://tyubilswpgmyjiaiyogh.supabase.co/rest/v1/`, `https://[retired-supabase-ref].supabase.co/rest/v1/`, the `King Master` and `Old Archive` workbooks read through the Sheets API, and the GitHub API for the repository, its pull requests and its commits.
 
 The operator's vault, entry list only, no values (used to describe what each credential is for; the entries are not named in this file).
 
