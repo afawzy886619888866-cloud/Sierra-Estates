@@ -7,7 +7,468 @@ import {
   currentHourInZone,
   type WhatsAppOutreachConfig,
 } from '@/lib/server/whatsapp-queue';
+import { resolveUnitCode } from '@/lib/server/unit-codes';
+import { evaluateOwnerPublishGate } from '@/lib/inventory/public-surface';
 import { logger } from '@/lib/logger';
+
+export const OWNER_DRIVE_ROOT_ID = '1CXN_L3Afw6YkpHB8tOSV5dvM1uzL7DEg';
+export const HARD_EXCLUDED_OUTREACH_LINES = new Set(['line-2']);
+export const CLAIM_AUTO_RELEASE_MS = 48 * 60 * 60 * 1000;
+
+export interface SheetWriteBackRow {
+  phone?: string;
+  mobile?: string;
+  ownerPhone?: string;
+  unitCode?: string;
+  code?: string;
+  date?: string;
+  lastContact?: string;
+  availability?: string;
+  status?: string;
+  listingStatus?: string;
+  contactStatus?: string;
+  feedbackStatus?: string;
+  nextAvailableDate?: string;
+  isBroker?: boolean;
+  advertiserType?: string;
+  dealType?: string;
+  compound?: string;
+  propertyType?: string;
+  price?: number | string;
+  area?: number | string;
+  areaSqm?: number | string;
+  bedrooms?: number | string;
+  bathrooms?: number | string;
+  photoUrls?: string | string[];
+  notes?: string;
+  driveMediaFolderLink?: string;
+  driveMediaStatus?: string;
+  assignedTo?: string;
+  outreachStatus?: string;
+  nextFollowupDate?: string;
+  creativeStatus?: string;
+  socialStatus?: string;
+  'Unit Code'?: string;
+  'Advertiser Type'?: string;
+  'Deal Type'?: string;
+  'Compound'?: string;
+  'Price (EGP)'?: number | string;
+  'Area (m²)'?: number | string;
+  'Bedrooms'?: number | string;
+  'Bathrooms'?: number | string;
+  'Availability'?: string;
+  'Photo URLs'?: string;
+  'Owner_Phone'?: string;
+  'Last_Contact_Date'?: string;
+  'Drive Media Folder Link'?: string;
+  'Drive Media Status'?: string;
+  'Assigned_To'?: string;
+  'Outreach_Status'?: string;
+  'Next_Followup_Date'?: string;
+  'Creative_Status'?: string;
+  'Social_Status'?: string;
+}
+
+export interface ExistingWebhookListingRow {
+  id: string;
+  compound?: string | null;
+  area_sqm?: number | null;
+  bedrooms?: number | null;
+  price?: number | null;
+  deal_type?: string | null;
+  raw_data?: Record<string, unknown> | null;
+  automation?: Record<string, unknown> | null;
+}
+
+/**
+ * Normalizes a 34-column King Master (A:AH) webhook row into a canonical
+ * Supabase `listings` patch + Workflow #1 Publish Gate + Instinct auto-queue.
+ */
+export function buildSheetWebhookPatch(
+  item: SheetWriteBackRow,
+  existing: ExistingWebhookListingRow | null,
+  nowIso: string,
+  today: string,
+): {
+  patch: Record<string, unknown>;
+  publishGate: ReturnType<typeof evaluateOwnerPublishGate>;
+  creativeAutoQueued: boolean;
+} {
+  const get = (a?: unknown, b?: unknown) => {
+    const v = a !== undefined && a !== null && String(a).trim() !== '' ? a : b;
+    return v !== undefined && v !== null ? String(v).trim() : '';
+  };
+
+  const compound = get(item.compound, item.Compound);
+  const dealRaw = get(item.dealType, item['Deal Type']).toLowerCase();
+  const dealType =
+    dealRaw === 'resale'
+      ? 'resale'
+      : dealRaw === 'rent' || dealRaw === 'rental'
+        ? 'rent'
+        : dealRaw === 'sale' || dealRaw === 'primary'
+          ? dealRaw
+          : '';
+  const rawPrice = get(item.price, item['Price (EGP)']);
+  const parsedPrice = rawPrice ? Number(rawPrice.replace(/[^\d.]/g, '')) : NaN;
+  const rawArea = get(item.area ?? item.areaSqm, item['Area (m²)']);
+  const parsedArea = rawArea ? Number(rawArea.replace(/[^\d.]/g, '')) : NaN;
+  const rawBeds = get(item.bedrooms, item.Bedrooms);
+  const parsedBeds = rawBeds ? parseInt(rawBeds.replace(/[^\d]/g, ''), 10) : NaN;
+  const rawBaths = get(item.bathrooms, item.Bathrooms);
+  const parsedBaths = rawBaths ? parseInt(rawBaths.replace(/[^\d]/g, ''), 10) : NaN;
+
+  const availability = get(item.availability, item.Availability);
+  const dateVal = get(item.date || item.lastContact, item.Last_Contact_Date) || today;
+  const driveMediaFolderLink = get(item.driveMediaFolderLink, item['Drive Media Folder Link']);
+  const driveMediaStatus = get(item.driveMediaStatus, item['Drive Media Status']);
+  const assignedTo = get(item.assignedTo, item.Assigned_To);
+  const outreachStatus = get(item.outreachStatus, item.Outreach_Status);
+  const nextFollowupDate = get(item.nextFollowupDate, item.Next_Followup_Date);
+  let creativeStatus = get(item.creativeStatus, item.Creative_Status);
+  const socialStatus = get(item.socialStatus, item.Social_Status);
+
+  let creativeAutoQueued = false;
+  if (!creativeStatus && driveMediaStatus.toUpperCase().includes('VERIFIED_AUTHENTIC_OWNER_MEDIA')) {
+    creativeStatus = 'PENDING';
+    creativeAutoQueued = true;
+  }
+
+  const patch: Record<string, unknown> = {
+    last_contact_date: dateVal,
+    updated_at: nowIso,
+  };
+  if (availability) patch.availability = availability;
+  if (item.status) patch.status = String(item.status).trim();
+  if (item.listingStatus) patch.listing_status = String(item.listingStatus).trim();
+  if (item.contactStatus) patch.contact_status = String(item.contactStatus).trim();
+  if (compound) patch.compound = compound;
+  if (item.propertyType) patch.property_type = String(item.propertyType).trim();
+  if (dealType) patch.deal_type = dealType === 'resale' ? 'sale' : dealType;
+  if (Number.isFinite(parsedPrice) && parsedPrice > 0) patch.price = parsedPrice;
+  if (Number.isFinite(parsedArea) && parsedArea > 0) patch.area_sqm = parsedArea;
+  if (Number.isFinite(parsedBeds) && parsedBeds > 0) patch.bedrooms = parsedBeds;
+  if (Number.isFinite(parsedBaths) && parsedBaths >= 0) patch.bathrooms = parsedBaths;
+
+  const rawPhotos = item.photoUrls ?? item['Photo URLs'];
+  if (rawPhotos) {
+    const urls = (Array.isArray(rawPhotos) ? rawPhotos : String(rawPhotos).split(/[|\n,]+/))
+      .map((u) => String(u).trim())
+      .filter((u) => /^https?:\/\//i.test(u));
+    if (urls.length > 0) {
+      patch.images = urls;
+      patch.img = urls[0];
+      patch.photo_count = urls.length;
+    }
+  }
+
+  const adv = get(item.advertiserType, item['Advertiser Type']).toLowerCase();
+  if (item.isBroker === true || adv === 'broker') {
+    patch.source_channel = 'whatsapp_broker';
+    patch.owner_type = 'broker';
+  } else if (adv.includes('owner') || adv.includes('مالك')) {
+    patch.owner_type = 'owner';
+  }
+
+  const prevRaw =
+    existing?.raw_data && typeof existing.raw_data === 'object' ? existing.raw_data : {};
+  const nextRaw: Record<string, unknown> = { ...prevRaw };
+  if (driveMediaFolderLink) nextRaw.drive_media_folder_link = driveMediaFolderLink;
+  if (driveMediaStatus) nextRaw.drive_media_status = driveMediaStatus;
+  if (assignedTo) nextRaw.assigned_to = assignedTo;
+  if (outreachStatus) nextRaw.outreach_status = outreachStatus;
+  if (nextFollowupDate) nextRaw.next_followup_date = nextFollowupDate;
+  if (creativeStatus) nextRaw.creative_status = creativeStatus;
+  if (socialStatus) nextRaw.social_status = socialStatus;
+  if (Object.keys(nextRaw).length > 0) {
+    patch.raw_data = nextRaw;
+  }
+
+  const prevAuto =
+    existing?.automation && typeof existing.automation === 'object' ? existing.automation : {};
+  const nextAuto: Record<string, unknown> = { ...prevAuto };
+  if (item.nextAvailableDate) nextAuto.next_available_date = String(item.nextAvailableDate).trim();
+  if (item.feedbackStatus) nextAuto.feedback_status = String(item.feedbackStatus).trim();
+  if (typeof item.isBroker === 'boolean') nextAuto.is_broker = item.isBroker;
+  if (item.notes) nextAuto.sheet_note = String(item.notes).slice(0, 500);
+  if (driveMediaStatus) nextAuto.drive_media_status = driveMediaStatus;
+  if (outreachStatus) nextAuto.outreach_status = outreachStatus;
+  if (assignedTo) nextAuto.assigned_to = assignedTo;
+  if (nextFollowupDate) nextAuto.next_followup_date = nextFollowupDate;
+  if (creativeStatus) nextAuto.creative_status = creativeStatus;
+  if (socialStatus) nextAuto.social_status = socialStatus;
+  if (Object.keys(nextAuto).length > Object.keys(prevAuto).length) {
+    patch.automation = nextAuto;
+  }
+
+  const mergedForGate = {
+    compound: (patch.compound as string) || existing?.compound || '',
+    area_sqm: (patch.area_sqm as number) ?? existing?.area_sqm ?? 0,
+    bedrooms: (patch.bedrooms as number) ?? existing?.bedrooms ?? 0,
+    price: (patch.price as number) ?? existing?.price ?? 0,
+    deal_type: (patch.deal_type as string) || existing?.deal_type || '',
+    drive_media_status:
+      driveMediaStatus ||
+      (prevRaw.drive_media_status as string) ||
+      (prevAuto.drive_media_status as string) ||
+      '',
+  };
+  const publishGate = evaluateOwnerPublishGate(mergedForGate);
+
+  const deadStatus = /not\s*available|sold|rented|unavailable|opt_out|do_not_contact|cold_archive|broker/i.test(
+    `${availability} ${item.status || ''} ${item.listingStatus || ''} ${item.feedbackStatus || ''} ${outreachStatus}`,
+  );
+  if (deadStatus) {
+    patch.publish_to_client = false;
+    patch.publish_status = 'REVIEW_REQUIRED';
+  } else if (driveMediaStatus) {
+    patch.publish_status = publishGate.allowed ? 'PUBLISHABLE' : 'REVIEW_REQUIRED';
+    patch.publish_to_client = publishGate.allowed;
+    if (publishGate.allowed) patch.verified_available_date = nowIso;
+  } else if (
+    String(item.contactStatus || '').toLowerCase() === 'verified available' &&
+    String(item.listingStatus || '').toLowerCase() === 'available'
+  ) {
+    patch.publish_to_client = publishGate.allowed;
+    patch.publish_status = publishGate.allowed ? 'PUBLISHABLE' : 'REVIEW_REQUIRED';
+    if (publishGate.allowed) patch.verified_available_date = nowIso;
+  }
+
+  return { patch, publishGate, creativeAutoQueued };
+}
+
+/**
+ * Validates Workflow #1 outreach dispatch guardrails:
+ *   - NEVER uses `line-2` (flagship concierge).
+ *   - Only dispatches inside 12:00–20:00 Africa/Cairo.
+ */
+export function validateOutreachWindowAndLine(params: {
+  sessionName?: string | null;
+  nowDate?: Date;
+}): { allowed: boolean; reason: string; cairoHour: number } {
+  const nowDate = params.nowDate ?? new Date();
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo',
+    hour12: false,
+    hour: '2-digit',
+  }).formatToParts(nowDate);
+  const cairoHour = parseInt(parts.find((p) => p.type === 'hour')?.value ?? '0', 10) % 24;
+
+  const line = String(params.sessionName ?? '').trim().toLowerCase();
+  if (HARD_EXCLUDED_OUTREACH_LINES.has(line)) {
+    return { allowed: false, reason: 'line_2_forbidden_for_outreach', cairoHour };
+  }
+  if (cairoHour < 12 || cairoHour >= 20) {
+    return { allowed: false, reason: `outside_cairo_window_12_20:${cairoHour}`, cairoHour };
+  }
+  return { allowed: true, reason: 'ok', cairoHour };
+}
+
+export interface OpenOwnerRow {
+  unitCode: string;
+  ownerPhone: string;
+  compound: string;
+  areaSqm?: number | null;
+  price?: number | null;
+  dealType?: string | null;
+  outreachStatus: string;
+  lastContactDate?: string | null;
+  assignedTo?: string | null;
+  driveMediaStatus?: string | null;
+  creativeStatus?: string | null;
+  socialStatus?: string | null;
+}
+
+export interface OwnerReplyTriageDecision {
+  action: 'update_existing' | 'append_new_row' | 'mark_unavailable' | 'mark_do_not_contact' | 'unmatched';
+  targetUnitCode: string | null;
+  newUnitCode?: string;
+  outreachStatus: 'VERIFIED_OWNER' | 'UNAVAILABLE' | 'DO_NOT_CONTACT' | null;
+  updatedPrice?: number | null;
+  reason: string;
+}
+
+const REFUSE_OR_OPTOUT_RE = /(?:إلغاء|الغاء|لا تتصل|ماتتصلش|بلاش رسائل|stop|unsubscribe|do not contact|opt[\s-]?out|مش مهتم)/i;
+const SOLD_OR_UNAVAILABLE_RE = /(?:اتباعت|اتباع|اتأجرت|اتاجرت|تم البيع|تم التأجير|مباعة|مؤجرة|غير متاح|مش متاحة|sold|rented|unavailable|off[\s-]?market)/i;
+
+function normCompoundKey(raw: string | null | undefined): string {
+  return String(raw ?? '').trim().toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ').trim();
+}
+
+/**
+ * Workflow #1 Handoff #3 — Inbound Owner Reply Triage.
+ * Matches an incoming `+20...` WhatsApp message against open `CONTACTED` rows:
+ *   - Sold / rented -> UNAVAILABLE
+ *   - Refused / opt-out -> DO_NOT_CONTACT
+ *   - Same unit (same phone + same compound + area within ±10% or unspecified) -> update existing row -> VERIFIED_OWNER
+ *   - Different unit (same phone + different compound OR different area >10%) -> append NEW row with deterministic unit_code (never overwrite old row!)
+ */
+export function triageOwnerInboundReply(params: {
+  fromPhone: string;
+  replyText: string;
+  openRows: OpenOwnerRow[];
+  replyCompound?: string | null;
+  replyAreaSqm?: number | null;
+  replyPrice?: number | null;
+  replyDealType?: string | null;
+}): OwnerReplyTriageDecision {
+  const normPhone = normalizeEgyptPhone(params.fromPhone);
+  if (!normPhone) {
+    return { action: 'unmatched', targetUnitCode: null, outreachStatus: null, reason: 'invalid_phone' };
+  }
+
+  const matchingOpen = params.openRows.filter((r) => {
+    const p = normalizeEgyptPhone(r.ownerPhone);
+    const st = String(r.outreachStatus || '').toUpperCase();
+    return p === normPhone && ['CONTACTED', 'NO_REPLY_1', 'NO_REPLY_2', 'CLAIMED'].includes(st);
+  });
+
+  if (matchingOpen.length === 0) {
+    return { action: 'unmatched', targetUnitCode: null, outreachStatus: null, reason: 'no_open_contacted_row' };
+  }
+
+  const text = String(params.replyText || '').trim();
+  if (REFUSE_OR_OPTOUT_RE.test(text)) {
+    return {
+      action: 'mark_do_not_contact',
+      targetUnitCode: matchingOpen[0].unitCode,
+      outreachStatus: 'DO_NOT_CONTACT',
+      reason: 'owner_opted_out_or_refused',
+    };
+  }
+  if (SOLD_OR_UNAVAILABLE_RE.test(text)) {
+    return {
+      action: 'mark_unavailable',
+      targetUnitCode: matchingOpen[0].unitCode,
+      outreachStatus: 'UNAVAILABLE',
+      reason: 'unit_sold_rented_or_unavailable',
+    };
+  }
+
+  const replyCompNorm = normCompoundKey(params.replyCompound);
+  const replyArea = typeof params.replyAreaSqm === 'number' && params.replyAreaSqm > 0 ? params.replyAreaSqm : null;
+
+  for (const row of matchingOpen) {
+    const rowCompNorm = normCompoundKey(row.compound);
+    const sameCompound = !replyCompNorm || !rowCompNorm || replyCompNorm === rowCompNorm || rowCompNorm.includes(replyCompNorm) || replyCompNorm.includes(rowCompNorm);
+    const rowArea = typeof row.areaSqm === 'number' && row.areaSqm > 0 ? row.areaSqm : null;
+    const sameArea = !replyArea || !rowArea || Math.abs(replyArea - rowArea) / rowArea <= 0.1;
+
+    if (sameCompound && sameArea) {
+      return {
+        action: 'update_existing',
+        targetUnitCode: row.unitCode,
+        outreachStatus: 'VERIFIED_OWNER',
+        updatedPrice: params.replyPrice ?? row.price ?? null,
+        reason: 'matched_same_unit_phone_compound_area',
+      };
+    }
+  }
+
+  // Same owner phone, different compound or area -> MUST append NEW row, NEVER overwrite existing row
+  const resolved = resolveUnitCode({
+    compound: params.replyCompound || '',
+    dealType: params.replyDealType || matchingOpen[0].dealType || 'sale',
+    contactPhone: normPhone,
+    areaSqm: replyArea,
+    price: params.replyPrice ?? null,
+  });
+
+  return {
+    action: 'append_new_row',
+    targetUnitCode: null,
+    newUnitCode: resolved.code,
+    outreachStatus: 'VERIFIED_OWNER',
+    updatedPrice: params.replyPrice ?? null,
+    reason: 'same_owner_different_unit_append_new_row',
+  };
+}
+
+/**
+ * Workflow #1 No-Reply Escalation:
+ *   CONTACTED (>24h no reply) -> NO_REPLY_1 (send 1 follow-up)
+ *   NO_REPLY_1 (>24h no reply) -> NO_REPLY_2
+ *   NO_REPLY_2 (>24h no reply) -> COLD_ARCHIVE
+ */
+export function evaluateNoReplyEscalation(
+  row: { outreachStatus: string; lastContactIso?: string | null },
+  nowMs = Date.now(),
+): { nextStatus: string; sendFollowup: boolean; changed: boolean } {
+  const cur = String(row.outreachStatus || '').trim().toUpperCase();
+  const lastMs = row.lastContactIso ? Date.parse(row.lastContactIso) : NaN;
+  const elapsedHours = Number.isFinite(lastMs) ? (nowMs - lastMs) / 3_600_000 : 0;
+  if (elapsedHours < 24) return { nextStatus: cur, sendFollowup: false, changed: false };
+
+  if (cur === 'CONTACTED') return { nextStatus: 'NO_REPLY_1', sendFollowup: true, changed: true };
+  if (cur === 'NO_REPLY_1') return { nextStatus: 'NO_REPLY_2', sendFollowup: false, changed: true };
+  if (cur === 'NO_REPLY_2') return { nextStatus: 'COLD_ARCHIVE', sendFollowup: false, changed: true };
+  return { nextStatus: cur, sendFollowup: false, changed: false };
+}
+
+/**
+ * Workflow #1 Handoffs #4 & #5 — Coding, Verified Media Filing & Instinct Creative/Social Handoff.
+ */
+export function buildVerifiedMediaFiling(params: {
+  unitCode?: string | null;
+  compound: string;
+  dealType?: string | null;
+  contactPhone?: string | null;
+  areaSqm?: number | null;
+  price?: number | null;
+  verifiedMediaCount: number;
+  driveSubfolderId?: string | null;
+}): {
+  unitCode: string;
+  driveTargetPath: string;
+  driveMediaFolderLink: string;
+  driveMediaStatus: 'VERIFIED_AUTHENTIC_OWNER_MEDIA' | 'MISSING_PHOTOS';
+  creativeStatus: 'PENDING' | '';
+  creativeFolderPath: string;
+} {
+  const existingCode = String(params.unitCode ?? '').trim();
+  const resolvedCode =
+    existingCode ||
+    resolveUnitCode({
+      compound: params.compound,
+      dealType: params.dealType ?? 'sale',
+      contactPhone: params.contactPhone ?? null,
+      areaSqm: params.areaSqm ?? null,
+      price: params.price ?? null,
+    }).code;
+
+  const hasVerified = params.verifiedMediaCount > 0;
+  const driveMediaStatus = hasVerified ? 'VERIFIED_AUTHENTIC_OWNER_MEDIA' : 'MISSING_PHOTOS';
+  const driveMediaFolderLink = hasVerified
+    ? `https://drive.google.com/drive/folders/${params.driveSubfolderId || OWNER_DRIVE_ROOT_ID}`
+    : '';
+
+  return {
+    unitCode: resolvedCode,
+    driveTargetPath: `${OWNER_DRIVE_ROOT_ID}/${resolvedCode}/`,
+    driveMediaFolderLink,
+    driveMediaStatus,
+    creativeStatus: hasVerified ? 'PENDING' : '',
+    creativeFolderPath: `${OWNER_DRIVE_ROOT_ID}/${resolvedCode}/creative/`,
+  };
+}
+
+export function advanceCreativeSocialHandoff(
+  state: { driveMediaStatus?: string; creativeStatus?: string; socialStatus?: string },
+  event: 'media_verified' | 'instinct_creative_saved' | 'fb_published',
+): { creativeStatus: string; socialStatus: string } {
+  let creativeStatus = String(state.creativeStatus || '').trim();
+  let socialStatus = String(state.socialStatus || '').trim();
+
+  if (event === 'media_verified' && String(state.driveMediaStatus || '').includes('VERIFIED_AUTHENTIC_OWNER_MEDIA')) {
+    if (!creativeStatus) creativeStatus = 'PENDING';
+  } else if (event === 'instinct_creative_saved') {
+    creativeStatus = 'INSTINCT_READY';
+  } else if (event === 'fb_published') {
+    if (!creativeStatus) creativeStatus = 'INSTINCT_READY';
+    socialStatus = 'FB_PUBLISHED';
+  }
+  return { creativeStatus, socialStatus };
+}
 
 export interface OwnerInventoryItem {
   id: string;

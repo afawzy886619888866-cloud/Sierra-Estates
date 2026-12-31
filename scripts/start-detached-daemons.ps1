@@ -134,7 +134,7 @@ function Test-ProcessRunning([string]$Pattern) {
 }
 
 function Start-DetachedCmd([string]$WorkDir, [string]$CmdLine, [string]$Name) {
-    $si = New-CimInstance -ClassName Win32_ProcessStartup -Property @{ ShowWindow = [uint16]7 } -ClientOnly
+    $si = New-CimInstance -ClassName Win32_ProcessStartup -Property @{ ShowWindow = [uint16]0 } -ClientOnly
     $res = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
         CommandLine = $CmdLine
         CurrentDirectory = $WorkDir
