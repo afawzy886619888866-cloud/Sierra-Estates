@@ -235,8 +235,14 @@
 .se-site .grid-comp .comp .co-body span {
   color: #f5e6c4 !important;
 }
-.leaflet-control-attribution a {
+/* Theme-guarded: the navy !important link beat every dark map panel at
+   1.75:1 (Leaflet + OpenStreetMap on / and /ar @dark). The dark theme reads
+   the same gold home-gold.css already gives the .home-area-map bar. */
+[data-theme="light"] .leaflet-control-attribution a {
   color: #004274 !important;
+}
+[data-theme="dark"] .leaflet-control-attribution a {
+  color: #f4d03f !important;
 }
 .banner-showcase-dark h1,
 .banner-showcase-dark h2,

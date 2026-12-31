@@ -200,7 +200,14 @@ const COLLECT = `(() => {
   };
   const out = [];
   for (const el of Array.from(document.querySelectorAll('body *'))) {
-    if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'SVG', 'PATH', 'CANVAS'].includes(el.tagName)) continue;
+    if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'CANVAS'].includes(el.tagName)) continue;
+    // SVG text paints with fill/stroke, not the CSS color property, and it
+    // sits on vector shapes the ancestor walk cannot see. Measuring its
+    // inherited color reported phantom failures for labels whose fill was
+    // fine (CartographicMap's theme-aware #FDE047 dark labels read as dark
+    // stone ink at 1.04:1). The walker guards HTML text; vector labels are
+    // out of its model until it can sample the pixels behind them.
+    if (el.namespaceURI === 'http://www.w3.org/2000/svg') continue;
     const own = Array.from(el.childNodes)
       .filter((n) => n.nodeType === 3)
       .map((n) => n.textContent.trim())
