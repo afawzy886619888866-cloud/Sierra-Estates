@@ -3535,3 +3535,7 @@ html[dir='rtl'] .se-site .nav .brand{gap:8px;}
   .se-site nav.nav .wrap{padding-inline:10px!important;gap:8px!important;justify-content:space-between!important}
   .se-site nav.nav .mobile-nav-toggle{flex:none!important;margin-inline-start:0!important}
 }
+
+[data-theme="dark"] .leaflet-control-attribution a {
+  color: #93c5fd !important;
+}
