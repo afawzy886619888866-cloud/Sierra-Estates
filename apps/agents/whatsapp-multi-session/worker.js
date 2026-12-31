@@ -297,6 +297,19 @@ async function backfillLineIdentity(s, opts = {}) {
 }
 
 /**
+ * DISPLAY LABEL (2026-12-31).
+ *
+ * The last three digits of the line's own number, so a person looking at the
+ * station can tell which line is which. It is a display field on top of the id:
+ * the id stays exactly as it is, because other code addresses lines by id and a
+ * rename would break sends. Unknown stays unknown — null, never a placeholder.
+ */
+function lineLabel(s) {
+  const digits = String(s && s.phone ? s.phone : '').replace(/\D/g, '');
+  return digits.length >= 3 ? digits.slice(-3) : null;
+}
+
+/**
  * Initialize a single OpenWA session
  */
 async function saveSessionQr(sid, qrCode) {
@@ -1264,6 +1277,9 @@ app.get('/api/sessions', (req, res) => {
     name: s.name,
     status: s.status === 'READY' ? 'ready' : (s.status === 'AWAITING_QR' ? 'scan_qr' : s.status.toLowerCase()),
     phone: s.phone,
+    // Display only: the last three digits, so a line can be recognised without
+    // renaming it. Null when the number is not known.
+    label: lineLabel(s),
     pushName: s.pushName || s.name,
     lastActive: s.lastActive,
     engineLoaded: s.engineLoaded,
@@ -1428,6 +1444,7 @@ app.get('/api/sessions/:sessionId', (req, res) => {
     name: s.name,
     status: s.status === 'READY' ? 'ready' : (s.status === 'AWAITING_QR' ? 'scan_qr' : s.status.toLowerCase()),
     phone: s.phone,
+    label: lineLabel(s),
     pushName: s.pushName,
     lastActive: s.lastActive,
     engineLoaded: s.engineLoaded,
@@ -4116,6 +4133,7 @@ function renderDashboardHtml() {
             <div class="card-top">
               <div class="card-title">
                 <span>SIM \${s.name.replace('line-', '#')}</span>
+                \${s.label ? \`<span class="badge" style="margin-left:6px;">…\${escapeHtml(s.label)}</span>\` : ''}
               </div>
               <span class="badge \${badgeClass}">\${badgeText}</span>
             </div>
