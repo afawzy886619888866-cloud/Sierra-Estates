@@ -1,0 +1,57 @@
+name: Catalogue integrity (count == pages that exist)
+
+# WHY (2026-12-30). The catalogue advertised 181 units while 145 of those URLs
+# answered 404, and nothing compared the two numbers, so the defect survived a
+# week of green runs. This guard is the missing comparison: the count the
+# catalogue serves, the URLs the sitemap advertises, and whether each of them
+# answers 200.
+#
+# It runs after the 03:40 UTC snapshot so it grades the snapshot the job just
+# wrote. It reads only public endpoints and changes nothing.
+#
+# It is deliberately a failure, not a warning: a catalogue that advertises dead
+# pages is the defect this programme is fixing, and a guard that cannot fail is
+# a comment.
+
+on:
+  schedule:
+    # 04:10 UTC — 30 minutes after the snapshot's 03:40 UTC clock, so the run
+    # grades a snapshot that has just been written rather than yesterday's.
+    - cron: '10 4 * * *'
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Base URL to check'
+        required: false
+        default: 'https://sierra-estates.net'
+      max_age_hours:
+        description: 'Oldest acceptable snapshot age, in hours'
+        required: false
+        default: '30'
+
+concurrency:
+  group: catalogue-integrity
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Assert the catalogue equals the pages that exist
+        run: |
+          node scripts/ops/catalogue-integrity.mjs \
+            --base "${{ inputs.base || 'https://sierra-estates.net' }}" \
+            --max-age-hours "${{ inputs.max_age_hours || '30' }}" \
+            --json | tee catalogue-integrity.json
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: catalogue-integrity
+          path: catalogue-integrity.json
+          retention-days: 30
