@@ -1432,7 +1432,7 @@ export default function CompoundsMap({
             </div>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}>
               <Link
-                href="/compounds"
+                href={isAr ? '/ar/compounds' : '/compounds'}
                 style={{
                   padding: '10px 24px',
                   borderRadius: 999,

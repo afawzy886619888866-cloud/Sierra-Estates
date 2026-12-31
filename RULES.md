@@ -1106,3 +1106,11 @@ Found stated twice, and which version was kept:
 - The data-path list appeared in `README.md` and, partially and differently, in
   `docs/DATA_DICTIONARY.md`. Kept `README.md`, which was written from the code
   most recently and is checked by `__tests__/data-paths.test.ts`.
+
+### R59 - A link on a language route keeps the language prefix
+
+- **Rule.** A file reachable from a page under `/ar` must not build an internal link from a bare site path. It takes the path from the route it is mounted on, so one component can serve both languages without dragging a reader across.
+- **Failure.** 2026-12-31, live. `/ar/properties` renders the same component as `/properties`, and that component built its links from a hardcoded `/properties`: the pager's "next page" (`الصفحة التالية`) and every filter change sent an Arabic reader to the English site. The regression watch caught it only because it compares one deploy against the previous one - the first run after the change was the first time anyone looked. The same guard found four more bare links already live on the Arabic home page and the compounds map.
+- **Fix.** The view takes a `basePath` prop (`/properties` or `/ar/properties`) and builds every link from it; `HomePage` uses its existing `localizedHref`, `HomeHeroEditorial` uses the `prefix` it already had, and `CompoundsMap` takes `isAr`.
+- **Check.** `scripts/guards/r59-language-route-links.mjs` resolves what each `/ar` page reaches and fails on a bare path in an `href`, a link template literal, or a `router.push`/`replace`. Red on the original code: restoring the hardcoded `/properties` in the properties view gives `a bare internal link on an Arabic route: \`/properties?${query}\``. An argument to a localizing helper (`localizedHref(...)`) is not a violation, because that is the fix.
+- **What it does not do.** It cannot see a path assembled at runtime from pieces, or a link built inside a component it could not resolve. It is a floor, not a proof.
