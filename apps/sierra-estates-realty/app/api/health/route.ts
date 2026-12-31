@@ -1,3 +1,4 @@
+import { bedrockReadiness, selectTieredRoute } from '@/lib/llm/bedrock-tier-router';
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { brainRAG } from '@sierra-estates/memory-engine';
@@ -153,6 +154,10 @@ export async function GET() {
           },
         ];
 
+  // What the tier router would actually do, from the router's own readiness check.
+  const llmReadiness = bedrockReadiness();
+  const llmRoute = selectTieredRoute('health:probe', { tier: 'fast' });
+
   const healthData = {
     status: overallStatus,
     // Integrations that are down, with their own reason. Not part of `status`.
@@ -197,6 +202,19 @@ export async function GET() {
       aiOrchestrator: {
         status: aiConfigured ? 'configured' : 'fallback',
         primaryModel: process.env.AI_MODEL || 'gemini-2.5-flash',
+      },
+      // Which provider the tier router would actually use, derived from the same
+      // readiness the router uses - names only, never a key or a secret value
+      // (2026-12-31). 'gemini-fallback' is the honest state when Bedrock is not
+      // ready: the label must not claim Bedrock the router cannot call.
+      llmRouter: {
+        provider: llmRoute.provider === 'aws-bedrock' ? 'bedrock' : 'gemini-fallback',
+        tier: llmRoute.tier,
+        model: llmRoute.model,
+        region: llmRoute.region,
+        bedrockReady: llmReadiness.ready,
+        missingEnv: llmReadiness.missing,
+        unusedEnv: llmReadiness.ignored,
       },
       omnichannel: {
         // Derived, never assumed: see probeWhatsAppGateway above.

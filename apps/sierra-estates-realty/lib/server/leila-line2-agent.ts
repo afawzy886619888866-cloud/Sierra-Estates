@@ -1,3 +1,4 @@
+import { SiteConfig } from '@/lib/config';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -10,6 +11,8 @@ import {
   LEILA_PUBLIC_SITE,
 } from '@/lib/prompts/leila';
 import { isSupabaseStorageUrl, rewriteToR2PublicUrl } from '@/lib/media/r2-media';
+import { classifyClientIntent, extractIntakeFastTier } from '@/lib/server/leila-fast-tier';
+import { sanitizeOutboundText } from '@/lib/server/outbound-privacy-firewall';
 
 // Re-exported because callers and tests take the intake prompt from this module (main's contract).
 export { LEILA_CLIENT_INTAKE_PROMPT_AR };
@@ -471,7 +474,14 @@ export function createSupabaseLeilaDependencies(): LeilaDependencies {
       if (!rawUrl || !key) return [];
       const params = new URLSearchParams({
         select: 'id,code,unit_code,compound,deal_type,property_type,price,area_sqm,bedrooms,status,publish_status,images,raw_data',
-        status: 'eq.available',
+        // The same gate the public site applies (2026-12-31). Measured on the live
+        // project: `status=eq.available` matches 308 rows and NONE of them is
+        // PUBLISHABLE, while the public gate is status='active' AND
+        // publish_status='PUBLISHABLE' (11,634 rows). Asking for 'available' was a
+        // status vocabulary no row uses, so this query answered with rows the site
+        // refuses to publish - a code whose /u/ page 404s.
+        status: 'eq.active',
+        publish_status: 'eq.PUBLISHABLE',
         limit: '25',
       });
       if (prefs.dealType) params.set('deal_type', `eq.${prefs.dealType}`);
@@ -629,10 +639,34 @@ export async function handleLeilaLine2Message(
     updatedAt: nowIso,
   };
 
-  const mergedPrefs = extractLeadPreferences(event.message, {
+  const rulePrefs = extractLeadPreferences(event.message, {
     ...prevMem.preferences,
     ...(event.clientName ? { clientName: event.clientName } : {}),
   });
+
+  // Fast tier (2026-12-31): the rules stay authoritative; the model only fills
+  // the facets Arabic free text left empty, and never invents a value. With no
+  // provider configured this returns the rules' answer unchanged.
+  let mergedPrefs: LeilaLeadPreferences = rulePrefs;
+  try {
+    const filled = await extractIntakeFastTier(event.message, {
+      dealType: rulePrefs.dealType,
+      budgetMax: rulePrefs.budgetMax,
+      bedrooms: rulePrefs.bedrooms,
+      compound: rulePrefs.compound,
+    });
+    if (filled.source === 'llm') {
+      mergedPrefs = {
+        ...rulePrefs,
+        ...(filled.dealType ? { dealType: filled.dealType } : {}),
+        ...(filled.budgetMax ? { budgetMax: filled.budgetMax } : {}),
+        ...(filled.bedrooms ? { bedrooms: filled.bedrooms } : {}),
+        ...(filled.compound ? { compound: filled.compound } : {}),
+      };
+    }
+  } catch {
+    // The fast tier must never cost a client a reply.
+  }
 
   const nextTurns: LeilaConversationTurn[] = [
     ...prevMem.turns.slice(-18),
@@ -761,15 +795,23 @@ export async function handleLeilaLine2Message(
   let savedClientRequest = false;
   let matchedUnits: LeilaInventoryUnit[] = [];
   const rawOwnerPhones: string[] = [];
+  const rawOwnerNames: string[] = [];
 
   if (hasSearchCriteria) {
     const rawUnits = await deps.searchInventory(mergedPrefs);
     for (const r of rawUnits) {
       if (r.owner_phone) rawOwnerPhones.push(String(r.owner_phone));
       if (r.Owner_Phone) rawOwnerPhones.push(String(r.Owner_Phone));
+      // The owner's name travels in the same row and must not reach a client
+      // either (2026-12-31): the firewall strips phones AND names AND notes.
+      for (const key of ['owner_name', 'Owner_Name', 'contact_name', 'Contact_Name']) {
+        if (r[key]) rawOwnerNames.push(String(r[key]));
+      }
     }
     matchedUnits = rawUnits
-      .filter((r) => String(r.status || 'available').toLowerCase() === 'available')
+      // 'active' is the status the public catalogue uses; 'available' is accepted
+      // because older rows and the sheet still use it.
+      .filter((r) => ['active', 'available'].includes(String(r.status || 'active').toLowerCase()))
       .map(sanitizePublicUnit)
       .sort((a, b) => {
         if (a.hasVerifiedPhotos !== b.hasVerifiedPhotos) return a.hasVerifiedPhotos ? -1 : 1;
@@ -813,7 +855,19 @@ export async function handleLeilaLine2Message(
       const specs = [u.propertyType, u.areaSqm ? `${u.areaSqm}م` : '', u.bedrooms ? `${u.bedrooms} غرف` : '']
         .filter(Boolean)
         .join(' • ');
-      return `${idx + 1}) كود ${u.code} — ${u.compound} (${specs}) — ${priceText} [${photoBadge}]`;
+      // Every outbound unit carries three things (2026-12-31): its public code, the
+      // page a client can open, and one real photo when the unit has one. The link
+      // reads the one site address in SiteConfig rather than a copy of the literal.
+      // Only a real public code gets a page link: a row whose code fell back to
+      // its uuid has no /u/ page, and a link that 404s is worse than none.
+      const hasPublicCode = Boolean(u.code) && !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(u.code);
+      const publicLink = hasPublicCode ? `${SiteConfig.siteUrl}/u/${encodeURIComponent(u.code)}` : '';
+      const photo = u.r2Photos[0];
+      return [
+        `${idx + 1}) كود ${u.code} — ${u.compound} (${specs}) — ${priceText} [${photoBadge}]`,
+        ...(publicLink ? [publicLink] : []),
+        ...(photo ? [photo] : []),
+      ].join('\n');
     });
     replyText = [
       'أهلاً بحضرتك! دي أنسب الوحدات المتاحة حالياً (بدأنا بالوحدات الموثقة بالصور):',
@@ -828,7 +882,16 @@ export async function handleLeilaLine2Message(
       `أهلاً بحضرتك! استلمت تفاصيل طلبك${savedNote}. ممكن بس تأكدلي ${!mergedPrefs.budgetMax ? 'الميزانية التقريبية' : 'عدد الغرف المطلوب'} وهنجهزلك أفضل اختيارات متاحة ونتواصل معاك من رقمنا الرسمي ${LEILA_PUBLIC_PHONE}.`;
   } else {
     skillUsed = 'lead_qualification';
-    stage = 'greeting';
+    // Fast tier: when the rules recognise nothing, ask the model whether this is
+    // a greeting, a question or something else. It decides the stage (which drives
+    // follow-up), never the words: the reply stays the one intake card.
+    let intent: Awaited<ReturnType<typeof classifyClientIntent>> | null = null;
+    try {
+      intent = await classifyClientIntent(event.message);
+    } catch {
+      intent = null;
+    }
+    stage = intent && (intent.intent === 'faq' || intent.intent === 'unknown') ? 'qualifying' : 'greeting';
     // The structured intake prompt is main's contract (tests: unit-code-2027, openclaw-coo-4roles).
     // With nothing qualified yet it returns the full Arabic intake list; with partial details it
     // asks only for what is missing. One prompt, one place.
@@ -836,6 +899,11 @@ export async function handleLeilaLine2Message(
   }
 
   replyText = redactOwnerPhonesFromText(replyText, rawOwnerPhones);
+  // The same guard for names and internal notes, at the one point every reply passes.
+  replyText = sanitizeOutboundText(replyText, {
+    ownerPhones: rawOwnerPhones,
+    ownerNames: rawOwnerNames,
+  });
 
   const updatedMemory: LeilaClientMemory = {
     phone: clientPhone,
@@ -931,7 +999,12 @@ export async function handleLine2ConciergeWithFailover(
     if (!res.ok || !res.replyText) {
       throw new Error(res.error || 'openclaw_failed');
     }
-    const safeReply = redactOwnerPhonesFromText(res.replyText, ownerPhones);
+    // This path only holds the sanitised units and the owner phones it collected,
+    // so the phone guard is what it can apply; the name and note guard runs on the
+    // primary path where the raw row is in scope.
+    const safeReply = sanitizeOutboundText(redactOwnerPhonesFromText(res.replyText, ownerPhones), {
+      ownerPhones,
+    });
     const nextMem: LeilaClientMemory = {
       ...workingMem,
       turns: [

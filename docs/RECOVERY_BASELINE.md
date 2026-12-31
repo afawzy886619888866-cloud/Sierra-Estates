@@ -331,6 +331,24 @@ subject of the patch and was not separately decided. Recorded here so it is a
 decision on the record rather than a drift: if the photo rule changes again, it
 changes in its own pull request with its own before/after count.
 
+### 4b. The photo requirement is settled, and stays strict
+
+**Decision, 31 December 2026.** The photo rule and the snapshot floor are not to
+be relaxed, ever, to make a thin day look fuller. His words: the roughly 8,209
+unphotographed units must never be exposed on the public luxury site. A unit with
+no photo of its own does not belong on the site, and a shortfall is reported as a
+shortfall rather than resolved by lowering the bar.
+
+What changes instead is reach, not the rule: the photographed catalogue (139 units
+at the time of writing, growing as the R2 photo pool grows) is what a visitor
+should be able to browse in full - paginated at 24 per page or with a Load More -
+rather than the 24 that `/properties` happened to render. The API gained `page`,
+`offset`, `total`, `pageSize` and `offset` in the response so a pager can say
+"page 2 of 6" honestly; the page UI is a separate front-end change.
+
+Written down here so a future thin day does not reopen it: the answer to "only 24
+units are visible" is pagination and more photos, never a looser photo rule.
+
 ---
 
 ## 5. Rules of engagement

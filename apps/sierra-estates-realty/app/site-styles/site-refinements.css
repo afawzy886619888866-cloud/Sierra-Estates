@@ -206,9 +206,23 @@
 [data-theme="light"] .se-site .nav .brand b {
   color: #004274 !important;
 }
-[data-theme="light"] .se-site .cta {
+[data-theme="light"] .se-site:not(:has(#interactive-map)) .cta {
   background-color: #004274 !important;
   color: #ffffff !important;
+}
+[data-theme="light"] .se-site:not(:has(#interactive-map)) .cta .btn-white {
+  background: #ffffff !important;
+  color: #004274 !important;
+}
+.grid-comp .comp,
+.grid-comp .comp .co-body {
+  background-color: #0b192c;
+}
+.se-site .grid-comp .comp .co-body h4 {
+  color: #ffffff !important;
+}
+.se-site .grid-comp .comp .co-body span {
+  color: #f5e6c4 !important;
 }
 .leaflet-control-attribution a {
   color: #004274 !important;
@@ -219,6 +233,7 @@
 .banner-showcase-dark h4 {
   color: #ffffff !important;
 }
+[data-theme="dark"] .nav .menu a {
   color: rgba(240, 237, 229, 0.9) !important;
 }
 
@@ -3281,8 +3296,8 @@ textarea:focus-visible {
     scroll-snap-align: start !important;
     padding: 18px 16px !important;
     border-radius: 18px !important;
-    background: #ffffff !important;
-    border: 1px solid rgba(0, 0, 0, 0.06) !important;
+    background: var(--surface, #ffffff) !important;
+    border: 1px solid var(--line, rgba(0, 0, 0, 0.06)) !important;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03) !important;
   }
 

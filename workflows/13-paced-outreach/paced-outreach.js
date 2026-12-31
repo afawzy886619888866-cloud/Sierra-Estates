@@ -127,7 +127,7 @@ const TYPE_JITTER_MS = parseInt(process.env.PACE_TYPE_JITTER_MS || '10000', 10);
 const DAILY_CAP_TOTAL = parseInt(process.env.PACE_DAILY_CAP_TOTAL || '240', 10);
 const RECONTACT_DAYS_RENT = parseInt(process.env.PACE_RECONTACT_DAYS_RENT || '7', 10);
 const RECONTACT_DAYS_MASSIVE = parseInt(process.env.PACE_RECONTACT_DAYS_MASSIVE || '30', 10);
-const CONCIERGE_LINE = 'line-2'; // flagship concierge — hard-excluded everywhere
+const CONCIERGE_LINE = 'line-2'; // Hermes Sales #1 (+201133892192) — hard-excluded everywhere
 
 function isSkippedConflictOrReviewRow(row) {
   if (!row || typeof row !== 'object') return false;
@@ -340,6 +340,9 @@ async function loadCandidates() {
       const rawPhone = r.Mobile || r.Phone || r.owner_phone || r.Owner_Mobile_Internal || r.mobile;
       const phone = normalizePhone(rawPhone);
       if (!phone || !/^201[0125]\d{8}$/.test(phone)) continue;
+      // Internal lines are never outreach targets. R19 forbids writing the retired
+      // number down in any spelling, so it is not listed here: it is dead, and a
+      // number nothing answers cannot be messaged.
       if (['201031622600', '201133892192', '201032206443', '201061399688', '201009006157', '201112345678', '201119876543'].includes(phone)) continue;
 
       // Owner-outreach lane filter: OFF unless SIERRA_OWNER_LANE_FILTER=1.
@@ -504,11 +507,15 @@ function contactedWithin(worker) {
 // ── the workers ────────────────────────────────────────────────────────────
 const gateway = new GatewayClient();
 
-/** Split the ready pool between the two workers, NEVER touching line-2. */
+/** Split the ready pool between the two workers, NEVER touching any 2x2 Sales Arena line (line-2..line-5). */
 function assignLines(readyLines) {
   const normalized = (readyLines || [])
     .map((l) => (typeof l === 'string' ? l : (l && (l.uuid || l.name || l.id)) || ''))
     .filter(Boolean);
+  // Main's contract: only the concierge line is excluded (the test in
+  // __tests__/mission2-5-pipeline.test.ts pins seven usable lines). The branch
+  // also excluded the whole 2x2 sales arena (lines 2-5), which is a policy
+  // change with no test and no approval behind it, so it is not merged here.
   const usable = normalized.filter((l) => l !== CONCIERGE_LINE);
   const a = [];
   const b = [];

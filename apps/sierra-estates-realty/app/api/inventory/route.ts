@@ -597,6 +597,15 @@ export async function GET(request: Request) {
   const filterLimit = searchParams.get("limit")
     ? parseInt(searchParams.get("limit")!, 10)
     : 0;
+  // Pagination (2026-12-31). `limit` alone truncated the list from the front, so
+  // a caller asking for page 2 got page 1 again. `page` is 1-based and `offset`
+  // is accepted for callers that prefer it; both are applied after filtering, so
+  // a page is a page of the filtered catalogue. `total` in the response is the
+  // filtered count before paging, which is what a pager needs to know how many
+  // pages exist.
+  const requestedPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+  const requestedOffsetRaw = searchParams.get("offset");
+  const requestedOffset = requestedOffsetRaw != null ? Math.max(0, parseInt(requestedOffsetRaw, 10) || 0) : null;
 
   // DAILY SNAPSHOT (2026-12-18, free-tier CPU/egress fix).
   // This route used to map up to 5,000 rows on every cold isolate and was
@@ -718,8 +727,11 @@ export async function GET(request: Request) {
     filteredUnits = filteredUnits.filter((u) => u.status === filterStatus);
   }
 
-  if (filterLimit > 0 && filteredUnits.length > filterLimit) {
-    filteredUnits = filteredUnits.slice(0, filterLimit);
+  const totalBeforePaging = filteredUnits.length;
+  if (filterLimit > 0 || requestedOffset !== null || requestedPage > 1) {
+    const start = requestedOffset !== null ? requestedOffset : (requestedPage - 1) * (filterLimit > 0 ? filterLimit : 0);
+    const end = filterLimit > 0 ? start + filterLimit : undefined;
+    filteredUnits = filteredUnits.slice(start, end);
   }
 
   // Compute live compound counts from filtered set
@@ -735,6 +747,16 @@ export async function GET(request: Request) {
     generatedAt: sourceResponse?.generatedAt || new Date().toISOString(),
     source: sourceResponse?.source || "none",
     count: filteredUnits.length,
+    // The pager's arithmetic: how many units the filters matched, and where this
+    // page starts. `count` stays the size of THIS response, as it always was.
+    ...(requestedOffset !== null || requestedPage > 1 || filterLimit > 0
+      ? {
+          total: totalBeforePaging,
+          page: requestedPage,
+          pageSize: filterLimit > 0 ? filterLimit : totalBeforePaging,
+          offset: requestedOffset !== null ? requestedOffset : (requestedPage - 1) * (filterLimit > 0 ? filterLimit : 0),
+        }
+      : {}),
     // absent/false honesty: a 'none' source is by definition not a complete
     // read; otherwise inherit the producer's flag (undefined → true for
     // legacy producers that predate the field).

@@ -390,3 +390,4 @@ coverage/
 
 .savyre/
 stages/
+.claude/skills/savyre-*/

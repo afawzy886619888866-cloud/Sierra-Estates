@@ -585,6 +585,7 @@ function runUnitAdder() {
       cwd: path.join(__dirname, '..'),
       env: process.env,
       stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
     });
     let out = '';
     child.stdout.on('data', (d) => { out += d.toString(); });
