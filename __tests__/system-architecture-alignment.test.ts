@@ -235,7 +235,7 @@ describe('Sierra Estates 5-Phase System Architecture Alignment', () => {
       const complete = validateEnv({
         strict: true,
         source: {
-          NEXT_PUBLIC_SUPABASE_URL: 'https://gaxfqcietzoonlmatiot.supabase.co',
+          NEXT_PUBLIC_SUPABASE_URL: 'https://tyubilswpgmyjiaiyogh.supabase.co',
           NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon-key',
           SUPABASE_SERVICE_ROLE_KEY: 'service-key',
           INVENTORY_SHEET_ID: '1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY',
@@ -252,7 +252,7 @@ describe('Sierra Estates 5-Phase System Architecture Alignment', () => {
       expect(matrixPartial.every((m) => m.status === 'NEEDS_ENV_KEY')).toBe(true);
 
       const matrixActive = getAutomationStatusMatrix({
-        NEXT_PUBLIC_SUPABASE_URL: 'https://gaxfqcietzoonlmatiot.supabase.co',
+        NEXT_PUBLIC_SUPABASE_URL: 'https://tyubilswpgmyjiaiyogh.supabase.co',
         SUPABASE_SERVICE_ROLE_KEY: 'service-key',
         SESSION_SECRET: 'secret',
         WA_ADMIN_NUMBER: '01133892192',

@@ -26,7 +26,18 @@ const BUSINESS_WHATSAPP_LOCAL = `0${BUSINESS_WHATSAPP.slice(2)}`;
 const BUSINESS_WHATSAPP_E164 = `+${BUSINESS_WHATSAPP}`;
 const BUSINESS_WHATSAPP_DISPLAY = `+${BUSINESS_WHATSAPP.slice(0, 2)} ${BUSINESS_WHATSAPP_LOCAL.slice(1, 4)} ${BUSINESS_WHATSAPP_LOCAL.slice(4, 7)} ${BUSINESS_WHATSAPP_LOCAL.slice(7)}`;
 
+/**
+ * The site's own address, in one place.
+ *
+ * Added 2026-12-31 because nothing carried it: two services each defaulted to the
+ * same literal, and an outbound message that needs a /u/<code> link had no single
+ * value to read. `NEXT_PUBLIC_SITE_URL` wins when it is set; the default is the
+ * production address, not a placeholder. Read it as `SiteConfig.siteUrl`.
+ */
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://sierra-estates.net').replace(/\/+$/, '');
+
 export const SiteConfig = {
+  siteUrl: SITE_URL,
   branding: {
     // PHASE 1: the active display brand is exactly "Sierra Estates" (was the
     // blended "Sierra Blu Realty / Sierra Estates"). The legally registered  // brand-ok: describes the rename itself
@@ -34,13 +45,32 @@ export const SiteConfig = {
     // without authoritative evidence.
     name: "Sierra Estates",
     legalName: "Sierra Blu Realty & Sierra Estates Real Estate Investment",  // brand-ok: the legally registered entity name; changing it needs authoritative evidence
-    tagline: "Beyond Brokerage — Smarter Decisions, AI-Driven.",
+    tagline: "BEST DECISIONS, AI-DRIVEN.",
     foundedIn: "2026",
     palette: {
-      navy: "#0A1628",
-      gold: "#C9A84C",
-      ivory: "#F4F0E8",
-      sierraBlue: "#BFDAF7",
+      navy: "#0B192C",
+      gold: "#C49A45",
+      ivory: "#F7F8F9",
+      sierraBlue: "#00AEFF",
+      light: {
+        canvas: "#F7F8F9",
+        surface: "#FFFFFF",
+        primary: "#004274",
+        accent: "#00AEFF",
+        gold: "#C49A45",
+      },
+      dark: {
+        canvas: "#0B192C",
+        surface: "#13243A",
+        primary: "#1E4E79",
+        accent: "#38BDF8",
+        gold: "#D4AF5A",
+      },
+    },
+    social: {
+      facebook: "https://www.facebook.com/profile.php?id=61566075699031",
+      whatsappChannel: "https://whatsapp.com/channel/0029VbBLhcR2ER6bGJ2HXV41",
+      whatsappGroup: "https://chat.whatsapp.com/D6AExC2APpoArzhYkmns5i",
     },
     fonts: {
       headings: "Playfair Display, serif",

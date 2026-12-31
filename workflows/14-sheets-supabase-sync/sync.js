@@ -1,4 +1,5 @@
 'use strict';
+const { normalizePhone: normalizePhoneCanonical } = require('../lib/phone-utils');
 /**
  * Workflow 14: Sheets ↔ Supabase Two-Way Responsive Sync (Mission 3).
  * ─────────────────────────────────────────────────────────────────────────────
@@ -60,6 +61,7 @@ loadWorkflowEnv(path.join(__dirname, '..'));
 
 const validation = require('../lib/listing-validation');
 const { dedupKey } = require('../lib/dedup-index');
+const egressBreaker = require('../lib/egress-circuit-breaker');
 
 // Unset means DRY now. It used to mean live: WF_DRY_RUN unset fell through to
 // '0', '0' matched the not-dry list, and a run that had a credential cleared the
@@ -74,6 +76,7 @@ const WRITE_URL = (process.env.WF_SHEET_WRITE_URL || '').trim();
 const WRITE_SECRET = (process.env.WF_SHEET_WRITE_SECRET || '').trim();
 const APPS_SCRIPT_MAX_ROWS = parseInt(process.env.APPS_SCRIPT_MAX_ROWS || '250', 10);
 const STATE_DIR = process.env.WF_STATE_DIR || path.join(__dirname, '..', '.state');
+const HASH_CACHE_FILE = path.join(STATE_DIR, 'sheets-supabase-sync-hashes.json');
 
 // allowDefault:false keeps this writer fail-closed (no SUPABASE_URL, no run);
 // the alias chain itself lives in config/sierra-config.cjs.
@@ -302,7 +305,7 @@ async function readPublicSheetCsv(opts = {}) {
   const fetchImpl = opts.fetchImpl || globalThis.fetch;
   if (typeof fetchImpl !== 'function') return [];
 
-  const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&gid=${encodeURIComponent(gid)}`;
+  const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&gid=${encodeURIComponent(gid)}&headers=1`;
   try {
     const res = await fetchImpl(url, {
       redirect: 'follow',
@@ -485,15 +488,9 @@ function firstDefined(obj, keys) {
   return undefined;
 }
 
+/** The one rule (workflows/lib/phone-utils.js): canonical Egyptian mobile or ''. */
 function normalizeEgyptPhoneLocalOrE164(raw) {
-  if (!raw || String(raw).trim() === 'NULL') return undefined;
-  let d = String(raw).replace(/\D/g, '');
-  if (!d) return undefined;
-  if (d.startsWith('0020') && d.length === 14) d = d.slice(4);
-  else if (d.startsWith('20') && d.length === 12) d = d.slice(2);
-  if (d.startsWith('0') && d.length === 11 && /^01[0125]/.test(d)) return `+20${d.slice(1)}`;
-  if (d.length === 10 && /^1[0125]/.test(d)) return `+20${d}`;
-  return String(raw).trim();
+  return normalizePhoneCanonical(raw) || '';
 }
 
 function sheetRowToRecord(headerRow, row) {
@@ -515,7 +512,10 @@ function sheetRowToRecord(headerRow, row) {
   rec.Furnishing = firstDefined(raw, ['Furnishing']);
   rec.Owner_Name_Internal = firstDefined(raw, ['Owner_Name_Internal', 'Contact Name', 'Owner_Name']);
   const phoneVal = firstDefined(raw, ['Owner_Mobile_Internal', 'Phone', 'Mobile', 'owner_phone']);
-  rec.Owner_Mobile_Internal = normalizeEgyptPhoneLocalOrE164(phoneVal) || phoneVal;
+  // Never the raw value: a phone that cannot become a canonical Egyptian
+  // mobile is not stored as one. The raw cell is still in `rec` (and therefore
+  // in raw_data) as the evidence a person needs to fix it.
+  rec.Owner_Mobile_Internal = normalizeEgyptPhoneLocalOrE164(phoneVal);
   rec.Advertiser_Type = firstDefined(raw, ['Advertiser Type', 'Advertiser_Type']);
   rec.Media_Links = firstDefined(raw, ['Media_Links', 'Photo URLs']);
   rec.Notes = firstDefined(raw, ['Notes', 'Description']);
@@ -695,11 +695,39 @@ async function main() {
   }
 
   log(`sync start${DRY_RUN ? ' (DRY-RUN)' : ''}${useAppsScript ? ' (AppsScript-fallback)' : ctx ? '' : ' (local-mirror-fallback)'} — master=${MASTER_TAB} real=${REAL_TAB} batch=${BATCH_SIZE}`);
+  const circuit = egressBreaker.getCircuitState(STATE_DIR);
+  if (circuit.open) {
+    log(`SKIPPED — Supabase egress circuit OPEN until ${circuit.until} (${circuit.reason})`);
+    console.log(`SUMMARY ${JSON.stringify({ ...summary, skippedCircuitOpen: true })}`);
+    process.exit(0);
+  }
   if (ctx && !DRY_RUN) await ensureTabs(ctx);
 
-  // 1. Load both sides.
-  const dbRows = client ? await withBackoff(() => loadDbListings(client), 'db-load') : [];
+  // 1. Load both sides (with immediate egress circuit-breaker trip on 402/429/exceed_egress_quota).
+  let dbRows = [];
+  if (client) {
+    try {
+      dbRows = await withBackoff(() => loadDbListings(client), 'db-load');
+    } catch (err) {
+      const det = egressBreaker.detectEgressQuotaError(err?.status || err?.httpStatus, err?.message || err);
+      if (det.tripped) {
+        await egressBreaker.tripCircuit({ source: 'sheets-supabase-sync', status: err?.status || 402, detail: err?.message, stateDir: STATE_DIR });
+        summary.errors++;
+        console.log(`SUMMARY ${JSON.stringify({ ...summary, circuitTripped: true })}`);
+        process.exit(1);
+      }
+      throw err;
+    }
+  }
   const sheetRaw = ctx ? await readTab(ctx, MASTER_TAB) : await readPublicSheetCsv();
+  const sheetHash = egressBreaker.computeSheetDigest(sheetRaw);
+  const hashCache = egressBreaker.loadSyncHashCache(HASH_CACHE_FILE);
+  if (hashCache.sheetHash && hashCache.sheetHash === sheetHash && !DRY_RUN) {
+    log('No sheet delta since last sync_hash — skipping writes to preserve Supabase egress');
+    summary.skippedUnchanged = Math.max(0, sheetRaw.length - 1);
+    console.log(`SUMMARY ${JSON.stringify(summary)}`);
+    process.exit(0);
+  }
   summary.dbRows = dbRows.length;
   const header = sheetRaw[0] || MASTER_HEADERS;
   const sheetRecs = sheetRaw.slice(1).map((r) => sheetRowToRecord(header, r));
@@ -821,9 +849,28 @@ async function main() {
       }, `db-update:${i}`);
       summary.sheetToDb += chunk.length;
     } catch (e) {
+      const det = egressBreaker.detectEgressQuotaError(e?.status || e?.httpStatus, e?.message || e);
+      if (det.tripped) {
+        await egressBreaker.tripCircuit({ source: 'sheets-supabase-sync', status: e?.status || 402, detail: e?.message, stateDir: STATE_DIR });
+        summary.errors++;
+        log(`db update chunk ${i} tripped egress circuit breaker: ${det.reason}`);
+        break;
+      }
       summary.errors++;
       log(`db update chunk ${i} failed: ${e.message}`);
     }
+  }
+  if (summary.errors === 0 && !DRY_RUN) {
+    const nextRows = {};
+    for (const rec of sheetRecs) {
+      const k = codeOf(rec);
+      if (k) nextRows[k] = egressBreaker.computeDeltaRowHash(rec);
+    }
+    egressBreaker.saveSyncHashCache(HASH_CACHE_FILE, {
+      updatedAt: new Date().toISOString(),
+      sheetHash,
+      rows: nextRows,
+    });
   }
 
   // 3. Supabase → Sheets: full ledger rewrite (DB is the merge master for

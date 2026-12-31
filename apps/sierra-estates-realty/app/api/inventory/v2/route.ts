@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSupabase } from '@sierra-estates/db';
 import { mapPublicInventoryPage } from '@/lib/inventory/public-page-map';
 import { PUBLIC_SURFACE_STATUSES } from '@/lib/inventory/public-surface';
-import { isListingExpired } from '@/lib/inventory/freshness';
+import { isListingGone } from '@/lib/inventory/freshness';
 export const runtime = 'nodejs';
 // Public columns only. RLS and explicit publication predicates both apply.
 const COLUMNS = 'id,ref_id,code,sbr_code,title,title_ar,compound,location_area,city,property_type,deal_type,price,price_currency,bedrooms,bathrooms,area_sqm,status,description,description_ar,finishing_type,furnishing_status,agent_name,amenities,images,img,tag,ai_score,latitude,longitude,featured,is_hot_deal,source_channel,pf_reference_number,publish_to_client,updated_at,published_at,reconfirmed_at';
@@ -120,9 +120,9 @@ export async function GET(request: Request) {
       // Staff moderation (2026-12-22): a row switched off for clients is not
       // served, whatever the publish gate says.
       && u.publishToClient !== false
-      // The 30-day clock (2026-12-25), the same rule the page applies. The
-      // cursor still derives from raw rows, so a page can come back short.
-      && !isListingExpired(u));
+      // Gone, not old (owner ruling, 2026-12-30): a row the owner has marked
+      // sold, rented or withdrawn leaves the feed; an old ad does not.
+      && !isListingGone(u));
     const nextCursor = more && raw.length ? Buffer.from(JSON.stringify({ signature, after: raw[raw.length - 1].id })).toString('base64url') : null;
     const body = JSON.stringify({ schemaVersion: 2, source: 'supabase', generatedAt: new Date().toISOString(), units, pageCount: units.length, scannedRows: raw.length, nextCursor, traversalComplete: !more, snapshotConsistent: false, endOfPage: 'inventory-v2-complete' });
     const bytes = new TextEncoder().encode(body).byteLength;

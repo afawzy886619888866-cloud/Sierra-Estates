@@ -22,7 +22,7 @@ import { isClientPublished, isPublishableCode, PUBLIC_SURFACE_STATUSES } from '@
 import { isPriceImpossible } from '@/lib/server/price-sanity';
 import { readSheetJson, readSnapshotJson, type SheetUnitRow } from '@/lib/server/inventory-snapshot';
 import { listingPhotoLinks } from '@/lib/inventory/photo-links';
-import { isListingExpired } from '@/lib/inventory/freshness';
+import { isListingGone } from '@/lib/inventory/freshness';
 import type { InventoryUnit } from '@/lib/inventory/types';
 import {
   DEFAULT_SHOW,
@@ -412,14 +412,14 @@ export async function readCatalogueFromDatabase(): Promise<
     // photographed units onto the page, the rest to the sheet list.
     const withPhoto = mapped.filter((u) => listingPhotoLinks(u.img, u.images).length > 0);
     const sheet = mapped.filter((u) => listingPhotoLinks(u.img, u.images).length === 0);
-    // THE 30-DAY CLOCK (2026-12-25). The grid carries a listing only while it
-    // is inside its freshness window: the later of "went live" and "a person
-    // last confirmed it is still available" (lib/inventory/freshness.ts).
-    // Applied on the same read that feeds the count and the cards, so the
-    // number the page prints and the cards it draws cannot disagree. An expired
-    // unit is not deleted or re-statused; it simply stops being served.
+    // GONE, NOT OLD (owner ruling, 2026-12-30). The grid carries a listing until
+    // the owner says the unit is gone - sold, rented, unavailable, off-market,
+    // archived or withdrawn - and not merely because its ad is old. Applied on
+    // the same read that feeds the count and the cards, so the number the page
+    // prints and the cards it draws cannot disagree. The date is still shown; an
+    // aged ad is a prompt to re-confirm, not a reason to hide a live unit.
     const entry = {
-      units: withPhoto.filter((u) => !isListingExpired(u)),
+      units: withPhoto.filter((u) => !isListingGone(u)),
       sheet,
       source: 'database' as const,
       expiresAt: Date.now() + CACHE_TTL_MS,
@@ -506,6 +506,79 @@ export function unitHasPhoto(unit: InventoryUnit): boolean {
   return listingPhotoLinks(unit.img, unit.images).length > 0;
 }
 
+/**
+ * Is this unit still servable right now? ONE lookup for the ids about to be
+ * drawn, keyed on the primary key, returning only the ids that are still
+ * PUBLISHABLE and available. Sheet rows carry no detail page and are not asked.
+ *
+ * FAILS OPEN: if the check itself fails, the page keeps the units it has. A
+ * dead link is the smaller harm next to a page that hides a live catalogue
+ * because one lookup timed out; the failure is logged either way.
+ */
+async function servableIds(ids: string[]): Promise<Set<string> | null> {
+  if (ids.length === 0) return new Set();
+  try {
+    const db = getSupabase();
+    const result = await db
+      .from('listings')
+      .select('id')
+      .in('id', ids)
+      .in('status', [...PUBLIC_SURFACE_STATUSES])
+      .eq('publish_status', 'PUBLISHABLE');
+    if (result.error || !Array.isArray(result.data)) return null;
+    return new Set((result.data as Array<{ id?: string | null }>).map((r) => String(r?.id ?? '')));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Draw `show` units, skipping any whose detail page would 404, and pull the
+ * next candidates from the snapshot so the page still fills.
+ *
+ * At most MAX_CHECK_ROUNDS lookups per render: a snapshot that is almost
+ * entirely stale then costs three small reads, not one per card.
+ */
+const MAX_CHECK_ROUNDS = 3;
+
+async function drawServable(
+  matched: InventoryUnit[],
+  show: number,
+): Promise<{ drawn: InventoryUnit[]; dropped: string[] }> {
+  const drawn: InventoryUnit[] = [];
+  const dropped: string[] = [];
+  let cursor = 0;
+  let rounds = 0;
+  while (drawn.length < show && cursor < matched.length) {
+    const take = matched.slice(cursor, cursor + Math.max(show - drawn.length, 1));
+    cursor += take.length;
+    const linked = take.filter((u) => unitHasPhoto(u)).map((u) => String(u.id));
+    let live: Set<string> | null = null;
+    if (linked.length > 0 && rounds < MAX_CHECK_ROUNDS) {
+      live = await servableIds(linked);
+      rounds += 1;
+    }
+    for (const unit of take) {
+      // No lookup (rounds exhausted, or the check failed) means the unit is
+      // kept: the page never shrinks because a read did not happen.
+      if (live && unitHasPhoto(unit) && !live.has(String(unit.id))) {
+        dropped.push(String(unit.id));
+        continue;
+      }
+      drawn.push(unit);
+    }
+    if (linked.length === 0) break;
+  }
+  if (dropped.length > 0) {
+    // Readable in the Worker log (`wrangler tail`), so the next stale snapshot
+    // is a number to look at rather than something found by clicking links.
+    console.warn(
+      `[properties] dropped ${dropped.length} unit(s) the catalogue no longer serves: ${dropped.join(', ')}`,
+    );
+  }
+  return { drawn, dropped };
+}
+
 export async function queryProperties(filters: PropertyFilters): Promise<PropertyQueryResult> {
   const catalogue = await readCatalogue();
   if ('error' in catalogue) {
@@ -538,7 +611,21 @@ export async function queryProperties(filters: PropertyFilters): Promise<Propert
   // is ~13,300 units, and shipping all of them to a client component would put
   // megabytes in every page load. `show` is already in the URL, so "show more"
   // is a link the server answers like any other filter change.
-  const drawn = matched.slice(0, filters.show);
+  //
+  // THE PAGE NEVER LINKS A UNIT IT CANNOT SERVE (2026-12-31). The snapshot is a
+  // day old at worst, and the four tests above are re-applied to it because a
+  // unit can move under it. They cannot catch the one thing that moved most
+  // often: the publish gate holding a unit back after the snapshot was built.
+  // On 2026-12-31, 97 of the 181 units in the live snapshot answered 404 for
+  // exactly that reason. So the handful of units about to be drawn are checked
+  // against the database in ONE indexed lookup, and a unit the catalogue no
+  // longer serves is dropped. That is ~18 ids per render, not the full-table
+  // read the 2026-12-28 change removed, and it does not touch the gate.
+  //
+  // The page is not silently thinned: candidates keep coming from the snapshot
+  // until `show` units are drawn or the list runs out, so a visitor sees a full
+  // page rather than four cards and a gap.
+  const { drawn } = await drawServable(matched, filters.show);
 
   // Facets are counted on the whole published catalogue: an option that exists
   // but has nothing under the current filter is still a true option, and the

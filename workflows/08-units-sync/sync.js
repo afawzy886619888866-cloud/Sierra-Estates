@@ -2,6 +2,7 @@
 const { loadWorkflowEnv } = require('../lib/google-sheets'); loadWorkflowEnv(require('path').join(__dirname, '..'));
 const { readSheetRows } = require('../lib/sheet-read');
 const { evaluatePriceSanity, buildGateHistoryEntry, priceGateAction } = require('../lib/price-sanity');
+const { normalizePhone } = require('../lib/phone-utils');
 /**
  * Workflow 08: Units Sync — real Sierra Estates inventory sheet → Supabase
  * ────────────────────────────────────────────────────────────────────────
@@ -66,7 +67,11 @@ const { evaluatePriceSanity, buildGateHistoryEntry, priceGateAction } = require(
  */
 const crypto = require('crypto');
 const { requestJson } = require('../lib/gateway-client'); // Supabase REST calls
+const egressBreaker = require('../lib/egress-circuit-breaker');
 const { MASTER, supabase } = require('../../config/sierra-config.cjs');
+const path = require('path');
+const STATE_DIR = process.env.WF_STATE_DIR || path.join(__dirname, '..', '.state');
+const HASH_CACHE_FILE = path.join(STATE_DIR, 'units-sync-hashes.json');
 
 // Workbook and tab come from config/sierra.config.json (config/sierra-config.cjs);
 // UNITS_SHEET_ID / UNITS_SHEET_GID still override them. Before 2026-12-26 this
@@ -399,7 +404,10 @@ function rowToListing(row) {
     sync_source: 'sheets-units',
     source_channel: 'sheets',
     owner_name: get('Name', 'name', 'Contact Name', 'Contact name') || null,
-    owner_phone: get('Mobile', 'mobile', 'Mobile Number', 'Mobile number', 'Phone', 'Phone Number') || null,
+    // One rule (workflows/lib/phone-utils.js). A value that is not a canonical
+    // Egyptian mobile is stored as NULL, not as itself: a listing with no
+    // sendable number is honest, a listing with 1004006170 is a dial to +1….
+    owner_phone: normalizePhone(get('Mobile', 'mobile', 'Mobile Number', 'Mobile number', 'Phone', 'Phone Number')) || null,
     amenities: [],
     raw_data: { ...row, _price_parse: priceParse },
     updated_at: new Date().toISOString(),
@@ -450,7 +458,17 @@ async function syncChunk(listings) {
     `${SB_URL}/rest/v1/listings?select=id,code,dupe_check_hash,status,price,publish_status,status_history&or=(code.in.(${encodeURIComponent(codes)}),dupe_check_hash.in.(${encodeURIComponent(hashes)}))`,
     { headers: sbHeaders(), timeoutMs: 20000 }
   );
-  if (!probe.ok) throw new Error(`existing read HTTP ${probe.status}: ${JSON.stringify(probe.data).slice(0, 200)}`);
+  if (!probe.ok) {
+    const det = egressBreaker.detectEgressQuotaError(probe.status, probe.data);
+    if (det.tripped) {
+      await egressBreaker.tripCircuit({ source: 'units-sync', status: probe.status, detail: probe.data, stateDir: STATE_DIR });
+      const err = new Error(`egress_circuit_tripped: ${det.reason}`);
+      err.circuitOpen = true;
+      err.httpStatus = probe.status;
+      throw err;
+    }
+    throw new Error(`existing read HTTP ${probe.status}: ${JSON.stringify(probe.data).slice(0, 200)}`);
+  }
 
   const existingMap = new Map();
   for (const r of (probe.data || [])) {
@@ -529,7 +547,17 @@ async function syncChunk(listings) {
       `${SB_URL}/rest/v1/listings?id=eq.${existing.id}`,
       { method: 'PATCH', headers: sbHeaders({ Prefer: 'return=minimal' }), body: updatePayload, timeoutMs: 20000 }
     );
-    if (!p.ok) throw new Error(`update HTTP ${p.status}: ${JSON.stringify(p.data).slice(0, 200)}`);
+    if (!p.ok) {
+      const det = egressBreaker.detectEgressQuotaError(p.status, p.data);
+      if (det.tripped) {
+        await egressBreaker.tripCircuit({ source: 'units-sync', status: p.status, detail: p.data, stateDir: STATE_DIR });
+        const err = new Error(`egress_circuit_tripped: ${det.reason}`);
+        err.circuitOpen = true;
+        err.httpStatus = p.status;
+        throw err;
+      }
+      throw new Error(`update HTTP ${p.status}: ${JSON.stringify(p.data).slice(0, 200)}`);
+    }
     updated++;
   }
   if (fresh.length) {
@@ -539,7 +567,17 @@ async function syncChunk(listings) {
       `${SB_URL}/rest/v1/listings`,
       { method: 'POST', headers: sbHeaders({ Prefer: 'return=minimal' }), body: insertBody, timeoutMs: 20000 }
     );
-    if (!ins.ok) throw new Error(`insert HTTP ${ins.status}: ${JSON.stringify(ins.data).slice(0, 200)}`);
+    if (!ins.ok) {
+      const det = egressBreaker.detectEgressQuotaError(ins.status, ins.data);
+      if (det.tripped) {
+        await egressBreaker.tripCircuit({ source: 'units-sync', status: ins.status, detail: ins.data, stateDir: STATE_DIR });
+        const err = new Error(`egress_circuit_tripped: ${det.reason}`);
+        err.circuitOpen = true;
+        err.httpStatus = ins.status;
+        throw err;
+      }
+      throw new Error(`insert HTTP ${ins.status}: ${JSON.stringify(ins.data).slice(0, 200)}`);
+    }
     inserted = fresh.length;
   }
   return { inserted, updated };
@@ -547,7 +585,13 @@ async function syncChunk(listings) {
 
 async function main() {
   assertConfigured();
-  console.log(`units-sync: starting → sheet ${SHEET_ID} gid ${SHEET_GID}`);
+  const circuit = egressBreaker.getCircuitState(STATE_DIR);
+  if (circuit.open) {
+    console.log(`units-sync: SKIPPED — Supabase egress circuit open until ${circuit.until} (${circuit.reason})`);
+    console.log(`SUMMARY ${JSON.stringify({ ...summary, skippedCircuitOpen: true })}`);
+    process.exit(0);
+  }
+  console.log(`units-sync: starting (4h delta sync_hash) → sheet ${SHEET_ID} gid ${SHEET_GID}`);
 
   const { headers, rows } = await fetchSheetRows();
   summary.rows = rows.length;
@@ -562,9 +606,32 @@ async function main() {
   summary.validUnits = listings.length;
   console.log(`units-sync: ${listings.length} valid units (${summary.skippedNoCode} rows without Code skipped)`);
 
+  // Delta filter using deterministic sync_hash cache (0 Supabase calls for unchanged rows)
+  const cache = egressBreaker.loadSyncHashCache(HASH_CACHE_FILE);
+  const sheetHash = egressBreaker.computeSheetDigest(rows);
+  const nextHashes = {};
+  const deltaListings = [];
+  summary.skippedUnchanged = 0;
+  for (const l of listings) {
+    const key = l.code || l.dupe_check_hash;
+    const h = egressBreaker.computeDeltaRowHash(l);
+    nextHashes[key] = h;
+    if (cache.rows[key] === h) {
+      summary.skippedUnchanged++;
+    } else {
+      deltaListings.push(l);
+    }
+  }
+  if (sheetHash && cache.sheetHash === sheetHash && deltaListings.length === 0) {
+    console.log(`units-sync: no delta changes (sheetHash unchanged, ${summary.skippedUnchanged} rows skipped)`);
+    console.log(`SUMMARY ${JSON.stringify(summary)}`);
+    process.exit(0);
+  }
+  console.log(`units-sync: delta=${deltaListings.length} changed/new, ${summary.skippedUnchanged} unchanged skipped`);
+
   const CHUNK = 100;
-  for (let i = 0; i < listings.length; i += CHUNK) {
-    const chunk = listings.slice(i, i + CHUNK);
+  for (let i = 0; i < deltaListings.length; i += CHUNK) {
+    const chunk = deltaListings.slice(i, i + CHUNK);
     try {
       const { inserted, updated } = await syncChunk(chunk);
       summary.inserted = (summary.inserted || 0) + inserted;
@@ -573,8 +640,15 @@ async function main() {
     } catch (err) {
       summary.errors += chunk.length;
       console.error(`units-sync: chunk ${Math.floor(i / CHUNK)} failed: ${err.message}`);
-      if (err.httpStatus === 401 || err.httpStatus === 403) break; // key problem — stop
+      if (err.circuitOpen || err.httpStatus === 401 || err.httpStatus === 403 || err.httpStatus === 402 || err.httpStatus === 429) break;
     }
+  }
+  if (summary.errors === 0) {
+    egressBreaker.saveSyncHashCache(HASH_CACHE_FILE, {
+      updatedAt: new Date().toISOString(),
+      sheetHash,
+      rows: nextHashes,
+    });
   }
 
   console.log(`SUMMARY ${JSON.stringify(summary)}`);

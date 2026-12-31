@@ -45,6 +45,7 @@ import {
   EasyListingValidationError,
 } from '@/lib/server/easy-listing';
 import { intakeGaps, intakeGapListAr } from '@/lib/inventory/intake-specs';
+import { StorageService } from '@/lib/services/StorageService';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -57,6 +58,16 @@ const easyListingSchema = z.object({
   // anywhere → loud 400 from parseEasyListing.
   phone: z.string().min(8, 'phone (التليفون) is required').max(30).optional(),
   details: z.string().min(5, 'details (تفاصيل الوحدة) must be at least 5 characters').max(4000),
+  photos: z
+    .array(
+      z.object({
+        base64: z.string().min(10),
+        mimeType: z.string().default('image/jpeg'),
+        name: z.string().optional(),
+      }),
+    )
+    .max(12)
+    .optional(),
 });
 
 /** Arabic photo-request message the bot sends the broker (role-only copy). */
@@ -113,6 +124,25 @@ export async function POST(request: Request) {
   const payload = toPayload(r);
   const now = new Date().toISOString();
 
+  const uploadedPhotos: string[] = [];
+  if (parsed.data.photos?.length) {
+    for (let i = 0; i < parsed.data.photos.length; i++) {
+      const p = parsed.data.photos[i];
+      try {
+        const url = await StorageService.uploadPropertyMedia(
+          r.internal_code,
+          p.base64,
+          p.mimeType || 'image/jpeg',
+          p.name || `easy-${i}.jpg`,
+          i,
+        );
+        if (url) uploadedPhotos.push(url);
+      } catch (err) {
+        logger.warn('[EASY_LISTING] R2 photo upload failed:', err);
+      }
+    }
+  }
+
   const base = {
     ok: true as const,
     internal_code: r.internal_code,
@@ -121,12 +151,8 @@ export async function POST(request: Request) {
     parse_warnings: r.parse_warnings,
     ads: r.ads,
     payload,
-    // THE INTAKE RULE (owner decision, 2026-12-28). This form takes a pasted
-    // post and has no photo field at all, so the answer is not a refusal — it
-    // is the list of what this unit still needs before it can publish, said at
-    // the moment it is added. The unit is staged, never published: the publish
-    // gate refuses a row with no photo and no bedroom count.
-    missing_specs: intakeGaps({ photos: 0, bedrooms: r.property_details.bedrooms }),
+    uploaded_photos: uploadedPhotos,
+    missing_specs: intakeGaps({ photos: uploadedPhotos.length, bedrooms: r.property_details.bedrooms }),
   };
 
   /* ── AGENT / OWNER → MAIN_INVENTORY (public.listings, Pending Review) ── */
@@ -156,6 +182,9 @@ export async function POST(request: Request) {
         : { pricePerSqm: Math.round(d.price_egp! / Math.max(1, d.area_m2 ?? 1)) }),
       status: LISTING_STATUS_PENDING_REVIEW,
       description: parsed.data.details,
+      ...(uploadedPhotos.length > 0
+        ? { images: uploadedPhotos, photos: uploadedPhotos, img: uploadedPhotos[0], photoCount: uploadedPhotos.length }
+        : {}),
       // AGENT rows keep the agent name; OWNER rows use the owner columns.
       ...(r.role === 'AGENT'
         ? { agentName: r.uploader_name }

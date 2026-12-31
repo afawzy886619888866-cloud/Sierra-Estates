@@ -143,10 +143,11 @@ describe('POST /api/admin/listings/photos', () => {
       expect(res.status).toBe(200);
       expect(body.url).toBe('https://media.supabase.co/property-media/properties/listing-1/abc.jpg');
       expect(uploadMock).toHaveBeenCalledWith(
-        'listing-1',
+        'NC-MIV-APT-F2-175M',
         expect.any(String), // base64 body
         'image/jpeg',
-        'unit-photo.jpg'
+        'unit-photo.jpg',
+        1
       );
       expect(updateRecordMock).toHaveBeenCalledWith(
         'listings',

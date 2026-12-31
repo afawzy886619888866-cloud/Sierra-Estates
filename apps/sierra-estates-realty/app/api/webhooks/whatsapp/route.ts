@@ -708,6 +708,36 @@ async function handleWhatsAppWebhook(req: NextRequest) {
         }
       }
 
+      // 2a. LEILA + OPENCLAW PRIMARY/FALLBACK (line-2 live clients ONLY, shared client_memory).
+      // Owner outreach lines (line-6/line-7) are hard-blocked inside handleLine2ConciergeWithFailover.
+      const businessNum = String(
+        body.to ||
+        body.To ||
+        body.entry?.[0]?.changes?.[0]?.value?.metadata?.display_phone_number ||
+        '',
+      );
+      if (process.env.LEILA_LINE2_ENABLED === 'true' && isLeilaAllowedChannel(openwaSessionId, businessNum)) {
+        const leilaResult = await handleLine2ConciergeWithFailover({
+          sessionId: openwaSessionId || 'line-2',
+          businessNumber: businessNum,
+          clientPhone: String(sender),
+          message,
+        });
+        if (leilaResult.handled && leilaResult.replyText) {
+          const sent = await sendWhatsAppReply(String(sender), leilaResult.replyText, {
+            sessionId: openwaSessionId || 'line-2',
+          });
+          return NextResponse.json({
+            status: 'handled',
+            handledBy: leilaResult.activeAgent || 'leila',
+            failoverTriggered: Boolean(leilaResult.failoverTriggered),
+            skillUsed: leilaResult.skillUsed,
+            sent,
+            processed_at: new Date().toISOString(),
+          });
+        }
+      }
+
       // 2b. HERMES — optional owner-PC reply agent. Existing opt-out,
       // owner-reply and viewing handlers above retain priority. Shadow only
       // records inbound work; live intercepts here so no second bot answers.

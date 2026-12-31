@@ -261,9 +261,15 @@ export async function GET() {
     }
 
     const city = deriveCity(compound, u.city);
-    const images = [u.img || u.photoUrl || '', ...(Array.isArray(u.images) ? u.images : [])]
-      .filter(Boolean)
-      .slice(0, 10);
+    const rawImages = [u.img || u.photoUrl || '', ...(Array.isArray(u.images) ? u.images : [])]
+      .filter(Boolean);
+    const images = Array.from(
+      new Set(
+        rawImages
+          .map((img) => migrateMediaUrl(img))
+          .filter((img): img is string => Boolean(img) && !isSupabaseStorageUrl(img)),
+      ),
+    ).slice(0, 10);
 
     xml += `  <property>\n`;
     xml += `    <reference_number>${xmlEscape(reference)}</reference_number>\n`;

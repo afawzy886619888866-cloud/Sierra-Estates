@@ -25,7 +25,7 @@
 const { createSheetsClient, resolveGoogleCredentials } = require('./google-sheets');
 
 const gvizUrl = (spreadsheetId, gid) =>
-  `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&gid=${gid}`;
+  `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&gid=${gid}&headers=1`;
 
 /** gid (the number in the sheet URL) → the tab title the Sheets API wants. */
 async function resolveSheetTabTitle(sheets, spreadsheetId, gid) {

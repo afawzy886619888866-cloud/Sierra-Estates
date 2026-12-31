@@ -28,7 +28,7 @@ on:
       bucket:
         description: 'Bucket name'
         type: string
-        default: 'sierra-estates-media'
+        default: 'property-media'
       limit:
         description: 'Upload at most this many photos (0 = all)'
         type: string
@@ -109,43 +109,23 @@ jobs:
           BUCKET: ${{ inputs.bucket }}
           LIMIT: ${{ inputs.limit }}
         run: |
-          set -uo pipefail
-          n=0; ok=0; failed=0
-          : > /tmp/uploaded.json
-          echo '{' >> /tmp/uploaded.json
-          first=1
-          while IFS= read -r line; do
-            if [ "${LIMIT}" != "0" ] && [ "$n" -ge "${LIMIT}" ]; then break; fi
-            n=$((n+1))
-            source=$(printf '%s' "$line" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).source))')
-            key=$(printf '%s' "$line" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).key))')
-            file="/tmp/photo-${n}"
-            if ! curl -sSfL --max-time 60 -o "$file" "$source"; then
-              echo "download failed: ${source}"; failed=$((failed+1)); continue
-            fi
-            if npx --yes wrangler@4 r2 object put "${BUCKET}/${key}" --file "$file" --remote >/dev/null 2>&1; then
-              ok=$((ok+1))
-              if [ "$first" = "1" ]; then first=0; else echo ',' >> /tmp/uploaded.json; fi
-              node -e 'const s=process.argv[1],k=process.argv[2];process.stdout.write(JSON.stringify(s)+":"+JSON.stringify(k))' "$source" "$key" >> /tmp/uploaded.json
-            else
-              echo "upload failed: ${source}"; failed=$((failed+1))
-            fi
-          done < /tmp/plan.jsonl
-          echo '}' >> /tmp/uploaded.json
-          echo "uploaded ${ok}, failed ${failed}, attempted ${n}"
-          node -e 'const m=require("/tmp/uploaded.json");console.log("map entries:",Object.keys(m).length)'
+          set -euo pipefail
+          node ops/r2/upload.mjs \
+            --plan /tmp/plan.jsonl \
+            --out /tmp/uploaded.json \
+            --bucket "${BUCKET}" \
+            --limit "${LIMIT}" \
+            --concurrency 4 | tee /tmp/upload-summary.txt
+          SUMMARY=$(cat /tmp/upload-summary.txt)
           {
             echo "### R2 migrate"
-            echo "uploaded ${ok}, failed ${failed}, attempted ${n}"
-            echo "Copy this into apps/sierra-estates-realty/lib/media/uploaded.json:"
-            echo '```json'
-            cat /tmp/uploaded.json
-            echo '```'
+            echo "${SUMMARY}"
+            echo "Download the \`uploaded-json\` artifact to commit \`apps/sierra-estates-realty/lib/media/uploaded.json\`."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the map as an artifact
         if: ${{ !inputs.dry_run }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: uploaded-json
           path: /tmp/uploaded.json

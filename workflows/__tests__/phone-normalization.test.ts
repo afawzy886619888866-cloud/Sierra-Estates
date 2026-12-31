@@ -1,9 +1,25 @@
 import { describe, it, expect } from 'vitest';
-import { normalizePhone, normalizeChatId, toWesternDigits } from '../lib/phone-utils';
+import {
+  normalizePhone,
+  normalizePhoneLoose,
+  normalizePhoneDetailed,
+  normalizeChatId,
+  toWesternDigits,
+  toLocalPhone,
+  phoneGateDecision,
+} from '../lib/phone-utils';
 
-describe('Phone Normalization & Edge Cases', () => {
-  it('converts Arabic-Indic digits to Western numerals', () => {
+/**
+ * The rule changed on 2026-12-30: only a canonical Egyptian mobile
+ * (201[0125]xxxxxxxx) is a sendable number. Everything else — a WhatsApp LID, a
+ * foreign number, a 10-digit value whose leading 0 was eaten — is refused with a
+ * reason and goes to review. `normalizePhoneLoose` keeps the old permissive
+ * behaviour for matching only.
+ */
+describe('Phone normalization — the one rule', () => {
+  it('converts Arabic-Indic and Persian digits to Western numerals', () => {
     expect(toWesternDigits('٠١٠١٢٣٤٥٦٧٨')).toBe('01012345678');
+    expect(toWesternDigits('۰۱۰۱۲۳۴۵۶۷۸')).toBe('01012345678');
     expect(normalizePhone('٠١٠١٢٣٤٥٦٧٨')).toBe('201012345678');
   });
 
@@ -14,56 +30,78 @@ describe('Phone Normalization & Edge Cases', () => {
     expect(normalizePhone('01512345678')).toBe('201512345678');
   });
 
-  it('handles Excel stripped leading 0 (10-digit numbers: 10, 11, 12, 15)', () => {
+  it('restores the country code on a numeric cell that ate the leading 0', () => {
     expect(normalizePhone('1012345678')).toBe('201012345678');
     expect(normalizePhone('1123456789')).toBe('201123456789');
     expect(normalizePhone('1234567890')).toBe('201234567890');
     expect(normalizePhone('1512345678')).toBe('201512345678');
   });
 
-  it('preserves valid 12-digit Egyptian numbers already starting with 20', () => {
+  it('leaves a canonical number alone', () => {
     expect(normalizePhone('201012345678')).toBe('201012345678');
     expect(normalizePhone('+201012345678')).toBe('201012345678');
     expect(normalizePhone('00201012345678')).toBe('201012345678');
+    expect(normalizePhone('201012345678@c.us')).toBe('201012345678');
   });
 
-  it('fixes duplicate country code: 202010... (14 digits) -> 2010...', () => {
+  it('collapses duplicated prefixes: 20201…, 2201…, 2001…', () => {
     expect(normalizePhone('20201012345678')).toBe('201012345678');
-    expect(normalizePhone('+20201012345678')).toBe('201012345678');
-    expect(normalizePhone('0020201012345678')).toBe('201012345678');
-  });
-
-  it('fixes duplicate 2 prefix: 22010... (13 digits) -> 2010...', () => {
     expect(normalizePhone('2201012345678')).toBe('201012345678');
-    expect(normalizePhone('+2201012345678')).toBe('201012345678');
-  });
-
-  it('fixes 20010... (13 digits: 20 prepended to 010 without stripping 0) -> 2010...', () => {
     expect(normalizePhone('2001012345678')).toBe('201012345678');
-    expect(normalizePhone('+2001012345678')).toBe('201012345678');
-    expect(normalizePhone('002001012345678')).toBe('201012345678');
   });
 
-  it('formats chatId cleanly with @c.us', () => {
+  it('refuses a WhatsApp LID — it is a device id, not a number', () => {
+    expect(normalizePhone('63063441043623')).toBeNull();
+    expect(normalizePhoneDetailed('63063441043623').reason).toBe('too_long');
+    expect(normalizePhone('63063441043623@lid')).toBeNull();
+    expect(normalizePhoneDetailed('63063441043623@lid').reason).toBe('whatsapp_lid_not_a_phone');
+    expect(normalizeChatId('63063441043623@lid')).toBe('');
+  });
+
+  it('refuses the two 14-digit values from the master sheet', () => {
+    expect(normalizePhone('09712345678940')).toBeNull();
+    expect(normalizePhone('09712345678989')).toBeNull();
+  });
+
+  it('refuses foreign numbers for sending but keeps them for matching', () => {
+    expect(normalizePhone('+971501234567')).toBeNull();
+    expect(normalizePhone('00966501234567')).toBeNull();
+    expect(normalizePhoneLoose('+971501234567')).toBe('971501234567');
+    expect(normalizePhoneLoose('00966501234567')).toBe('966501234567');
+  });
+
+  it('refuses landlines, short values and junk, each with a reason', () => {
+    expect(normalizePhoneDetailed('2022345678').reason).toBe('egypt_not_a_mobile');
+    expect(normalizePhoneDetailed('8000000').reason).toBe('too_short');
+    expect(normalizePhoneDetailed('').reason).toBe('empty');
+    expect(normalizePhoneDetailed('abc').reason).toBe('no_digits');
+    expect(normalizePhone('123')).toBeNull();
+  });
+
+  it('refuses group JIDs', () => {
+    expect(normalizePhoneDetailed('120363025544883441@g.us').reason).toBe('group_jid');
+    expect(normalizePhone('120363025544883441')).toBeNull();
+  });
+
+  it('decides send or review in one place', () => {
+    expect(phoneGateDecision('1012345678')).toMatchObject({ action: 'send', e164: '201012345678' });
+    expect(phoneGateDecision('63063441043623')).toMatchObject({
+      action: 'review',
+      label: 'phone_needs_review:too_long',
+    });
+  });
+
+  it('formats a chatId only for a canonical number', () => {
     expect(normalizeChatId('01012345678')).toBe('201012345678@c.us');
     expect(normalizeChatId('1012345678')).toBe('201012345678@c.us');
     expect(normalizeChatId('201012345678')).toBe('201012345678@c.us');
-    expect(normalizeChatId('+2001012345678')).toBe('201012345678@c.us');
-    expect(normalizeChatId('2201012345678')).toBe('201012345678@c.us');
-    expect(normalizeChatId('20201012345678')).toBe('201012345678@c.us');
+    expect(normalizeChatId('971501234567')).toBe('');
+    expect(normalizeChatId('63063441043623')).toBe('');
     expect(normalizeChatId('120363025544883441@g.us')).toBe('120363025544883441@g.us');
   });
 
-  it('preserves valid international numbers (GCC/UAE/KSA)', () => {
-    expect(normalizePhone('+971501234567')).toBe('971501234567');
-    expect(normalizePhone('00966501234567')).toBe('966501234567');
-  });
-
-  it('rejects invalid or blank phones cleanly', () => {
-    expect(normalizePhone('')).toBeNull();
-    expect(normalizePhone('abc')).toBeNull();
-    expect(normalizePhone('123')).toBeNull();
-    expect(normalizeChatId('')).toBe('');
-    expect(normalizeChatId('invalid')).toBe('');
+  it('renders the local form for display', () => {
+    expect(toLocalPhone('201012345678')).toBe('01012345678');
+    expect(toLocalPhone('01012345678')).toBe('01012345678');
   });
 });

@@ -64,14 +64,14 @@ describe('Pillars 2 & 3: Supply Engine, Easy Listing, DQE & Sync (R2 & R3, Featu
       expect(PACING_CONFIG.excludedLines).toContain('line-2');
     });
 
-    it('Feature 10: Verified Owners Sheet Ingestion loads from Google Owners Sheet GID 1127958606', () => {
+    it('Feature 10: Verified Owners Sheet Ingestion loads from King Master Master_Inventory GID 1734301610', () => {
       const OWNERS_SHEET_SPEC = {
-        gid: '1127958606',
+        gid: '1734301610',
         sheetName: 'Verified_Owners',
         mandatoryColumns: ['Name', 'Mobile', 'Location', 'Unit Price', 'Type'],
       };
 
-      expect(OWNERS_SHEET_SPEC.gid).toBe('1127958606');
+      expect(OWNERS_SHEET_SPEC.gid).toBe('1734301610');
       expect(OWNERS_SHEET_SPEC.mandatoryColumns).toContain('Mobile');
       expect(OWNERS_SHEET_SPEC.mandatoryColumns).toContain('Unit Price');
     });

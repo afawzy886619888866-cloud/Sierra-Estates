@@ -279,7 +279,20 @@ export const AUTOMATION_JOBS: readonly AutomationJob[] = [
         // the default 45 s abandoned it mid-run and recorded a failure for a job
         // that then finished its work.
         deadlineMs: 240_000,
-        description: 'freellmapi integration: probes GET /models on every enabled free-LLM provider, stores discovered catalog + health (dispatched via the 25 */3 automations window or Admin → LLM Router).',
+        // HANDED TO A RUNNER (2026-12-30), for the reason ingest-tiers was.
+        // The refresh costs about four subrequests per enabled provider - the
+        // probe, the health write, often a default-model write, and the awaited
+        // heartbeat - and it has no budget in the loop and no reserve for its
+        // own ledger row, so on the free plan's 50-subrequest invocation it
+        // cannot stop before the ceiling; the ceiling stops it. The isolate is
+        // killed mid-job, the row is never closed, and the sweep closes it as
+        // `{"killed":true}`. The liveness guard found exactly that on
+        // 2026-12-30: no success for 4.6 h, newest row killed, last success
+        // 01:25Z. The route stays for a deliberate manual call; this is the
+        // scheduled path now.
+        fireAndForget: true,
+        handoffWorkflow: 'llm-catalog-refresh.yml',
+        description: 'freellmapi integration: probes GET /models on every enabled free-LLM provider, stores discovered catalog + health (dispatched via the 25 */3 automations window or Admin → LLM Router). Handed to .github/workflows/llm-catalog-refresh.yml since 2026-12-30.',
     },
     {
         name: 'price-index',

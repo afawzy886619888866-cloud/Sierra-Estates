@@ -1,0 +1,115 @@
+name: LLM catalog refresh
+
+# The free-LLM catalog refresh, moved off the Worker (2026-12-30).
+#
+# It used to be a dispatched target: the Cloudflare router called the Worker's
+# /api/cron/llm-catalog-refresh, which probed every enabled provider inside one
+# invocation. The free plan gives an invocation about 50 subrequests and this
+# job spends roughly four per provider - the probe, the health write, often a
+# default-model write, and the awaited heartbeat - with no budget in the loop
+# and no reserve for the ledger row. So the isolate was killed mid-run, the row
+# was never closed, and the sweep closed it as `{"killed":true}`.
+#
+# On 2026-12-30 the liveness guard found exactly that: llm-catalog-refresh had
+# not succeeded for 4.6 h, its newest row said killed, last success 01:25Z.
+#
+# So it runs here instead, the way ingest-tiers, memory-consolidation and
+# research-sweep do: the router hands the job over (fireAndForget +
+# handoffWorkflow in lib/server/automation-jobs.ts) and this workflow runs the
+# same refresh on a runner with a real time budget. The route
+# (/api/cron/llm-catalog-refresh) stays for a deliberate manual call.
+#
+# A handoff GitHub refuses is closed as failed by the dispatcher with the reason,
+# so `handed_off` never means "nothing will ever close this".
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'automation_runs row the dispatcher opened for this handoff (informational)'
+        required: false
+        type: string
+  # No schedule: the clock is the Cloudflare router's 25 */3 window.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: llm-catalog-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Refresh the free-LLM catalog
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/sierra-estates-realty
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 9.15.4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        working-directory: .
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Refresh the catalog
+        id: refresh
+        env:
+          # server-only refuses to load outside a React Server Component context.
+          # The react-server condition is what makes it resolve to its empty
+          # module: this runs the app's own server code in Node, not a browser.
+          NODE_OPTIONS: --conditions=react-server
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # Provider keys are referenced by NAME from agent_llm_providers
+          # (api_key_env), never stored in the database. A key that is not set
+          # here simply records that provider as unhealthy, which is the same
+          # answer the Worker gives when its own env has none.
+          FREELLMAPI_UPSTREAM_URL: ${{ secrets.FREELLMAPI_UPSTREAM_URL }}
+          FREELLMAPI_UPSTREAM_KEY: ${{ secrets.FREELLMAPI_UPSTREAM_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_AI_API_KEY: ${{ secrets.GOOGLE_AI_API_KEY }}
+          GOOGLE_GENAI_API_KEY: ${{ secrets.GOOGLE_GENAI_API_KEY }}
+          CLOUDFLARE_AI_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          Z_AI_API_KEY: ${{ secrets.Z_AI_API_KEY }}
+          MODELSCOPE_API_KEY: ${{ secrets.MODELSCOPE_API_KEY }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+        run: |
+          set -o pipefail
+          LOG=/tmp/llm-catalog-refresh.log
+          if npx --yes tsx@4 --tsconfig tsconfig.json ../../scripts/llm/refresh-catalog.cts 2>&1 | tee "$LOG"; then
+            echo "error=" >> "$GITHUB_OUTPUT"
+          else
+            code=$?
+            cause=$(grep -E 'SyntaxError|Error:|llm-catalog-refresh:' "$LOG" | tail -n 1 | tr '\r\n' ' ' | sed 's/"/'"'"'/g' | cut -c1-240 || true)
+            echo "error=${cause:-exit code ${code}}" >> "$GITHUB_OUTPUT"
+            exit "$code"
+          fi
+
+      # A scheduled workflow that leaves no row is invisible to the product. This
+      # writes the outcome into automation_runs so the admin board and the DLQ see
+      # this job the same way they see a dispatched one.
+      - name: Report the outcome to the ledger
+        if: always()
+        uses: ./.github/actions/report-outcome
+        with:
+          job: llm-catalog-refresh
+          result: ${{ job.status }}
+          error: ${{ steps.refresh.outputs.error }}
+          cron_secret: ${{ secrets.CRON_SECRET }}

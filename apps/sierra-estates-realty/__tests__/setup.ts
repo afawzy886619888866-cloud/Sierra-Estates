@@ -1,6 +1,6 @@
 // Jest setup — canonical mocks for Supabase and external services
 if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
-  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://gaxfqcietzoonlmatiot.supabase.co';
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://tyubilswpgmyjiaiyogh.supabase.co';
 }
 if (!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key';
@@ -39,7 +39,7 @@ jest.mock('@/lib/services/sales-engine');
 jest.mock('@/lib/services/closing-engine');
 
 // Global test timeout. 10s flaked under CI's maxWorkers=2 load when the suite
-// grew past ~190 files (broker-saved-views + supabase-firebase-compat hit it
+// grew past ~190 files (broker-saved-views hit it
 // while passing in 1-2s locally) — 20s keeps headroom without masking hangs.
 jest.setTimeout(20000);
 

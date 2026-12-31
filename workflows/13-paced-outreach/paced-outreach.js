@@ -317,6 +317,7 @@ async function loadCandidates() {
       const status = String(r.Listing_Status || r.Availability || r.availability || r.status || '').toLowerCase().trim();
       const contactStatus = String(r.Contact_Status || r.contact_status || '').toLowerCase().trim();
       if (skipStatus.includes(status) || ['sold', 'rented', 'unavailable'].includes(contactStatus)) continue;
+      if (isSkippedConflictOrReviewRow(r)) continue;
 
       const rawPhone = r.Mobile || r.Phone || r.owner_phone || r.Owner_Mobile_Internal || r.mobile;
       const phone = normalizePhone(rawPhone);
@@ -369,6 +370,7 @@ async function loadCandidates() {
         const status = String(r.status || '').toLowerCase().trim();
         const avail = String(r.availability || '').toLowerCase().trim();
         if (skipStatus.includes(status) || ['sold', 'rented', 'unavailable'].includes(avail)) continue;
+        if (isSkippedConflictOrReviewRow(r)) continue;
         const phone = normalizePhone(r.owner_phone);
         if (!phone || !/^201[0125]\d{8}$/.test(phone)) continue;
         const entry = {

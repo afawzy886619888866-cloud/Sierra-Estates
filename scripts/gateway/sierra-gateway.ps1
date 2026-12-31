@@ -43,6 +43,11 @@ $Instances       = @(
 
 $DirectMgmtPhone = '+201133892192'
 $SheetCsvUrl     = $SierraConfig.MasterCsvUrl
+if (-not $SheetCsvUrl) {
+    # The master sheet is private since 2026-12-31. Stop here with the reason
+    # rather than starting a lane whose every sheet read will fail.
+    throw $SierraConfig.MasterCsvUrlError
+}
 $RepoUrl         = 'https://github.com/afawzy886619888866-cloud/Sierra-Estates.git'
 $WorkDir         = Join-Path $HOME 'Sierra-Estates'
 $LogDir          = Join-Path $HOME 'Sierra-Gateway-Logs'
@@ -109,6 +114,13 @@ function Start-PythonLane {
     $env:EVOLUTION_API_KEY  = $ApiKey
     $env:SIERRA_INSTANCES   = ($Instances -join ',')
     $env:SHEET_CSV_URL      = $SheetCsvUrl
+    # How the python lane authenticates: the same identity the config resolved,
+    # so a Sheets API URL above is fetched with a token minted from this key.
+    if ($env:GOOGLE_APPLICATION_CREDENTIALS) { $env:SHEET_SA_KEY_PATH = $env:GOOGLE_APPLICATION_CREDENTIALS }
+    elseif ($env:GOOGLE_SERVICE_ACCOUNT_KEY_PATH) { $env:SHEET_SA_KEY_PATH = $env:GOOGLE_SERVICE_ACCOUNT_KEY_PATH }
+    if (-not $env:SHEET_AUTH_TOKEN -and -not $env:SHEET_SA_KEY_PATH -and -not $env:GOOGLE_SERVICE_ACCOUNT_JSON) {
+        throw '[sierra-gateway] The sheet reader is configured but no service-account key is available to authenticate it. Set GOOGLE_APPLICATION_CREDENTIALS to a key file, or GOOGLE_SERVICE_ACCOUNT_JSON.'
+    }
     $env:DIRECT_MGMT_PHONE  = $DirectMgmtPhone
     $env:PYTHONUNBUFFERED   = '1'
 

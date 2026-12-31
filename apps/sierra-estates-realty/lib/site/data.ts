@@ -33,7 +33,7 @@ const DATA: any = {
       sub: 'Algorithmic valuation, verified owner direct inventory, and instant cadastral GIS matching.',
       subAr: 'تقييم خوارزمي دقيق، وحدات حصرية مباشرة من الملاك، ومطابقة عقارية فورية بنظام GIS.',
       img: '/hero/hero-02.webp',
-      badge: '🛡️ SIERRA ESTATES · THE BEST DECISIONS, AI-DRIVEN.',
+      badge: '🛡️ SIERRA ESTATES · BEST DECISIONS, AI-DRIVEN.',
       badgeAr: '🛡️ سييرا إيستيتس · أفضل القرارات، مدعومة بالذكاء الاصطناعي',
       cta: 'Explore Master Registry',
       ctaAr: 'استكشف الماستربلان والعقارات',
