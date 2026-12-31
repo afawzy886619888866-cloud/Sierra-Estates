@@ -261,6 +261,55 @@ function isOperatorRequest(req) {
 }
 
 /**
+ * LINE IDENTITY BACK-FILL (2026-12-31).
+ *
+ * A session restored from the persisted profile comes back READY without passing
+ * the connect path that assigns `s.phone` from `client.getMe()`, so the station
+ * ends up holding a live line it cannot name — and anything that routes a send by
+ * number is then guessing. This asks the running page who it is, with the same
+ * read-only getMe() the connect path uses.
+ *
+ * It is additive on purpose: no reconnect, no refresh, no re-pair, no write to the
+ * auth files, and no re-initialise of a healthy session. When the answer carries
+ * no id the field is left exactly as it was — a number is never invented.
+ */
+async function backfillLineIdentity(s, opts = {}) {
+  if (!s || !s.client || s.status !== 'READY') return;
+  if (s.phone && !opts.force) return;
+  const now = Date.now();
+  if (!opts.force && s.identityCheckedAt && now - s.identityCheckedAt < 5 * 60_000) return;
+  s.identityCheckedAt = now;
+  try {
+    const me = await Promise.race([
+      Promise.resolve()
+        .then(() => s.client.getMe())
+        .catch(() => null),
+      new Promise((resolve) => setTimeout(() => resolve(null), 4000)),
+    ]);
+    if (me && me.id) {
+      s.phone = me.id.user || String(me.id).replace(/@c\.us$/, '');
+      if (me.pushname) s.pushName = me.pushname;
+      console.log(`[${s.id}] line identity filled from the live session: +${s.phone}`);
+    }
+  } catch (_) {
+    // Unreadable is not unknown. Leave whatever was there.
+  }
+}
+
+/**
+ * DISPLAY LABEL (2026-12-31).
+ *
+ * The last three digits of the line's own number, so a person looking at the
+ * station can tell which line is which. It is a display field on top of the id:
+ * the id stays exactly as it is, because other code addresses lines by id and a
+ * rename would break sends. Unknown stays unknown — null, never a placeholder.
+ */
+function lineLabel(s) {
+  const digits = String(s && s.phone ? s.phone : '').replace(/\D/g, '');
+  return digits.length >= 3 ? digits.slice(-3) : null;
+}
+
+/**
  * Initialize a single OpenWA session
  */
 async function saveSessionQr(sid, qrCode) {
@@ -583,6 +632,9 @@ async function initSession(sessionId) {
             s.lastActive = new Date().toISOString();
             reconnectAttempts = 0;
             console.log(`[${sessionId}] ✅ Connection restored successfully to READY!`);
+            // The restore path does not pass connect()'s getMe(), so a line that
+            // comes back this way had no number until something asked it.
+            void backfillLineIdentity(s, { force: true });
             return;
           }
         } catch (rErr) {
@@ -1213,6 +1265,11 @@ app.get('/api/health', (req, res) => {
  * GET /api/sessions — compatible with GatewayClient.resolvePool()
  */
 app.get('/api/sessions', (req, res) => {
+  // A line that is READY with no number has its identity filled here, without
+  // blocking the answer: the next read carries the number.
+  for (const line of sessions.values()) {
+    void backfillLineIdentity(line);
+  }
   const isHeadless = process.env.HEADLESS === 'true';
   const isPersistent = process.env.WA_PERSIST_SESSIONS !== 'false';
   const list = Array.from(sessions.values()).map(s => ({
@@ -1220,6 +1277,9 @@ app.get('/api/sessions', (req, res) => {
     name: s.name,
     status: s.status === 'READY' ? 'ready' : (s.status === 'AWAITING_QR' ? 'scan_qr' : s.status.toLowerCase()),
     phone: s.phone,
+    // Display only: the last three digits, so a line can be recognised without
+    // renaming it. Null when the number is not known.
+    label: lineLabel(s),
     pushName: s.pushName || s.name,
     lastActive: s.lastActive,
     engineLoaded: s.engineLoaded,
@@ -1377,11 +1437,14 @@ function resolveSession(id) {
 app.get('/api/sessions/:sessionId', (req, res) => {
   const s = resolveSession(req.params.sessionId);
   if (!s) return res.status(404).json({ error: `Session not found` });
+  // Same non-blocking identity fill as the list: the next read carries the number.
+  void backfillLineIdentity(s);
   res.json({
     id: s.id,
     name: s.name,
     status: s.status === 'READY' ? 'ready' : (s.status === 'AWAITING_QR' ? 'scan_qr' : s.status.toLowerCase()),
     phone: s.phone,
+    label: lineLabel(s),
     pushName: s.pushName,
     lastActive: s.lastActive,
     engineLoaded: s.engineLoaded,
@@ -4070,6 +4133,7 @@ function renderDashboardHtml() {
             <div class="card-top">
               <div class="card-title">
                 <span>SIM \${s.name.replace('line-', '#')}</span>
+                \${s.label ? \`<span class="badge" style="margin-left:6px;">…\${escapeHtml(s.label)}</span>\` : ''}
               </div>
               <span class="badge \${badgeClass}">\${badgeText}</span>
             </div>
