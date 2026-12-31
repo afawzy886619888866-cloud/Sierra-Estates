@@ -36,6 +36,7 @@ on:
           - listings_phone
           - snapshot_ledger
           - source_policy
+          - source_values
 
 permissions:
   contents: read
@@ -162,6 +163,20 @@ jobs:
               count api_predicate_with_pin "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null"
               count api_predicate_with_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&photo_count=gt.0"
               count api_predicate_with_pin_and_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null&photo_count=gt.0"
+              ;;
+            source_values)
+              # 2026-12-31. The source allowlist refuses anything it has not
+              # classified, and 3,782 published rows carry a value the policy
+              # does not name. This prints the distinct values with a count each,
+              # so the answer is a list of source names rather than a gap in a
+              # sum. Values only: no row, no phone, no price.
+              PUB="status=in.(active,available)&publish_status=eq.PUBLISHABLE"
+              echo "distinct published source_channel values:"
+              curl -sS --max-time 45 \
+                "${SUPABASE_URL}/rest/v1/listings?select=source_channel&${PUB}&limit=20000" \
+                -H "apikey: ${SUPABASE_SECRET_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+                | python3 -c "import json,sys,collections;rows=json.load(sys.stdin);c=collections.Counter((r.get('source_channel') if r.get('source_channel') is not None else '<null>') for r in rows);print('\n'.join(f'  {k!r}: {v}' for k,v in c.most_common(40)))"
               ;;
             source_policy)
               # 2026-12-31. Migration 167 put a source allowlist in front of the
