@@ -110,7 +110,17 @@ export default function SiteFooter() {
             <div className="contact-line">
               <Phone className="i" style={{ color: '#10b981' }} />
               <a href={`https://wa.me/${SiteConfig.contact.whatsapp}`} target="_blank" rel="noopener noreferrer" style={{ color: '#10b981', fontWeight: 600 }}>
-                {`+2 ${SiteConfig.contact.whatsappLocal}`} (WhatsApp Business)
+                {SiteConfig.contact.whatsappDisplay} (WhatsApp Business)
+              </a>
+            </div>
+            {/* Tap to dial (2026-12-31). The WhatsApp line above is the primary
+                action and stays first; this is the plain call link a visitor on a
+                phone can tap. The number comes from SiteConfig, never a country
+                code concatenated onto the local form. */}
+            <div className="contact-line">
+              <Phone className="i" />
+              <a href={`tel:${SiteConfig.contact.whatsappE164}`}>
+                {isAr ? 'اتصل بنا' : 'Call us'}: {SiteConfig.contact.whatsappDisplay}
               </a>
             </div>
             <div className="contact-line">
