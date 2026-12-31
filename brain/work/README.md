@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 31 Dec 2026, 09:11 Cairo · commit `b67a5fa53` · read 2026-12-31T07:11:35Z.
+> Generated 31 Dec 2026, 09:19 Cairo · commit `f138d8123` · read 2026-12-31T07:19:01Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -96,12 +96,12 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 42m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52916019644 |
+| production-smoke | automation | 50m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52916019644 |
 | protection-check has failed twice in a row | automation | 1h | The job's newest run succeeded at 2026-12-31T05:32:19.413+00:00 (run c534b219-0703-4767-98d9-e9069b802f9c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T05:45:58.998Z. |
 | job-liveness | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52909176181 |
 | protection-check | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52909178009 |
 | inventory-snapshot has failed twice in a row | data-core | 2h | The job's newest run succeeded at 2026-12-31T04:16:28.957+00:00 (run 48a27db0-7147-4e7a-a3c2-33a2526867a3), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T04:31:01.747Z. |
-| inventory-snapshot | automation | 2h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52899890731 |
+| inventory-snapshot | automation | 3h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52899890731 |
 | llm-catalog-refresh has failed twice in a row | automation | 23h | The job's newest run succeeded at 2026-12-30T07:25:48.502+00:00 (run c36f011a-f45f-4dcf-8803-807720dda565), after the failure this row was opened for. Checked by the queue ingest at 2026-12-30T07:31:00.087Z. |
 | llm-catalog-refresh | automation | 23h | c36f011a-f45f-4dcf-8803-807720dda565 |
 
@@ -123,23 +123,23 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 1m ago | success | — |
-| lead-timers | 1m ago | skipped | — |
-| queue-executor | 11m ago | skipped | — |
-| staleness-guard | 11m ago | success | — |
-| work-queue | 11m ago | skipped | — |
-| tasks-reminders | 11m ago | skipped | — |
-| llm-catalog-refresh | 45m ago | success | — |
-| expire-photo-requests | 46m ago | skipped | — |
-| research-sweep | 46m ago | skipped | — |
-| check-availability-sla | 46m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| queue-executor | 3m ago | skipped | — |
+| work-queue | 3m ago | skipped | — |
+| tasks-reminders | 3m ago | skipped | — |
+| production-smoke | 9m ago | success | — |
+| lead-timers | 9m ago | skipped | — |
+| staleness-guard | 18m ago | success | — |
+| llm-catalog-refresh | 52m ago | success | — |
+| expire-photo-requests | 53m ago | skipped | — |
+| research-sweep | 53m ago | skipped | — |
+| check-availability-sla | 53m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
 | client-matches | 1h ago | skipped | — |
 | sync-leads | 1h ago | skipped | — |
 | sync-listings | 1h ago | skipped | — |
 | brain-brief | 1h ago | success | — |
 | job-liveness | 1h ago | success | — |
 | protection-check | 1h ago | success | — |
-| inventory-snapshot | 2h ago | success | — |
+| inventory-snapshot | 3h ago | success | — |
 | memory-consolidation | 3h ago | success | — |
 | inventory-sync | 3h ago | success | — |
 | expire-reservations | 5h ago | skipped | — |
@@ -183,6 +183,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-29T12:15:58.491+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-29T12:25:38.743+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |
