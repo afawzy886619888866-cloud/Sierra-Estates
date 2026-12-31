@@ -13,6 +13,9 @@ import type { DispatchRecipient, DispatchUnit } from '@/lib/whatsapp/dispatch/ty
 /** The columns a CRM row or Sheet header row must offer. Unknown columns are ignored. */
 export const DISPATCH_SOURCE_COLUMNS = [
   'unit_code',
+  'created_at',
+  'published_at',
+  'price_currency',
   'compound',
   'deal_type',
   'property_type',
@@ -31,7 +34,18 @@ export const DISPATCH_SOURCE_COLUMNS = [
 export const DISPATCH_OWNER_COLUMNS = ['owner_phone', 'Owner_Phone', 'owner_name', 'Owner_Name'] as const;
 
 function splitPhotos(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map((v) => String(v ?? '').trim()).filter(Boolean);
+  // listings.images is an array of URLs or of {url|src} objects; photos is often null.
+  if (Array.isArray(value)) {
+    return value
+      .map((entry) => {
+        if (entry && typeof entry === 'object') {
+          const record = entry as Record<string, unknown>;
+          return String(record.url ?? record.src ?? record.href ?? '').trim();
+        }
+        return String(entry ?? '').trim();
+      })
+      .filter(Boolean);
+  }
   return String(value ?? '')
     .split(/[\n,;]+/)
     .map((v) => v.trim())
@@ -42,6 +56,14 @@ function toNumber(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null;
   const parsed = Number(String(value).replace(/[^\d.-]/g, ''));
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+/** 'YYYY-MM' from a timestamp, or the value itself when it already looks like one. */
+function monthOf(value: unknown): string | null {
+  const text = String(value ?? '').trim();
+  if (!text) return null;
+  const match = /^(\d{4}-\d{2})/.exec(text);
+  return match ? match[1] : null;
 }
 
 function pick(row: Record<string, unknown>, ...keys: string[]): unknown {
@@ -64,9 +86,11 @@ export function mapSourceRow(row: Record<string, unknown>): CampaignRow | null {
     bedrooms: toNumber(pick(row, 'bedrooms', 'beds')),
     areaSqm: toNumber(pick(row, 'area_sqm', 'areaSqm', 'area')),
     price: toNumber(pick(row, 'price')),
-    currency: (pick(row, 'currency') as string) ?? null,
-    status: (pick(row, 'status') as string) ?? null,
-    month: (pick(row, 'month', 'listing_month') as string) ?? null,
+    currency: (pick(row, 'price_currency', 'currency') as string) ?? null,
+    status: (pick(row, 'status', 'publish_status') as string) ?? null,
+    // No month column exists on public.listings/units: a unit's listing month is
+    // when it was published, or when it arrived if it has not been published.
+    month: monthOf(pick(row, 'month', 'listing_month', 'published_at', 'created_at')),
     photos: splitPhotos(pick(row, 'photos', 'photo_urls', 'images')),
     ownerPhone: (pick(row, 'owner_phone', 'Owner_Phone') as string) ?? null,
     ownerName: (pick(row, 'owner_name', 'Owner_Name') as string) ?? null,
@@ -147,7 +171,18 @@ export async function loadCrmCampaign(
   const columns = [...DISPATCH_SOURCE_COLUMNS, ...DISPATCH_OWNER_COLUMNS].join(',');
   const query = new URLSearchParams({ select: columns, limit: '500' });
   if (params.filter.status) query.set('status', `eq.${params.filter.status}`);
-  if (params.filter.month) query.set('listing_month', `eq.${params.filter.month}`);
+  if (params.filter.month) {
+    // A month is a range over created_at, the one timestamp every row carries;
+    // the row's own month (published_at, else created_at) is still what
+    // filterCampaignRows compares, so the two can never disagree silently.
+    const [year, month] = params.filter.month.split('-').map((part) => Number.parseInt(part, 10));
+    if (Number.isFinite(year) && Number.isFinite(month)) {
+      const start = new Date(Date.UTC(year, month - 1, 1));
+      const end = new Date(Date.UTC(year, month, 1));
+      query.set('created_at', `gte.${start.toISOString()}`);
+      query.append('created_at', `lt.${end.toISOString()}`);
+    }
+  }
 
   const response = await fetchImpl(`${supabaseUrl.replace(/\/+$/, '')}/rest/v1/${table}?${query.toString()}`, {
     headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },

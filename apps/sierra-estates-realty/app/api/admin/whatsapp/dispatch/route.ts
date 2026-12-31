@@ -74,7 +74,12 @@ function fail(error: unknown) {
     return NextResponse.json({ ok: false, error: 'photo_gate', message: error.message }, { status: 422 });
   }
   if (error instanceof DispatchJobError) {
-    const status = error.code === 'unknown_job' ? 404 : error.code === 'expired_job' ? 410 : 400;
+    const status =
+      error.code === 'unknown_job'
+        ? 404
+        : error.code === 'expired_job' || error.code === 'expired_preview'
+          ? 410
+          : 400;
     return NextResponse.json({ ok: false, error: error.code, message: error.message }, { status });
   }
   const message = error instanceof Error ? error.message : 'dispatch failed';
@@ -125,6 +130,11 @@ export async function POST(req: NextRequest) {
           },
           line: typeof body.line === 'string' ? body.line : null,
           requestedBy: auth.context.identity,
+          clientPhones: Array.isArray(body.clientPhones)
+            ? (body.clientPhones as unknown[]).map((phone) => String(phone ?? ''))
+            : typeof body.clientPhones === 'string'
+              ? body.clientPhones.split(/[\s,;]+/)
+              : undefined,
         });
         return NextResponse.json({ ok: true, action, preview, sent: 0 });
       }

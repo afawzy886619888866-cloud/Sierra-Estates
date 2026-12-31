@@ -36,6 +36,8 @@ export interface DispatcherCommand {
   client?: DispatchRecipient;
   /** dispatch_batch */
   filter?: CampaignFilter;
+  /** dispatch_batch: one client number per selected unit, paired in row order. */
+  clientPhones?: string[];
   /** dispatch_campaign / status / stop */
   jobId?: string;
   stop?: boolean;
@@ -76,6 +78,7 @@ export async function runSierraWhatsappDispatcherSkill(params: {
         filter: command.filter,
         line: command.line ?? null,
         requestedBy,
+        clientPhones: command.clientPhones,
       });
       return { intent: 'dispatch_batch', preview, sent: false };
     }

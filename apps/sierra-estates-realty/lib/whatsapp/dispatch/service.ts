@@ -43,6 +43,7 @@ export class DispatchJobError extends Error {
   constructor(
     readonly code:
       | 'unknown_job'
+      | 'expired_preview'
       | 'expired_job'
       | 'already_confirmed'
       | 'stopped_job'
@@ -161,11 +162,34 @@ export class WhatsappDispatcher {
     filter: CampaignFilter;
     line?: string | null;
     requestedBy: string;
+    /**
+     * One number per selected unit, paired in row order. Needed for a CRM batch:
+     * public.listings carries no client column, so the units alone name nobody.
+     */
+    clientPhones?: string[];
   }): Promise<DispatchPreview> {
     if (!this.deps.loadCampaign) throw new DispatchJobError('invalid_request', 'no campaign source configured');
     const rows = filterCampaignRows(await this.deps.loadCampaign(params.filter), params.filter);
     if (rows.length === 0) {
       throw new DispatchJobError('nothing_to_send', 'no units matched the month and status filter');
+    }
+
+    const phones = (params.clientPhones ?? []).map((phone) => String(phone ?? '').trim()).filter(Boolean);
+    if (phones.length > 0) {
+      if (phones.length !== rows.length) {
+        throw new DispatchJobError(
+          'invalid_request',
+          `clientPhones has ${phones.length} number(s) for ${rows.length} unit(s). They are paired in row order, so the counts must match — nothing was queued.`,
+        );
+      }
+      rows.forEach((row, index) => {
+        row.recipients = [{ phone: phones[index] }];
+      });
+    } else if (rows.every((row) => row.recipients.length === 0)) {
+      throw new DispatchJobError(
+        'invalid_request',
+        'The selected units carry no client phone — public.listings has no client column. Pass clientPhones (one per unit, paired in row order) or use a Sheet range whose header includes client_phone. Nothing was queued.',
+      );
     }
     return this.buildPreview({
       kind: 'campaign',
@@ -272,7 +296,14 @@ export class WhatsappDispatcher {
    */
   async confirm(params: { jobId: string; confirmedBy: string }): Promise<DispatchCampaignStatus> {
     const job = this.deps.store.get(String(params.jobId ?? '').trim());
-    if (!job) throw new DispatchJobError('unknown_job', 'unknown jobId; run a preview first');
+    if (!job) {
+      // The store is in memory: a restart drops every preview. Say that plainly,
+      // because "unknown job" reads as a typo and leaves the admin guessing.
+      throw new DispatchJobError(
+        'expired_preview',
+        'This preview expired and nothing was sent: the dispatcher restarted since it was built, so the jobId no longer exists. Run the preview again to get a new jobId.',
+      );
+    }
 
     const now = this.now();
     if (new Date(job.expiresAt).getTime() <= now.getTime()) {
