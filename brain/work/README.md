@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 31 Dec 2026, 05:14 Cairo · commit `b6edfd4c0` · read 2026-12-31T03:14:20Z.
+> Generated 31 Dec 2026, 05:28 Cairo · commit `17b47da94` · read 2026-12-31T03:28:43Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**63 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 3 finished in the last 24h**
+**64 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 3 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -69,6 +69,7 @@ Each row carries the question. Nothing here moves without his word.
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 9d 2h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 9d 2h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
 | inventory-snapshot has failed twice in a row | A person must add the missing `INVENTORY_DB_URL` variable to the inventory‑snapshot job configuration and restart the scheduler so the next run can succeed. | data-core | 4d 23h | Open the last failed run of inventory-snapshot (2026-12-30T03:41:13.266+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
+| protection-check has failed twice in a row | A person must add the PROTECTION_TOKEN secret to the repo’s Settings → Secrets, commit/merge the prepared PR, and verify that the next scheduled protection‑check succeeds. | automation | 4d 1h | Open the last failed run of protection-check (2026-12-31T03:01:05.11+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason. |
 | Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0 | A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code. | automation | 3d 2h | load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed |
 | /employees and /ar/employees render unstyled | A developer must apply these changes to the two files, run tests, and commit the updates to the repository. | automation | 3d 2h | import career.css - fix merged |
 | Intermittent 503 on /api/listings | a developer must apply | automation | 3d 2h | partly fixed; still about 1 in 30 |
@@ -97,7 +98,7 @@ Closed with evidence another person can open.
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
 | llm-catalog-refresh has failed twice in a row | automation | 19h | The job's newest run succeeded at 2026-12-30T07:25:48.502+00:00 (run c36f011a-f45f-4dcf-8803-807720dda565), after the failure this row was opened for. Checked by the queue ingest at 2026-12-30T07:31:00.087Z. |
-| llm-catalog-refresh | automation | 19h | c36f011a-f45f-4dcf-8803-807720dda565 |
+| llm-catalog-refresh | automation | 20h | c36f011a-f45f-4dcf-8803-807720dda565 |
 | research-sweep | automation | 23h | success run |
 
 ## Malformed rows
@@ -118,22 +119,23 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 0m ago | failed | the job reported failure with no cause |
-| lead-timers | 1m ago | skipped | — |
-| queue-executor | 13m ago | skipped | — |
-| protection-check | 13m ago | failed | protection-check has not succeeded for 36.0 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-29T14:57:49.676+00:00; it has run since (newest row 2026-12-30T14:13:37.876+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52767356219","reportedBy":"workflow"} |
+| llm-catalog-refresh | 2m ago | success | — |
+| expire-photo-requests | 3m ago | skipped | — |
+| research-sweep | 3m ago | skipped | — |
+| check-availability-sla | 3m ago | skipped | — |
+| lead-timers | 3m ago | skipped | — |
+| inventory-sync | 4m ago | success | — |
+| production-smoke | 5m ago | failed | the job reported failure with no cause |
+| queue-executor | 13m ago | success | — |
 | work-queue | 13m ago | skipped | — |
 | tasks-reminders | 13m ago | skipped | — |
-| staleness-guard | 43m ago | success | — |
-| check-availability-sla | 1h ago | skipped | — |
-| expire-photo-requests | 1h ago | skipped | — |
+| protection-check | 28m ago | failed | protection-check has not succeeded for 36.0 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-29T14:57:49.676+00:00; it has run since (newest row 2026-12-30T14:13:37.876+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52767356219","reportedBy":"workflow"} |
+| staleness-guard | 57m ago | success | — |
 | expire-reservations | 1h ago | skipped | — |
 | maintenance | 1h ago | skipped | — |
 | ingest-tiers | 1h ago | success | — |
 | inventory-snapshot | 1h ago | failed | inventory-snapshot has not succeeded for 60.3 h (expected at least every 24 h, daily 03:40 UTC). Its last success was 2026-12-28T13:46:13.977+00:00; it has run since (newest row 2026-12-31T00:31:35.977+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52870990678","reportedBy":"workflow"} |
 | job-liveness | 1h ago | failed | 1 scheduled job did not run inside the window its own registry promises: inventory-snapshot |
-| llm-catalog-refresh | 1h ago | success | — |
-| research-sweep | 2h ago | success | workflow concluded success |
 | client-followup | 10h ago | skipped | — |
 | whatsapp-dispatch | 10h ago | skipped | — |
 | stack-health | 12h ago | success | — |
@@ -145,7 +147,6 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | sync-listings | 21h ago | success | — |
 | brain-brief | 21h ago | success | — |
 | memory-consolidation | 23h ago | success | — |
-| inventory-sync | 23h ago | success | — |
 
 ## Known defects
 
@@ -178,6 +179,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 28 jobs, window back to 2026-12-29T04:01:10.896+00:00 |
+| automation_runs | ok | 28 jobs, window back to 2026-12-29T05:01:03.167+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 48 decisions in 48 file(s) |

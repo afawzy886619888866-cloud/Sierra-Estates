@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-31T03:14:20Z",
-  "generated_at_cairo": "31 Dec 2026, 05:14",
-  "commit": "b6edfd4c0",
+  "generated_at": "2026-12-31T03:28:43Z",
+  "generated_at_cairo": "31 Dec 2026, 05:28",
+  "commit": "17b47da94",
   "counts": {
-    "waiting_on_him": 63,
+    "waiting_on_him": 64,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
     "finished_24h": 3,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-29T04:01:10.896+00:00"
+      "detail": "28 jobs, window back to 2026-12-29T05:01:03.167+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2344,6 +2344,48 @@
         "nextAction": "Open the last failed run of inventory-snapshot (2026-12-30T03:41:13.266+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       },
       {
+        "id": "3bce7501-7f2f-4ea9-85a4-33564ee87fde",
+        "source": "automation_runs",
+        "source_ref": "protection-check",
+        "title": "protection-check has failed twice in a row",
+        "detail": "Last failure 2026-12-31T03:01:05.11+00:00. Ledger says: protection-check has not succeeded for 36.0 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-29T14:57:49.676+00:00; it has run since (newest row 2026-12-30T14:13:37.876+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52767356219\",\"reportedBy\":\"workflow\"}",
+        "lane": "automation",
+        "next_action": "Open the last failed run of protection-check (2026-12-31T03:01:05.11+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
+        "priority": 0,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "A person must add the PROTECTION_TOKEN secret to the repo’s Settings → Secrets, commit/merge the prepared PR, and verify that the next scheduled protection‑check succeeds.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 3,
+        "evidence": null,
+        "created_at": "2026-12-27T02:01:01.28904+00:00",
+        "updated_at": "2026-12-31T03:16:26.914974+00:00",
+        "closed_at": "2026-12-29T02:15:56.288+00:00",
+        "failure_count": 0,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "فحص الحماية فشل مرتين ورا بعض",
+        "next_action_ar": "افتح آخر تشغيل فشل لفحص الحماية (2026-12-27T01:45:59.005+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو ما تقدرش تصلحه دلوقتي، اقفل الموضوع كـ \"مستني\" مع السبب.",
+        "stop_note_ar": "شخص",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Open the last failed run of protection-check (2026-12-31T03:01:05.11+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
+      },
+      {
         "id": "6460c1ac-de62-4cd0-bae5-64f2602371b5",
         "source": "brain/known-defects",
         "source_ref": "3ae292abdbd84d10",
@@ -3067,21 +3109,63 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "failed",
-      "started_at": "2026-12-31T03:13:59.375+00:00",
-      "error": "the job reported failure with no cause"
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2026-12-31T03:26:24.799+00:00",
+      "error": null
+    },
+    {
+      "job": "expire-photo-requests",
+      "status": "skipped",
+      "started_at": "2026-12-31T03:25:43.023+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "skipped",
+      "started_at": "2026-12-31T03:25:41.799+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2026-12-31T03:25:37.418+00:00",
+      "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2026-12-31T03:13:37.292+00:00",
+      "started_at": "2026-12-31T03:25:32.02+00:00",
       "error": null
     },
     {
+      "job": "inventory-sync",
+      "status": "success",
+      "started_at": "2026-12-31T03:25:01.088+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "failed",
+      "started_at": "2026-12-31T03:23:36.609+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
       "job": "queue-executor",
+      "status": "success",
+      "started_at": "2026-12-31T03:16:05.814+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-31T03:01:08.794+00:00",
+      "started_at": "2026-12-31T03:15:59.614+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2026-12-31T03:15:56.71+00:00",
       "error": null
     },
     {
@@ -3091,33 +3175,9 @@
       "error": "protection-check has not succeeded for 36.0 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-29T14:57:49.676+00:00; it has run since (newest row 2026-12-30T14:13:37.876+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52767356219\",\"reportedBy\":\"workflow\"}"
     },
     {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2026-12-31T03:00:58.758+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2026-12-31T03:00:55.256+00:00",
-      "error": null
-    },
-    {
       "job": "staleness-guard",
       "status": "success",
       "started_at": "2026-12-31T02:31:20.606+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2026-12-31T02:10:42.703+00:00",
-      "error": null
-    },
-    {
-      "job": "expire-photo-requests",
-      "status": "skipped",
-      "started_at": "2026-12-31T02:10:37.61+00:00",
       "error": null
     },
     {
@@ -3149,18 +3209,6 @@
       "status": "failed",
       "started_at": "2026-12-31T01:38:42.254+00:00",
       "error": "1 scheduled job did not run inside the window its own registry promises: inventory-snapshot"
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2026-12-31T01:27:33.526+00:00",
-      "error": null
-    },
-    {
-      "job": "research-sweep",
-      "status": "success",
-      "started_at": "2026-12-31T00:25:45.17+00:00",
-      "error": "workflow concluded success"
     },
     {
       "job": "client-followup",
@@ -3226,12 +3274,6 @@
       "job": "memory-consolidation",
       "status": "success",
       "started_at": "2026-12-30T03:36:26.813+00:00",
-      "error": null
-    },
-    {
-      "job": "inventory-sync",
-      "status": "success",
-      "started_at": "2026-12-30T03:24:16.836+00:00",
       "error": null
     }
   ],
