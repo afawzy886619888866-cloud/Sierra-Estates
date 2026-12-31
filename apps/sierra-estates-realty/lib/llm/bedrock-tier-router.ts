@@ -112,11 +112,32 @@ export interface BedrockReadiness {
 }
 
 /** What Bedrock needs, and what it does not, stated by the code that uses it. */
-export function bedrockReadiness(env: Record<string, string | undefined> = process.env): BedrockReadiness {
-  const region = ((env.AWS_REGION || env.AWS_DEFAULT_REGION || '') as string).trim();
-  const apiKey = ((env.AWS_BEDROCK_API_KEY || '') as string).trim();
-  const accessKeyId = ((env.AWS_ACCESS_KEY_ID || '') as string).trim();
-  const secretAccessKey = ((env.AWS_SECRET_ACCESS_KEY || '') as string).trim();
+/**
+ * The process environment, with this router's own names read literally.
+ *
+ * The literal reads are deliberate: the env contract guard (R10) can only see
+ * `process.env.NAME`, and a router that reads everything through a parameter
+ * object would look like it reads nothing - which is how a credential ends up
+ * declared and unread. Everything else is spread through untouched.
+ */
+function runtimeEnv(): Record<string, string | undefined> {
+  return {
+    ...process.env,
+    AWS_REGION: process.env.AWS_REGION,
+    AWS_DEFAULT_REGION: process.env.AWS_DEFAULT_REGION,
+    AWS_BEDROCK_API_KEY: process.env.AWS_BEDROCK_API_KEY,
+    AWS_BEDROCK_MODEL_ID: process.env.AWS_BEDROCK_MODEL_ID,
+    AWS_BEDROCK_HEAVY_MODEL_ID: process.env.AWS_BEDROCK_HEAVY_MODEL_ID,
+    AWS_BEDROCK_FAST_MODEL_ID: process.env.AWS_BEDROCK_FAST_MODEL_ID,
+  };
+}
+
+export function bedrockReadiness(env?: Record<string, string | undefined>): BedrockReadiness {
+  const source = env ?? runtimeEnv();
+  const region = ((source.AWS_REGION || source.AWS_DEFAULT_REGION || '') as string).trim();
+  const apiKey = ((source.AWS_BEDROCK_API_KEY || '') as string).trim();
+  const accessKeyId = ((source.AWS_ACCESS_KEY_ID || '') as string).trim();
+  const secretAccessKey = ((source.AWS_SECRET_ACCESS_KEY || '') as string).trim();
 
   const missing: string[] = [];
   if (!region) missing.push('AWS_REGION');
@@ -136,7 +157,7 @@ export function bedrockReadiness(env: Record<string, string | undefined> = proce
 export function isAwsBedrockConfigured(
   env?: Record<string, string | undefined>,
 ): boolean {
-  return bedrockReadiness(env ?? process.env).ready;
+  return bedrockReadiness(env).ready;
 }
 
 /**
@@ -153,7 +174,7 @@ export function selectTieredRoute(
     env?: Record<string, string | undefined>;
   },
 ): TierRouteDecision {
-  const env = options?.env ?? process.env;
+  const env = options?.env ?? runtimeEnv();
   const tier = resolveModelTier(taskOrSkill, options?.tier);
   const readiness = bedrockReadiness(env);
   const region = readiness.region;
@@ -243,7 +264,7 @@ export async function routeTieredCompletion(
     log?: TelemetryLogger;
   },
 ): Promise<TierCompletionResult> {
-  const env = options?.env ?? process.env;
+  const env = options?.env ?? runtimeEnv();
   const fetchFn = options?.fetchImpl ?? fetch;
   const log: TelemetryLogger = options?.log ?? (console as unknown as TelemetryLogger);
   const startedAt = Date.now();

@@ -16,16 +16,16 @@ import {
 } from '@/lib/server/outbound-privacy-firewall';
 
 const context = {
-  ownerPhones: ['+201092048333', '01031234567'],
+  ownerPhones: ['+201001234567', '01031234567'],
   ownerNames: ['Mahmoud El-Sayed', 'محمود السيد'],
   privateNotes: ['Owner wants 4.2M cash, will not go lower, do not share'],
 };
 
 describe('outbound privacy firewall', () => {
   it('replaces every spelling of an owner phone with the public line', () => {
-    const text = 'كلم المالك على 01092048333 أو +201092048333 أو 201092048333';
+    const text = 'كلم المالك على 01001234567 أو +201001234567 أو 201001234567';
     const clean = sanitizeOutboundText(text, context);
-    expect(clean).not.toContain('1092048333');
+    expect(clean).not.toContain('1001234567');
     expect(clean).toContain(PUBLIC_CONTACT_PHONE);
     expect(findOwnerPii(clean, context)).toEqual([]);
   });
@@ -64,16 +64,16 @@ describe('outbound privacy firewall', () => {
   });
 
   it('isSafeToSend is false for each of the three kinds', () => {
-    expect(isSafeToSend('01092048333', context)).toBe(false);
+    expect(isSafeToSend('01001234567', context)).toBe(false);
     expect(isSafeToSend('محمود السيد', context)).toBe(false);
     expect(isSafeToSend('Owner wants 4.2M cash, will not go lower, do not share', context)).toBe(false);
     expect(isSafeToSend('شقة 3 غرف في ميفيدا، 15000 جنيه شهرياً', context)).toBe(true);
   });
 
   it('phoneVariants covers the spellings a sheet column actually holds', () => {
-    const variants = phoneVariants('+201092048333');
-    expect(variants).toContain('201092048333');
-    expect(variants).toContain('01092048333');
-    expect(variants).toContain('1092048333');
+    const variants = phoneVariants('+201001234567');
+    expect(variants).toContain('201001234567');
+    expect(variants).toContain('01001234567');
+    expect(variants).toContain('1001234567');
   });
 });

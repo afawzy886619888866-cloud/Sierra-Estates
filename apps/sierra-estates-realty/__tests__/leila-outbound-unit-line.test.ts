@@ -48,7 +48,7 @@ describe('Leila outbound unit line', () => {
         bedrooms: 3,
         status: 'available',
         images: [R2_PHOTO],
-        owner_phone: '+201092048333',
+        owner_phone: '+201001234567',
         owner_name: 'Mahmoud El-Sayed',
       },
     ]);
@@ -62,7 +62,7 @@ describe('Leila outbound unit line', () => {
     expect(res.replyText).toContain(`${SiteConfig.siteUrl}/u/SE27R-1042`);
     expect(res.replyText).toContain(R2_PHOTO);
     // the owner's phone and name never reach the client
-    expect(res.replyText).not.toContain('1092048333');
+    expect(res.replyText).not.toContain('1001234567');
     expect(res.replyText.toLowerCase()).not.toContain('mahmoud');
   });
 });
