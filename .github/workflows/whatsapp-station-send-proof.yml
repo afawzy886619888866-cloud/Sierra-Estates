@@ -10,27 +10,25 @@ name: WhatsApp station send proof
 # the key the Worker holds works; this proves the key the deploy FEEDS it works
 # against the same station, with one real message and the ack it returns.
 #
-# It reads three repository secrets and prints none of them:
-#   WHATSAPP_API_TOKEN   the station key (also what the deploy writes into the
-#                        Worker as OPENWA_ADMIN_API_KEY)
+# It sends from one station line to another station line. There is no recipient
+# input: this proof can only message a line the station itself reports, so it
+# cannot reach a client, a lead, a broker or a group, and it touches no queue.
+# Phone numbers are printed masked, so no contact detail reaches a public log
+# (RULES.md R14), and none lives in this file (R19).
+#
+# Secrets read, never printed:
+#   WHATSAPP_API_TOKEN   the station key (what the deploy writes into the Worker
+#                        as OPENWA_ADMIN_API_KEY)
 #   WHATSAPP_API_URL     the host the sender uses
 #   WHATSAPP_GATEWAY_URL the host the probe prefers, when it is set
-#
-# The recipient and the text are dispatch inputs, so no phone number lives in
-# this file (RULES.md R19). The recipient is printed masked. Nothing here touches
-# the outreach queue: it is one text to one number, sent straight to the station.
 
 on:
   workflow_dispatch:
     inputs:
-      to:
-        description: 'E.164 recipient for the single test message'
-        required: true
-        type: string
       text:
         description: 'Message body'
         required: true
-        default: 'Sierra Estates — WhatsApp gateway test. If you can read this, sends work again.'
+        default: 'Sierra Estates — line-to-line gateway test. If this arrives on another station line, sends work.'
         type: string
       host:
         description: 'Optional station base URL. Tried first, then the two configured secrets, then the public station.'
@@ -50,7 +48,7 @@ env:
 
 jobs:
   prove:
-    name: Prove the station key and deliver one text
+    name: Prove the station key and deliver one text line to line
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -87,7 +85,7 @@ jobs:
               -H "X-API-Key: ${KEY}" -H "User-Agent: ${UA}" "${url%/}/api/sessions" || echo 000)"
             echo "${name} (${url}) GET /api/sessions -> HTTP ${code}"
             if [ "${code}" = "200" ]; then
-              jq -r '"  sessions reported: \(length)", (.[]? | "  line \(.name // .id // "?") status=\(.status // "?")")' /tmp/sessions.json
+              echo "  sessions reported: $(jq 'length' /tmp/sessions.json)"
               echo "${url}" >> /tmp/hosts-ok.txt
             else
               echo "  body: $(head -c 200 /tmp/sessions.json 2>/dev/null || true)"
@@ -98,39 +96,55 @@ jobs:
             exit 1
           fi
 
-      - name: Send one text on the first ready line and read the ack
+      - name: Read the lines and pick two that can talk to each other
         env:
           KEY: ${{ secrets.WHATSAPP_API_TOKEN }}
-          TO: ${{ inputs.to }}
-          TEXT: ${{ inputs.text }}
         run: |
           set -euo pipefail
           BASE="$(head -1 /tmp/hosts-ok.txt)"
           BASE="${BASE%/}"
-          digits="$(printf '%s' "${TO}" | tr -cd '0-9')"
+          echo "${BASE}" > /tmp/base.txt
+          curl -sS -H "X-API-Key: ${KEY}" -H "User-Agent: ${UA}" "${BASE}/api/sessions" -o /tmp/sessions.json
+          # One row per line: id, name, status, and the number it is paired to.
+          jq -r '.[]? | [ (.id // ""), (.name // ""), ((.status // "") | ascii_downcase), ((.phone // .msisdn // .number // (.me?.id?.user) // "") | tostring) ] | @tsv' /tmp/sessions.json > /tmp/lines.tsv
+          echo "lines the station reports:"
+          while IFS="$(printf '\t')" read -r id name status phone; do
+            last3="${phone: -3}"
+            echo "  ${name:-$id} status=${status:-?} paired=${phone:+...$last3}"
+          done < /tmp/lines.tsv
+          # Ready lines that carry a number, in the order the station listed them.
+          awk -F'\t' '($3=="ready" || $3=="connected") && $4!="" {print $1"\t"$4}' /tmp/lines.tsv > /tmp/ready.tsv
+          count="$(wc -l < /tmp/ready.tsv | tr -d ' ')"
+          if [ "${count}" -lt 2 ]; then
+            echo "::error::The station reports ${count} ready line(s) with a number. A line-to-line self-test needs two, so nothing was sent and no person was messaged instead."
+            exit 1
+          fi
+          SENDER="$(sed -n '1p' /tmp/ready.tsv | cut -f1)"
+          RECIPIENT="$(sed -n '2p' /tmp/ready.tsv | cut -f2)"
+          echo "sender line: ${SENDER}  recipient line: ...${RECIPIENT: -3}"
+          printf '%s\n%s\n' "${SENDER}" "${RECIPIENT}" > /tmp/pair.txt
+
+      - name: Send one text from one line to the other and read the ack
+        env:
+          KEY: ${{ secrets.WHATSAPP_API_TOKEN }}
+          TEXT: ${{ inputs.text }}
+        run: |
+          set -euo pipefail
+          BASE="$(cat /tmp/base.txt)"
+          SENDER="$(sed -n '1p' /tmp/pair.txt)"
+          RECIPIENT="$(sed -n '2p' /tmp/pair.txt)"
+          digits="$(printf '%s' "${RECIPIENT}" | tr -cd '0-9')"
           if [ -z "${digits}" ]; then
-            echo "::error::The recipient input carried no digits."
+            echo "::error::The second line reported no usable number."
             exit 1
           fi
-          echo "recipient: ...${digits: -3} (${#digits} digits), host: ${BASE}"
-          SID="$(curl -sS -H "X-API-Key: ${KEY}" -H "User-Agent: ${UA}" "${BASE}/api/sessions" \
-            | jq -r '[.[]? | select(((.status // "") | ascii_downcase) == "ready" or ((.status // "") | ascii_downcase) == "connected")][0].id // empty')"
-          if [ -z "${SID}" ]; then
-            SID="$(curl -sS -H "X-API-Key: ${KEY}" -H "User-Agent: ${UA}" "${BASE}/api/sessions" \
-              | jq -r '.[0].id // empty')"
-          fi
-          if [ -z "${SID}" ]; then
-            echo "::error::The station answered but reported no session to send from."
-            exit 1
-          fi
-          echo "line: ${SID}"
           payload="$(jq -nc --arg chatId "${digits}@c.us" --arg text "${TEXT}" '{chatId: $chatId, text: $text}')"
           code="$(printf '%s' "${payload}" | curl -sS -o /tmp/send.json -w '%{http_code}' -X POST \
             -H "X-API-Key: ${KEY}" -H 'Content-Type: application/json' -H "User-Agent: ${UA}" \
-            --data-binary @- "${BASE}/api/sessions/${SID}/messages/send-text" || echo 000)"
+            --data-binary @- "${BASE}/api/sessions/${SENDER}/messages/send-text" || echo 000)"
           echo "POST /api/sessions/<line>/messages/send-text -> HTTP ${code}"
-          jq -c '{id: (.id // .messageId // null), ack: (.ack // null), status: (.status // null), to: (.to // null), error: (.error // null), message: (.message // null)}' /tmp/send.json 2>/dev/null || head -c 400 /tmp/send.json
-          echo "SID=${SID}" >> "${GITHUB_ENV}"
+          jq -c '{id: (.id // .messageId // null), ack: (.ack // null), status: (.status // null), error: (.error // null), message: (.message // null)}' /tmp/send.json 2>/dev/null || head -c 400 /tmp/send.json
+          echo "SENDER=${SENDER}" >> "${GITHUB_ENV}"
           if [ "${code}" != "200" ]; then
             echo "::error::The station refused the send (HTTP ${code}). That is the result to report, not a retry."
             exit 1
@@ -139,11 +153,10 @@ jobs:
       - name: Read the message back from the station
         env:
           KEY: ${{ secrets.WHATSAPP_API_TOKEN }}
-          SID: ${{ env.SID }}
+          SENDER: ${{ env.SENDER }}
         run: |
           set -euo pipefail
-          BASE="$(head -1 /tmp/hosts-ok.txt)"
-          BASE="${BASE%/}"
+          BASE="$(cat /tmp/base.txt)"
           ID="$(jq -r '.id // .messageId // empty' /tmp/send.json)"
           if [ -z "${ID}" ]; then
             echo "The send returned no message id; the ack printed above is the only state the station gave."
@@ -151,7 +164,7 @@ jobs:
           fi
           sleep 6
           code="$(curl -sS -o /tmp/read.json -w '%{http_code}' \
-            -H "X-API-Key: ${KEY}" -H "User-Agent: ${UA}" "${BASE}/api/sessions/${SID}/messages/${ID}" || echo 000)"
+            -H "X-API-Key: ${KEY}" -H "User-Agent: ${UA}" "${BASE}/api/sessions/${SENDER}/messages/${ID}" || echo 000)"
           echo "GET /api/sessions/<line>/messages/<id> -> HTTP ${code}"
           if [ "${code}" = "200" ]; then
             jq -c '{id: (.id // null), ack: (.ack // null), status: (.status // null), timestamp: (.timestamp // null)}' /tmp/read.json 2>/dev/null || head -c 400 /tmp/read.json
