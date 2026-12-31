@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-31T10:40:05Z",
-  "generated_at_cairo": "31 Dec 2026, 12:40",
-  "commit": "eea2a243a",
+  "generated_at": "2026-12-31T10:48:34Z",
+  "generated_at_cairo": "31 Dec 2026, 12:48",
+  "commit": "cd0a6ba97",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "28 jobs, window back to 2026-12-29T18:23:01.077+00:00"
+      "detail": "28 jobs, window back to 2026-12-29T18:25:52.438+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3195,19 +3195,25 @@
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2026-12-31T10:31:05.65+00:00",
+      "started_at": "2026-12-31T10:46:00.769+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2026-12-31T10:30:59.538+00:00",
+      "started_at": "2026-12-31T10:45:58.005+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2026-12-31T10:30:55.085+00:00",
+      "started_at": "2026-12-31T10:45:55.242+00:00",
+      "error": null
+    },
+    {
+      "job": "ingest-tiers",
+      "status": "success",
+      "started_at": "2026-12-31T10:42:58.37+00:00",
       "error": null
     },
     {
@@ -3334,12 +3340,6 @@
       "job": "maintenance",
       "status": "skipped",
       "started_at": "2026-12-31T02:10:36.417+00:00",
-      "error": null
-    },
-    {
-      "job": "ingest-tiers",
-      "status": "success",
-      "started_at": "2026-12-31T02:07:34.433+00:00",
       "error": null
     },
     {
