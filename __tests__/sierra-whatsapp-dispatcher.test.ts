@@ -27,6 +27,7 @@ import { isVerifiedR2PhotoUrl, PhotoGateError } from '@/lib/whatsapp/dispatch/ph
 import { InMemoryDispatchJobStore, normalizePhone } from '@/lib/whatsapp/dispatch/job-store';
 import { DispatchJobError, WhatsappDispatcher } from '@/lib/whatsapp/dispatch/service';
 import type { DispatchSender, DispatchUnit } from '@/lib/whatsapp/dispatch/types';
+import { SIERRA_WHATSAPP_DISPATCHER_MANIFEST } from '@/lib/openclaw/skills/sierra-whatsapp-dispatcher';
 
 const R2 = 'https://media.sierra-estates.net/units/SE27S-HAYAT-6U-24M-01/01.jpg';
 
@@ -98,6 +99,18 @@ function makeDispatcher(options: {
 
   return { dispatcher, store, sent };
 }
+
+describe('discovery', () => {
+  it('declares a skill manifest the registry can register', () => {
+    expect(SIERRA_WHATSAPP_DISPATCHER_MANIFEST.id).toBe('sierra-whatsapp-dispatcher');
+    expect(SIERRA_WHATSAPP_DISPATCHER_MANIFEST.name).toBe('Sierra WhatsApp Dispatcher');
+    expect(SIERRA_WHATSAPP_DISPATCHER_MANIFEST.modelTier).toBe('fast');
+    expect(SIERRA_WHATSAPP_DISPATCHER_MANIFEST.ownerFirewallRequired).toBe(true);
+    // Admin-facing, not one of the COO's six roles.
+    expect(SIERRA_WHATSAPP_DISPATCHER_MANIFEST.role).toBe('whatsapp_dispatcher');
+    expect(SIERRA_WHATSAPP_DISPATCHER_MANIFEST.channel).toBe('internal');
+  });
+});
 
 describe('guardrail 1 — admin only', () => {
   it('refuses a caller with no admin session and no allowlisted number', async () => {

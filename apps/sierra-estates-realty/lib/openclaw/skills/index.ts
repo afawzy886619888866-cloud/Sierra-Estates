@@ -36,13 +36,32 @@ export const OPENCLAW_COO_SKILL_MANIFESTS: readonly OpenClawSkillManifest[] = [
   SIERRA_BROKER_MATCHMAKER_MANIFEST,
   SIERRA_CREATIVE_DISPATCHER_MANIFEST,
   SIERRA_CEO_ANALYST_MANIFEST,
-  SIERRA_WHATSAPP_DISPATCHER_MANIFEST,
 ] as const;
 
 export const OPENCLAW_COO_SKILL_IDS = OPENCLAW_COO_SKILL_MANIFESTS.map((m) => m.id);
 
+/**
+ * The admin-facing skills, which are not COO roles.
+ *
+ * WHY a second registry (2026-12-31): the six above are the COO's roles, and the
+ * app states that count in its own tests and in its own words ("4 roles + 6
+ * skills"). The WhatsApp dispatcher is a skill the owner runs, not a role the COO
+ * fills, so it is registered here rather than by making the six into seven.
+ */
+export const OPENCLAW_ADMIN_SKILL_MANIFESTS: readonly OpenClawSkillManifest[] = [
+  SIERRA_WHATSAPP_DISPATCHER_MANIFEST,
+] as const;
+
+/** Every skill this build knows, COO roles first. Discovery resolves against this. */
+export const OPENCLAW_ALL_SKILL_MANIFESTS: readonly OpenClawSkillManifest[] = [
+  ...OPENCLAW_COO_SKILL_MANIFESTS,
+  ...OPENCLAW_ADMIN_SKILL_MANIFESTS,
+] as const;
+
+export const OPENCLAW_SKILL_IDS = OPENCLAW_ALL_SKILL_MANIFESTS.map((m) => m.id);
+
 export function getOpenClawSkillManifest(skillId: string): OpenClawSkillManifest | null {
-  return OPENCLAW_COO_SKILL_MANIFESTS.find((m) => m.id === skillId) ?? null;
+  return OPENCLAW_ALL_SKILL_MANIFESTS.find((m) => m.id === skillId) ?? null;
 }
 
 export {
