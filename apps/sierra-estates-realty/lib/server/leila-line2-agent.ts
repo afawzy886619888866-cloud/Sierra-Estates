@@ -11,6 +11,9 @@ import {
 } from '@/lib/prompts/leila';
 import { isSupabaseStorageUrl, rewriteToR2PublicUrl } from '@/lib/media/r2-media';
 
+// Re-exported because callers and tests take the intake prompt from this module (main's contract).
+export { LEILA_CLIENT_INTAKE_PROMPT_AR };
+
 /**
  * Sierra Estates — Line-2 Live Client Concierge
  * Leila + OpenClaw Primary/Fallback Failover sharing Supabase `public.client_memory`.
@@ -813,7 +816,7 @@ export async function handleLeilaLine2Message(
     replyText = [
       'أهلاً بحضرتك! دي أنسب الوحدات المتاحة حالياً (بدأنا بالوحدات الموثقة بالصور):',
       ...lines,
-      `لو في وحدة عجبت حضرتك ابعتلي كودها نرتب المعاينة فوراً مع أ/ ${LEILA_ADVISOR_NAME} (${LEILA_PUBLIC_PHONE}).`,
+      `لو في وحدة عجبت حضرتك ابعتلي كودها نرتب المعاينة فوراً مع أ/ ${LEILA_ADVISOR_NAME} (${LEILA_PUBLIC_PHONE_DISPLAY} / ${LEILA_PUBLIC_PHONE}).`,
     ].join('\n');
   } else if (hasSearchCriteria) {
     skillUsed = 'lead_qualification';
@@ -824,8 +827,10 @@ export async function handleLeilaLine2Message(
   } else {
     skillUsed = 'lead_qualification';
     stage = 'greeting';
-    replyText =
-      'أهلاً بحضرتك في Sierra Estates! أنا ليلى، تحت أمرك. بتدور على وحدة بيع ولا إيجار، وفي أنهي كمبوند في التجمع الخامس والميزانية التقريبية كام؟';
+    // The structured intake prompt is main's contract (tests: unit-code-2027, openclaw-coo-4roles).
+    // With nothing qualified yet it returns the full Arabic intake list; with partial details it
+    // asks only for what is missing. One prompt, one place.
+    replyText = LEILA_CLIENT_INTAKE_PROMPT_AR;
   }
 
   replyText = redactOwnerPhonesFromText(replyText, rawOwnerPhones);
