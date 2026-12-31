@@ -23,7 +23,12 @@ describe('media source', () => {
         expect(mediaBaseUrl({ NEXT_PUBLIC_MEDIA_BASE_URL: 'https://cdn.example/' })).toBe('https://cdn.example/');
     });
 
-    it('ships with an empty map, so this change moves nothing by itself', () => {
-        expect(uploadedCount()).toBe(0);
+    it('resolves uploaded photos to the R2 media host', () => {
+        expect(uploadedCount()).toBeGreaterThan(0);
+        const unsplash = 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80';
+        expect(uploadedKey(unsplash)).toBe('images/14/14d9a5340fd4e8d561772235b1a337bafa04cb597bd1025cfded651c4c475fe0.jpg');
+        expect(mediaUrl(unsplash)).toBe(
+            `${DEFAULT_MEDIA_BASE_URL}/images/14/14d9a5340fd4e8d561772235b1a337bafa04cb597bd1025cfded651c4c475fe0.jpg`
+        );
     });
 });
