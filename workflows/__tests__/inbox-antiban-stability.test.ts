@@ -2,6 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
+// The public group reply is off by default since 2026-12-31 (it posted unit
+// details into groups unprompted). These cases exercise the reply itself, so
+// they turn the switch on explicitly rather than relying on a default.
+process.env.WF_GROUP_AUTO_REPLY_ENABLED = '1';
 const inbox = require('../lib/inbox.js');
 const { GatewayClient } = require('../lib/gateway-client.js');
 

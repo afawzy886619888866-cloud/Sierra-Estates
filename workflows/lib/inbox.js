@@ -52,6 +52,21 @@ const MAX_BYTES = 2 * 1024 * 1024;
 const RECENT_GROUP_LISTINGS = new Map();
 const GROUP_LAST_REPLY_TS = new Map();
 const GROUP_COOLDOWN_MS = parseInt(process.env.WF_GROUP_COOLDOWN_MS || '15000', 10);
+/**
+ * GROUP AUTO-REPLY, OFF UNLESS ASKED FOR (2026-12-31).
+ *
+ * This reply posts the unit's code, compound, price and a property link back
+ * into the group the listing arrived from. It was unconditional: any group
+ * message that parsed as a listing got a public reply, with no way to silence it
+ * except stopping the runner. The owner reported it as the bot posting into
+ * groups, which is exactly what it does.
+ *
+ * So it is now behind an explicit switch, default OFF, in the same shape as the
+ * direct-message hook (WF_AUTO_REPLY_ENABLED in runner.js). The runner keeps
+ * doing every other job; only the group post is silent. Set
+ * WF_GROUP_AUTO_REPLY_ENABLED=1 to turn it back on deliberately.
+ */
+const GROUP_AUTO_REPLY_ENABLED = process.env.WF_GROUP_AUTO_REPLY_ENABLED === '1';
 const IN_FLIGHT_HASHES = new Set();
 
 let sheetsClientCache = null;
@@ -828,12 +843,17 @@ async function handleInboundListingDrop(message) {
         `• رابط المعاينة والخريطة: https://sierra-estates.net/property/${code}\n\n` +
         `📌 للتنسيق ومعاينة الوحدة يُرجى التواصل معنا عبر الخاص أو بكود الوحدة.`;
 
-      try {
-        await gateway.sendText(message.chatId, groupFilteredMsg, { allowGroup: true, timeoutMs: 25000 });
-        replySent = true;
-        GROUP_LAST_REPLY_TS.set(message.chatId, Date.now());
-      } catch (err) {
-        console.warn(`inbox: group reply to ${message.chatId} failed: ${err.message}`);
+      if (!GROUP_AUTO_REPLY_ENABLED) {
+        // The listing is still ingested above; only the public group post is held.
+        console.log(`inbox: group auto-reply is off (WF_GROUP_AUTO_REPLY_ENABLED!=1) — ingested ${code} from ${message.chatId} without posting into the group`);
+      } else {
+        try {
+          await gateway.sendText(message.chatId, groupFilteredMsg, { allowGroup: true, timeoutMs: 25000 });
+          replySent = true;
+          GROUP_LAST_REPLY_TS.set(message.chatId, Date.now());
+        } catch (err) {
+          console.warn(`inbox: group reply to ${message.chatId} failed: ${err.message}`);
+        }
       }
 
       return {
