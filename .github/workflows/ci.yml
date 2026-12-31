@@ -109,8 +109,14 @@ jobs:
         # file that holds every converged module - plus the TS validator that
         # cannot import it - to the rule's accepted set on one fixture list.
         run: |
-          node workflows/__tests__/phone-canonical.check.cjs
-          node workflows/__tests__/phone-single-rule.check.cjs
+          # Every dependency-free check file, by glob: a new one must not need a
+          # second edit to this workflow to start running (that is how the first
+          # twelve cases ended up written and never executed).
+          set -euo pipefail
+          for f in workflows/__tests__/*.check.cjs; do
+            echo "== $f"
+            node "$f"
+          done
 
       - name: Rules (RULES.md) - every rule's check
         # RULES.md is the single home for how this system must not break. Each

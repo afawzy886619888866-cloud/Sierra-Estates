@@ -29,18 +29,22 @@ export function toAsciiDigits(raw: string): string {
  */
 export function normalizeEgyptianPhone(raw: string | null | undefined): string | null {
   if (!raw) return null;
-  let digits = toAsciiDigits(String(raw)).replace(/\D/g, '');
+  const digits = toAsciiDigits(String(raw)).replace(/\D/g, '');
+  if (!digits) return null;
+  const withoutIntlPrefix = digits.startsWith('0020') ? digits.slice(2) : digits;
+  const d = withoutIntlPrefix;
 
-  // International prefixes → national form:
-  //   00201012345678 (0020…) → strip '00'  → 201012345678
-  //   201012345678   (20…, 12 digits)     → 01012345678
-  if (digits.startsWith('00')) digits = digits.slice(2);
-  if (digits.startsWith('20') && digits.length === 12) digits = '0' + digits.slice(2);
-  // Missing leading zero on the local mobile: 1012345678 → 01012345678
-  if (digits.length === 10 && /^1[0125]/.test(digits)) digits = '0' + digits;
-
-  if (!/^01[0125]\d{8}$/.test(digits)) return null;
-  return `+20${digits.slice(1)}`;
+  // The same shapes workflows/lib/phone-utils.js repairs, in the same order.
+  // The three duplicated-prefix forms (20201…, 2201…, 2001…) were missing here,
+  // so a value carrying one was refused and the intake form asked for the number
+  // again while the rest of the system already held it.
+  if (/^201[0125]\d{8}$/.test(d)) return `+${d}`;
+  if (/^20201[0125]\d{8}$/.test(d)) return `+${d.slice(2)}`;
+  if (/^2201[0125]\d{8}$/.test(d)) return `+${d.slice(1)}`;
+  if (/^2001[0125]\d{8}$/.test(d)) return `+20${d.slice(3)}`;
+  if (/^01[0125]\d{8}$/.test(d)) return `+20${d.slice(1)}`;
+  if (/^1[0125]\d{8}$/.test(d)) return `+20${d}`;
+  return null;
 }
 
 /** True when the value normalizes to a valid Egyptian mobile. */

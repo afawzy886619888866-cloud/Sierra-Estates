@@ -175,6 +175,58 @@ check('apps/sierra-estates-realty/lib/whatsapp/opt-out.ts normalizes like the su
   for (const candidate of corpus()) assert.equal(call(candidate), SUPPRESSION_KEY(candidate), `for generated ${candidate}`);
 });
 
+// ── the TypeScript copies: executed, not merely read ─────────────────────────
+/**
+ * Pull a plain-JS function body out of a .ts file and make it callable. It
+ * throws (and the check fails) if the body gained a type annotation, because a
+ * pin that silently stops checking is worse than no pin.
+ */
+function execBody(relPath, signature, params) {
+  const source = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+  const at = source.indexOf(signature);
+  assert.ok(at >= 0, `${relPath}: "${signature}" not found - update this pin`);
+  const start = at + signature.length;
+  const end = source.indexOf('\n}', start);
+  assert.ok(end > start, `${relPath}: could not find the end of the function`);
+  const body = source.slice(start, end);
+  assert.ok(
+    !/\b\w+\s*:\s*(string|number|boolean|unknown)\b/.test(body),
+    `${relPath}: the body gained a type annotation, so this pin can no longer execute it`,
+  );
+  return new Function(...params, body);
+}
+
+check('core/deduplication.ts normalizeEgyptianPhone is the rule, in local form', () => {
+  const fn = execBody(
+    'core/deduplication.ts',
+    'export function normalizeEgyptianPhone(input: string | null | undefined): string {',
+    ['input'],
+  );
+  const expected = (raw) => { const c = rule.normalizePhone(raw); return c ? `0${c.slice(2)}` : ''; };
+  for (const raw of FIXTURES) assert.equal(fn(raw), expected(raw), `for ${String(raw)}`);
+  for (const candidate of corpus()) assert.equal(fn(candidate), expected(candidate), `for generated ${candidate}`);
+});
+
+check('apps/sierra-estates-realty/lib/utils/phone.ts normalizeEgyptianPhone is the rule, in +20 form', () => {
+  const toAsciiDigits = (raw) => String(raw ?? '')
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+  const fn = execBody(
+    'apps/sierra-estates-realty/lib/utils/phone.ts',
+    'export function normalizeEgyptianPhone(raw: string | null | undefined): string | null {',
+    ['toAsciiDigits', 'raw'],
+  );
+  const expected = (raw) => { const c = rule.normalizePhone(raw); return c ? `+${c}` : null; };
+  for (const raw of FIXTURES) assert.equal(fn(toAsciiDigits, raw), expected(raw), `for ${String(raw)}`);
+  for (const candidate of corpus()) assert.equal(fn(toAsciiDigits, candidate), expected(candidate), `for generated ${candidate}`);
+});
+
+check('apps/agents/whatsapp-bot/phone.ts normalizePhone extracts digits the way the rule does', () => {
+  const strip = execBody('apps/agents/whatsapp-bot/phone.ts', 'export function stripWhatsAppSuffix(jid: string): string {', ['jid']);
+  const fn = execBody('apps/agents/whatsapp-bot/phone.ts', 'export function normalizePhone(phoneStr: string): string {', ['stripWhatsAppSuffix', 'phoneStr']);
+  for (const raw of FIXTURES) assert.equal(fn(strip, raw), rule.digitsOnly(raw), `for ${String(raw)}`);
+});
+
 checkEsm()
   .catch((err) => { results.push(`  FAIL parse-engine.mjs could not be imported\n       ${err.message}`); results.failed = true; })
   .then(() => {
