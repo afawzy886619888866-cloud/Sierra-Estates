@@ -101,6 +101,22 @@
       ]
     },
     {
+      "name": "AWS_BEDROCK_API_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ],
+      "note": "Optional AWS Bedrock bearer API key for the 2-tier model router; unset falls back cleanly to Gemini."
+    },
+    {
+      "name": "AWS_SECRET_ACCESS_KEY",
+      "kind": "secret",
+      "where": [
+        "worker"
+      ],
+      "note": "Optional AWS IAM secret key for Bedrock 2-tier model routing; unset falls back cleanly to Gemini."
+    },
+    {
       "name": "CEREBRAS_API_KEY",
       "kind": "secret",
       "where": [

@@ -15,6 +15,7 @@
 // @ts-ignore `.open-next/worker.js` is generated at build time
 import { default as handler } from './.open-next/worker.js';
 import { runScheduledCron, type CronEnv } from './lib/server/cron-dispatch';
+import { cachePropertyNotFound } from './lib/server/property-404-cache';
 
 // ---------------------------------------------------------------------------
 // Range-capable serving for the careers film (2026-12-20).
@@ -81,6 +82,7 @@ async function serveRangeableAsset(request: Request, env: WorkerEnv): Promise<Re
     });
 }
 
+
 export default {
     async fetch(request: Request, env: WorkerEnv, ctx: WorkerCtx) {
         try {
@@ -89,7 +91,13 @@ export default {
         } catch (error) {
             console.error(`[range] falling through for ${new URL(request.url).pathname}: ${String(error)}`);
         }
-        return handler.fetch(request, env, ctx);
+        const response = await handler.fetch(request, env, ctx);
+        try {
+            return await cachePropertyNotFound(request, response);
+        } catch (error) {
+            console.error(`[404-cache] falling through for ${new URL(request.url).pathname}: ${String(error)}`);
+            return response;
+        }
     },
 
     /**
