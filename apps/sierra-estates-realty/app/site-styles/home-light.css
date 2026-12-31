@@ -102,6 +102,10 @@
 [data-theme="light"] .se-site:has(#interactive-map) .testi-band{background:#F8FAFC}
 [data-theme="light"] .se-site:has(#interactive-map) .cta,[data-theme="light"] .se-site:has(#interactive-map) .cp-cta-inner{background:#D4AF37;color:#0A192F}
 [data-theme="light"] .se-site:has(#interactive-map) .cta h2,[data-theme="light"] .se-site:has(#interactive-map) .cta p{color:#0A192F}
+/* The band is gold here too, and the every-anchor rule at the top of this file
+   paints the mailto link dark gold — 1.89:1 on the band. Inside the band the
+   ink is the same navy the h2 and p above use. */
+[data-theme="light"] .se-site:has(#interactive-map) .cta a:not(.btn):not([class*="btn"]):not(.map-cta):not(.hero-chevron):not(.menu a){color:#0A192F}
 [data-theme="light"] .se-site:has(#interactive-map) .ai-hub{background:var(--sierra-surface)}
 [data-theme="light"] .se-site:has(#interactive-map) .ai-hub h2,[data-theme="light"] .se-site:has(#interactive-map) .ai-hub h3,[data-theme="light"] .se-site:has(#interactive-map) .ai-hub p{color:var(--sierra-navy)}
 [data-theme="light"] .se-site:has(#interactive-map) .ai-hub .ai-lead{color:var(--sierra-ink)}
