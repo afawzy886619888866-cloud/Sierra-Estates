@@ -64,7 +64,7 @@ function priceText(unit: InventoryUnit, isAr: boolean): string {
     : `${value} ${currency}`;
 }
 
-function Card({ unit, isAr }: { unit: InventoryUnit; isAr: boolean }) {
+function Card({ unit, isAr, unitBasePath }: { unit: InventoryUnit; isAr: boolean; unitBasePath: string }) {
   const photo = photoLinks(unit)[0];
   return (
     <article className="au-card">
@@ -440,7 +440,7 @@ export default function PropertiesView({
       ) : (
         <div className="au-grid">
           {drawn.map((unit) => (
-            <Card key={unit.id} unit={unit} isAr={isAr} />
+            <Card key={unit.id} unit={unit} isAr={isAr} unitBasePath={unitBasePath} />
           ))}
         </div>
       )}

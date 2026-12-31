@@ -28,6 +28,7 @@ export const ARABIC_ROUTES = new Set([
   '/cairo-plaza/investor',
   '/cairo-plaza/meeting-agenda',
   '/cairo-plaza/overview',
+  '/compounds',
   '/employees',
   '/notebookllm',
   '/properties',

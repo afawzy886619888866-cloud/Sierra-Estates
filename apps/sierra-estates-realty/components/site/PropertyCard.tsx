@@ -93,14 +93,22 @@ export interface PropertyCardProps {
   onLocate?: (compoundName: string) => void;
   variant?: PropertyCardVariant;
   className?: string;
+  /**
+   * Where this card points. The Arabic tree renders the same card, and until
+   * 2026-12-31 it always pointed at /property/<id>: an Arabic reader browsed in
+   * Arabic and finished in English. Defaults to the English path so a caller
+   * that does not care about language keeps working unchanged.
+   */
+  unitBasePath?: string;
 }
 
-export default function PropertyCard({ unitBasePath = '/property',
+export default function PropertyCard({
   p,
   i = 0,
   onLocate,
   variant = 'showcase',
   className = '',
+  unitBasePath = '/property',
 }: PropertyCardProps) {
   const { t, isAr } = useSite();
   const [liked, setLiked] = useState(false);

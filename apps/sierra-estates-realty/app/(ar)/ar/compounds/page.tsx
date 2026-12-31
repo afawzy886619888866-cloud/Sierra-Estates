@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import '../../../../site-styles/compounds.css';
-import '../../../../site-styles/site-refinements.css';
+import '../../../site-styles/compounds.css';
+import '../../../site-styles/site-refinements.css';
 import CompoundsPage from '../../../(en)/(site)/compounds/CompoundsPage';
 import { SHEET_TOTALS } from '@/lib/site/compounds-source';
 
