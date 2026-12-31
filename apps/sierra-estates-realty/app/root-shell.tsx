@@ -139,6 +139,11 @@ const geist = Geist({
 });
 
 export const metadata: Metadata = {
+  // Both trees need a base URL, not just the English one: a canonical or an
+  // hreflang written as '/ar' stays relative without it, and a relative
+  // canonical is a weaker claim than an absolute one. The Arabic tree had no
+  // base until 2026-12-31, so its home page shipped canonical="/ar".
+  metadataBase: new URL(process.env.NEXT_PUBLIC_CLIENT_URL || 'https://sierra-estates.net'),
   title: 'Sierra Estates - Luxury Real Estate New Cairo',
   description: 'Discover premium properties in New Cairo with Sierra Estates',
 };
