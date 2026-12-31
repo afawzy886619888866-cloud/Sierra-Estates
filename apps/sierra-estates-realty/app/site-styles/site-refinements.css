@@ -3536,6 +3536,11 @@ html[dir='rtl'] .se-site .nav .brand{gap:8px;}
   .se-site nav.nav .mobile-nav-toggle{flex:none!important;margin-inline-start:0!important}
 }
 
+.leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #0f172a !important;
+}
+.leaflet-control-attribution a,
 [data-theme="dark"] .leaflet-control-attribution a {
-  color: #93c5fd !important;
+  color: #004274 !important;
 }
