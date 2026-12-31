@@ -95,7 +95,7 @@ export interface PropertyCardProps {
   className?: string;
 }
 
-export default function PropertyCard({
+export default function PropertyCard({ unitBasePath = '/property',
   p,
   i = 0,
   onLocate,
@@ -107,7 +107,7 @@ export default function PropertyCard({
   const [activeImgIndex, setActiveImgIndex] = useState(0);
 
   const initials = (p.agent || 'Sierra Advisor').split(' ').map((w) => w[0]).join('');
-  const href = `/property/${p.id}`;
+  const href = `${unitBasePath}/${p.id}`;
 
   // Image list for carousel
   const imgCuratedBadge = p.imgCurated ? (

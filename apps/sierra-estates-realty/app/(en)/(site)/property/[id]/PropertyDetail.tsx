@@ -31,6 +31,10 @@ export default function PropertyDetail({
   requestState?: PhotoRequestState | null;
 }) {
   const { t, isAr } = useSite();
+  // The Arabic tree renders this same page at /ar/property/<id>, so every link
+  // back into the catalogue has to stay in Arabic.
+  const propertiesHref = isAr ? '/ar/properties' : '/properties';
+  const unitBasePath = isAr ? '/ar/property' : '/property';
   // A client who asked for this unit's photos arrives here with their token, so
   // the page tells them where the request stands instead of looking like they
   // never asked. No token, no banner: another client's request is not ours to show.
@@ -184,7 +188,7 @@ export default function PropertyDetail({
             <div className="crumbs">
               <Link href="/">{t('crumbHome')}</Link>
               <span className="sep">/</span>
-              <Link href="/properties">{t('navProps')}</Link>
+              <Link href={propertiesHref}>{t('navProps')}</Link>
             </div>
             <h1>{loadFailed ? (isAr ? 'تعذر تحميل الوحدة' : 'Listing temporarily unavailable') : (isAr ? 'الوحدة غير متاحة' : 'Listing not found')}</h1>
             <p className="sub">
@@ -194,7 +198,7 @@ export default function PropertyDetail({
         </header>
         <section className="block">
           <div className="wrap">
-            <Link href="/properties" className="btn btn-navy">
+            <Link href={propertiesHref} className="btn btn-navy">
               <span>{isAr ? 'كل الوحدات' : 'All listings'}</span> <ArrowRight className="i" />
             </Link>
           </div>
@@ -368,7 +372,7 @@ export default function PropertyDetail({
           <div className="crumbs">
             <Link href="/">{t('crumbHome')}</Link>
             <span className="sep">/</span>
-            <Link href="/properties">{t('navProps')}</Link>
+            <Link href={propertiesHref}>{t('navProps')}</Link>
             <span className="sep">/</span>
             <span>{p.type || (isAr ? 'وحدة عقارية' : 'Property')} in {p.cmp || '—'}</span>
           </div>
@@ -810,7 +814,7 @@ export default function PropertyDetail({
             </div>
           </Reveal>
           <div className="grid-props">
-            {related.map((r, i) => <PropertyCard key={r.id} p={r} i={i} />)}
+            {related.map((r, i) => <PropertyCard key={r.id} p={r} i={i} unitBasePath={unitBasePath} />)}
           </div>
         </div>
       </section>
