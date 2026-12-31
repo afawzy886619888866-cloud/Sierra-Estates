@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import CairoPlazaMeetingAgenda from '@/components/client/CairoPlazaMeetingAgenda';
-import '../../../site-styles/meeting-agenda.css';
+import '../../../../site-styles/meeting-agenda.css';
 
 export const dynamic = 'force-dynamic';
 

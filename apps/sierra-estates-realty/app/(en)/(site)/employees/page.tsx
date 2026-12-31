@@ -2,7 +2,7 @@
 
 import React from 'react';
 import CareerPage from '../careers/CareerPage';
-import '../../site-styles/career.css';
+import '../../../site-styles/career.css';
 
 /**
  * First-class landing route for /employees:

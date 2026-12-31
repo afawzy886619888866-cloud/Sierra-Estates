@@ -26,8 +26,8 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import Papa from 'papaparse';
-import { getLineRole, type WhatsAppLineRole } from '../../../lib/openwa-config';
-import { normalizeEgyptianPhone } from '../../../lib/utils/phone';
+import { getLineRole, type WhatsAppLineRole } from '../../../../lib/openwa-config';
+import { normalizeEgyptianPhone } from '../../../../lib/utils/phone';
 import { SiteConfig } from '@/lib/config';
 
 export interface SenderLine {

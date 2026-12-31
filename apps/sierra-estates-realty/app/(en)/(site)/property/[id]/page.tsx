@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
-import '../../../site-styles/property.css';
-import '../../../site-styles/site-refinements.css';
+import '../../../../site-styles/property.css';
+import '../../../../site-styles/site-refinements.css';
 import PropertyDetail from './PropertyDetail';
 import { readPublicListing } from '@/lib/server/public-listing-detail';
 import { requestByToken } from '@/lib/inventory/photo-requests';

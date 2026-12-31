@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { POST as runAdminBotWorkflow } from '@/app/api/admin/bots/run/route';
+import { POST as runAdminBotWorkflow } from '@/app/(en)/api/admin/bots/run/route';
 import { unauthorizedResponse, verifyAdminRequest } from '@/lib/server/auth-guard';
 
 export const runtime = 'nodejs';

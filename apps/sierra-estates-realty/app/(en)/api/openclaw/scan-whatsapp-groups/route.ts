@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { runOpenClawDailyScan } from '../../../../../../scripts/openclaw-daily-scanner';
-import { WHATSAPP_GROUP_REGISTRY } from '../../../../../../packages/agents/tools/whatsappGroupRegistry';
+import { runOpenClawDailyScan } from '../../../../../../../scripts/openclaw-daily-scanner';
+import { WHATSAPP_GROUP_REGISTRY } from '../../../../../../../packages/agents/tools/whatsappGroupRegistry';
 import { verifyAdminRequest, verifyRequest, unauthorizedResponse } from '@/lib/server/auth-guard';
 import { hostFileUnavailable } from '@/lib/server/host-files';
 import fs from 'fs';

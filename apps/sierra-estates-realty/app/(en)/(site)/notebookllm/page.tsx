@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import '../../site-styles/notebookllm.css';
+import '../../../site-styles/notebookllm.css';
 import NotebookLMPage from './NotebookLMPage';
 
 export const metadata: Metadata = {

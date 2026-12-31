@@ -1,6 +1,6 @@
 'use client';
 import { fmtDateTime, fmtDate } from '@/lib/format/datetime';
-import { formatRate } from '../../../../lib/format/money';
+import { formatRate } from '../../../../../lib/format/money';
 /**
  * Inventory OS — unit drawer: full specs, payment plans with the interactive
  * Egyptian installment calculator, price history with reason-tracked repricing,

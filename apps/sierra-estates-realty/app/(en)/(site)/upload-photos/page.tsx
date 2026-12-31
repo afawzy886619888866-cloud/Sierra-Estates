@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import '../../site-styles/site-refinements.css';
-import '../../site-styles/upload-photos.css';
+import '../../../site-styles/site-refinements.css';
+import '../../../site-styles/upload-photos.css';
 import UploadForm from './UploadForm';
 
 export const metadata: Metadata = {

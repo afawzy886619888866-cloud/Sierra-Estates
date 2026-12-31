@@ -1,4 +1,4 @@
-import { RootShell } from '../root-shell';
+import { RootShell } from '../../root-shell';
 
 /**
  * Root layout for the English tree.
@@ -9,7 +9,7 @@ import { RootShell } from '../root-shell';
  * so the language in the served HTML is the language of the route. Both roots
  * render the same RootShell, so fonts, tokens and body markup stay identical.
  */
-export { metadata, viewport } from '../root-shell';
+export { metadata, viewport } from '../../root-shell';
 
 export default function EnglishRootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

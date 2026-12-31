@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import '../../site-styles/virtual-tour.css';
-import '../../site-styles/site-refinements.css';
+import '../../../site-styles/virtual-tour.css';
+import '../../../site-styles/site-refinements.css';
 import VirtualTourPage from './VirtualTourPage';
 
 export const metadata: Metadata = {

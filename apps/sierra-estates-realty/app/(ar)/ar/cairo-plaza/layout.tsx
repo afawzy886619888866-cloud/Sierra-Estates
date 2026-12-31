@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import '../../site-styles/shared.css';
-import '../../site-styles/site-refinements.css';
+import '../../../site-styles/shared.css';
+import '../../../site-styles/site-refinements.css';
 import { SiteProvider } from '@/lib/site/SiteContext';
 import SiteShell from '@/components/site/SiteShell';
 import BookingContractingNotice from '@/components/client/BookingContractingNotice';

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { PriceIndexService } from '@/lib/services/PriceIndexService';
 import PriceIndexClient from './PriceIndexClient';
-import '../../site-styles/pricing.css';
-import '../../site-styles/site-refinements.css';
+import '../../../site-styles/pricing.css';
+import '../../../site-styles/site-refinements.css';
 import { SHEET_TOTALS } from '@/lib/site/compounds-source';
 
 export const revalidate = 3600; // ISR cache for 1 hour

@@ -1,9 +1,9 @@
 export const dynamic = 'force-dynamic';
 
 import type { Metadata } from 'next';
-import '../../site-styles/virtual-tour.css';
-import '../../site-styles/site-refinements.css';
-import VirtualTourPage from '../../(site)/virtual-tour/VirtualTourPage';
+import '../../../site-styles/virtual-tour.css';
+import '../../../site-styles/site-refinements.css';
+import VirtualTourPage from '../../../(en)/(site)/virtual-tour/VirtualTourPage';
 
 export const metadata: Metadata = {
   title: 'جولة افتراضية ثلاثية الأبعاد · 3D Virtual Tour · Sierra Estates',

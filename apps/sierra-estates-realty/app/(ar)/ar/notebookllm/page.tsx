@@ -1,8 +1,8 @@
 export const dynamic = 'force-dynamic';
 
 import { Metadata } from 'next';
-import '../../site-styles/notebookllm.css';
-import NotebookLMPage from '../../(site)/notebookllm/NotebookLMPage';
+import '../../../site-styles/notebookllm.css';
+import NotebookLMPage from '../../../(en)/(site)/notebookllm/NotebookLMPage';
 
 export const metadata: Metadata = {
   title: 'بنك المعلومات العقاري — عقارات ووحدات القاهرة الجديدة | سييرا العقارية',

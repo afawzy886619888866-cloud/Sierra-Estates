@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { bustInventoryCache } from '@/app/api/inventory/route';
+import { bustInventoryCache } from '@/app/(en)/api/inventory/route';
 import {
   buildSheetWebhookPatch,
   type SheetWriteBackRow,

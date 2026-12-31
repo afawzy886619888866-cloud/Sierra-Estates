@@ -15,8 +15,8 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { getLineRole, type WhatsAppLineRole } from '../../../lib/openwa-config';
-import { normalizeEgyptianPhone } from '../../../lib/utils/phone';
+import { getLineRole, type WhatsAppLineRole } from '../../../../lib/openwa-config';
+import { normalizeEgyptianPhone } from '../../../../lib/utils/phone';
 import { SiteConfig } from '@/lib/config';
 
 interface ChatLine {

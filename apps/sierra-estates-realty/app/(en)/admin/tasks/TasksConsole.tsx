@@ -26,7 +26,7 @@ import './tasks.css';
 import '../design/tokens.css';
 import '../design/clay.css';
 import { fmtTime } from '@/lib/format/datetime';
-import { CONSOLE_NAV } from '../../../components/admin/console-nav';
+import { CONSOLE_NAV } from '../../../../components/admin/console-nav';
 import {
   CAIRO_TZ,
   cairoDateKey,
@@ -34,7 +34,7 @@ import {
   cairoWallClockToUtc,
   formatCairo,
   relativeCairoLabel,
-} from '../../../lib/tasks/cairo-time';
+} from '../../../../lib/tasks/cairo-time';
 
 type Lang = 'ar' | 'en';
 

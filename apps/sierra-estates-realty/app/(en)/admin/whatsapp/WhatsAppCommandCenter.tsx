@@ -20,8 +20,8 @@ import { SiteConfig } from '@/lib/config';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import '../itqane-console.css';
-import { CONSOLE_NAV } from '../../../components/admin/console-nav';
-import { DEFAULT_OPENWA_SESSIONS, getLineRole, type WhatsAppLineRole } from '../../../lib/openwa-config';
+import { CONSOLE_NAV } from '../../../../components/admin/console-nav';
+import { DEFAULT_OPENWA_SESSIONS, getLineRole, type WhatsAppLineRole } from '../../../../lib/openwa-config';
 import WhatsAppOpsDeck from './WhatsAppOpsDeck';
 
 type Lang = 'en' | 'fr' | 'ar';

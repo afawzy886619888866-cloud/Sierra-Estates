@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import SiteShell from '@/components/site/SiteShell';
-import PropertiesView from '../../(site)/properties/PropertiesView';
+import PropertiesView from '../../../(en)/(site)/properties/PropertiesView';
 import { parsePropertyFilters, queryProperties } from '@/lib/server/properties-query';
 
 /**

@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
-import '../../site-styles/career.css';
-import CareerPage from '../../(site)/careers/CareerPage';
+import '../../../site-styles/career.css';
+import CareerPage from '../../../(en)/(site)/careers/CareerPage';
 
 /**
  * /ar/careers — the Arabic careers page, same component, full RTL copy.

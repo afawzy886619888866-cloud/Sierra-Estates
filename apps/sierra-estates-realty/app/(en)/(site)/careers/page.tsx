@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import '../../site-styles/career.css';
+import '../../../site-styles/career.css';
 import CareerPage from './CareerPage';
 
 /**

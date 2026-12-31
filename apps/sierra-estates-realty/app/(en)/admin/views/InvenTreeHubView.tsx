@@ -1,5 +1,5 @@
 "use client";
-import { formatMoney } from '../../../lib/format/money';
+import { formatMoney } from '../../../../lib/format/money';
 
 import React, { useState, useEffect, useCallback } from "react";
 import {

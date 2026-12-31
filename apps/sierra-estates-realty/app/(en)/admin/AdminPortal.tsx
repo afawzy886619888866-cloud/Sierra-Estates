@@ -53,8 +53,8 @@ import {
 } from './views';
 import EasyListingStudio from '@/components/admin/EasyListingStudio';
 import NotAvailable from '@/components/admin/NotAvailable';
-import { formatCount, formatMoney } from '../../lib/format/money';
-import { fmtTime } from '../../lib/format/datetime';
+import { formatCount, formatMoney } from '../../../lib/format/money';
+import { fmtTime } from '../../../lib/format/datetime';
 import AddListingForm from '@/components/client/AddListingForm';
 import FollowupsQueue from './FollowupsQueue';
 import WhatsAppQrPanel from './whatsapp/WhatsAppQrPanel';
@@ -68,10 +68,10 @@ import {
 import { isNavTabAllowedForRole, navItemsForRole, navRequiredPermissionsFor } from '@/lib/admin-nav-access';
 import WhatsAppScheduledSender from '@/components/admin/WhatsAppScheduledSender';
 import WhatsAppChatScanner from '@/components/admin/WhatsAppChatScanner';
-import WhatsAppChatImportView from '@/app/admin/views/WhatsAppChatImportView';
-import LLMRouterView from '@/app/admin/views/LLMRouterView';
-import SuperBrokerMemoryView from '@/app/admin/views/SuperBrokerMemoryView';
-import WhatsAppOutboxView from '@/app/admin/views/WhatsAppOutboxView';
+import WhatsAppChatImportView from '@/app/(en)/admin/views/WhatsAppChatImportView';
+import LLMRouterView from '@/app/(en)/admin/views/LLMRouterView';
+import SuperBrokerMemoryView from '@/app/(en)/admin/views/SuperBrokerMemoryView';
+import WhatsAppOutboxView from '@/app/(en)/admin/views/WhatsAppOutboxView';
 import RequestsSpreadsheetView from '@/components/admin/RequestsSpreadsheetView';
 import { NegotiationSimulator } from '@/components/admin/NegotiationSimulator';
 import { PropertyTeaserBrochure } from '@/components/admin/PropertyTeaserBrochure';

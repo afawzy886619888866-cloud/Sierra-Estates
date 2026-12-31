@@ -8,7 +8,7 @@ jest.mock('@sierra-estates/db', () => ({
   getRecord: (...args: unknown[]) => getMock(...args),
 }));
 
-import { POST } from '@/app/api/leads/request-viewing/route';
+import { POST } from '@/app/(en)/api/leads/request-viewing/route';
 
 const makeReq = (body: unknown) =>
   new Request('http://localhost:3000/api/leads/request-viewing', {

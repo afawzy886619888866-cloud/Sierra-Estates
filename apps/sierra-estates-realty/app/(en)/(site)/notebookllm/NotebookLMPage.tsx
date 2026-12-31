@@ -3,7 +3,7 @@
 import React from 'react';
 import SiteShell from '@/components/site/SiteShell';
 import NotebookLMStudio from '@/components/client/NotebookLMStudio';
-import '../../site-styles/notebookllm.css';
+import '../../../site-styles/notebookllm.css';
 
 export default function NotebookLMPage() {
   return (

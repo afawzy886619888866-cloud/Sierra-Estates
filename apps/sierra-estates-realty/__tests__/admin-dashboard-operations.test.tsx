@@ -3,7 +3,7 @@
  */
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import DashboardView from '@/app/admin/views/DashboardView';
+import DashboardView from '@/app/(en)/admin/views/DashboardView';
 
 // Mock child components that make heavy external calls
 jest.mock('@/components/admin/DataPipelineTelemetryCard', () => () => <div data-testid="telemetry-card">Telemetry</div>);

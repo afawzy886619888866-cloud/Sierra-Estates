@@ -30,8 +30,8 @@ import '../itqane-console.css';
 import './pf-leads.css';
 import '../design/tokens.css';
 import '../design/clay.css';
-import { CONSOLE_NAV } from '../../../components/admin/console-nav';
-import { formatCairo } from '../../../lib/tasks/cairo-time';
+import { CONSOLE_NAV } from '../../../../components/admin/console-nav';
+import { formatCairo } from '../../../../lib/tasks/cairo-time';
 
 type Lang = 'ar' | 'en';
 type Tab = 'waiting' | 'contacted' | 'all';

@@ -3,7 +3,7 @@ import '../design/tokens.css';
 import '../design/clay.css';
 import '../command-center-clay.css';
 import '../console-header.css';
-import TrainingCycleView from '@/app/admin/views/TrainingCycleView';
+import TrainingCycleView from '@/app/(en)/admin/views/TrainingCycleView';
 
 export const metadata = {
   title: 'Training & Recruitment Cycle · Sierra Estates Command Center',

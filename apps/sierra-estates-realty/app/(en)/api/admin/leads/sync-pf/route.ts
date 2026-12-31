@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
 
   try {
     // In-process invocation of the cron route: clean URL, server-side secret.
-    const { GET: syncLeads } = await import('../../../../api/cron/sync-leads/route');
+    const { GET: syncLeads } = await import('../../../cron/sync-leads/route');
     const url = new URL('/api/cron/sync-leads', req.nextUrl.origin);
     const cronSecret = process.env.CRON_SECRET;
     const subRequest = new NextRequest(url, {

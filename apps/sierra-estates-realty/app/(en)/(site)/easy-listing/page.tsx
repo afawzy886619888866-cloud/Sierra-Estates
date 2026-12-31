@@ -1,5 +1,5 @@
-import '../../site-styles/index.css';
-import '../../site-styles/site-refinements.css';
+import '../../../site-styles/index.css';
+import '../../../site-styles/site-refinements.css';
 import SiteShell from '@/components/site/SiteShell';
 import EasyListingPaste from '@/components/client/EasyListingPaste';
 

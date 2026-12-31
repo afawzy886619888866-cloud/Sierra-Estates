@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import '../../site-styles/viewing-feedback.css';
-import '../../site-styles/site-refinements.css';
+import '../../../site-styles/viewing-feedback.css';
+import '../../../site-styles/site-refinements.css';
 import FeedbackForm from './FeedbackForm';
 
 export const metadata: Metadata = {

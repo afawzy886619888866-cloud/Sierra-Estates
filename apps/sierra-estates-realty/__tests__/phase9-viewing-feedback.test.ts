@@ -46,8 +46,8 @@ import {
   VIEWING_TRANSITIONS,
   NEXT_ACTION_STAGE_EFFECT,
 } from '@/lib/server/viewing-feedback-shared';
-import { POST as submitSurvey, GET as surveyContext } from '@/app/api/viewing-feedback/route';
-import { PATCH as patchViewing } from '@/app/api/admin/viewings/[id]/route';
+import { POST as submitSurvey, GET as surveyContext } from '@/app/(en)/api/viewing-feedback/route';
+import { PATCH as patchViewing } from '@/app/(en)/api/admin/viewings/[id]/route';
 import { NextRequest } from 'next/server';
 import crypto from 'crypto';
 

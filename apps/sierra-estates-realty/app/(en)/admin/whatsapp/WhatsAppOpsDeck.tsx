@@ -16,7 +16,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { getLineRole, type WhatsAppLineRole } from '../../../lib/openwa-config';
+import { getLineRole, type WhatsAppLineRole } from '../../../../lib/openwa-config';
 import MultiLineSenderCenter from './MultiLineSenderCenter';
 import WhatsAppChatFeed from './WhatsAppChatFeed';
 

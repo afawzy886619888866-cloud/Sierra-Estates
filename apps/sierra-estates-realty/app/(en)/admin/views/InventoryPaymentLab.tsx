@@ -1,5 +1,5 @@
 'use client';
-import { formatMoney } from '../../../lib/format/money';
+import { formatMoney } from '../../../../lib/format/money';
 
 /**
  * Inventory Payment Lab — unit detail drawer + Egyptian payment-plan studio.

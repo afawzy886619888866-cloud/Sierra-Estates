@@ -10,7 +10,7 @@
  * missing fields map to honest empty values (never invented defaults) and
  * failures resolve to an empty list that renders an honest empty state.
  */
-import { EMPTY_LISTINGS, fetchListings } from '@/app/client/portalData';
+import { EMPTY_LISTINGS, fetchListings } from '@/app/(en)/client/portalData';
 
 const envelopeRow = (overrides: Record<string, unknown> = {}) => ({
   id: 'live-pf-1',

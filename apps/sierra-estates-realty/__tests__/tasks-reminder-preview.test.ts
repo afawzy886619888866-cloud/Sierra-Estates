@@ -29,7 +29,7 @@ jest.mock('@/lib/tasks/assignee-channels', () => ({
   roleLaneChatId: (...args: unknown[]) => roleLaneChatIdMock(...args),
 }));
 
-import { GET } from '@/app/api/admin/tasks/reminder-preview/route';
+import { GET } from '@/app/(en)/api/admin/tasks/reminder-preview/route';
 import { NextRequest } from 'next/server';
 
 const caller = { caller: { uid: 'u1', name: 'Manager', canManage: true, canWrite: true }, response: null };

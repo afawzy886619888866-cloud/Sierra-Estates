@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import { NextRequest } from 'next/server';
-import { POST, GET } from '@/app/api/intelligence/code/route';
+import { POST, GET } from '@/app/(en)/api/intelligence/code/route';
 
 // M1 hardening: these suites call guarded route handlers directly. The
 // real verifyRequest requires Supabase or the module-load SBR_SECRET_KEY,

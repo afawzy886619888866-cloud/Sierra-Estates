@@ -1,6 +1,6 @@
 'use client';
 import NotAvailable from '@/components/admin/NotAvailable';
-import { formatCount } from '../../../../lib/format/money';
+import { formatCount } from '../../../../../lib/format/money';
 /**
  * Inventory OS — smart grid: fuzzy search, multi-filter, sortable columns,
  * CSV export, pagination. Rows open the unit drawer. Clay tokens.

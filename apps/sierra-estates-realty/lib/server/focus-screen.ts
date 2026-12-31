@@ -14,7 +14,7 @@
  */
 
 import { loadTaskBoard, type BoardRow } from './task-board';
-import type { FocusData, FocusItem } from '@/app/admin/focus/types';
+import type { FocusData, FocusItem } from '@/app/(en)/admin/focus/types';
 
 export const FOCUS_LIMIT = 6;
 

@@ -1,8 +1,8 @@
 export const dynamic = 'force-dynamic';
 
 import type { Metadata } from 'next';
-import '../../site-styles/advice.css';
-import '../../site-styles/site-refinements.css';
+import '../../../site-styles/advice.css';
+import '../../../site-styles/site-refinements.css';
 import AdvicePage from './AdvicePage';
 
 export const metadata: Metadata = {

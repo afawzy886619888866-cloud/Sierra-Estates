@@ -1,6 +1,6 @@
 'use client';
 import { fmtTime } from '@/lib/format/datetime';
-import { formatMoney } from '../../../lib/format/money';
+import { formatMoney } from '../../../../lib/format/money';
 import { fetchInventoryResponse } from '@/lib/client/inventory-pages';
 /* cspell:disable */
 

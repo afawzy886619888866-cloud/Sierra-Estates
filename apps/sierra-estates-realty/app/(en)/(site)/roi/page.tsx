@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import '../../site-styles/roi.css';
-import '../../site-styles/site-refinements.css';
+import '../../../site-styles/roi.css';
+import '../../../site-styles/site-refinements.css';
 import RoiPage from './RoiPage';
 
 export const metadata: Metadata = {
