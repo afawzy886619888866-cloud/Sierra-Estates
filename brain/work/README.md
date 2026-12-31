@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 31 Dec 2026, 08:36 Cairo · commit `768cdeff1` · read 2026-12-31T06:36:17Z.
+> Generated 31 Dec 2026, 08:43 Cairo · commit `d0761be27` · read 2026-12-31T06:43:42Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -96,8 +96,8 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 7m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52916019644 |
-| protection-check has failed twice in a row | automation | 50m | The job's newest run succeeded at 2026-12-31T05:32:19.413+00:00 (run c534b219-0703-4767-98d9-e9069b802f9c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T05:45:58.998Z. |
+| production-smoke | automation | 15m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52916019644 |
+| protection-check has failed twice in a row | automation | 58m | The job's newest run succeeded at 2026-12-31T05:32:19.413+00:00 (run c534b219-0703-4767-98d9-e9069b802f9c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T05:45:58.998Z. |
 | job-liveness | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52909176181 |
 | protection-check | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52909178009 |
 | inventory-snapshot has failed twice in a row | data-core | 2h | The job's newest run succeeded at 2026-12-31T04:16:28.957+00:00 (run 48a27db0-7147-4e7a-a3c2-33a2526867a3), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T04:31:01.747Z. |
@@ -123,20 +123,20 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 5m ago | success | — |
-| work-queue | 5m ago | skipped | — |
-| tasks-reminders | 5m ago | skipped | — |
-| production-smoke | 7m ago | success | — |
-| lead-timers | 8m ago | skipped | — |
-| llm-catalog-refresh | 10m ago | success | — |
-| expire-photo-requests | 11m ago | skipped | — |
-| research-sweep | 11m ago | skipped | — |
-| check-availability-sla | 11m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
-| client-matches | 26m ago | skipped | — |
-| sync-leads | 26m ago | skipped | — |
-| sync-listings | 26m ago | skipped | — |
-| brain-brief | 30m ago | success | — |
-| staleness-guard | 35m ago | success | — |
+| queue-executor | 13m ago | success | — |
+| work-queue | 13m ago | skipped | — |
+| tasks-reminders | 13m ago | skipped | — |
+| production-smoke | 15m ago | success | — |
+| lead-timers | 15m ago | skipped | — |
+| llm-catalog-refresh | 17m ago | success | — |
+| expire-photo-requests | 18m ago | skipped | — |
+| research-sweep | 18m ago | skipped | — |
+| check-availability-sla | 18m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| client-matches | 33m ago | skipped | — |
+| sync-leads | 33m ago | skipped | — |
+| sync-listings | 33m ago | skipped | — |
+| brain-brief | 37m ago | success | — |
+| staleness-guard | 43m ago | success | — |
 | job-liveness | 1h ago | success | — |
 | protection-check | 1h ago | success | — |
 | inventory-snapshot | 2h ago | success | — |
