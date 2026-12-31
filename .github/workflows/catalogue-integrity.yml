@@ -12,6 +12,12 @@ name: Catalogue integrity (count == pages that exist)
 # It is deliberately a failure, not a warning: a catalogue that advertises dead
 # pages is the defect this programme is fixing, and a guard that cannot fail is
 # a comment.
+#
+# A GUARD THAT CANNOT FAIL IS A COMMENT (2026-12-31). The first version piped
+# the script into `tee` under the default shell, which has no pipefail, so the
+# step's exit code was tee's: a FAIL printed in the log and the run read green.
+# Every run step below now runs under `shell: bash` (pipefail on), and the
+# inputs reach the script through env, never interpolated into the command.
 
 on:
   schedule:
@@ -29,9 +35,16 @@ on:
         required: false
         default: '30'
 
+permissions:
+  contents: read
+
 concurrency:
   group: catalogue-integrity
   cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   check:
@@ -39,15 +52,31 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: false
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
       - name: Assert the catalogue equals the pages that exist
+        env:
+          BASE_URL: ${{ inputs.base || 'https://sierra-estates.net' }}
+          MAX_AGE_HOURS: ${{ inputs.max_age_hours || '30' }}
         run: |
+          set -o pipefail
           node scripts/ops/catalogue-integrity.mjs \
-            --base "${{ inputs.base || 'https://sierra-estates.net' }}" \
-            --max-age-hours "${{ inputs.max_age_hours || '30' }}" \
+            --base "$BASE_URL" \
+            --max-age-hours "$MAX_AGE_HOURS" \
             --json | tee catalogue-integrity.json
+      # A scheduled job that writes nothing to the ledger is invisible to the
+      # product (sierra-scheduled-automation): the outcome goes to automation_runs
+      # like every other scheduled workflow.
+      - name: Report the outcome
+        if: always()
+        uses: ./.github/actions/report-outcome
+        with:
+          job: catalogue-integrity
+          result: ${{ job.status }}
+          cron_secret: ${{ secrets.CRON_SECRET }}
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v7
@@ -55,3 +84,4 @@ jobs:
           name: catalogue-integrity
           path: catalogue-integrity.json
           retention-days: 30
+          if-no-files-found: warn
