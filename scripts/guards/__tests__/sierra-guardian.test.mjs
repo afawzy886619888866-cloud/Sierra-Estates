@@ -71,7 +71,7 @@ test('scanFiles blocks committed .env, .wwebjs_auth, Owner_Phone leaks, and bann
   const contents = {
     '.env.production': 'SECRET=1',
     '.wwebjs_auth/session/Default': 'token',
-    'apps/sierra-estates-realty/app/(site)/leak.tsx': 'export const x = row.Owner_Phone;',
+    'apps/sierra-estates-realty/app/(en)/(site)/leak.tsx': 'export const x = row.Owner_Phone;',
     'apps/sierra-estates-realty/lib/bad.ts': `export const u = "https://${deadRef}.supabase.co";`,
     'apps/sierra-estates-realty/lib/clean.ts': 'export const u = "https://tyubilswpgmyjiaiyogh.supabase.co";',
   };
