@@ -66,3 +66,28 @@ describe('Leila outbound unit line', () => {
     expect(res.replyText.toLowerCase()).not.toContain('mahmoud');
   });
 });
+
+describe('Leila only quotes what the site would publish', () => {
+  it('does not link a row whose code fell back to its uuid', async () => {
+    const deps = depsFor([
+      {
+        id: '9c1c8c97-a2a5-4217-9869-f1cfa270238c',
+        // no code, no unit_code: sanitizePublicUnit falls back to the id
+        compound: 'Mivida',
+        deal_type: 'rent',
+        property_type: 'apartment',
+        price: 45000,
+        area_sqm: 160,
+        bedrooms: 3,
+        status: 'available',
+        images: [R2_PHOTO],
+      },
+    ]);
+    const res = await handleLeilaLine2Message(
+      { sessionId: 'line-2', clientPhone: '+201000000002', message: 'عايز شقة للإيجار في ميفيدا' },
+      deps,
+    );
+    expect(res.replyText).not.toContain('/u/9c1c8c97');
+    expect(res.replyText).toContain(R2_PHOTO);
+  });
+});

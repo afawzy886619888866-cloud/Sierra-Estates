@@ -474,7 +474,14 @@ export function createSupabaseLeilaDependencies(): LeilaDependencies {
       if (!rawUrl || !key) return [];
       const params = new URLSearchParams({
         select: 'id,code,unit_code,compound,deal_type,property_type,price,area_sqm,bedrooms,status,publish_status,images,raw_data',
-        status: 'eq.available',
+        // The same gate the public site applies (2026-12-31). Measured on the live
+        // project: `status=eq.available` matches 308 rows and NONE of them is
+        // PUBLISHABLE, while the public gate is status='active' AND
+        // publish_status='PUBLISHABLE' (11,634 rows). Asking for 'available' was a
+        // status vocabulary no row uses, so this query answered with rows the site
+        // refuses to publish - a code whose /u/ page 404s.
+        status: 'eq.active',
+        publish_status: 'eq.PUBLISHABLE',
         limit: '25',
       });
       if (prefs.dealType) params.set('deal_type', `eq.${prefs.dealType}`);
@@ -802,7 +809,9 @@ export async function handleLeilaLine2Message(
       }
     }
     matchedUnits = rawUnits
-      .filter((r) => String(r.status || 'available').toLowerCase() === 'available')
+      // 'active' is the status the public catalogue uses; 'available' is accepted
+      // because older rows and the sheet still use it.
+      .filter((r) => ['active', 'available'].includes(String(r.status || 'active').toLowerCase()))
       .map(sanitizePublicUnit)
       .sort((a, b) => {
         if (a.hasVerifiedPhotos !== b.hasVerifiedPhotos) return a.hasVerifiedPhotos ? -1 : 1;
@@ -849,11 +858,14 @@ export async function handleLeilaLine2Message(
       // Every outbound unit carries three things (2026-12-31): its public code, the
       // page a client can open, and one real photo when the unit has one. The link
       // reads the one site address in SiteConfig rather than a copy of the literal.
-      const publicLink = `${SiteConfig.siteUrl}/u/${encodeURIComponent(u.code)}`;
+      // Only a real public code gets a page link: a row whose code fell back to
+      // its uuid has no /u/ page, and a link that 404s is worse than none.
+      const hasPublicCode = Boolean(u.code) && !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(u.code);
+      const publicLink = hasPublicCode ? `${SiteConfig.siteUrl}/u/${encodeURIComponent(u.code)}` : '';
       const photo = u.r2Photos[0];
       return [
         `${idx + 1}) كود ${u.code} — ${u.compound} (${specs}) — ${priceText} [${photoBadge}]`,
-        publicLink,
+        ...(publicLink ? [publicLink] : []),
         ...(photo ? [photo] : []),
       ].join('\n');
     });
