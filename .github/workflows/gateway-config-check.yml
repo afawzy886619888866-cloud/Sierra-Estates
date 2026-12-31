@@ -1,0 +1,114 @@
+name: Gateway config check
+
+# The two PowerShell files under scripts/gateway run on Ahmed's Windows station
+# and nowhere else, so a change to them has never been executed anywhere a check
+# can see. That makes them a proposal until something runs them (2026-12-31).
+# This job runs them on windows-latest: a synthetic service-account key proves
+# the JWT is built and sent, and the no-credential path proves the failure is a
+# named one rather than an anonymous URL that 401s.
+#
+# It does not prove the station's own key works - only the station can - but it
+# proves the file loads, resolves a URL, signs, and refuses correctly.
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/gateway/**'
+      - 'sierra_master.py'
+      - '.github/workflows/gateway-config-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gateway-config-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  powershell:
+    name: The station config runs (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: false
+
+      - name: The config resolves an authenticated reader, signs, and refuses by name
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $failed = 0
+          function Check([string] $what, [scriptblock] $test) {
+            try { & $test; Write-Host "  ok   $what" -ForegroundColor Green }
+            catch { Write-Host "  FAIL $what -- $($_.Exception.Message)" -ForegroundColor Red; $script:failed++ }
+          }
+
+          # A synthetic service-account key: real RSA, so the signing path is the
+          # real path. Google will refuse the assertion, which is the point - a
+          # refusal proves it was built and sent.
+          $rsa = [System.Security.Cryptography.RSA]::Create(2048)
+          $pem = $rsa.ExportPkcs8PrivateKeyPem()
+          $rsa.Dispose()
+          $env:GOOGLE_SERVICE_ACCOUNT_JSON = (@{
+            client_email = 'ci-check@sierra-blu.iam.gserviceaccount.com'
+            private_key  = $pem
+          } | ConvertTo-Json)
+          $env:GOOGLE_APPLICATION_CREDENTIALS = ''
+          $env:GOOGLE_SERVICE_ACCOUNT_KEY_PATH = ''
+          $env:MASTER_SHEET_READ_URL = ''
+          $env:WF_SHEET_READ_URL = ''
+
+          . ./scripts/gateway/sierra-config.ps1
+
+          Check 'config loads with a service account' {
+            if (-not $SierraConfig.WorkbookId) { throw 'WorkbookId is empty' }
+            if ($SierraConfig.MasterCsvUrlError) { throw $SierraConfig.MasterCsvUrlError }
+          }
+          Check 'the reader is the Sheets API, not an anonymous export URL' {
+            if (-not $SierraConfig.MasterCsvUrl) { throw 'MasterCsvUrl is empty' }
+            if ($SierraConfig.MasterCsvUrl -notmatch '^https://sheets\.googleapis\.com/v4/spreadsheets/') {
+              throw "unexpected reader: $($SierraConfig.MasterCsvUrl)"
+            }
+            if ($SierraConfig.MasterCsvUrl -match 'docs\.google\.com|gviz|export\?format=csv') {
+              throw "still an anonymous Google URL: $($SierraConfig.MasterCsvUrl)"
+            }
+          }
+          Check 'the JWT is built and Google is asked (and refuses a synthetic key)' {
+            $message = $null
+            try { $null = Get-SierraSheetAccessToken } catch { $message = $_.Exception.Message }
+            if (-not $message) { throw 'a synthetic key was accepted, which cannot happen' }
+            if ($message -notmatch 'refused the service-account token exchange') {
+              throw "unexpected failure: $message"
+            }
+          }
+
+          # And with nothing configured at all, the config must not hand out a URL.
+          $env:GOOGLE_SERVICE_ACCOUNT_JSON = ''
+          . ./scripts/gateway/sierra-config.ps1
+          Check 'with no credential the reader is empty and the reason names both fixes' {
+            if ($SierraConfig.MasterCsvUrl) { throw "still resolved: $($SierraConfig.MasterCsvUrl)" }
+            if (-not $SierraConfig.MasterCsvUrlError) { throw 'no error message was recorded' }
+            foreach ($needle in @('MASTER_SHEET_READ_URL', 'GOOGLE_APPLICATION_CREDENTIALS')) {
+              if ($SierraConfig.MasterCsvUrlError -notmatch $needle) {
+                throw "the message does not mention $needle : $($SierraConfig.MasterCsvUrlError)"
+              }
+            }
+          }
+
+          if ($failed -gt 0) { throw "$failed check(s) failed" }
+          Write-Host 'gateway config check: all checks passed' -ForegroundColor Green
+
+  python-lane:
+    name: The station python lane compiles
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: false
+      - name: py_compile sierra_master.py
+        run: python3 -m py_compile sierra_master.py && echo "sierra_master.py compiles"
