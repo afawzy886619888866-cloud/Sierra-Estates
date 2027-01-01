@@ -26,6 +26,14 @@
       "area_sqm": 148,
       "reason": "Sale price sits in the monthly-rent range for this size in Mivida - a rent figure stored in the sale price field on a broker_buy row. Data adjudication, not code; the row stays visible with its real price and the gate keeps failing on any NEW one. Re-keyed 2026-12-31: the same Mivida row was rebuilt under a new id when the catalogue was regenerated, which is why the entry it replaced had gone stale.",
       "added": "2026-12-31"
+    },
+    {
+      "id": "622b2fe6-b945-47d9-afef-de28c5c1e174",
+      "title": "Experience modern elegance with this Apt Mivida",
+      "price": 60000,
+      "area_sqm": 208,
+      "reason": "Sale price sits in the monthly-rent range for this size in Mivida - a rent figure stored in the sale price field on a broker_buy row. Data adjudication, not code; the row stays visible with its real price and the gate keeps failing on any NEW one. Restored 2027-01-01: pruned on the strength of a read that filtered on publish_status and status, and the gate reads the row from the live feed, where it is still there.",
+      "added": "2026-12-23"
     }
   ]
 }
