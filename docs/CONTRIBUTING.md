@@ -95,3 +95,26 @@ Then open a pull request with a concise summary of what changed and what was val
 - `CLAUDE.md` — AI/session operating brief
 - `../.github/SECURITY.md` — current security posture and guardrails
 - `README.md` — repo-level overview
+
+## The owner word, as a required check (2027-01-01)
+
+Main now requires three contexts: `One lane, one owner`, `Realty app + packages ·
+Type-check + Lint + Test + Build`, and `Owner word required`.
+
+The third one is new and it changes what a pull request has to carry. It is
+published by `.github/workflows/owner-word-check.yml` on every non-draft pull
+request and decided by `.github/scripts/owner-word-check.cjs`, which is read from
+`main`, never from the branch it judges:
+
+- a diff that touches no customer-facing file: **green**, nothing to do;
+- a diff that does, with a decision recorded for **that exact commit** at
+  `.github/owner-approvals/<pr>.json` on `main`: **green**;
+- a diff that does, with no decision: **red**, and the merge endpoint refuses it.
+
+The record binds to the head sha, so a new push invalidates it and the check goes
+red again until someone records a decision for the new diff. The record travels as
+its own pull request, which means writing a decision is as hard as making the
+change it authorises.
+
+A draft pull request does not get the check, and a draft cannot merge anyway.
+Marking it ready publishes the check.
