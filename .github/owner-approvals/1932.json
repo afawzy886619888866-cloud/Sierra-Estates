@@ -1,6 +1,6 @@
 {
   "decision": "approved",
-  "head_sha": "b0127eca",
+  "head_sha": "b0127eca949430e3138645210850271b64c4c419",
   "pr": 1932,
   "reason": "A narrowing, not a change to what the product offers. Five of 218 served units stop claiming a transaction nobody can support: a row that says sale at a rent-scale price renders as offer type not confirmed, with the price shown and no finance calculator. 213 units unchanged. The owner was not asked because a page that stops lying is a repair, not a decision he should have to make at four in the morning; the check exists to stop silent merges, and this reason is the record that makes this one not silent.",
   "recorded_by": "fleet lane fix/fleet-20270101-offer-type-unknown, on the main agent instruction of 2027-01-01 03:47 EET",
