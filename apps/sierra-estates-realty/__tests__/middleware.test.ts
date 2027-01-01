@@ -18,6 +18,8 @@
 import { NextRequest } from 'next/server';
 import { config, middleware } from '../proxy';
 import { SESSION_COOKIE, signSession } from '../lib/auth';
+import * as authModule from '../lib/auth';
+import * as corsModule from '../lib/server/cors';
 
 const ORIGINAL_SBR = process.env.SBR_SECRET_KEY;
 const ORIGINAL_ADMIN_HOST = process.env.ADMIN_HOST;
@@ -227,6 +229,66 @@ describe('proxy — /api/internal security gate', () => {
     const res = await middleware(
       request('https://sierra-estates.net/api/internal/health'),
     );
+    expect(res.status).toBe(200);
+  });
+});
+
+describe('proxy — a gate that crashes refuses the path it guards (R71)', () => {
+  // The three gates share one try block. When something inside it throws, the
+  // catch used to answer NextResponse.next(): the console page, /api/internal
+  // or /api/orchestrate went through with no gate having run. "We could not
+  // check this request" is not "this request is allowed" (RULES.md R71).
+  // Paths the proxy only decorates with CORS headers keep going, so a fault in
+  // a header cannot take the public site down with it.
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('refuses /admin when reading the request throws', async () => {
+    jest.spyOn(authModule, 'parseCookies').mockImplementation(() => {
+      throw new Error('cookie parser failed');
+    });
+
+    const res = await middleware(
+      request('https://sierra-estates.net/admin', { headers: { cookie: 'other=1' } }),
+    );
+
+    expect(res.status).toBe(503);
+  });
+
+  it('refuses /api/internal when the request handling throws', async () => {
+    jest.spyOn(corsModule, 'corsHeaders').mockImplementation(() => {
+      throw new Error('cors failed');
+    });
+
+    const res = await middleware(
+      request('https://sierra-estates.net/api/internal/agents/status'),
+    );
+
+    expect(res.status).toBe(503);
+  });
+
+  it('refuses /api/orchestrate when the request handling throws', async () => {
+    jest.spyOn(corsModule, 'corsHeaders').mockImplementation(() => {
+      throw new Error('cors failed');
+    });
+
+    const res = await middleware(
+      request('https://sierra-estates.net/api/orchestrate'),
+    );
+
+    expect(res.status).toBe(503);
+  });
+
+  it('lets an ordinary API route through when the same fault happens', async () => {
+    jest.spyOn(corsModule, 'corsHeaders').mockImplementation(() => {
+      throw new Error('cors failed');
+    });
+
+    const res = await middleware(
+      request('https://sierra-estates.net/api/inquiries'),
+    );
+
     expect(res.status).toBe(200);
   });
 });
