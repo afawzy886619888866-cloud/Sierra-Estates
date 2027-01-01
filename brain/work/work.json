@@ -1,9 +1,9 @@
 {
-  "generated_at": "2027-01-01T04:31:56Z",
-  "generated_at_cairo": "1 Jan 2027, 06:31",
-  "commit": "1e9679c83",
+  "generated_at": "2027-01-01T07:04:08Z",
+  "generated_at_cairo": "1 Jan 2027, 09:04",
+  "commit": "3f1106690",
   "counts": {
-    "waiting_on_him": 64,
+    "waiting_on_him": 63,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
     "finished_24h": 4,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-30T15:30:39.55+00:00"
+      "detail": "31 jobs, window back to 2026-12-30T17:39:41.155+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2678,7 +2678,11 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "fixed in PR #1544"
-      },
+      }
+    ],
+    "blocked": [],
+    "queued": [],
+    "finished": [
       {
         "id": "778324a2-e46a-479f-948f-6302c4a5f7a7",
         "source": "automation_runs",
@@ -2688,19 +2692,19 @@
         "lane": "automation",
         "next_action": "The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of client-matches and watch this row close",
         "priority": 50,
-        "status": "waiting",
-        "stop_reason": "needs_ahmed_decision",
-        "stop_note": "A developer must apply the batching changes to the automation codebase and execute the forced dispatch command.",
-        "waiting_on": "Ahmed",
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "resolved by a success run: 9b8214cc-9729-4b9e-91d5-8d66d0d47cce",
+        "waiting_on": null,
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
         "attempts": 1,
-        "evidence": null,
+        "evidence": "9b8214cc-9729-4b9e-91d5-8d66d0d47cce",
         "created_at": "2027-01-01T04:15:57.712802+00:00",
-        "updated_at": "2027-01-01T04:16:11.047009+00:00",
-        "closed_at": null,
+        "updated_at": "2027-01-01T06:10:45.002521+00:00",
+        "closed_at": "2027-01-01T06:10:45.002521+00:00",
         "failure_count": 1,
         "last_failure": null,
         "last_failure_at": null,
@@ -2720,11 +2724,7 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of client-matches and watch this row close"
-      }
-    ],
-    "blocked": [],
-    "queued": [],
-    "finished": [
+      },
       {
         "id": "6435369f-56b8-4531-9404-fff82a08eef5",
         "source": "automation_runs",
@@ -2850,48 +2850,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last error above and fix job-liveness, then force one dispatch of job-liveness and watch this row close"
-      },
-      {
-        "id": "3bce7501-7f2f-4ea9-85a4-33564ee87fde",
-        "source": "automation_runs",
-        "source_ref": "protection-check",
-        "title": "protection-check has failed twice in a row",
-        "detail": "Last failure 2026-12-31T03:01:05.11+00:00. Ledger says: protection-check has not succeeded for 36.0 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-29T14:57:49.676+00:00; it has run since (newest row 2026-12-30T14:13:37.876+00:00, status failed), and that run does not count as a success. That run said: {\"runUrl\":\"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52767356219\",\"reportedBy\":\"workflow\"}",
-        "lane": "automation",
-        "next_action": "Open the last failed run of protection-check (2026-12-31T03:01:05.11+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.",
-        "priority": 0,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "The job recovered: its newest ledger run succeeded after the failure this row was opened for. The ingest read automation_runs for this job alone, not a shared window.",
-        "waiting_on": "Ahmed",
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 3,
-        "evidence": "The job's newest run succeeded at 2026-12-31T05:32:19.413+00:00 (run c534b219-0703-4767-98d9-e9069b802f9c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T05:45:58.998Z.",
-        "created_at": "2026-12-27T02:01:01.28904+00:00",
-        "updated_at": "2026-12-31T05:45:58.998+00:00",
-        "closed_at": "2026-12-31T05:45:58.998+00:00",
-        "failure_count": 0,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "فحص الحماية فشل مرتين ورا بعض",
-        "next_action_ar": "افتح آخر تشغيل فشل لفحص الحماية (2026-12-27T01:45:59.005+00:00)، صلح السبب، وخلي التشغيل اللي جاي يثبت إن المشكلة اتحلت. لو ما تقدرش تصلحه دلوقتي، اقفل الموضوع كـ \"مستني\" مع السبب.",
-        "stop_note_ar": "شخص",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Open the last failed run of protection-check (2026-12-31T03:01:05.11+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
       }
     ],
     "malformed": [
@@ -3153,73 +3111,97 @@
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2027-01-01T04:31:08.801+00:00",
+      "started_at": "2027-01-01T07:01:04.632+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2027-01-01T04:31:00.61+00:00",
+      "started_at": "2027-01-01T07:00:59.329+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2027-01-01T04:30:56.324+00:00",
+      "started_at": "2027-01-01T07:00:56.241+00:00",
       "error": null
     },
     {
-      "job": "production-smoke",
+      "job": "job-liveness",
       "status": "success",
-      "started_at": "2027-01-01T04:29:20.294+00:00",
+      "started_at": "2027-01-01T06:35:38.719+00:00",
       "error": null
     },
     {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2027-01-01T04:28:54.549+00:00",
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2027-01-01T06:35:29.452+00:00",
       "error": null
     },
     {
       "job": "llm-catalog-refresh",
       "status": "success",
-      "started_at": "2027-01-01T04:26:43.758+00:00",
+      "started_at": "2027-01-01T06:26:30.976+00:00",
       "error": null
+    },
+    {
+      "job": "expire-photo-requests",
+      "status": "skipped",
+      "started_at": "2027-01-01T06:25:48.559+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "success",
+      "started_at": "2027-01-01T06:25:47.045+00:00",
+      "error": "workflow concluded success"
     },
     {
       "job": "check-availability-sla",
       "status": "skipped",
-      "started_at": "2027-01-01T04:25:52.943+00:00",
+      "started_at": "2027-01-01T06:25:34.026+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "success",
+      "started_at": "2027-01-01T06:25:29.399+00:00",
+      "error": null
+    },
+    {
+      "job": "client-matches",
+      "status": "success",
+      "started_at": "2027-01-01T06:10:37.794+00:00",
+      "error": null
+    },
+    {
+      "job": "sync-leads",
+      "status": "skipped",
+      "started_at": "2027-01-01T06:10:37.663+00:00",
+      "error": null
+    },
+    {
+      "job": "sync-listings",
+      "status": "skipped",
+      "started_at": "2027-01-01T06:10:37.516+00:00",
+      "error": null
+    },
+    {
+      "job": "brain-brief",
+      "status": "success",
+      "started_at": "2027-01-01T06:06:22.412+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2027-01-01T04:51:32.895+00:00",
       "error": null
     },
     {
       "job": "price-index",
       "status": "success",
       "started_at": "2027-01-01T04:15:22.059+00:00",
-      "error": null
-    },
-    {
-      "job": "client-matches",
-      "status": "failed",
-      "started_at": "2027-01-01T04:10:55.4+00:00",
-      "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
-    },
-    {
-      "job": "sync-leads",
-      "status": "success",
-      "started_at": "2027-01-01T04:10:54.334+00:00",
-      "error": null
-    },
-    {
-      "job": "sync-listings",
-      "status": "success",
-      "started_at": "2027-01-01T04:10:47.561+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2027-01-01T04:01:01.582+00:00",
       "error": null
     },
     {
@@ -3232,18 +3214,6 @@
       "job": "memory-consolidation",
       "status": "success",
       "started_at": "2027-01-01T03:36:16.031+00:00",
-      "error": null
-    },
-    {
-      "job": "expire-photo-requests",
-      "status": "skipped",
-      "started_at": "2027-01-01T03:25:40.597+00:00",
-      "error": null
-    },
-    {
-      "job": "research-sweep",
-      "status": "skipped",
-      "started_at": "2027-01-01T03:25:40.325+00:00",
       "error": null
     },
     {
@@ -3268,12 +3238,6 @@
       "job": "ingest-tiers",
       "status": "success",
       "started_at": "2027-01-01T02:07:39.628+00:00",
-      "error": null
-    },
-    {
-      "job": "job-liveness",
-      "status": "success",
-      "started_at": "2027-01-01T02:05:52.69+00:00",
       "error": null
     },
     {
@@ -3328,12 +3292,6 @@
       "job": "docs-rag-eval",
       "status": "success",
       "started_at": "2026-12-31T11:56:37.771+00:00",
-      "error": null
-    },
-    {
-      "job": "brain-brief",
-      "status": "success",
-      "started_at": "2026-12-31T06:06:37.801+00:00",
       "error": null
     }
   ],
