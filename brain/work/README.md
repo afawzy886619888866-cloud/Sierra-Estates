@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 1 Jan 2027, 11:34 Cairo · commit `1317491a8` · read 2027-01-01T09:34:01Z.
+> Generated 1 Jan 2027, 11:42 Cairo · commit `fc551f8ad` · read 2027-01-01T09:42:18Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -118,24 +118,24 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 3m ago | skipped | — |
-| work-queue | 3m ago | skipped | — |
-| tasks-reminders | 3m ago | skipped | — |
-| llm-catalog-refresh | 7m ago | success | — |
-| expire-photo-requests | 8m ago | skipped | — |
-| research-sweep | 8m ago | skipped | — |
-| check-availability-sla | 8m ago | skipped | — |
-| lead-timers | 9m ago | skipped | — |
-| production-smoke | 16m ago | failed | the job reported failure with no cause |
-| staleness-guard | 33m ago | success | — |
+| queue-executor | 11m ago | skipped | — |
+| work-queue | 11m ago | skipped | — |
+| tasks-reminders | 11m ago | skipped | — |
+| llm-catalog-refresh | 15m ago | success | — |
+| expire-photo-requests | 16m ago | skipped | — |
+| research-sweep | 16m ago | skipped | — |
+| check-availability-sla | 17m ago | skipped | — |
+| lead-timers | 17m ago | skipped | — |
+| production-smoke | 25m ago | failed | the job reported failure with no cause |
+| staleness-guard | 41m ago | success | — |
 | sync-leads | 1h ago | skipped | — |
-| job-liveness | 2h ago | success | — |
+| job-liveness | 3h ago | success | — |
 | client-matches | 3h ago | success | — |
 | sync-listings | 3h ago | skipped | — |
 | brain-brief | 3h ago | success | — |
 | price-index | 5h ago | success | — |
-| inventory-snapshot | 5h ago | success | — |
-| memory-consolidation | 5h ago | success | — |
+| inventory-snapshot | 6h ago | success | — |
+| memory-consolidation | 6h ago | success | — |
 | inventory-sync | 6h ago | failed | the job reported failure with no cause |
 | expire-reservations | 7h ago | skipped | — |
 | maintenance | 7h ago | skipped | — |
