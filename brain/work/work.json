@@ -1,24 +1,24 @@
 {
-  "generated_at": "2027-01-01T11:59:55Z",
-  "generated_at_cairo": "1 Jan 2027, 13:59",
-  "commit": "6f6e0c16e",
+  "generated_at": "2027-01-01T15:19:51Z",
+  "generated_at_cairo": "1 Jan 2027, 17:19",
+  "commit": "243c2f6d9",
   "counts": {
-    "waiting_on_him": 63,
+    "waiting_on_him": 64,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 4,
+    "finished_24h": 5,
     "malformed": 6
   },
   "sources": [
     {
       "name": "work_queue",
       "ok": true,
-      "detail": "125 rows"
+      "detail": "126 rows"
     },
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-30T22:25:34.872+00:00"
+      "detail": "31 jobs, window back to 2026-12-31T01:01:11.467+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2678,11 +2678,95 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "fixed in PR #1544"
+      },
+      {
+        "id": "7fa900dc-78e8-474a-828a-be6bf71056a4",
+        "source": "automation_runs",
+        "source_ref": "cron:origin-503-watch",
+        "title": "origin-503-watch",
+        "detail": "the job reported failure with no cause",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix origin-503-watch, then force one dispatch of origin-503-watch and watch this row close",
+        "priority": 50,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "Need the actual last error message/log for origin-503-watch and execution rights to run the dispatch command.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 1,
+        "evidence": null,
+        "created_at": "2027-01-01T14:23:26.6158+00:00",
+        "updated_at": "2027-01-01T15:16:02.721352+00:00",
+        "closed_at": null,
+        "failure_count": 1,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "origin-503-watch",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح origin-503-watch، وبعدين شغّل origin-503-watch مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "نحتاج سجل الخطأ الفعلي لإصدار origin-503-watch وإمكانية تشغيل أمر الإرسال لتطبيق الإصلاح.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix origin-503-watch, then force one dispatch of origin-503-watch and watch this row close"
       }
     ],
     "blocked": [],
     "queued": [],
     "finished": [
+      {
+        "id": "ad99cf80-2875-492a-8751-322b2bc1bbde",
+        "source": "automation_runs",
+        "source_ref": "cron:agent-fleet",
+        "title": "agent-fleet",
+        "detail": "the job reported failure with no cause",
+        "lane": "automation",
+        "next_action": "Read the last run of cron:agent-fleet in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-31T14:56:06.851+00:00 (run f93d7d60-2571-4f80-a7f3-[number hidden]d8) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone.",
+        "priority": 50,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "resolved after 9 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53144989913",
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 18,
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53144989913",
+        "created_at": "2026-12-22T14:40:18.124976+00:00",
+        "updated_at": "2027-01-01T13:28:32.254019+00:00",
+        "closed_at": "2027-01-01T13:28:32.254019+00:00",
+        "failure_count": 9,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "أسطول الوكلاء",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح agent-fleet، وبعدين شغّل agent-fleet مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "نحتاج تفاصيل الخطأ الأخير من automation_runs لـ agent-fleet لتشخيص وإصلاح المشكلة.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last run of cron:agent-fleet in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-31T14:56:06.851+00:00 (run f93d7d60-2571-4f80-a7f3-[number hidden]d8) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone."
+      },
       {
         "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
         "source": "automation_runs",
@@ -2694,18 +2778,18 @@
         "priority": 50,
         "status": "done",
         "stop_reason": "finished",
-        "stop_note": "resolved after 169 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53122707966",
+        "stop_note": "resolved after 170 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53137337394",
         "waiting_on": null,
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
         "attempts": 21,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53122707966",
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53137337394",
         "created_at": "2026-12-22T13:37:55.391291+00:00",
-        "updated_at": "2027-01-01T10:00:59.914607+00:00",
-        "closed_at": "2027-01-01T10:00:59.914607+00:00",
-        "failure_count": 169,
+        "updated_at": "2027-01-01T12:18:33.084793+00:00",
+        "closed_at": "2027-01-01T12:18:33.084793+00:00",
+        "failure_count": 170,
         "last_failure": "no model answered: HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy one with USDC (x402) at https://enter.pollinations.ai/api/x402/keys. Fr",
         "last_failure_at": "2026-12-22T16:16:11.574254+00:00",
         "last_output": null,
@@ -3111,37 +3195,109 @@
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2027-01-01T11:46:00.348+00:00",
+      "started_at": "2027-01-01T15:16:00.443+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2027-01-01T11:45:56.845+00:00",
+      "started_at": "2027-01-01T15:15:58.633+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2027-01-01T11:45:54.969+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2027-01-01T11:30:59.365+00:00",
+      "started_at": "2027-01-01T15:15:56.465+00:00",
       "error": null
     },
     {
       "job": "client-followup",
       "status": "skipped",
-      "started_at": "2027-01-01T11:10:44.254+00:00",
+      "started_at": "2027-01-01T15:10:38.535+00:00",
       "error": null
     },
     {
       "job": "whatsapp-dispatch",
       "status": "skipped",
-      "started_at": "2027-01-01T11:10:37.832+00:00",
+      "started_at": "2027-01-01T15:10:35.869+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2027-01-01T15:01:03.608+00:00",
+      "error": null
+    },
+    {
+      "job": "mutation-log-guard",
+      "status": "success",
+      "started_at": "2027-01-01T14:51:05.271+00:00",
+      "error": null
+    },
+    {
+      "job": "stack-health",
+      "status": "success",
+      "started_at": "2027-01-01T14:28:35.133+00:00",
+      "error": null
+    },
+    {
+      "job": "origin-503-watch",
+      "status": "failed",
+      "started_at": "2027-01-01T14:23:23.384+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "agent-fleet",
+      "status": "success",
+      "started_at": "2027-01-01T13:28:31.319+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2027-01-01T13:26:59.634+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2027-01-01T13:26:01.253+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2027-01-01T13:25:57.325+00:00",
+      "error": null
+    },
+    {
+      "job": "catalogue-integrity",
+      "status": "success",
+      "started_at": "2027-01-01T12:44:14.209+00:00",
+      "error": null
+    },
+    {
+      "job": "expire-photo-requests",
+      "status": "skipped",
+      "started_at": "2027-01-01T12:25:54.922+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "success",
+      "started_at": "2027-01-01T12:25:52.787+00:00",
+      "error": "workflow concluded success"
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2027-01-01T12:18:31.984+00:00",
+      "error": null
+    },
+    {
+      "job": "docs-rag-eval",
+      "status": "success",
+      "started_at": "2027-01-01T12:11:49.998+00:00",
       "error": null
     },
     {
@@ -3151,45 +3307,9 @@
       "error": null
     },
     {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2027-01-01T10:27:16.218+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2027-01-01T10:26:14.77+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2027-01-01T10:26:09.342+00:00",
-      "error": null
-    },
-    {
       "job": "sync-leads",
       "status": "skipped",
       "started_at": "2027-01-01T10:10:35.843+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2027-01-01T10:00:59.166+00:00",
-      "error": null
-    },
-    {
-      "job": "expire-photo-requests",
-      "status": "skipped",
-      "started_at": "2027-01-01T09:25:51.482+00:00",
-      "error": null
-    },
-    {
-      "job": "research-sweep",
-      "status": "skipped",
-      "started_at": "2027-01-01T09:25:50.7+00:00",
       "error": null
     },
     {
@@ -3253,46 +3373,10 @@
       "error": null
     },
     {
-      "job": "origin-503-watch",
-      "status": "success",
-      "started_at": "2026-12-31T20:47:08.589+00:00",
-      "error": null
-    },
-    {
-      "job": "stack-health",
-      "status": "success",
-      "started_at": "2026-12-31T14:59:41.232+00:00",
-      "error": null
-    },
-    {
-      "job": "agent-fleet",
-      "status": "failed",
-      "started_at": "2026-12-31T14:56:06.851+00:00",
-      "error": "the job reported failure with no cause"
-    },
-    {
       "job": "protection-check",
       "status": "failed",
       "started_at": "2026-12-31T14:26:04.283+00:00",
       "error": "the job reported failure with no cause"
-    },
-    {
-      "job": "mutation-log-guard",
-      "status": "success",
-      "started_at": "2026-12-31T14:19:30.256+00:00",
-      "error": null
-    },
-    {
-      "job": "catalogue-integrity",
-      "status": "success",
-      "started_at": "2026-12-31T12:15:08+00:00",
-      "error": null
-    },
-    {
-      "job": "docs-rag-eval",
-      "status": "success",
-      "started_at": "2026-12-31T11:56:37.771+00:00",
-      "error": null
     }
   ],
   "defects": [
