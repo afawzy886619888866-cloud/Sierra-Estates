@@ -1,11 +1,11 @@
 {
-  "generated_at": "2027-01-01T02:22:58Z",
-  "generated_at_cairo": "1 Jan 2027, 04:22",
-  "commit": "a3bd88fe9",
+  "generated_at": "2027-01-01T03:23:55Z",
+  "generated_at_cairo": "1 Jan 2027, 05:23",
+  "commit": "5feeff575",
   "counts": {
-    "waiting_on_him": 62,
+    "waiting_on_him": 63,
     "blocked_on_system": 0,
-    "queued_unclaimed": 0,
+    "queued_unclaimed": 1,
     "finished_24h": 5,
     "malformed": 6
   },
@@ -13,12 +13,12 @@
     {
       "name": "work_queue",
       "ok": true,
-      "detail": "123 rows"
+      "detail": "124 rows"
     },
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-30T12:30:57.568+00:00"
+      "detail": "31 jobs, window back to 2026-12-30T14:00:58.03+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2636,10 +2636,95 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "fixed in PR #1544"
+      },
+      {
+        "id": "6435369f-56b8-4531-9404-fff82a08eef5",
+        "source": "automation_runs",
+        "source_ref": "cron:price-index",
+        "title": "price-index",
+        "detail": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger",
+        "lane": "automation",
+        "next_action": "The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of price-index and watch this row close",
+        "priority": 50,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "A person must execute the batching script in the appropriate environment, run the dispatch curl command with valid credentials, and watch the job status until it closes.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 1,
+        "evidence": null,
+        "created_at": "2027-01-01T02:24:19.527726+00:00",
+        "updated_at": "2027-01-01T02:31:36.11342+00:00",
+        "closed_at": null,
+        "failure_count": 1,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "مؤشر السعر",
+        "next_action_ar": "التشغيل مات على حد الـsubrequests أو الـCPU: جمّع الكتابات عشان الطلب الواحد يفضل تحت 50، وبعدين شغّل price-index مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "شخص لازم ينفذ سكريبت التجميع في البيئة المناسبة، يشغّل أمر الـ curl للـ dispatch مع توكين صالح، ويراقب حالة الـ job لحد ما يتقفل.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of price-index and watch this row close"
       }
     ],
     "blocked": [],
-    "queued": [],
+    "queued": [
+      {
+        "id": "dea8f0b5-5752-420f-b5d1-34759eb2cf72",
+        "source": "automation_runs",
+        "source_ref": "cron:inventory-sync",
+        "title": "inventory-sync",
+        "detail": "the job reported failure with no cause",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix inventory-sync, then force one dispatch of inventory-sync and watch this row close",
+        "priority": 50,
+        "status": "queued",
+        "stop_reason": null,
+        "stop_note": null,
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 3,
+        "evidence": null,
+        "created_at": "2026-12-22T17:46:04.965378+00:00",
+        "updated_at": "2027-01-01T03:21:13.586991+00:00",
+        "closed_at": null,
+        "failure_count": 5,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "مزامنة المخزون",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-sync، وبعدين شغّل inventory-sync مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "استرجاع سجل الخطأ الأخير لـ `inventory‑sync`، تطبيق الإصلاح المحدد، تنفيذ أمر الإرسال القسري، والتحقق من إكمال المهمة بنجاح لإغلاق الصف.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix inventory-sync, then force one dispatch of inventory-sync and watch this row close"
+      }
+    ],
     "finished": [
       {
         "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
@@ -2652,18 +2737,18 @@
         "priority": 50,
         "status": "done",
         "stop_reason": "finished",
-        "stop_note": "resolved after 166 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53072664780",
+        "stop_note": "resolved after 167 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53077351516",
         "waiting_on": null,
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
         "attempts": 20,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53072664780",
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53077351516",
         "created_at": "2026-12-22T13:37:55.391291+00:00",
-        "updated_at": "2027-01-01T01:59:33.66098+00:00",
-        "closed_at": "2027-01-01T01:59:33.66098+00:00",
-        "failure_count": 166,
+        "updated_at": "2027-01-01T02:42:05.958705+00:00",
+        "closed_at": "2027-01-01T02:42:05.958705+00:00",
+        "failure_count": 167,
         "last_failure": "no model answered: HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy one with USDC (x402) at https://enter.pollinations.ai/api/x402/keys. Fr",
         "last_failure_at": "2026-12-22T16:16:11.574254+00:00",
         "last_output": null,
@@ -3109,46 +3194,52 @@
   },
   "ledger": [
     {
+      "job": "inventory-sync",
+      "status": "failed",
+      "started_at": "2027-01-01T03:21:08.981+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2027-01-01T02:16:06.377+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2027-01-01T02:16:05.142+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2027-01-01T02:16:02.203+00:00",
+      "started_at": "2027-01-01T03:16:15.349+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2027-01-01T02:15:59.864+00:00",
-      "error": null
-    },
-    {
-      "job": "price-index",
-      "status": "in_flight",
-      "started_at": "2027-01-01T02:15:58.63+00:00",
+      "started_at": "2027-01-01T03:16:04.898+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2027-01-01T02:15:57.045+00:00",
+      "started_at": "2027-01-01T03:15:57.667+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2027-01-01T03:01:08.755+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2027-01-01T02:42:05.531+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2027-01-01T02:15:42.859+00:00",
+      "started_at": "2027-01-01T02:41:38.794+00:00",
       "error": null
+    },
+    {
+      "job": "price-index",
+      "status": "failed",
+      "started_at": "2027-01-01T02:15:58.63+00:00",
+      "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
     },
     {
       "job": "check-availability-sla",
@@ -3286,12 +3377,6 @@
       "job": "memory-consolidation",
       "status": "success",
       "started_at": "2026-12-31T03:36:29.746+00:00",
-      "error": null
-    },
-    {
-      "job": "inventory-sync",
-      "status": "success",
-      "started_at": "2026-12-31T03:25:01.088+00:00",
       "error": null
     }
   ],
