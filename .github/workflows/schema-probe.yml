@@ -37,6 +37,9 @@ on:
           - snapshot_ledger
           - source_policy
           - source_values
+          - job_ledger
+          - job_status_counts
+          - smoke_allowlist
 
 permissions:
   contents: read
@@ -163,6 +166,70 @@ jobs:
               count api_predicate_with_pin "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null"
               count api_predicate_with_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&photo_count=gt.0"
               count api_predicate_with_pin_and_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null&photo_count=gt.0"
+              ;;
+            smoke_allowlist)
+              # The rows the smoke gate calls suspicious, by id: sale under
+              # 100,000 EGP, publishable and on the market. The allowlist in
+              # scripts/ops/sierra names rows by id, so this is what says
+              # whether those ids are still the live ones.
+              curl -sS --max-time 45 \
+                "${SUPABASE_URL}/rest/v1/listings?select=id,title,price,area_sqm,deal_type,status,publish_status&status=in.(active,available)&publish_status=eq.PUBLISHABLE&or=(deal_type.neq.rent,deal_type.is.null)&price=gt.0&price=lt.100000&order=price.asc&limit=25" \
+                -H "apikey: ${SUPABASE_SECRET_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}"
+              echo
+              ;;
+            job_status_counts)
+              # Seven days of the ledger per job, for the jobs the staleness
+              # guard named: how many runs each recorded, how many of them
+              # succeeded, and what its newest row says. This separates a job
+              # that idles (skipped, nothing-to-do) from one that has stopped.
+              for j in expire-reservations maintenance ingest-tiers protection-check \
+                       inventory-snapshot research-sweep whatsapp-dispatch llm-catalog-refresh \
+                       memory-consolidation brain-brief; do
+                n=$(curl -sS --max-time 20 -I \
+                  "${SUPABASE_URL}/rest/v1/automation_runs?job=eq.${j}&started_at=gte.2026-12-25T00:00:00Z&select=id" \
+                  -H "apikey: ${SUPABASE_SECRET_KEY}" -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+                  -H "Prefer: count=exact" -H "Range: 0-0" | tr -d '\r' | awk -F'/|: ' '/[Cc]ontent-[Rr]ange/{print $NF}')
+                ok=$(curl -sS --max-time 20 -I \
+                  "${SUPABASE_URL}/rest/v1/automation_runs?job=eq.${j}&status=eq.success&started_at=gte.2026-12-25T00:00:00Z&select=id" \
+                  -H "apikey: ${SUPABASE_SECRET_KEY}" -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+                  -H "Prefer: count=exact" -H "Range: 0-0" | tr -d '\r' | awk -F'/|: ' '/[Cc]ontent-[Rr]ange/{print $NF}')
+                newest=$(curl -sS --max-time 20 \
+                  "${SUPABASE_URL}/rest/v1/automation_runs?job=eq.${j}&trigger_source=neq.staleness-guard&select=status,started_at,summary&order=started_at.desc&limit=1" \
+                  -H "apikey: ${SUPABASE_SECRET_KEY}" -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}")
+                echo "JOB ${j} total=${n:-?} success=${ok:-?} newest=${newest}"
+              done
+              ;;
+            job_ledger)
+              # 2026-12-31/2027-01-01. expire-reservations has not recorded a
+              # success since 23 Dec while its row appears every night at 02:10Z,
+              # so the staleness guard calls it silent. This prints the newest
+              # ledger rows for the job with their status and error text, which is
+              # what the guard reads and what the run said when it failed.
+              echo -n "job_last_runs="
+              curl -sS --max-time 30 \
+                "${SUPABASE_URL}/rest/v1/job_last_runs?job=eq.expire-reservations" \
+                -H "apikey: ${SUPABASE_SECRET_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" || echo "unavailable"
+              echo
+              echo -n "rows_since_0210="
+              curl -sS --max-time 30 -I \
+                "${SUPABASE_URL}/rest/v1/automation_runs?started_at=gte.2026-12-31T02:10:36Z&select=id" \
+                -H "apikey: ${SUPABASE_SECRET_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+                -H "Prefer: count=exact" -H "Range: 0-0" | tr -d '\r' | grep -i '^content-range' || echo "unavailable"
+              echo -n "rows_48h="
+              curl -sS --max-time 30 -I \
+                "${SUPABASE_URL}/rest/v1/automation_runs?started_at=gte.2026-12-30T00:17:00Z&select=id" \
+                -H "apikey: ${SUPABASE_SECRET_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+                -H "Prefer: count=exact" -H "Range: 0-0" | tr -d '\r' | grep -i '^content-range' || echo "unavailable"
+              echo -n "newest_rows="
+              curl -sS --max-time 30 \
+                "${SUPABASE_URL}/rest/v1/automation_runs?job=eq.expire-reservations&select=status,trigger_source,started_at,finished_at,error,summary&order=started_at.desc&limit=6" \
+                -H "apikey: ${SUPABASE_SECRET_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" || echo "unavailable"
+              echo
               ;;
             source_values)
               # 2026-12-31. The source allowlist refuses anything it has not
