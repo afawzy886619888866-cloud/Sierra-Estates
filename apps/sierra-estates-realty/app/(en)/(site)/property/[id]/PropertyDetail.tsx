@@ -22,6 +22,7 @@ import { arabicPropertyType, arabicInventoryTerm } from '@/lib/site/inventory-te
 import { offerTypeOf, hasConfirmedOfferType, type OfferType } from '@/lib/inventory/offer-type';
 import VirtualTourViewer from '@/components/virtual-tour/VirtualTourViewer';
 
+// Throwaway: proves the merge endpoint refuses a customer-facing diff without a recorded decision.
 export default function PropertyDetail({
   id,
   tourUrl,
