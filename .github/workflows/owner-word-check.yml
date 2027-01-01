@@ -18,7 +18,17 @@ name: Owner word check
 # from the default branch - the same rule merge-on-green.cjs runs under, so a
 # branch cannot edit the thing that judges it.
 
-# WHY pull_request_target, NOT pull_request (2027-01-01, found while proving the
+# WHY THIS IS pull_request AGAIN (2027-01-01, 10:39). It was switched to
+# pull_request_target to stop a lane editing its own judge, and the switch does not
+# work in this repository: the run comes back startup_failure, so the required
+# context never appears and every merge would block. Reverted within two minutes of
+# the first pull request under it, and the required-checks list was dropped back to
+# the original two for the duration so nothing was frozen. The hole it was meant to
+# close (a pull request can edit this file, because a pull_request workflow runs
+# from the merge ref) is real and is recorded as open in
+# docs/notes/2027-01-01-owner-word-gate.md.
+#
+# WHY pull_request_target WAS TRIED, NOT pull_request (2027-01-01, found while proving the
 # lock). A `pull_request` workflow runs the workflow file from the pull request's
 # own merge ref, so a lane that wanted a green check could edit THIS file in its
 # own branch - change the run step to publish success, or drop the job - and the
@@ -28,7 +38,7 @@ name: Owner word check
 # nothing from the head is ever checked out or executed: the decision script comes
 # from main, and the diff is read through the API.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
   # A person's lever: republish for one pull request after a fix or an outage.
   workflow_dispatch:
