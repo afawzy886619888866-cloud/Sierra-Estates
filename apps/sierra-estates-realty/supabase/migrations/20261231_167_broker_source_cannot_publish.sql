@@ -1,4 +1,4 @@
--- Migration 166: a broker source cannot publish as ours.
+-- Migration 167: a broker source cannot publish as ours.
 --
 -- WHY (2026-12-31). The publish gate (public.listings_auto_publish) never looked
 -- at where a row came from. So the day a broker-group message became a listings
