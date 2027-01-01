@@ -1,7 +1,7 @@
 {
-  "generated_at": "2027-01-01T07:04:08Z",
-  "generated_at_cairo": "1 Jan 2027, 09:04",
-  "commit": "3f1106690",
+  "generated_at": "2027-01-01T08:26:34Z",
+  "generated_at_cairo": "1 Jan 2027, 10:26",
+  "commit": "f03825f83",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-30T17:39:41.155+00:00"
+      "detail": "31 jobs, window back to 2026-12-30T18:39:58.369+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3111,37 +3111,61 @@
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2027-01-01T07:01:04.632+00:00",
+      "started_at": "2027-01-01T08:16:02.968+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2027-01-01T08:16:00.095+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2027-01-01T07:00:59.329+00:00",
+      "started_at": "2027-01-01T08:15:58.892+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2027-01-01T07:00:56.241+00:00",
+      "started_at": "2027-01-01T08:15:55.531+00:00",
+      "error": null
+    },
+    {
+      "job": "sync-leads",
+      "status": "skipped",
+      "started_at": "2027-01-01T08:11:01.848+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2027-01-01T07:26:59.43+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2027-01-01T07:26:00.062+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2027-01-01T07:25:55.07+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2027-01-01T07:21:46.363+00:00",
       "error": null
     },
     {
       "job": "job-liveness",
       "status": "success",
       "started_at": "2027-01-01T06:35:38.719+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2027-01-01T06:35:29.452+00:00",
-      "error": null
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2027-01-01T06:26:30.976+00:00",
       "error": null
     },
     {
@@ -3157,27 +3181,9 @@
       "error": "workflow concluded success"
     },
     {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2027-01-01T06:25:34.026+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "success",
-      "started_at": "2027-01-01T06:25:29.399+00:00",
-      "error": null
-    },
-    {
       "job": "client-matches",
       "status": "success",
       "started_at": "2027-01-01T06:10:37.794+00:00",
-      "error": null
-    },
-    {
-      "job": "sync-leads",
-      "status": "skipped",
-      "started_at": "2027-01-01T06:10:37.663+00:00",
       "error": null
     },
     {
@@ -3190,12 +3196,6 @@
       "job": "brain-brief",
       "status": "success",
       "started_at": "2027-01-01T06:06:22.412+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2027-01-01T04:51:32.895+00:00",
       "error": null
     },
     {
