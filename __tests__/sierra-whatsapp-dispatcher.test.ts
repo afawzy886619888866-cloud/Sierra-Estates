@@ -25,7 +25,7 @@ import {
 } from '@/lib/whatsapp/dispatch/privacy-firewall';
 import { isVerifiedR2PhotoUrl, PhotoGateError } from '@/lib/whatsapp/dispatch/photo-gate';
 import { InMemoryDispatchJobStore, normalizePhone } from '@/lib/whatsapp/dispatch/job-store';
-import { DispatchJobError, WhatsappDispatcher } from '@/lib/whatsapp/dispatch/service';
+import { DEFAULT_DISPATCH_JOB_TTL_SEC, DispatchJobError, WhatsappDispatcher } from '@/lib/whatsapp/dispatch/service';
 import type { DispatchSender, DispatchUnit } from '@/lib/whatsapp/dispatch/types';
 import { SIERRA_WHATSAPP_DISPATCHER_MANIFEST } from '@/lib/openclaw/skills/sierra-whatsapp-dispatcher';
 
@@ -54,6 +54,10 @@ function unit(overrides: Partial<DispatchUnit> = {}): DispatchUnit {
   };
 }
 
+/** The frozen clock every fixture dispatcher runs on, named so an assertion can
+ *  measure against the same clock the dispatcher used rather than the wall. */
+const FROZEN_NOW = new Date('2026-12-31T09:00:00.000Z').getTime();
+
 function makeDispatcher(options: {
   units?: DispatchUnit[];
   env?: Record<string, string | undefined>;
@@ -81,7 +85,7 @@ function makeDispatcher(options: {
       DISPATCH_SEND_DELAY_MAX_SEC: '0',
       ...options.env,
     },
-    now: options.clock?.now ?? (() => new Date('2026-12-31T09:00:00.000Z')),
+    now: options.clock?.now ?? (() => new Date(FROZEN_NOW)),
     sleep: async () => undefined,
     random: () => 0.5,
     newJobId: (() => {
@@ -255,8 +259,37 @@ describe('guardrail 4 — preview sends zero, confirm needs a valid jobId', () =
     expect(preview.line).toBe('line-3');
     expect(preview.sampleMessage).toContain('SE27S-HAYAT-6U-24M-01');
     expect(preview.estimatedDurationSec).toBe(0);
-    expect(new Date(preview.expiresAt).getTime()).toBeGreaterThan(Date.now() - 86_400_000);
+    // THE EXPIRY IS MEASURED AGAINST THE DISPATCHER'S OWN CLOCK (2027-01-01).
+    // This assertion used to read `> Date.now() - 86_400_000`, which mixes the
+    // dispatcher's injected clock with the wall clock: the fixture freezes `now`
+    // at 2026-12-31T09:00Z, so the assertion passed only while real time was
+    // within a day of that date and started failing at 09:15Z on 1 January, a
+    // day after the preview it was checking was minted. The service was never
+    // wrong - `expiresAt` is `now + TTL` off the same clock - so the fix is here,
+    // and it is stricter than what it replaces: the expiry must be the frozen
+    // clock plus the configured TTL, exactly.
+    expect(new Date(preview.expiresAt).getTime()).toBe(FROZEN_NOW + DEFAULT_DISPATCH_JOB_TTL_SEC * 1000);
+    expect(new Date(preview.expiresAt).getTime()).toBeGreaterThan(FROZEN_NOW);
     expect(preview.photoCount).toBe(1);
+  });
+
+  it('mints an expiry in the future on a real clock, and confirms it', async () => {
+    // The proof that the defect was in the assertion and not in the product: no
+    // frozen clock, so this is the flow an owner actually drives.
+    const { dispatcher, sent } = makeDispatcher({ clock: { now: () => new Date() } });
+    const before = Date.now();
+    const preview = await dispatcher.previewSingleUnit({
+      unitCode: 'SE27S-HAYAT-6U-24M-01',
+      client: { phone: '01000000001', name: 'Karim' },
+      requestedBy: 'owner',
+    });
+    expect(new Date(preview.expiresAt).getTime()).toBeGreaterThan(before);
+    expect(new Date(preview.expiresAt).getTime()).toBeGreaterThanOrEqual(
+      before + DEFAULT_DISPATCH_JOB_TTL_SEC * 1000,
+    );
+    const status = await dispatcher.confirm({ jobId: preview.jobId, confirmedBy: 'owner' });
+    expect(status.sent).toBe(1);
+    expect(sent).toHaveLength(1);
   });
 
   it('tells the admin an unknown jobId is an expired preview, not a typo', async () => {
