@@ -297,7 +297,7 @@ export default function PropertyDetail({
           <span style={{ fontSize: 11, color: '#64748b' }}>Luxury Real Estate Portfolio · New Cairo &amp; North Coast</span>
         </div>
         <div style={{ textAlign: 'right', fontSize: 11, color: '#0f172a' }}>
-          <b>Concierge Hotline:</b> {SiteConfig.contact.whatsappDisplay}<br />
+          <b>Concierge Hotline:</b> <bdi dir="ltr">{SiteConfig.contact.whatsappDisplay}</bdi><br />
           <b>Ref Code:</b> {p.code}
         </div>
       </div>

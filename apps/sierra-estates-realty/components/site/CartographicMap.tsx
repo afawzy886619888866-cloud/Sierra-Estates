@@ -1770,9 +1770,9 @@ export const CartographicMap: React.FC<CartographicMapProps> = ({
               >
                 <MessageCircle style={{ width: 18, height: 18 }} />
                 <span>
-                  {isAr
-                    ? `بدء المحادثة على واتساب (${SiteConfig.contact.whatsappDisplay})`
-                    : `Open WhatsApp (${SiteConfig.contact.whatsappDisplay})`}
+                  {isAr ? 'بدء المحادثة على واتساب (' : 'Open WhatsApp ('}
+                  <bdi dir="ltr">{SiteConfig.contact.whatsappDisplay}</bdi>
+                  {')'}
                 </span>
                 <ExternalLink style={{ width: 14, height: 14 }} />
               </a>
