@@ -1,21 +1,21 @@
 # Decisions
 
-> Generated 1 Jan 2027, 06:10 Cairo · commit `00676bbf5`. The open questions come from the queue;
+> Generated 1 Jan 2027, 06:31 Cairo · commit `1e9679c83`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
+
+### client-matches
+
+- **The question:** A developer must apply the batching changes to the automation codebase and execute the forced dispatch command.
+- **Lane:** automation · **waiting:** 16m · **source:** automation_runs cron:client-matches
+- **Next action after his answer:** The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of client-matches and watch this row close
 
 ### inventory-sync
 
 - **The question:** A person must obtain the last error log, implement the fix, and manually trigger the inventory‑sync dispatch.
 - **Lane:** automation · **waiting:** 9d 10h · **source:** automation_runs cron:inventory-sync
 - **Next action after his answer:** Read the last error above and fix inventory-sync, then force one dispatch of inventory-sync and watch this row close
-
-### price-index
-
-- **The question:** A person must execute the batching script in the appropriate environment, run the dispatch curl command with valid credentials, and watch the job status until it closes.
-- **Lane:** automation · **waiting:** 1h · **source:** automation_runs cron:price-index
-- **Next action after his answer:** The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of price-index and watch this row close
 
 ### The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head
 
