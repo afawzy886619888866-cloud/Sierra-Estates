@@ -1,12 +1,12 @@
 {
-  "generated_at": "2027-01-01T09:07:02Z",
-  "generated_at_cairo": "1 Jan 2027, 11:07",
-  "commit": "eec698b8d",
+  "generated_at": "2027-01-01T09:34:01Z",
+  "generated_at_cairo": "1 Jan 2027, 11:34",
+  "commit": "1317491a8",
   "counts": {
     "waiting_on_him": 63,
     "blocked_on_system": 0,
     "queued_unclaimed": 0,
-    "finished_24h": 4,
+    "finished_24h": 3,
     "malformed": 6
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-30T19:25:33.77+00:00"
+      "detail": "31 jobs, window back to 2026-12-30T20:00:56.3+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2768,48 +2768,6 @@
         "nextAction": "The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of price-index and watch this row close"
       },
       {
-        "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
-        "source": "automation_runs",
-        "source_ref": "cron:production-smoke",
-        "title": "production-smoke",
-        "detail": "the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 167 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53077351516",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 20,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53077351516",
-        "created_at": "2026-12-22T13:37:55.391291+00:00",
-        "updated_at": "2027-01-01T02:42:05.958705+00:00",
-        "closed_at": "2027-01-01T02:42:05.958705+00:00",
-        "failure_count": 167,
-        "last_failure": "no model answered: HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy one with USDC (x402) at https://enter.pollinations.ai/api/x402/keys. Fr",
-        "last_failure_at": "2026-12-22T16:16:11.574254+00:00",
-        "last_output": null,
-        "title_ar": "اختبار الدخان في الإنتاج",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح production-smoke، وبعدين شغّل production-smoke مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "اتحل بعد 26 فشل بتشغيل ناجح: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden]",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close"
-      },
-      {
         "id": "3d81f67a-7970-4cf9-a0d2-d169e1bb0872",
         "source": "automation_runs",
         "source_ref": "cron:job-liveness",
@@ -3109,39 +3067,63 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2027-01-01T09:03:43.778+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2027-01-01T09:03:21.705+00:00",
-      "error": null
-    },
-    {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2027-01-01T09:01:08.203+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2027-01-01T09:01:04.857+00:00",
+      "started_at": "2027-01-01T09:31:05.45+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2027-01-01T09:01:02.861+00:00",
+      "started_at": "2027-01-01T09:30:58.779+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2027-01-01T09:01:00.269+00:00",
+      "started_at": "2027-01-01T09:30:54.725+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2027-01-01T09:26:56.074+00:00",
+      "error": null
+    },
+    {
+      "job": "expire-photo-requests",
+      "status": "skipped",
+      "started_at": "2027-01-01T09:25:51.482+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "skipped",
+      "started_at": "2027-01-01T09:25:50.7+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2027-01-01T09:25:36.2+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2027-01-01T09:25:30.197+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "failed",
+      "started_at": "2027-01-01T09:17:44.131+00:00",
+      "error": "the job reported failure with no cause"
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2027-01-01T09:01:04.857+00:00",
       "error": null
     },
     {
@@ -3151,34 +3133,10 @@
       "error": null
     },
     {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2027-01-01T07:26:59.43+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2027-01-01T07:26:00.062+00:00",
-      "error": null
-    },
-    {
       "job": "job-liveness",
       "status": "success",
       "started_at": "2027-01-01T06:35:38.719+00:00",
       "error": null
-    },
-    {
-      "job": "expire-photo-requests",
-      "status": "skipped",
-      "started_at": "2027-01-01T06:25:48.559+00:00",
-      "error": null
-    },
-    {
-      "job": "research-sweep",
-      "status": "success",
-      "started_at": "2027-01-01T06:25:47.045+00:00",
-      "error": "workflow concluded success"
     },
     {
       "job": "client-matches",
