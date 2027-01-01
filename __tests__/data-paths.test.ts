@@ -190,7 +190,12 @@ const UNOWNED_RECEIVERS = [
  * ──────────────────────────────────────────────────────────────────────────── */
 
 const WRITE_METHODS = /^\s*\.\s*(insert|update|upsert|delete)/;
-const RECORD_WRITERS = ['insertRecord', 'updateRecord', 'upsertRecord', 'deleteRecord'];
+// The write-only variants are the same writers with the row-return dropped
+// (2027-01-01), so a receiver that uses them is still a declared receiver.
+const RECORD_WRITERS = [
+  'insertRecord', 'updateRecord', 'upsertRecord', 'deleteRecord',
+  'insertRecordMinimal', 'upsertRecordMinimal',
+];
 
 /** Every write to a declared table in one file. */
 function writesIn(relativePath: string): string[] {

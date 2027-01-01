@@ -1,4 +1,4 @@
-import { getRecord, upsertRecord } from '@sierra-estates/db';
+import { getRecord, upsertRecord, upsertRecordMinimal } from '@sierra-estates/db';
 
 /**
  * The scraper node's heartbeat row in `system_status`, which /api/admin/bots
@@ -14,18 +14,20 @@ export class WhatsAppStatusService {
    */
   static async recordHeartbeat(status: 'active' | 'syncing' | 'error' = 'active') {
     try {
+      // NO READ BEFORE THE WRITE (2027-01-01). This used to getRecord() the row
+      // - select('*'), the whole config JSONB over the wire - only to merge it
+      // straight back into the upsert, which then returned the row again. Four
+      // writers pulse this endpoint every 60 s, so one pulse cost two full row
+      // transfers for a row nothing reads faster than FLEET_ACTIVE_WINDOW_MS
+      // (ten minutes). The operator metadata below is written, not merged:
+      // nothing else writes this row's config, so there is nothing to preserve.
       // `nodeId` and `heartbeatInterval` are not columns — they are operator
       // metadata, so they go in the `config` JSONB the admin bots page reads.
-      const existing = await getRecord<{ config?: Record<string, unknown> }>(
-        'system_status',
-        STATUS_ROW_ID
-      );
-      await upsertRecord('system_status', {
+      await upsertRecordMinimal('system_status', {
         id: STATUS_ROW_ID,
         status,
         lastPulse: new Date().toISOString(),
         config: {
-          ...(existing?.config ?? {}),
           nodeId: 'OPENCLAW_NODE_01',
           heartbeatInterval: 60000, // Expected pulse every 60s
         },
