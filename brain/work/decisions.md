@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 1 Jan 2027, 10:26 Cairo · commit `f03825f83`. The open questions come from the queue;
+> Generated 1 Jan 2027, 10:47 Cairo · commit `9ece9a2f6`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -8,7 +8,7 @@
 ### inventory-sync
 
 - **The question:** A person must obtain the last error log, implement the fix, and manually trigger the inventory‑sync dispatch.
-- **Lane:** automation · **waiting:** 9d 14h · **source:** automation_runs cron:inventory-sync
+- **Lane:** automation · **waiting:** 9d 15h · **source:** automation_runs cron:inventory-sync
 - **Next action after his answer:** Read the last error above and fix inventory-sync, then force one dispatch of inventory-sync and watch this row close
 
 ### The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head

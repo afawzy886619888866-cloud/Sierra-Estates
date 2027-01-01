@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 1 Jan 2027, 10:26 Cairo · commit `f03825f83` · read 2027-01-01T08:26:34Z.
+> Generated 1 Jan 2027, 10:47 Cairo · commit `9ece9a2f6` · read 2027-01-01T08:47:01Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -68,7 +68,7 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 10d 7h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 10d 7h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 10d 7h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| inventory-sync | A person must obtain the last error log, implement the fix, and manually trigger the inventory‑sync dispatch. | automation | 9d 14h | Read the last error above and fix inventory-sync, then force one dispatch of inventory-sync and watch this row close |
+| inventory-sync | A person must obtain the last error log, implement the fix, and manually trigger the inventory‑sync dispatch. | automation | 9d 15h | Read the last error above and fix inventory-sync, then force one dispatch of inventory-sync and watch this row close |
 | Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0 | A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code. | automation | 4d 7h | load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed |
 | /employees and /ar/employees render unstyled | A developer must apply these changes to the two files, run tests, and commit the updates to the repository. | automation | 4d 7h | import career.css - fix merged |
 | Intermittent 503 on /api/listings | a developer must apply | automation | 4d 7h | partly fixed; still about 1 in 30 |
@@ -98,7 +98,7 @@ Closed with evidence another person can open.
 |---|---|---|---|
 | client-matches | automation | 2h | 9b8214cc-9729-4b9e-91d5-8d66d0d47cce |
 | price-index | automation | 4h | ebfc8a4a-d677-47ae-aeef-5b14311b3bd8 |
-| production-smoke | automation | 5h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53077351516 |
+| production-smoke | automation | 6h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53077351516 |
 | job-liveness | automation | 8h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53061038374 |
 
 ## Malformed rows
@@ -119,29 +119,29 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 11m ago | skipped | — |
-| staleness-guard | 11m ago | success | — |
-| work-queue | 11m ago | skipped | — |
-| tasks-reminders | 11m ago | skipped | — |
-| sync-leads | 16m ago | skipped | — |
+| queue-executor | 1m ago | skipped | — |
+| work-queue | 1m ago | skipped | — |
+| tasks-reminders | 1m ago | skipped | — |
+| staleness-guard | 31m ago | success | — |
+| sync-leads | 36m ago | skipped | — |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
 | lead-timers | 1h ago | skipped | — |
 | production-smoke | 1h ago | success | — |
-| job-liveness | 1h ago | success | — |
+| job-liveness | 2h ago | success | — |
 | expire-photo-requests | 2h ago | skipped | — |
 | research-sweep | 2h ago | success | workflow concluded success |
 | client-matches | 2h ago | success | — |
 | sync-listings | 2h ago | skipped | — |
 | brain-brief | 2h ago | success | — |
 | price-index | 4h ago | success | — |
-| inventory-snapshot | 4h ago | success | — |
-| memory-consolidation | 4h ago | success | — |
+| inventory-snapshot | 5h ago | success | — |
+| memory-consolidation | 5h ago | success | — |
 | inventory-sync | 5h ago | failed | the job reported failure with no cause |
 | expire-reservations | 6h ago | skipped | — |
 | maintenance | 6h ago | skipped | — |
 | ingest-tiers | 6h ago | success | — |
-| origin-503-watch | 11h ago | success | — |
+| origin-503-watch | 12h ago | success | — |
 | client-followup | 15h ago | success | — |
 | whatsapp-dispatch | 15h ago | skipped | — |
 | stack-health | 17h ago | success | — |
@@ -182,6 +182,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 125 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-30T18:39:58.369+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-30T19:01:00.347+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 50 decisions in 50 file(s) |
