@@ -1,7 +1,7 @@
 import express, { type Request, type Response } from 'express';
 import {
   assertDbConfigured,
-  insertRecordMinimal,
+  insertRecord,
   classifyError,
   withBoundedRetry,
   globalIdempotencyCache,
@@ -63,8 +63,7 @@ export async function processIncomingWhatsAppWebhook(payload: any): Promise<Webh
         if (attempt > 0) {
           console.log(`[WhatsApp Scraper] Retrying broker_listings insert (attempt ${attempt}) for ${safeSender}`);
         }
-        // No returned row (2027-01-01): the caller discards it and the row is 1.1 KB.
-        return await insertRecordMinimal('broker_listings', {
+        return await insertRecord('broker_listings', {
           senderInfo: sender,
           rawMessage: messageBody,
           status: 'raw',
