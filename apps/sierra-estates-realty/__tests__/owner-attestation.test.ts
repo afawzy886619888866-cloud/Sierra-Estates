@@ -106,6 +106,17 @@ describe('owner decision attestation', () => {
     expect(canonicalJson({ b: 1, a: 2 })).toBe(canonicalJson({ a: 2, b: 1 }));
   });
 
+  it('says so when a signature is present but nothing requires it', () => {
+    const out = validate(attested(), { requireAttestation: false });
+    expect(out.record).toBeTruthy();
+    expect(out.warning).toMatch(/not set/);
+  });
+
+  it('does not warn once attestation is required', () => {
+    const out = validate(attested(), { requireAttestation: true });
+    expect(out.warning).toBeUndefined();
+  });
+
   it('reports an unsigned record as such rather than passing it', () => {
     const out = verifyAttestation(record(), keyOf(runtimeKey.pub));
     expect(out).toEqual({ ok: false, reason: 'no attestation' });
