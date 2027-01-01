@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 1 Jan 2027, 06:10 Cairo · commit `00676bbf5` · read 2027-01-01T04:10:20Z.
+> Generated 1 Jan 2027, 06:31 Cairo · commit `1e9679c83` · read 2027-01-01T04:31:56Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**64 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 5 finished in the last 24h**
+**64 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 4 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -77,7 +77,7 @@ Each row carries the question. Nothing here moves without his word.
 | /client is publicly reachable with no auth and serves an internal client-acquisition dashboard | an owner must review, approve, and apply the authentication changes to the codebase. | automation | 4d 3h | put it behind auth - not fixed, needs an owner decision |
 | Expired Black Friday banner and navbar pill are still live | A person must create the PR in the code repository, add the code deletions, and merge/deploy it. | automation | 4d 3h | removed in a PR, not yet deployed |
 | The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head | A person must merge PR #1544. | automation | 4d 3h | fixed in PR #1544 |
-| price-index | A person must execute the batching script in the appropriate environment, run the dispatch curl command with valid credentials, and watch the job status until it closes. | automation | 1h | The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of price-index and watch this row close |
+| client-matches | A developer must apply the batching changes to the automation codebase and execute the forced dispatch command. | automation | 16m | The run died on the Worker's subrequest or CPU ceiling: batch the writes so one invocation stays under 50 subrequests, then force one dispatch of client-matches and watch this row close |
 
 ## 2. Blocked on a system
 
@@ -97,11 +97,10 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
+| price-index | automation | 17m | ebfc8a4a-d677-47ae-aeef-5b14311b3bd8 |
 | production-smoke | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53077351516 |
-| job-liveness | automation | 3h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53061038374 |
+| job-liveness | automation | 4h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53061038374 |
 | protection-check has failed twice in a row | automation | 22h | The job's newest run succeeded at 2026-12-31T05:32:19.413+00:00 (run c534b219-0703-4767-98d9-e9069b802f9c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T05:45:58.998Z. |
-| inventory-snapshot has failed twice in a row | data-core | 23h | The job's newest run succeeded at 2026-12-31T04:16:28.957+00:00 (run 48a27db0-7147-4e7a-a3c2-33a2526867a3), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T04:31:01.747Z. |
-| inventory-snapshot | automation | 23h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52899890731 |
 
 ## Malformed rows
 
@@ -121,20 +120,23 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 9m ago | skipped | — |
-| staleness-guard | 9m ago | success | — |
-| work-queue | 9m ago | skipped | — |
-| tasks-reminders | 9m ago | skipped | — |
-| production-smoke | 29m ago | success | — |
-| inventory-snapshot | 29m ago | success | — |
-| lead-timers | 29m ago | skipped | — |
-| memory-consolidation | 34m ago | success | — |
-| llm-catalog-refresh | 43m ago | success | — |
-| expire-photo-requests | 45m ago | skipped | — |
-| research-sweep | 45m ago | skipped | — |
-| check-availability-sla | 45m ago | skipped | — |
-| inventory-sync | 49m ago | failed | the job reported failure with no cause |
-| price-index | 1h ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| queue-executor | 1m ago | skipped | — |
+| work-queue | 1m ago | skipped | — |
+| tasks-reminders | 1m ago | skipped | — |
+| production-smoke | 3m ago | success | — |
+| lead-timers | 3m ago | skipped | — |
+| llm-catalog-refresh | 5m ago | success | — |
+| check-availability-sla | 6m ago | skipped | — |
+| price-index | 17m ago | success | — |
+| client-matches | 21m ago | failed | worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger |
+| sync-leads | 21m ago | success | — |
+| sync-listings | 21m ago | success | — |
+| staleness-guard | 31m ago | success | — |
+| inventory-snapshot | 51m ago | success | — |
+| memory-consolidation | 56m ago | success | — |
+| expire-photo-requests | 1h ago | skipped | — |
+| research-sweep | 1h ago | skipped | — |
+| inventory-sync | 1h ago | failed | the job reported failure with no cause |
 | expire-reservations | 2h ago | skipped | — |
 | maintenance | 2h ago | skipped | — |
 | ingest-tiers | 2h ago | success | — |
@@ -144,13 +146,10 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | whatsapp-dispatch | 11h ago | skipped | — |
 | stack-health | 13h ago | success | — |
 | agent-fleet | 13h ago | failed | the job reported failure with no cause |
-| protection-check | 13h ago | failed | the job reported failure with no cause |
-| mutation-log-guard | 13h ago | success | — |
-| catalogue-integrity | 15h ago | success | — |
+| protection-check | 14h ago | failed | the job reported failure with no cause |
+| mutation-log-guard | 14h ago | success | — |
+| catalogue-integrity | 16h ago | success | — |
 | docs-rag-eval | 16h ago | success | — |
-| sync-leads | 18h ago | success | — |
-| client-matches | 22h ago | skipped | — |
-| sync-listings | 22h ago | skipped | — |
 | brain-brief | 22h ago | success | — |
 
 ## Known defects
@@ -183,7 +182,7 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 
 | Source | Read | Detail |
 |---|---|---|
-| work_queue | ok | 124 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-30T14:58:50.894+00:00 |
+| work_queue | ok | 125 rows |
+| automation_runs | ok | 31 jobs, window back to 2026-12-30T15:30:39.55+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 50 decisions in 50 file(s) |
