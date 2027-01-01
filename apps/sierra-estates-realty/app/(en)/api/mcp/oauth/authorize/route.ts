@@ -5,6 +5,17 @@ import { requireStaffOrServiceKey } from '@/lib/server/route-guard';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
+  // This route is where a caller is authorized to hold a token, so the gate
+  // comes before anything else. It used to sit inside the `response_type`
+  // branch below, which meant it only ran on requests that were being refused
+  // anyway, and the one path that mints a code - the `code` path - never
+  // reached it. An anonymous caller could start the flow, choose `scope`, and
+  // exchange the code at /token for a token that reaches the write and spend
+  // tools. A staff session (a person signed in to the console in this
+  // browser) or a service key (a machine) is what authorizes the flow.
+  const denied = await requireStaffOrServiceKey(request);
+  if (denied) return denied;
+
   const { searchParams } = new URL(request.url);
 
   const responseType = searchParams.get('response_type');
@@ -17,9 +28,6 @@ export async function GET(request: Request) {
 
   // Validate response_type
   if (responseType !== 'code') {
-
-  const denied = await requireStaffOrServiceKey(request);
-  if (denied) return denied;
     return NextResponse.json(
       { error: 'unsupported_response_type', error_description: 'Only response_type=code is supported' },
       { status: 400 },

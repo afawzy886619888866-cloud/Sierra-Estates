@@ -41,8 +41,8 @@ sequenceDiagram
 | :--- | :--- | :--- | :--- | :--- |
 | **Auth Server Metadata** | `/.well-known/oauth-authorization-server` | `GET` | No | RFC 8414 |
 | **Protected Resource Metadata** | `/.well-known/oauth-protected-resource` | `GET` | No | RFC 9728 |
-| **Dynamic Client Registration** | `/api/mcp/oauth/register` | `POST` | No | RFC 7591 |
-| **Authorization Endpoint** | `/api/mcp/oauth/authorize` | `GET` | No (PKCE S256) | OAuth 2.1 / RFC 6749 |
+| **Dynamic Client Registration** | `/api/mcp/oauth/register` | `POST` | Service key (`x-sbr-secret-key` or `x-runner-key`) | RFC 7591 |
+| **Authorization Endpoint** | `/api/mcp/oauth/authorize` | `GET` | Staff session or service key, then PKCE S256 | OAuth 2.1 / RFC 6749 |
 | **Token Endpoint** | `/api/mcp/oauth/token` | `POST` | Client / PKCE | OAuth 2.1 / RFC 6749 |
 | **MCP Streamable Transport** | `/api/mcp` | `GET` / `POST` / `DELETE` | Bearer Token | MCP 2024-11-05 |
 
@@ -73,8 +73,8 @@ To connect Claude to Sierra Estates:
    https://sierra-estates.net/api/mcp
    ```
 
-2. **Zero-Config OAuth Registration**:
-   Claude automatically queries `/.well-known/oauth-authorization-server`, dynamically registers via `/api/mcp/oauth/register`, performs the PKCE authorization flow, and receives an authorized Bearer token.
+2. **OAuth Registration and Authorization (gated)**:
+   A client discovers the endpoints from `/.well-known/oauth-authorization-server`. Registering a client (`/api/mcp/oauth/register`) takes a service key, and starting the PKCE flow (`/api/mcp/oauth/authorize`) takes a staff session - a person signed in to the admin console in the same browser - or the same service key. Until 2027-01-02 the authorization endpoint answered any caller, which let anyone who knew the URL choose a scope and receive a token for the write and spend tools; the gate that was written for it sat in a branch that only refused requests ran.
 3. **Domain Exemption**:
    `sierra-estates.net` is a verified custom domain exempted from Vercel deployment login protection (`ssoProtection=all_except_custom_domains`), ensuring uninterrupted public API accessibility.
 
