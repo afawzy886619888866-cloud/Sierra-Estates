@@ -73,7 +73,7 @@ jest.mock('@sierra-estates/db', () => {
   };
   const __dump = (t: string) => [...table(t).values()];
 
-  return { getRecord, upsertRecord, upsertRecordMinimal, updateRecord, listRecords, insertRecord, insertRecordMinimal: insertRecord, assertCanonicalBackendForWrites: jest.fn(), __reset, __fail, __dump };
+  return { getRecord, upsertRecord, upsertRecordMinimal: upsertRecord, updateRecord, listRecords, insertRecord, insertRecordMinimal: insertRecord, assertCanonicalBackendForWrites: jest.fn(), __reset, __fail, __dump };
 });
 
 const parseMessage = jest.fn();
