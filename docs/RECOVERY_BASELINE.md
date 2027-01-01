@@ -232,7 +232,7 @@ incident harder to read, not shorter. The change that ends these kills is the
 decision and it is not taken here. The guard in §4 task 7 exists to show the kill
 rate move after that decision, not to guess at it in advance.
 
-### 2.6b A unit page that never fills is the same kill, seen from the browser *(verified 1 Jan 2027)*
+### 2.6c A unit page that never fills is the same kill, seen from the browser *(verified 1 Jan 2027)*
 
 The site regression watch caught `sierra-estates.net/property/f893e21e-…` rendering
 its shell and staying on **"Loading listing…"** for at least thirty seconds at
