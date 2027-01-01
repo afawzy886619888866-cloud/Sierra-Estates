@@ -177,6 +177,18 @@ jobs:
                 -H "apikey: ${SUPABASE_SECRET_KEY}" \
                 -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" || echo "unavailable"
               echo
+              echo -n "rows_since_0210="
+              curl -sS --max-time 30 -I \
+                "${SUPABASE_URL}/rest/v1/automation_runs?started_at=gte.2026-12-31T02:10:36Z&select=id" \
+                -H "apikey: ${SUPABASE_SECRET_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+                -H "Prefer: count=exact" -H "Range: 0-0" | tr -d '\r' | grep -i '^content-range' || echo "unavailable"
+              echo -n "rows_48h="
+              curl -sS --max-time 30 -I \
+                "${SUPABASE_URL}/rest/v1/automation_runs?started_at=gte.2026-12-30T00:17:00Z&select=id" \
+                -H "apikey: ${SUPABASE_SECRET_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+                -H "Prefer: count=exact" -H "Range: 0-0" | tr -d '\r' | grep -i '^content-range' || echo "unavailable"
               echo -n "newest_rows="
               curl -sS --max-time 30 \
                 "${SUPABASE_URL}/rest/v1/automation_runs?job=eq.expire-reservations&select=status,trigger_source,started_at,finished_at,error,summary&order=started_at.desc&limit=6" \
