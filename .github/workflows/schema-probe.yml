@@ -38,6 +38,7 @@ on:
           - source_policy
           - source_values
           - job_ledger
+          - job_status_counts
 
 permissions:
   contents: read
@@ -164,6 +165,28 @@ jobs:
               count api_predicate_with_pin "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null"
               count api_predicate_with_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&photo_count=gt.0"
               count api_predicate_with_pin_and_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null&photo_count=gt.0"
+              ;;
+            job_status_counts)
+              # Seven days of the ledger per job, for the jobs the staleness
+              # guard named: how many runs each recorded, how many of them
+              # succeeded, and what its newest row says. This separates a job
+              # that idles (skipped, nothing-to-do) from one that has stopped.
+              for j in expire-reservations maintenance ingest-tiers protection-check \
+                       inventory-snapshot research-sweep whatsapp-dispatch llm-catalog-refresh \
+                       memory-consolidation brain-brief; do
+                n=$(curl -sS --max-time 20 -I \
+                  "${SUPABASE_URL}/rest/v1/automation_runs?job=eq.${j}&started_at=gte.2026-12-25T00:00:00Z&select=id" \
+                  -H "apikey: ${SUPABASE_SECRET_KEY}" -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+                  -H "Prefer: count=exact" -H "Range: 0-0" | tr -d '\r' | awk -F'/|: ' '/[Cc]ontent-[Rr]ange/{print $NF}')
+                ok=$(curl -sS --max-time 20 -I \
+                  "${SUPABASE_URL}/rest/v1/automation_runs?job=eq.${j}&status=eq.success&started_at=gte.2026-12-25T00:00:00Z&select=id" \
+                  -H "apikey: ${SUPABASE_SECRET_KEY}" -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" \
+                  -H "Prefer: count=exact" -H "Range: 0-0" | tr -d '\r' | awk -F'/|: ' '/[Cc]ontent-[Rr]ange/{print $NF}')
+                newest=$(curl -sS --max-time 20 \
+                  "${SUPABASE_URL}/rest/v1/automation_runs?job=eq.${j}&trigger_source=neq.staleness-guard&select=status,started_at,summary&order=started_at.desc&limit=1" \
+                  -H "apikey: ${SUPABASE_SECRET_KEY}" -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}")
+                echo "JOB ${j} total=${n:-?} success=${ok:-?} newest=${newest}"
+              done
               ;;
             job_ledger)
               # 2026-12-31/2027-01-01. expire-reservations has not recorded a
