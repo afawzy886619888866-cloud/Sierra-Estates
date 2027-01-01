@@ -12,14 +12,6 @@
       "added": "2026-12-23"
     },
     {
-      "id": "622b2fe6-b945-47d9-afef-de28c5c1e174",
-      "title": "Experience modern elegance with this Apt Mivida",
-      "price": 60000,
-      "area_sqm": 208,
-      "reason": "Sale price sits in the monthly-rent range for this size in Mivida - a rent figure stored in the sale price field on a broker_buy row. Data adjudication, not code; the row stays visible with its real price and the gate keeps failing on any NEW one.",
-      "added": "2026-12-23"
-    },
-    {
       "id": "9c1c8c97-a2a5-4217-9869-f1cfa270238c",
       "title": "A Fully Furnished Gem Awaits You in Mivida",
       "price": 60000,
