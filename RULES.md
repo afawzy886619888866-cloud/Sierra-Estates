@@ -1007,6 +1007,13 @@ seen to fail, because those are different claims.
 - **Fix.** None in code. Both were corrections in the conversation.
 - **Check.** None, and none claimed: no test fails on a wrong sentence. The nearest thing that exists is R17's guard, which fails on a figure that was never read from a source, and R46's, which fails when a green run does not name what it changed. Neither covers a cause offered without reading it.
 
+### R71 - A missing field is unknown, and unknown never resolves to the permissive answer
+
+- **Rule.** When a rule reads a field and the field is absent, the answer is "unknown", and unknown fails closed on anything that decides what a client sees: it is not published, not shown, not counted, not turned into a transaction. Undefined is not "no objection", it is "we do not know", and a gate that answers "public" because it could not find the field is not a gate.
+- **Failure.** Five in one day, 2027-01-01, and they are one habit rather than five bugs. (1) A phone rule took the last eleven digits of anything and called it a phone number. (2) The attempts counter read a missing count as zero attempts left. (3) Offer type fell through to `sale` for every value that was not exactly `rent`, so a Mivida rental at 96,000 EGP rendered as a sale with purchase finance on it. (4) The client switch: the mapper behind the inventory snapshot never set `publishToClient`, so `isClientPublished` read `undefined` on every row, answered "absence is public", and 79 units a person had switched off were advertised with price, compound and photo - the snapshot's own report said `client_switch: 0`. (5) The writer-versus-surface case (R70): a surface was repaired while the job that writes the artifact it serves kept producing the old answer.
+- **Fix.** The client switch is fixed at the writer (`public-page-map.ts` now carries the field the gate reads), and the rebuild is part of the change, not a follow-up. The other four were fixed when they were found.
+- **Check.** None that fails on the general shape; the specific instances are held by their own tests. The direction to reach for when adding the next one: ask what the rule answers when the field is missing, and make that answer the closed one.
+
 ### Numbering
 
 R23 does not exist, and R33 was used twice: for migration history (now R37) and for the paging loop. The migration-history rule moved because the paging rule is the one that shipped in a merged pull request; R23 is left as a documented hole, because renumbering the file to close it would break every reference and buy nothing.
