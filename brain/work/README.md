@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 1 Jan 2027, 19:31 Cairo · commit `c1eaaa8b7` · read 2027-01-01T17:31:31Z.
+> Generated 1 Jan 2027, 19:39 Cairo · commit `82be65702` · read 2027-01-01T17:39:56Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**62 waiting on him · 31 blocked on a system · 0 queued with nobody on them · 4 finished in the last 24h**
+**62 waiting on him · 26 blocked on a system · 0 queued with nobody on them · 9 finished in the last 24h**
 
 ## 1. Waiting on you
 
@@ -87,7 +87,7 @@ A system we run is down, or a third party is holding it. The row names which.
 | Ivy Baker answered on Property Finder | He approved the reply on 20 December. The text is written; the line it goes out on is down. | the WhatsApp station | whatsapp-channel | 10d 16h | stopped — He approved the reply on 20 December. The text is written; the line it goes out on is down. |
 | محطة الواتساب على متصفح حديث ومحدّث | He diagnosed it and installed Firefox; the station is still down. Nothing to pull until it answers. | the WhatsApp station | whatsapp-channel | 10d 16h | stopped — He diagnosed it and installed Firefox; the station is still down. Nothing to pull until it answers. |
 | WhatsApp station: AWS + local + center, scraper into the sheet, six lines protected | The station is down (tunnel 530). The design and the scraper can wait until it answers; the send cannot. | the WhatsApp station | whatsapp-channel | 10d 16h | stopped — The station is down (tunnel 530). The design and the scraper can wait until it answers; the send cannot. |
-| agent-fleet | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is failed at 2027-01-01T15:26:02.477+00:00 (run 530399d9-05b2-48df-b877-2d8861e03628) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone. | a person | automation | 10d 2h | Read the last run of cron:agent-fleet in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2027-01-01T15:26:02.477+00:00 (run 530399d9-05b2-48df-b877-2d8861e03628) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone. |
+| agent-fleet | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is failed at 2027-01-01T15:26:02.477+00:00 (run 530399d9-05b2-48df-b877-2d8861e03628) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone. | a person | automation | 10d 3h | Read the last run of cron:agent-fleet in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2027-01-01T15:26:02.477+00:00 (run 530399d9-05b2-48df-b877-2d8861e03628) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone. |
 | inventory-sync | Reported no longer failing, not verified. The job's newest run is failed at 2027-01-01T15:30:59.714+00:00 (run dd3dec72-b76c-4eaa-bf67-d5f603607c26) — inventory-sync has not succeeded for 36.1 h (expected at least every 24 h, daily 03:20 UTC via the router). Its last success was 2026-12-31T03:25:01.088+00:00; it has run since (newest row 2027-01-01T. It has not reported a success since, so the failure is not shown to be gone. | — | automation | 9d 23h | Read the last run of cron:inventory-sync in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2027-01-01T15:30:59.714+00:00 (run dd3dec72-b76c-4eaa-bf67-d5f603607c26) — inventory-sync has not succeeded for 36.1 h (expected at least every 24 h, daily 03:20 UTC via the router). Its last success was 2026-12-31T03:25:01.088+00:00; it has run since (newest row 2027-01-01T. It has not reported a success since, so the failure is not shown to be gone. |
 | work-queue | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is in_flight at 2027-01-01T17:30:58.664+00:00 (run 8210fa4f-ac82-4876-83ea-6c801c8f3b0c). It has not reported a success since, so the failure is not shown to be gone. | a person | automation | 8d 16h | Read the last run of cron:work-queue in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is in_flight at 2027-01-01T17:30:58.664+00:00 (run 8210fa4f-ac82-4876-83ea-6c801c8f3b0c). It has not reported a success since, so the failure is not shown to be gone. |
 | check-availability-sla | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is skipped at 2027-01-01T16:25:28.18+00:00 (run c21d6088-ae14-4346-ac0e-da068ab39c9b). It has not reported a success since, so the failure is not shown to be gone. | Ahmed | automation | 8d 14h | Read the last run of cron:check-availability-sla in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2027-01-01T16:25:28.18+00:00 (run c21d6088-ae14-4346-ac0e-da068ab39c9b). It has not reported a success since, so the failure is not shown to be gone. |
@@ -100,11 +100,6 @@ A system we run is down, or a third party is holding it. The row names which.
 | expire-photo-requests | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is skipped at 2027-01-01T15:25:45.107+00:00 (run 35e8f515-0eb7-42c1-ad1f-7e3cf7a332f4). It has not reported a success since, so the failure is not shown to be gone. | Ahmed | automation | 6d 11h | Read the last run of cron:expire-photo-requests in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2027-01-01T15:25:45.107+00:00 (run 35e8f515-0eb7-42c1-ad1f-7e3cf7a332f4). It has not reported a success since, so the failure is not shown to be gone. |
 | protection-check | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is failed at 2026-12-31T14:26:04.283+00:00 (run 767141b7-b7b9-43a4-af5e-5ce4a8554d1c) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone. | a person | automation | 6d 4h | Read the last run of cron:protection-check in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2026-12-31T14:26:04.283+00:00 (run 767141b7-b7b9-43a4-af5e-5ce4a8554d1c) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone. |
 | /add-listing is white on white in the light theme | model_malformed: The model did not say what was left: the answer carried no LEFT line. Its DID line was: "drafted a git‑style patch for **components/client/PublicAddListingForm.tsx** that replaces the 21 hard‑coded dark‑only colour values with the project's theme tokens (e.g., `theme.colors.textPrimary`, ". Nothing was verified, so this is not finished. | — | automation | 4d 16h | replace the 21 inline colours with theme tokens - cause known, not fixed |
-| /ai-engine statistics render unstyled | The defect is recorded but nobody has written the fix yet. Split it or write one step. | — | automation | 4d 16h | none — The defect is recorded but nobody has written the fix yet. Split it or write one step. |
-| /price-index renders two empty unlabelled boxes under the trend chart | The defect is recorded but nobody has written the fix yet. Split it or write one step. | — | automation | 4d 16h | none — The defect is recorded but nobody has written the fix yet. Split it or write one step. |
-| /notebookllm hero is pale on pale in both languages | The defect is recorded but nobody has written the fix yet. Split it or write one step. | — | automation | 4d 16h | none — The defect is recorded but nobody has written the fix yet. Split it or write one step. |
-| /properties filter dropdowns paint empty in the dark theme, and in both themes on /ar/properties | The defect is recorded but nobody has written the fix yet. Split it or write one step. | — | automation | 4d 16h | none — The defect is recorded but nobody has written the fix yet. Split it or write one step. |
-| /pricing clips its select values to fragments | The defect is recorded but nobody has written the fix yet. Split it or write one step. | — | automation | 4d 16h | none — The defect is recorded but nobody has written the fix yet. Split it or write one step. |
 | Supabase egress is over the plan: 6.67 GB of 5 GB | model_malformed: The model did not say what was left: the answer carried no LEFT line. Its DID line was: "Drafted two patches – `patch_reduce_egress.sql` (adds query caching and limits large PostgREST reads) and `patch_limit_postgrest.sql` (introduces rate‑limiting middleware for PostgREST). Marked `patch". Nothing was verified, so this is not finished. | — | automation | 4d 16h | two patches, one deployed |
 | Supabase database is 421 MB of a 500 MB limit | The defect is recorded but nobody has written the fix yet. Split it or write one step. | — | automation | 4d 16h | none — The defect is recorded but nobody has written the fix yet. Split it or write one step. |
 | 143 unit titles on the site are codes rather than titles | The defect is recorded but nobody has written the fix yet. Split it or write one step. | — | automation | 4d 16h | none — The defect is recorded but nobody has written the fix yet. Split it or write one step. |
@@ -125,7 +120,12 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 38m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53168874969 |
+| /notebookllm hero is pale on pale in both languages | automation | 8m | the brain/known-defects list no longer carries 84e59fff80edf58e (ingest 2027-01-01T17:31:34.905Z) |
+| /ai-engine statistics render unstyled | automation | 8m | the brain/known-defects list no longer carries 7cc6ab134d2b0aee (ingest 2027-01-01T17:31:34.905Z) |
+| /price-index renders two empty unlabelled boxes under the trend chart | automation | 8m | the brain/known-defects list no longer carries 12b66612c208e007 (ingest 2027-01-01T17:31:34.905Z) |
+| /properties filter dropdowns paint empty in the dark theme, and in both themes on /ar/properties | automation | 8m | the brain/known-defects list no longer carries 2da932385987741e (ingest 2027-01-01T17:31:34.905Z) |
+| /pricing clips its select values to fragments | automation | 8m | the brain/known-defects list no longer carries 63ca7ba5f709c022 (ingest 2027-01-01T17:31:34.905Z) |
+| production-smoke | automation | 47m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53168874969 |
 | production-smoke has failed twice in a row | automation | 1h | The job's newest run succeeded at 2027-01-01T15:42:10.943+00:00 (run 7c49b040-a8bc-4946-ab08-6b276ea68b0e), after the failure this row was opened for. Checked by the queue ingest at 2027-01-01T15:46:04.784Z. |
 | client-matches | automation | 11h | 9b8214cc-9729-4b9e-91d5-8d66d0d47cce |
 | price-index | automation | 13h | ebfc8a4a-d677-47ae-aeef-5b14311b3bd8 |
@@ -137,14 +137,14 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 0m ago | skipped | — |
-| work-queue | 1m ago | skipped | — |
-| tasks-reminders | 1m ago | skipped | — |
-| client-followup | 21m ago | skipped | — |
-| whatsapp-dispatch | 21m ago | skipped | — |
-| production-smoke | 38m ago | success | — |
-| lead-timers | 39m ago | skipped | — |
-| staleness-guard | 45m ago | success | — |
+| queue-executor | 9m ago | skipped | — |
+| work-queue | 9m ago | skipped | — |
+| tasks-reminders | 9m ago | skipped | — |
+| client-followup | 29m ago | skipped | — |
+| whatsapp-dispatch | 29m ago | skipped | — |
+| production-smoke | 47m ago | success | — |
+| lead-timers | 47m ago | skipped | — |
+| staleness-guard | 54m ago | success | — |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
 | job-liveness | 1h ago | failed | 1 scheduled job did not run inside the window its own registry promises: inventory-sync |
@@ -164,7 +164,7 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | brain-brief | 11h ago | success | — |
 | price-index | 13h ago | success | — |
 | inventory-snapshot | 13h ago | success | — |
-| memory-consolidation | 13h ago | success | — |
+| memory-consolidation | 14h ago | success | — |
 | expire-reservations | 15h ago | skipped | — |
 | maintenance | 15h ago | skipped | — |
 | protection-check | 1d 3h ago | failed | the job reported failure with no cause |
@@ -199,7 +199,7 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 
 | Source | Read | Detail |
 |---|---|---|
-| work_queue | ok | 127 rows |
+| work_queue | ok | 132 rows |
 | automation_runs | ok | 31 jobs, window back to 2026-12-31T03:25:01.088+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 51 decisions in 51 file(s) |
