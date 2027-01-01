@@ -21,8 +21,11 @@
  */
 
 const TASHKEEL_RE = /[\u064B-\u0652\u0670\u0640]/g;
-const ARABIC_INDIC_RE = /[٠-٩]/g;
-const ARABIC_INDIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+
+// THE phone rule (workflows/lib/phone-utils.js), used twice below and nowhere
+// else: the loose form for MATCHING an enrollment against the opt-out and
+// reply sets, the strict form for the recipient of a lesson.
+const { normalizePhone, normalizePhoneLoose, digitsOnly } = require('./phone-utils');
 const EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{2B00}-\u{2BFF}\u{1F1E6}-\u{1F1FF}]/u;
 
 const DEFAULTS = Object.freeze({
@@ -41,21 +44,16 @@ function cairoHour(date) {
 }
 
 /**
- * Canonical phone normalization — identical contract to opt-out-guard's
- * normalizePhoneCanonical (duplicated here to keep this module pure; the
- * guard's implementation remains the runtime source of truth and the test
- * suite asserts the two agree).
+ * The matching key for an enrollment (name kept: 23-layla-academy and the
+ * tests import it). A MATCHER: the rule's permissive form, plus bare digits for
+ * a legacy row the loose form refuses, because an enrollment that stops
+ * matching the opt-out set is a lesson sent to someone who unsubscribed.
+ * Never a send decision — queueJobFor() uses the strict rule for that.
  */
 function normalizePhoneCanonical(raw) {
-  if (raw === null || raw === undefined) return null;
-  const withAscii = String(raw).replace(ARABIC_INDIC_RE, (d) => String(ARABIC_INDIC_DIGITS.indexOf(d)));
-  let digits = withAscii.replace(/\D/g, '');
-  if (!digits) return null;
-  if (digits.startsWith('00')) digits = digits.slice(2);
-  if (digits.startsWith('20') && digits.length >= 12) return digits;
-  if (digits.startsWith('0') && digits.length === 11) return `20${digits.slice(1)}`;
-  if (digits.length === 10 && digits.startsWith('1')) return `20${digits}`;
-  return digits;
+  const loose = normalizePhoneLoose(raw);
+  if (loose) return loose;
+  return digitsOnly(raw) || null;
 }
 
 /**
@@ -187,10 +185,12 @@ function advanceEnrollment(enrollment, lessons, context = {}) {
 /** WhatsApp queue job body for one lesson delivery (dispatcher contract). */
 function queueJobFor(enrollment, lesson, language, context = {}) {
   const nowIso = (context.now instanceof Date ? context.now : new Date()).toISOString();
-  const canonical = normalizePhoneCanonical(enrollment.phone_normalized || enrollment.phone);
-  const e164 = enrollment.phone_e164 && /^\+/.test(String(enrollment.phone_e164))
-    ? String(enrollment.phone_e164)
-    : `+${canonical}`;
+  // A SEND: the strict rule decides, not the stored column and not phone_e164
+  // (a stale +971… in that column is exactly what the rule refuses). Null means
+  // the enrollment has no sendable number; the caller must skip it, never queue it.
+  const canonical = normalizePhone(enrollment.phone_e164 || enrollment.phone_normalized || enrollment.phone);
+  if (!canonical) return null;
+  const e164 = `+${canonical}`;
   return {
     recipient_phone: e164,
     message_body: lessonBodyFor(lesson, language),

@@ -18,6 +18,8 @@ import { listingPhotoLinks } from '@/lib/inventory/photo-links';
 import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import PropertyIntelligenceDossier from '@/components/site/PropertyIntelligenceDossier';
 import { SiteConfig } from '@/lib/config';
+import { arabicPropertyType, arabicInventoryTerm } from '@/lib/site/inventory-terms-ar';
+import { offerTypeOf, hasConfirmedOfferType, type OfferType } from '@/lib/inventory/offer-type';
 import VirtualTourViewer from '@/components/virtual-tour/VirtualTourViewer';
 
 export default function PropertyDetail({
@@ -31,6 +33,10 @@ export default function PropertyDetail({
   requestState?: PhotoRequestState | null;
 }) {
   const { t, isAr } = useSite();
+  // The Arabic tree renders this same page at /ar/property/<id>, so every link
+  // back into the catalogue has to stay in Arabic.
+  const propertiesHref = isAr ? '/ar/properties' : '/properties';
+  const unitBasePath = isAr ? '/ar/property' : '/property';
   // A client who asked for this unit's photos arrives here with their token, so
   // the page tells them where the request stands instead of looking like they
   // never asked. No token, no banner: another client's request is not ours to show.
@@ -43,6 +49,14 @@ export default function PropertyDetail({
   // 404 for unknown ids — no fabricated fallback (Master Rule 5).
   const [liveUnit, setLiveUnit] = useState<CardListing | null>(null);
   const [liveExtra, setLiveExtra] = useState<{ description?: string; furnishing?: string }>({});
+  /**
+   * rent, sale, or UNKNOWN (2027-01-01). The row names the offer type in two
+   * spellings and sometimes names neither; this page used to turn every "not
+   * rent" into a sale, so a rental could be printed as a sale at its monthly
+   * figure. Unknown renders the price with no transaction claimed and no
+   * calculator - see lib/inventory/offer-type.ts.
+   */
+  const [offer, setOffer] = useState<OfferType>('unknown');
   const [loadingLive, setLoadingLive] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -61,6 +75,9 @@ export default function PropertyDetail({
       .then((u: any) => {
         if (cancelled || !u || !u.id) return;
         const mode = u.mode === 'rent' || u.dealType === 'rent' ? 'rent' : 'sale';
+        // The offer type is decided once, by the shared rule, and the labels
+        // below read this rather than re-deriving it.
+        setOffer(offerTypeOf({ mode: u.mode, dealType: u.dealType, price: Number(u.price) || 0 }));
         const price = Number(u.price) || 0;
         setLiveExtra({
           description: typeof u.description === 'string' && u.description.trim() ? u.description.trim() : undefined,
@@ -105,6 +122,12 @@ export default function PropertyDetail({
   }, [id]);
 
   const p: CardListing | undefined = liveUnit || undefined;
+  // The type arrives in English from the inventory row. On the Arabic page the
+  // heading must not read "Property in Madinaty": it is the first line a
+  // visitor reads, and one English word there undoes the rest of the page.
+  // Declared here, after p: the type comes from the row.
+  const typeWord = isAr ? arabicPropertyType(p?.type) : p?.type || 'Property';
+  const inWord = isAr ? 'في' : 'in';
 
   const [photo, setPhoto] = useState<string | null>(null);
   const [failedPhotos, setFailedPhotos] = useState<string[]>([]);
@@ -184,7 +207,7 @@ export default function PropertyDetail({
             <div className="crumbs">
               <Link href="/">{t('crumbHome')}</Link>
               <span className="sep">/</span>
-              <Link href="/properties">{t('navProps')}</Link>
+              <Link href={propertiesHref}>{t('navProps')}</Link>
             </div>
             <h1>{loadFailed ? (isAr ? 'تعذر تحميل الوحدة' : 'Listing temporarily unavailable') : (isAr ? 'الوحدة غير متاحة' : 'Listing not found')}</h1>
             <p className="sub">
@@ -194,7 +217,7 @@ export default function PropertyDetail({
         </header>
         <section className="block">
           <div className="wrap">
-            <Link href="/properties" className="btn btn-navy">
+            <Link href={propertiesHref} className="btn btn-navy">
               <span>{isAr ? 'كل الوحدات' : 'All listings'}</span> <ArrowRight className="i" />
             </Link>
           </div>
@@ -274,7 +297,7 @@ export default function PropertyDetail({
           <span style={{ fontSize: 11, color: '#64748b' }}>Luxury Real Estate Portfolio · New Cairo &amp; North Coast</span>
         </div>
         <div style={{ textAlign: 'right', fontSize: 11, color: '#0f172a' }}>
-          <b>Concierge Hotline:</b> {SiteConfig.contact.whatsappDisplay}<br />
+          <b>Concierge Hotline:</b> <bdi dir="ltr">{SiteConfig.contact.whatsappDisplay}</bdi><br />
           <b>Ref Code:</b> {p.code}
         </div>
       </div>
@@ -368,9 +391,9 @@ export default function PropertyDetail({
           <div className="crumbs">
             <Link href="/">{t('crumbHome')}</Link>
             <span className="sep">/</span>
-            <Link href="/properties">{t('navProps')}</Link>
+            <Link href={propertiesHref}>{t('navProps')}</Link>
             <span className="sep">/</span>
-            <span>{p.type || (isAr ? 'وحدة عقارية' : 'Property')} in {p.cmp || '—'}</span>
+            <span>{typeWord} {inWord} {p.cmp || '—'}</span>
           </div>
         </div>
       </header>
@@ -378,7 +401,7 @@ export default function PropertyDetail({
       <section className="block">
         <div className="wrap">
           <div className="pdetail-head rv">
-            <h1 className="pdetail-title">{p.type || (isAr ? 'وحدة عقارية' : 'Property')} in {p.cmp || '—'}</h1>
+            <h1 className="pdetail-title">{typeWord} {inWord} {p.cmp || '—'}</h1>
             <div className="pdetail-loc">
               <MapPin style={{ width: 15, height: 15 }} />
               <span>{[p.cmp, p.zone].filter(Boolean).join(' · ')}</span>
@@ -424,10 +447,24 @@ export default function PropertyDetail({
             <div>
               <div className="gallery-main rv" onClick={() => { if (hero) openLightbox(0); }} style={{ cursor: hero ? 'zoom-in' : 'default' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {hero ? <img src={hero} alt={`${p.type || 'Property'} in ${p.cmp || '—'}`} onError={() => setFailedPhotos(v => [...v, hero])} /> : <div style={{ minHeight: 300, display: 'grid', placeItems: 'center', background: 'var(--surface-2)', color: 'var(--muted)' }}>{isAr ? 'صور الوحدة غير متاحة حالياً' : 'Unit photos are not available yet'}</div>}
+                {hero ? <img src={hero} alt={`${typeWord} ${inWord} ${p.cmp || '—'}`} onError={() => setFailedPhotos(v => [...v, hero])} /> : <div style={{ minHeight: 300, display: 'grid', placeItems: 'center', background: 'var(--surface-2)', color: 'var(--muted)' }}>{isAr ? 'صور الوحدة غير متاحة حالياً' : 'Unit photos are not available yet'}</div>}
                 <div className="gallery-badges flex flex-wrap gap-1.5">
-                  <span className={`tag ${p.mode === 'rent' ? 'rent' : 'sale'}`}>
-                    {p.mode === 'rent' ? t('modeRent') : t('modeSale')}
+                  {/* THE BADGE ASKS THE SAME QUESTION AS THE PRICE LABEL
+                      (2027-01-02). It read `p.mode` on its own, and `p.mode`
+                      comes from the detail payload, which prints the row's own
+                      word - so on INV-341BF94B82C4 the label said the contract
+                      type was unconfirmed while the badge beside it said sale.
+                      It reads `offer` now: the one rule in
+                      lib/inventory/offer-type.ts, decided once above, and
+                      unknown stays unknown instead of being rounded to the
+                      row's word. The wording is the label's own, not a new
+                      concept. */}
+                  <span className={`tag ${offer === 'rent' ? 'rent' : offer === 'sale' ? 'sale' : 'unknown'}`}>
+                    {offer === 'rent'
+                      ? t('modeRent')
+                      : offer === 'sale'
+                        ? t('modeSale')
+                        : (isAr ? 'نوع التعاقد غير مؤكد' : 'Contract type unconfirmed')}
                   </span>
                 </div>
 
@@ -452,29 +489,38 @@ export default function PropertyDetail({
               </div>
 
               {/* Upfront Essential Metrics */}
+              {/* A spec we do not have is left out, not printed as a question mark
+                  (2026-12-31). "Beds ?" reads as a broken page to the client, and
+                  the row's silence is not something the page can answer. */}
               <div className="specs-grid rv">
-                <div className="spec-box">
-                  <span>{t('beds')}</span>
-                  <b><BedDouble style={{ width: 15, height: 15 }} /> {p.beds > 0 ? p.beds : '?'}</b>
-                </div>
-                <div className="spec-box">
-                  <span>{t('baths')}</span>
-                  <b><Bath style={{ width: 15, height: 15 }} /> {p.bath > 0 ? p.bath : '?'}</b>
-                </div>
-                <div className="spec-box">
-                  <span>{isAr ? 'المساحة' : 'Area'}</span>
-                  <b><Scaling style={{ width: 15, height: 15 }} /> {p.area > 0 ? p.area : '?'} m²</b>
-                </div>
+                {p.beds > 0 && (
+                  <div className="spec-box">
+                    <span>{t('beds')}</span>
+                    <b><BedDouble style={{ width: 15, height: 15 }} /> {p.beds}</b>
+                  </div>
+                )}
+                {p.bath > 0 && (
+                  <div className="spec-box">
+                    <span>{t('baths')}</span>
+                    <b><Bath style={{ width: 15, height: 15 }} /> {p.bath}</b>
+                  </div>
+                )}
+                {p.area > 0 && (
+                  <div className="spec-box">
+                    <span>{isAr ? 'المساحة' : 'Area'}</span>
+                    <b><Scaling style={{ width: 15, height: 15 }} /> {p.area} m²</b>
+                  </div>
+                )}
                 {p.finishing && (
                   <div className="spec-box">
                     <span>{isAr ? 'التشطيب' : 'Finishing'}</span>
-                    <b style={{ color: '#C9A84C' }}><Paintbrush style={{ width: 15, height: 15 }} /> {p.finishing}</b>
+                    <b style={{ color: '#C9A84C' }}><Paintbrush style={{ width: 15, height: 15 }} /> {isAr ? arabicInventoryTerm(p.finishing) : p.finishing}</b>
                   </div>
                 )}
                 {liveExtra.furnishing && (
                   <div className="spec-box">
                     <span>{isAr ? 'الفرش' : 'Furnishing'}</span>
-                    <b>{liveExtra.furnishing}</b>
+                    <b>{isAr ? arabicInventoryTerm(liveExtra.furnishing) : liveExtra.furnishing}</b>
                   </div>
                 )}
                 {p.availability && (
@@ -501,7 +547,7 @@ export default function PropertyDetail({
                 </h2>
                 <p style={{ color: 'var(--muted)', maxWidth: '68ch' }}>
                   {isAr
-                    ? `${p.type || 'وحدة'} بمساحة ${p.area > 0 ? p.area : '—'} م² في ${p.cmp || '—'}${p.zone ? `، ${p.zone}` : ''}.${p.beds > 0 ? ` تضم ${p.beds} غرف نوم و${p.bath > 0 ? p.bath : '—'} حمامات.` : ''}${p.ai > 0 ? ` ومصنّفة ${p.ai.toFixed(1)} على مؤشر سييرا للذكاء العقاري بناءً على السعر مقارنة بالمثيل، ومعدل النمو، والطلب الحالي.` : ''}`
+                    ? `${arabicPropertyType(p.type)} بمساحة ${p.area > 0 ? p.area : '—'} م² في ${p.cmp || '—'}${p.zone ? `، ${p.zone}` : ''}.${p.beds > 0 ? ` تضم ${p.beds} غرف نوم و${p.bath > 0 ? p.bath : '—'} حمامات.` : ''}${p.ai > 0 ? ` ومصنّفة ${p.ai.toFixed(1)} على مؤشر سييرا للذكاء العقاري بناءً على السعر مقارنة بالمثيل، ومعدل النمو، والطلب الحالي.` : ''}`
                     : `A ${p.area > 0 ? p.area : '—'} m² ${p.type ? p.type.toLowerCase() : 'property'} in ${p.cmp || '—'}${p.zone ? `, ${p.zone}` : ''}.${p.beds > 0 ? ` ${p.beds} bedrooms and ${p.bath > 0 ? p.bath : '—'} bathrooms.` : ''}${p.ai > 0 ? ` Scored ${p.ai.toFixed(1)} on the Sierra intelligence index against live comparables, growth rate and current demand.` : ''}`}
                 </p>
                 {liveExtra.description && (
@@ -603,9 +649,10 @@ export default function PropertyDetail({
                   areaSqm={p.area || 0}
                   compound={p.cmp || ''}
                   propertyType={p.type || ''}
-                  isRent={p.mode === 'rent'}
+                  isRent={offer === 'rent'}
                   isAr={isAr}
                   code={p.code}
+                  confirmedOfferType={hasConfirmedOfferType(offer)}
                 />
               </Reveal>
             </div>
@@ -614,13 +661,12 @@ export default function PropertyDetail({
             <aside>
               <div className="pdetail-cta luxury-inst-card rv">
                 {(() => {
-                  const isRent = p.mode === 'rent';
                   // §21: honest price — "Price on request" when unknown,
                   // never an invented 10M EGP figure.
                   const rawPrice = p.price || (p.egpM ? p.egpM * 1_000_000 : (p.usd ? p.usd * 48.65 : 0));
                   const hasPrice = rawPrice > 0;
                   const formattedEgpPrice = hasPrice
-                    ? `${Math.round(rawPrice).toLocaleString()} EGP${isRent ? '/mo' : ''}`
+                    ? `${Math.round(rawPrice).toLocaleString()} EGP${offer === 'rent' ? '/mo' : ''}`
                     : (isAr ? 'السعر عند الطلب' : 'Price on request');
 
                   return (
@@ -629,7 +675,11 @@ export default function PropertyDetail({
                         {formattedEgpPrice}
                       </div>
                       <div style={{ color: 'var(--muted)', fontSize: 12.5, marginBottom: 12 }}>
-                        {isRent ? (isAr ? 'إيجار شهري' : 'Monthly Rent') : (isAr ? 'سعر البيع الإجمالي (معلن)' : 'Asking Price')}
+                        {offer === 'rent'
+                          ? (isAr ? 'إيجار شهري' : 'Monthly Rent')
+                          : offer === 'sale'
+                            ? (isAr ? 'سعر البيع الإجمالي (معلن)' : 'Asking Price')
+                            : (isAr ? 'السعر المعلن — نوع التعاقد غير مؤكد' : 'Advertised price — offer type not confirmed')}
                       </div>
 
                       {/* EGP only, and only when the row carries an EGP price.
@@ -817,7 +867,7 @@ export default function PropertyDetail({
             </div>
           </Reveal>
           <div className="grid-props">
-            {related.map((r, i) => <PropertyCard key={r.id} p={r} i={i} />)}
+            {related.map((r, i) => <PropertyCard key={r.id} p={r} i={i} unitBasePath={unitBasePath} />)}
           </div>
         </div>
       </section>

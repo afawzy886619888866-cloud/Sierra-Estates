@@ -1,0 +1,10 @@
+{
+  "decision": "approved",
+  "head_sha": "c37f36930d4b053173ac3d2999c71dad73764d53",
+  "pr": 1937,
+  "reason": "The catalogue stops advertising 79 units a person switched off for clients (publish_to_client = false). Measured: of 91 rows read, 79 fail exactly that one gate and 12 controls pass every gate; zero fail publish_status, status, code, gone or photo, and none fail more than one. The cards go from 218 to 139 and every one of the 79 rows is left untouched, so nothing is re-enabled and nothing is deleted. This is the site agreeing with a decision a person already made, not a new editorial choice.",
+  "recorded_by": "fleet lane fix/fleet-20270101-snapshot-client-switch, on the main agent instruction of 2027-01-01 03:49 EET",
+  "recorded_at": "2027-01-01T03:57:00+02:00",
+  "approved_by": "main (the main agent), as an operator repair - NOT the owner",
+  "source": "main agent instruction, 2027-01-01 03:49 EET: fix the feed with one isClientPublished filter, catalogue 218 to 139, and leave the 79 rows untouched"
+}

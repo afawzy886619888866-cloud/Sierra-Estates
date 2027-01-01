@@ -51,18 +51,17 @@ function getCairoIso(d = new Date()) {
   }
 }
 
+/**
+ * The dedup key for the owner feedback registry — a MATCHER, so it is the
+ * rule's permissive form (workflows/lib/phone-utils.js). It used to keep a
+ * local 0… → 20… rewrite that only fired on 0[12] and left 010… untouched,
+ * which is why one owner could appear twice in this report under two keys.
+ */
 function normalizePhone(raw) {
-  if (!raw) return '';
-  let s = String(raw).replace(/[^\d+]/g, '');
-  // Handle WhatsApp international prefix: if already starts with 00, leave it
-  // but normalize to plain digits for dedup key
-  s = s.replace(/^\+/, '');
-  // Remove leading 00 (international dialing prefix)
-  s = s.replace(/^00/, '');
-  // Egypt: 0XX → 20XX
-  if (/^0[12]/.test(s)) s = '20' + s.slice(1);
-  return s;
+  return normalizePhoneLoose(raw) || '';
 }
+
+const { normalizePhoneLoose } = require('./phone-utils');
 
 function toDisplayPhone(norm) {
   if (!norm || norm.startsWith('LID:')) return norm;
@@ -396,4 +395,6 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildOwnerFeedbackRegistry, loadFeedbackExcludeSet, syncRegistryToSheet };
+// normalizePhone is exported so the one-rule check can hold it to the rule
+// (workflows/__tests__/phone-single-rule.check.cjs).
+module.exports = { buildOwnerFeedbackRegistry, loadFeedbackExcludeSet, syncRegistryToSheet, normalizePhone };

@@ -122,7 +122,11 @@ interface WhenResult {
  * Pull every recognisable date/time expression out of one note segment.
  * Consumed text is masked so later patterns cannot re-read it.
  */
-function matchWhen(segment: string, out: { spans: Span[]; evidence: string[]; assumptions: string[] }): WhenResult {
+function matchWhen(
+  segment: string,
+  out: { spans: Span[]; evidence: string[]; assumptions: string[] },
+  now: Date,
+): WhenResult {
   const text = normalizeDigits(segment);
   const chars = text.split('');
   const mask = (start: number, end: number) => {
@@ -167,7 +171,12 @@ function matchWhen(segment: string, out: { spans: Span[]; evidence: string[]; as
   } else {
     const dmy = record(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
     if (dmy) {
-      const year = dmy[3] ? (+dmy[3] < 100 ? 2000 + +dmy[3] : +dmy[3]) : cairoParts(new Date()).year;
+      // The reference the caller resolved relative words against, not the wall
+      // clock: with `new Date()` here, "15/12" typed on 1 January resolved to
+      // the year that had just started while every other phrase in the same
+      // note resolved against the injected date, so the parser answered two
+      // different years for one note and its own test went red at midnight.
+      const year = dmy[3] ? (+dmy[3] < 100 ? 2000 + +dmy[3] : +dmy[3]) : cairoParts(now).year;
       explicitDate = { year, month: +dmy[2], day: +dmy[1] };
     }
   }
@@ -432,7 +441,7 @@ export function parseTaskNotes(raw: string, now: Date = new Date()): TaskProposa
 
   for (const segment of splitSegments(text)) {
     const collected = { spans: [] as Span[], evidence: [] as string[], assumptions: [] as string[] };
-    const when = matchWhen(segment, collected);
+    const when = matchWhen(segment, collected, now);
     const { dueAt, hasTime } = resolveDueAt(now, when, collected.assumptions);
 
     const type = detectType(segment) ?? 'other';

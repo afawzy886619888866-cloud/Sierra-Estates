@@ -5,6 +5,7 @@ import { insertRecord, updateRecord, deleteRecord, type RecordData } from '@sier
 import { mapListingToSpa, mapSpaToListingPatch } from '@/lib/server/admin-spa-mappers';
 import { toListingColumns } from '@/lib/server/listing-columns';
 import { reconfirmAuditRow, reconfirmStampFor } from '@/lib/server/listing-reconfirm';
+import { statusForLabel } from '@/lib/admin/listing-status';
 import { logger } from '@/lib/logger';
 import { revalidateTag } from 'next/cache';
 
@@ -50,6 +51,28 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
 
     const patch = listingPatchToColumns(mapSpaToListingPatch(patchSource));
+
+    // A status this route cannot store is refused, not clamped.
+    //
+    // WHY (2026-12-31). mapSpaToListingPatch clamps anything it does not recognise
+    // to 'active', so the console's Rented arrived as 'active', the update
+    // succeeded, updated_at moved, and the screen said Rented while the row said
+    // active. A write that lands the wrong value is worse than one that fails: it
+    // leaves a trail that reads as success. The label-to-status rule lives in
+    // lib/admin/listing-status.ts, where it is tested without a client.
+    //
+    // The decision is APPLIED, not merely checked (2026-12-31, second miss): the
+    // first version refused what it could not map and then let the mapper clamp
+    // what it could, so Rented was accepted here and written as 'active' below.
+    // Validating a value and then not using it is the same lie one layer down.
+    const statusDecision =
+      typeof patchSource.status === 'string' ? statusForLabel(patchSource.status) : null;
+    if (statusDecision && !statusDecision.ok) {
+      return NextResponse.json({ error: 'status_not_settable', reason: statusDecision.reason }, { status: 400 });
+    }
+    if (statusDecision?.ok) {
+      patch.status = statusDecision.status;
+    }
 
     // A person confirming the unit is still available moves the freshness clock.
     // Migration 147: reconfirmed_at is "when a person last confirmed this unit is

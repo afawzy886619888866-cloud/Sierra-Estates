@@ -8,6 +8,9 @@
  */
 
 import crypto from 'node:crypto';
+import phoneRule from '../lib/phone-utils.js';
+
+const { normalizePhoneDetailed } = phoneRule;
 
 export const GAZETTEER = [
   { keys: ['ميفيدا', 'mivida', 'mevida'], label: 'Mivida', code: 'MVD', zone: '5th Settlement', lat: 30.007, lng: 31.589 },
@@ -48,15 +51,16 @@ export function toWesternDigits(str) {
     .replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 }
 
+/**
+ * A NORMALISER: the value this returns is what the export writes as the owner's
+ * number, so it is the strict rule (workflows/lib/phone-utils.js), rendered as
+ * the E.164 form this engine has always emitted. Anything the rule refuses comes
+ * back '' — the old version kept "any 7+ digits" as-is, which is how a WhatsApp
+ * LID and a 10-digit mobile missing its 0 travelled into the sheet.
+ */
 export function normalizePhone(raw) {
-  if (!raw) return '';
-  const digits = String(raw).replace(/\D/g, '');
-  if (digits.startsWith('0020') && digits.length === 14) return '+20' + digits.slice(4);
-  if (digits.startsWith('20') && digits.length === 12) return '+20' + digits.slice(2);
-  if (digits.startsWith('01') && digits.length === 11) return '+20' + digits.slice(1);
-  if (digits.startsWith('1') && digits.length === 10) return '+20' + digits;
-  if (digits.length >= 7) return digits;
-  return digits;
+  const result = normalizePhoneDetailed(raw);
+  return result.ok ? `+${result.e164}` : '';
 }
 
 export function extractLast7(phone) {

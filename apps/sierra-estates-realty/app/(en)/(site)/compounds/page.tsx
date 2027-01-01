@@ -8,6 +8,10 @@ export const metadata: Metadata = {
   title: 'Compounds & Map',
   description:
     `Live intelligence across ${SHEET_TOTALS.compounds} New Cairo, Madinaty and Shorouk compounds — benchmarked by AI score, growth and average price.`,
+  alternates: {
+    canonical: '/compounds',
+    languages: { en: '/compounds', ar: '/ar/compounds' },
+  },
 };
 
 export default function Page() {

@@ -28,6 +28,7 @@ const listRecordsMock = jest.fn().mockResolvedValue([]);
 
 jest.mock('@sierra-estates/db', () => ({
   insertRecord: (...a: unknown[]) => insertRecordMock(...a),
+  insertRecordMinimal: (...a: unknown[]) => insertRecordMock(...a),
   listRecords: (...a: unknown[]) => listRecordsMock(...a),
 }));
 

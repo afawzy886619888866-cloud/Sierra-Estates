@@ -34,6 +34,11 @@ export default async function Page({
   const result = await queryProperties(filters);
   return (
     <SiteShell active="properties">
+      {/* unitBasePath is deliberately NOT overridden any more (2027-01-01). The
+        Arabic unit route was taken down because it misstated a rental as a sale,
+        so a card here must point at the English unit page rather than at a URL
+        that now 404s. It comes back the day the unit page reads offer type
+        correctly in both languages. */}
       <PropertiesView result={result} basePath="/ar/properties" />
     </SiteShell>
   );

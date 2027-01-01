@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createHash } from 'crypto';
-import { insertRecord, listRecords } from '@sierra-estates/db';
+import { insertRecord, insertRecordMinimal, listRecords } from '@sierra-estates/db';
 import { buildSierraCodeMetadata } from '@/lib/services/coding-algorithm';
 import { WhatsAppParserService } from '@/lib/services/WhatsAppParserService';
 import { WhatsAppConversationalService } from '@/lib/services/WhatsAppConversationalService';
@@ -295,13 +295,19 @@ export async function POST(req: NextRequest) {
     }
 
     const listing = buildListingDocument(rawMessage, sender, group, parsed);
-    const docRef = await insertRecord<{ id: string }>('broker_listings', {
+    // NO ROW BACK (2027-01-01). insertRecord returned the whole broker_listings
+    // row - 1,126 bytes average, ~159 an hour - for a caller that only needs the
+    // id to link the raw message to the unit. The id is minted here instead.
+    const brokerListingId = (listing as { id?: string }).id ?? crypto.randomUUID();
+    await insertRecordMinimal('broker_listings', {
       ...listing,
+      id: brokerListingId,
       dedupeHash,
       // Durable link from the raw message to the unit it became. The reverse
       // link is sources.whatsapp.ref on the listing (sourceRef above).
       canonicalListingId: canonical?.id ?? null,
     });
+    const docRef = { id: brokerListingId };
 
     // Index into MemPalace listings room
     try {

@@ -1,0 +1,10 @@
+{
+  "pr": 1938,
+  "decision": "approved",
+  "head_sha": "00accb35fff26ace1eace1592ef2ed1350c969e4",
+  "approved_by": "main (the main agent), as an operator repair - NOT the owner",
+  "source": "main agent instruction, 2027-01-01 04:12 EET: the number renders backwards in Arabic, main found it in this lane's own screenshot and asked for the fix, authorising this commit as a display-correctness repair rather than a product decision",
+  "reason": "Display correctness only. The phone number is wrapped in a bidi isolate (<bdi dir=\"ltr\">, and U+2066/U+2069 in the one attribute that cannot hold an element) so it reads left-to-right inside an Arabic line instead of backwards. Same characters, same order in the DOM, same number, same tel: and wa.me targets. No colour, style, layout, offer, price, visibility or inventory change. The owner has not seen this commit; this record says so, and names a specific commit so it authorises this fix and no class of fixes.",
+  "recorded_by": "fleet lane fix/site-contact-number-bidi-isolate",
+  "recorded_at": "2027-01-01T04:15:00+02:00"
+}

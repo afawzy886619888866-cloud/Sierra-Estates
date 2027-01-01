@@ -101,6 +101,23 @@ jobs:
         # truth and this step is what makes it more than a document.
         run: node scripts/queue/migration-numbers.mjs
 
+      - name: Phone rule - one implementation, every copy held to it
+        # 2026-12-31: the rule exists three times (JS, the TS validator, the Apps
+        # Script mirror) and used to exist ten more times as private copies on
+        # matching paths. A copy that drifts sends to the wrong number or drops a
+        # real one, so both checks run here: the rule's own 12 cases, and the
+        # file that holds every converged module - plus the TS validator that
+        # cannot import it - to the rule's accepted set on one fixture list.
+        run: |
+          # Every dependency-free check file, by glob: a new one must not need a
+          # second edit to this workflow to start running (that is how the first
+          # twelve cases ended up written and never executed).
+          set -euo pipefail
+          for f in workflows/__tests__/*.check.cjs; do
+            echo "== $f"
+            node "$f"
+          done
+
       - name: Rules (RULES.md) - every rule's check
         # RULES.md is the single home for how this system must not break. Each
         # rule has a guard under scripts/guards; a broken rule names the file and

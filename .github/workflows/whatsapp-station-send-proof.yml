@@ -111,6 +111,10 @@ jobs:
           KEY: ${{ secrets.WHATSAPP_API_TOKEN }}
           FROM_INPUT: ${{ inputs.from }}
           TO_INPUT: ${{ inputs.to }}
+          # The owner's own number, kept in a repository variable so no real
+          # number lives in this file (R14/R19). It unlocks exactly one extra
+          # recipient: him. Nothing else changes about the guard below.
+          OWNER_NUMBER: ${{ vars.OWNER_SELF_TEST_NUMBER }}
         run: |
           set -euo pipefail
           BASE="$(head -1 /tmp/hosts-ok.txt)"
@@ -143,13 +147,18 @@ jobs:
           # else is refused before the gateway is asked to send anything.
           if [ -n "${TO_INPUT}" ]; then
             to_digits="$(printf '%s' "${TO_INPUT}" | tr -cd '0-9')"
+            allowed=0
             case "${to_digits}" in
-              201032206443|201031622600|201061399688|201133892192) : ;;
-              *)
-                echo "::error::${to_digits} is not one of the station lines declared in this workflow, so nothing was sent."
-                exit 1
-                ;;
+              201032206443|201031622600|201061399688|201133892192) allowed=1 ;;
             esac
+            if [ "${allowed}" = "0" ] && [ -n "${OWNER_NUMBER:-}" ] && [ "${to_digits}" = "${OWNER_NUMBER}" ]; then
+              allowed=1
+              echo "recipient is the owner's own number (repository variable), allowed for a self-test"
+            fi
+            if [ "${allowed}" = "0" ]; then
+              echo "::error::${to_digits} is not one of the station lines declared in this workflow, so nothing was sent."
+              exit 1
+            fi
             FROM_ID="${FROM_INPUT}"
             if [ -z "${FROM_ID}" ]; then
               FROM_ID="$(sed -n '1p' /tmp/lines.tsv | cut -f1)"
@@ -187,6 +196,13 @@ jobs:
             -H "X-API-Key: ${KEY}" -H 'Content-Type: application/json' -H "User-Agent: ${UA}" \
             --data-binary @- "${BASE}/api/sessions/${SENDER}/messages/send-text" || echo 000)"
           echo "POST /api/sessions/<line>/messages/send-text -> HTTP ${code}"
+          # The raw body, unprojected. On 31 Dec a projection read keys that were
+          # never there and printed clean nulls, which read like an empty answer.
+          echo "----- raw response body, verbatim -----"
+          cat /tmp/send.json || true
+          echo ""
+          echo "----- end raw body -----"
+          echo "top-level keys: $(jq -r 'if type=="object" then (keys|join(",")) else type end' /tmp/send.json 2>/dev/null || echo unreadable)"
           jq -c '{id: (.id // .messageId // null), ack: (.ack // null), status: (.status // null), error: (.error // null), message: (.message // null)}' /tmp/send.json 2>/dev/null || head -c 400 /tmp/send.json
           echo "SENDER=${SENDER}" >> "${GITHUB_ENV}"
           if [ "${code}" != "200" ]; then
@@ -201,7 +217,7 @@ jobs:
         run: |
           set -euo pipefail
           BASE="$(cat /tmp/base.txt)"
-          ID="$(jq -r '.id // .messageId // empty' /tmp/send.json)"
+          ID="$(jq -r '[.id, .messageId, .data.id, .data.messageId, .key.id] | map(select(. != null)) | .[0] // empty' /tmp/send.json)"
           if [ -z "${ID}" ]; then
             echo "The send returned no message id; the ack printed above is the only state the station gave."
             exit 0
@@ -210,6 +226,10 @@ jobs:
           code="$(curl -sS -o /tmp/read.json -w '%{http_code}' \
             -H "X-API-Key: ${KEY}" -H "User-Agent: ${UA}" "${BASE}/api/sessions/${SENDER}/messages/${ID}" || echo 000)"
           echo "GET /api/sessions/<line>/messages/<id> -> HTTP ${code}"
+          echo "----- raw read-back body -----"
+          cat /tmp/read.json || true
+          echo ""
+          echo "----- end raw body -----"
           if [ "${code}" = "200" ]; then
             jq -c '{id: (.id // null), ack: (.ack // null), status: (.status // null), timestamp: (.timestamp // null)}' /tmp/read.json 2>/dev/null || head -c 400 /tmp/read.json
           else

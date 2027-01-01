@@ -58,6 +58,16 @@ permissions:
   deployments: write # record the deployment against the sha this job actually builds
 
 concurrency:
+  # A MERGE IS NOT A DEPLOY, AND THE GAP CAN BE LONG (2027-01-01).
+  # "Merged" and "live" were twenty minutes apart tonight: main's head moved
+  # five times while a deploy was queued (brain rebuilds, auto-merge triggers),
+  # and each new trigger replaced the waiting run, because GitHub keeps only one
+  # PENDING run per group. If you are looking at a fix that is merged and not on
+  # the site, read this queue before you conclude the fix failed - the deploy
+  # that would have shipped it may never have run. The queue is also held by
+  # whatever is currently running: a run sitting in "Decide deployment
+  # authorization" for more than ~25 minutes is the CI wait below, and cancelling
+  # it is what lets the queue drain. That is what unblocked the Arabic revert.
   # 2026-12-22: keying this by commit gave every commit its own run, so with ~177
   # commits a day several deploys started at once, they fought over the deploy
   # job's single group, and one of them was cancelled mid-flight — run 51059105329

@@ -8,7 +8,7 @@ import { Facebook, Instagram } from './SocialIcons';
 import { useSite } from '@/lib/site/SiteContext';
 import { SiteConfig } from '@/lib/config';
 import { SHIELD_TIGHT, SHIELD_TIGHT_SIZE } from '@/lib/brand';
-import { localizedHref } from '@/lib/site/arabic-routes';
+import { localizedHref, crossLanguageNote } from '@/lib/site/arabic-routes';
 
 export default function SiteFooter() {
   const { t, lang } = useSite();
@@ -67,7 +67,7 @@ export default function SiteFooter() {
           <div className="fcol">
             <h5>{t('fExplore')}</h5>
             <Link href={localizedHref('/properties', isAr)}>{isAr ? 'عقارات للبيع والإيجار' : 'Properties (Buy & Rent)'}</Link>
-            <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/compounds', isAr)}>{t('fCpds')}</Link>
+            <Link title={crossLanguageNote('/compounds', isAr, 'هذه الصفحة بالإنجليزية فقط')} href={localizedHref('/compounds', isAr)}>{t('fCpds')}</Link>
             <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/net', isAr)} style={{ color: '#e9c176', fontWeight: 600 }}>
               {isAr ? 'الخريطة والرادار العقاري' : 'Map & Radar Scanner'}
             </Link>
@@ -110,7 +110,7 @@ export default function SiteFooter() {
             <div className="contact-line">
               <Phone className="i" style={{ color: '#10b981' }} />
               <a href={`https://wa.me/${SiteConfig.contact.whatsapp}`} target="_blank" rel="noopener noreferrer" style={{ color: '#10b981', fontWeight: 600 }}>
-                {SiteConfig.contact.whatsappDisplay} (WhatsApp Business)
+                <bdi dir="ltr">{SiteConfig.contact.whatsappDisplay}</bdi> (WhatsApp Business)
               </a>
             </div>
             {/* Tap to dial (2026-12-31). The WhatsApp line above is the primary
@@ -120,7 +120,7 @@ export default function SiteFooter() {
             <div className="contact-line">
               <Phone className="i" />
               <a href={`tel:${SiteConfig.contact.whatsappE164}`}>
-                {isAr ? 'اتصل بنا' : 'Call us'}: {SiteConfig.contact.whatsappDisplay}
+                {isAr ? 'اتصل بنا' : 'Call us'}: <bdi dir="ltr">{SiteConfig.contact.whatsappDisplay}</bdi>
               </a>
             </div>
             <div className="contact-line">
