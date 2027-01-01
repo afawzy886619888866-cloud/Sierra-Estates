@@ -179,7 +179,7 @@ jobs:
               echo
               echo -n "newest_rows="
               curl -sS --max-time 30 \
-                "${SUPABASE_URL}/rest/v1/automation_runs?job=eq.expire-reservations&select=status,trigger_source,started_at,error&order=started_at.desc&limit=6" \
+                "${SUPABASE_URL}/rest/v1/automation_runs?job=eq.expire-reservations&select=status,trigger_source,started_at,finished_at,error,summary&order=started_at.desc&limit=6" \
                 -H "apikey: ${SUPABASE_SECRET_KEY}" \
                 -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" || echo "unavailable"
               echo
