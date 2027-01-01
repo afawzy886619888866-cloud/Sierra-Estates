@@ -1,0 +1,63 @@
+name: Snapshot read probe (no upload)
+
+# WHY (2027-01-01). The daily snapshot job reads every publish-gated row to
+# decide which ~300 the site may carry, and most of that 13.1 MB is three
+# columns only a served unit ever uses (description, description_ar, amenities).
+# This probe runs the builder with --compare, which performs the catalogue read
+# both ways in one process and fails unless the two payloads are byte-identical
+# for the servable units.
+#
+# IT WRITES NOTHING. No wrangler step, no KV key, no upload: the only output is
+# the compare line in the job log.
+#
+# IT IS TEMPORARY. It exists to prove one change. If the change ships, delete
+# this file in the same pull request or keep it with a reason written here. A
+# workflow nobody remembers adding is worse than no workflow.
+
+on:
+  push:
+    branches: [perf/snapshot-two-phase-read]
+    paths:
+      - 'scripts/inventory/snapshot-to-kv.mts'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snapshot-read-probe
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: Compare the two read paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/sierra-estates-realty
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Build the snapshot both ways
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: >-
+          npx --yes tsx@4 --tsconfig tsconfig.json
+          ../../scripts/inventory/snapshot-to-kv.mts
+          --out /tmp/probe-snapshot.json.gz --compare
+
+      - name: Report the sizes
+        if: always()
+        run: |
+          set -euo pipefail
+          ls -l /tmp/probe-snapshot.json.gz* 2>/dev/null || true
+          test -f /tmp/probe-snapshot.json.gz.meta.json && cat /tmp/probe-snapshot.json.gz.meta.json || true
