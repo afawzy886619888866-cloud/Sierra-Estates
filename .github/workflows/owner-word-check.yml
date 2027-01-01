@@ -1,0 +1,89 @@
+name: Owner word check
+
+# Publishes the "Owner word required" check run on every pull request.
+#
+# WHY (2027-01-01): the auto-merge gate refused #1921 three times in one night
+# and the merge went through anyway, because a refusal that only exists as a
+# comment cannot stop the merge endpoint. This workflow turns the same decision
+# into a check run, so branch protection can require it and GitHub itself
+# refuses the merge.
+#
+# THIS WORKFLOW IS NOT THE LOCK BY ITSELF. It becomes one only when the check it
+# publishes is added to main's required status checks - and that is a separate,
+# deliberate step: publish first, watch it go green on a backend pull request and
+# red on a customer-facing one, and only then require it. A required context that
+# never appears blocks every merge in the repo.
+#
+# The decision logic lives in .github/scripts/owner-word-check.cjs, which is read
+# from the default branch - the same rule merge-on-green.cjs runs under, so a
+# branch cannot edit the thing that judges it.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+  # A person's lever: republish for one pull request after a fix or an outage.
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'Pull request number'
+        required: true
+      sha:
+        description: 'Head sha to publish the check on (blank = the current head)'
+        required: false
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: read
+
+concurrency:
+  # One publisher per pull request; a new push supersedes the previous run.
+  group: owner-word-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    # Drafts are not judged: a draft cannot merge anyway, and a red check on a
+    # draft would only teach people to ignore the check.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the decision script from the default branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      # BOOTSTRAP, and only bootstrap. Until this workflow is merged, the
+      # default branch has no script to run and the job would fail closed on
+      # every pull request - which is the right direction but a useless one
+      # before the thing is switched on. When the default branch does not carry
+      # the script, take it from the head so it can be proved on a real pull
+      # request. The moment this merges the first step finds the file and this
+      # step never runs again, so the anti-tamper rule (the judge comes from
+      # main, never from the branch it judges) holds from then on.
+      - name: Bootstrap - take the script from the head until main carries it
+        if: ${{ hashFiles('.github/scripts/owner-word-check.cjs') == '' }}
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || inputs.sha }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Publish the check run
+        env:
+          # GITHUB_TOKEN, not the PAT, and the first real run proved why: a
+          # fine-grained PAT cannot create a check run at all - GitHub answers
+          # 403 "You must authenticate via a GitHub App." Check runs come from
+          # the Actions app or a GitHub App installation, which is also the
+          # property worth having here: a lane holding a PAT cannot publish this
+          # check itself, so the verdict cannot be forged, only re-triggered.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.sha }}
+        run: >-
+          node .github/scripts/owner-word-check.cjs
+          --pr ${{ github.event.pull_request.number || inputs.pr }}
+          --sha "$HEAD_SHA"
