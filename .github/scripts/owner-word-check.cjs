@@ -156,6 +156,17 @@ function validateRecord(record, { pr, sha, readPublicKey = () => null, requireAt
   if (attested) {
     const verdict = verifyAttestation(record, readPublicKey);
     if (!verdict.ok) return { invalid: `attestation does not verify: ${verdict.reason}` };
+    // A SIGNED RECORD NOBODY IS REQUIRED TO PRODUCE IS A TRAP (2027-01-01). If the
+    // switch is off, a signature that verifies proves the key holder signed - but
+    // the record would have been accepted unsigned too, so the check did not
+    // depend on it. Say so out loud, in the check output, rather than let a later
+    // reader assume a signature was checked as a condition.
+    if (!requireAttestation) {
+      return {
+        record,
+        warning: 'this record carries a signature that verifies, but OWNER_ATTESTATION_REQUIRED is not set, so an unsigned record would have passed too: the signature is evidence, not a condition',
+      };
+    }
   }
   return { record };
 }
@@ -181,10 +192,12 @@ async function decide({ token, repo, pr, sha, base = 'main', readFiles = changed
   const decision = await readApproval(token, repo, base, pr, sha);
   if (decision && decision.record) {
     const r = decision.record;
+    const warning = decision.warning ? `\n\nWARNING: ${decision.warning}.` : '';
     return {
       conclusion: 'success',
       title: `Owner word recorded for ${sha.slice(0, 7)}`,
-      summary: `Approved ${r.approved_at || 'at an unrecorded time'} by ${r.approved_by}, source: ${r.source}.`,
+      summary: `Approved ${r.approved_at || 'at an unrecorded time'} by ${r.approved_by}, source: ${r.source}.${warning}`,
+      warning: decision.warning,
       hits,
     };
   }
@@ -225,6 +238,7 @@ async function main() {
   const result = await decide({ token, repo, pr, sha, base });
   console.log(`[owner-word] #${pr} @ ${sha.slice(0, 7)} -> ${result.conclusion}: ${result.title}`);
   console.log(result.summary);
+  if (result.warning) console.log(`[owner-word] WARNING: ${result.warning}`);
   if (!dryRun) {
     await publish({ token, repo, sha, result });
     console.log('[owner-word] check run published');

@@ -75,6 +75,17 @@ jobs:
           sparse-checkout: .github/scripts
           persist-credentials: false
 
+      # THE ATTESTATION SWITCH IS OFF ON PURPOSE (2027-01-01). Do not set
+      # OWNER_ATTESTATION_REQUIRED=1 to "finish the job": an attestation can only
+      # be minted by the runtime that holds the owner-decision private key, and
+      # that key has no home yet. Not the repository, not CI secrets, and not the
+      # vault - a lane can open the vault, which is the same problem in another
+      # drawer. Until the key has a home a lane cannot reach, switching this on
+      # would either block every customer-facing merge or, worse, put the key
+      # where a lane can read it and turn the gate back into decoration while
+      # looking finished. The design and what it would prove are written in
+      # docs/notes/2027-01-01-owner-word-gate.md; flip the switch the day the
+      # first attested record lands, not before.
       - name: Publish the check run
         env:
           # GITHUB_TOKEN, not the PAT, and the first real run proved why: a
