@@ -19,7 +19,7 @@ import { isStockPhotoUrl } from '@/lib/site/luxury-images';
 import PropertyIntelligenceDossier from '@/components/site/PropertyIntelligenceDossier';
 import { SiteConfig } from '@/lib/config';
 import { arabicPropertyType, arabicInventoryTerm } from '@/lib/site/inventory-terms-ar';
-import { offerTypeOf, type OfferType } from '@/lib/inventory/offer-type';
+import { offerTypeOf, hasConfirmedOfferType, type OfferType } from '@/lib/inventory/offer-type';
 import VirtualTourViewer from '@/components/virtual-tour/VirtualTourViewer';
 
 export default function PropertyDetail({
@@ -638,7 +638,7 @@ export default function PropertyDetail({
                   isRent={offer === 'rent'}
                   isAr={isAr}
                   code={p.code}
-                  confirmedOfferType={confirmed}
+                  confirmedOfferType={hasConfirmedOfferType(offer)}
                 />
               </Reveal>
             </div>
