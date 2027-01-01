@@ -48,9 +48,24 @@
  *   GH_TOKEN   a token with checks:write, pull-requests:read, contents:read
  */
 const { customerSurfaceHits } = require('./merge-on-green.cjs');
+const { verifyAttestation } = require('./owner-attestation.cjs');
 
 /** The name branch protection will require. Changing it silently un-requires it. */
 const CHECK_NAME = 'Owner word required';
+/** Where the public halves of the owner-decision keys live, on the base branch. */
+const KEY_DIR = '.github/owner-keys';
+/**
+ * Whether a record must carry a signed attestation to count.
+ *
+ * OFF by default on purpose, and this is the honest part: an attestation can only
+ * be produced by the runtime that holds the private key, so requiring one before
+ * that runtime mints them would block every customer-facing merge in the repo.
+ * Flip it on (env OWNER_ATTESTATION_REQUIRED=1, or --require-attestation) the day
+ * the first attested record lands, not before. Until then a record without one is
+ * still accepted, which means the lock still stops accidents and not a lane that
+ * writes its own file - say that plainly rather than implying otherwise.
+ */
+const ATTESTATION_REQUIRED = process.env.OWNER_ATTESTATION_REQUIRED === '1';
 const APPROVAL_DIR = '.github/owner-approvals';
 
 const api = (path) => `https://api.github.com${path}`;
@@ -110,6 +125,22 @@ async function readDecision(token, repo, base, pr, sha) {
   } catch {
     return { invalid: 'not JSON' };
   }
+  return validateRecord(record, {
+    pr,
+    sha,
+    readPublicKey: (keyId) => readPublicKey(token, repo, base, keyId),
+    requireAttestation: ATTESTATION_REQUIRED,
+  });
+}
+
+/**
+ * Is this record usable for THIS pull request at THIS commit?
+ *
+ * Split out from the network reads so a test can hold it: the whole point of the
+ * attestation is that a forged record fails, and that has to be provable without
+ * a GitHub token.
+ */
+function validateRecord(record, { pr, sha, readPublicKey = () => null, requireAttestation = false } = {}) {
   if (String(record.pr) !== String(pr)) return { invalid: 'record names a different pull request' };
   if (record.decision !== 'approved') return { invalid: `decision is ${JSON.stringify(record.decision)}` };
   if (!record.head_sha || record.head_sha !== sha) {
@@ -117,7 +148,27 @@ async function readDecision(token, repo, base, pr, sha) {
   }
   // A record with no source is a claim with no owner behind it.
   if (!record.source || !record.approved_by) return { invalid: 'no source or approver recorded' };
+
+  const attested = Boolean(record.attestation);
+  if (!attested && requireAttestation) {
+    return { invalid: 'no attestation: the record is a file a lane could have written, and this repository requires the signed one' };
+  }
+  if (attested) {
+    const verdict = verifyAttestation(record, readPublicKey);
+    if (!verdict.ok) return { invalid: `attestation does not verify: ${verdict.reason}` };
+  }
   return { record };
+}
+
+/** The public half of an owner-decision key, from the base branch. */
+async function readPublicKey(token, repo, base, keyId) {
+  if (!/^[A-Za-z0-9._-]+$/.test(String(keyId || ''))) return null;
+  try {
+    const file = await gh(token, `/repos/${repo}/contents/${KEY_DIR}/${keyId}.pub?ref=${base}`);
+    return Buffer.from(file.content || '', 'base64').toString('utf8');
+  } catch {
+    return null;
+  }
 }
 
 /** The whole decision, as a value a test can hold. */
@@ -191,4 +242,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { CHECK_NAME, APPROVAL_DIR, decide, readDecision, changedFiles, publish };
+module.exports = { CHECK_NAME, APPROVAL_DIR, KEY_DIR, decide, readDecision, validateRecord, readPublicKey, changedFiles, publish };
