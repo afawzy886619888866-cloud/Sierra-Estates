@@ -119,6 +119,12 @@ const MIN_VISIBLE_UNITS = 100;
 
 const SNAPSHOT_KV_KEY = 'inventory/snapshot.json.gz';
 
+/** Bytes of JSON the database actually sent, per read pass. The whole point of
+ *  this job is egress, and until now the run never said what its own read cost:
+ *  it logged the payload it wrote, not the bytes it pulled. */
+const readBytes = { slim: 0, heavy: 0, legacy: 0 };
+let readPass: 'slim' | 'heavy' | 'legacy' = 'slim';
+
 function log(msg: string) {
   console.log(`[snapshot] ${msg}`);
 }
@@ -240,7 +246,9 @@ async function readAllRows(creds: Credentials, expected: number, columns: string
     const batch = await retry(`page ${page}`, async () => {
       const res = await fetch(url.toString(), { headers: headersFor(creds) });
       if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 200)}`);
-      const data = await res.json();
+      const text = await res.text();
+      readBytes[readPass] += Buffer.byteLength(text, 'utf8');
+      const data = JSON.parse(text);
       if (!Array.isArray(data)) throw new Error('non-array page');
       return data as Record<string, unknown>[];
     });
@@ -275,7 +283,9 @@ async function readHeavyRows(creds: Credentials, ids: string[]): Promise<Record<
     const batch = await retry(`heavy ${i / CHUNK}`, async () => {
       const res = await fetch(url.toString(), { headers: headersFor(creds) });
       if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 200)}`);
-      const data = await res.json();
+      const text = await res.text();
+      readBytes.heavy += Buffer.byteLength(text, 'utf8');
+      const data = JSON.parse(text);
       if (!Array.isArray(data)) throw new Error('non-array heavy page');
       return data as Record<string, unknown>[];
     });
@@ -564,7 +574,7 @@ async function main() {
     const extra = heavyById.get(String(row.id));
     if (extra) { Object.assign(row, extra); merged += 1; }
   }
-  log(`two-phase read: ${rows.length} slim rows + heavy columns for ${merged}/${survivors.length} servable units`);
+  log(`two-phase read: ${rows.length} slim rows (${readBytes.slim}B) + heavy columns for ${merged}/${survivors.length} servable units (${readBytes.heavy}B) = ${readBytes.slim + readBytes.heavy}B out of the database`);
 
   // HARD GATE: the rows actually read must equal the count the database gave
   // for the same predicate. A partial traversal cannot pass this.
@@ -583,13 +593,16 @@ async function main() {
   // a mystery. It costs one extra full traversal, so it is a probe, not the
   // daily job.
   if (process.argv.includes('--compare')) {
+    readPass = 'legacy';
     const legacyRows = await readAllRows(creds, expected);
+    readPass = 'slim';
     const legacy = buildPayload(legacyRows, compounds);
     const strip = (p: { units: unknown[] } & Record<string, unknown>) =>
       JSON.stringify({ ...p, generatedAt: 'fixed-for-comparison' });
     const before = strip(legacy.payload as never);
     const after = strip(payload as never);
     log(`compare: legacy_json=${before.length}B two_phase_json=${after.length}B equal=${before === after}`);
+    log(`compare: read cost legacy=${readBytes.legacy}B two_phase=${readBytes.slim + readBytes.heavy}B saved=${readBytes.legacy - readBytes.slim - readBytes.heavy}B`);
     if (before !== after) {
       const lu = legacy.payload.units as Array<Record<string, unknown>>;
       const nu = payload.units as Array<Record<string, unknown>>;
