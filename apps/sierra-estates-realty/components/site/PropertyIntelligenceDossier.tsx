@@ -34,6 +34,13 @@ export interface PropertyIntelligenceProps {
   isRent: boolean;
   isAr: boolean;
   code?: string;
+  /**
+   * False when the listing does not confirm whether it is a rent or a sale
+   * (2027-01-01). The dossier is a yield and purchase analysis; running it on a
+   * transaction nobody has named would invent the answer it is supposed to
+   * analyse, so it renders the reason instead of the numbers.
+   */
+  confirmedOfferType?: boolean;
 }
 
 export default function PropertyIntelligenceDossier({
@@ -44,8 +51,21 @@ export default function PropertyIntelligenceDossier({
   isRent,
   isAr,
   code,
+  confirmedOfferType = true,
 }: PropertyIntelligenceProps) {
   const [activeTab, setActiveTab] = useState<'valuation' | 'legal' | 'closing'>('valuation');
+
+  if (!confirmedOfferType) {
+    return (
+      <section className="pdetail-dossier" aria-label={isAr ? 'تحليل الوحدة' : 'Property analysis'}>
+        <div style={{ padding: '18px 20px', color: 'var(--muted)', fontSize: 13, lineHeight: 1.6 }}>
+          {isAr
+            ? 'تحليل العائد والتمويل معروض فقط عندما يكون نوع التعاقد مؤكداً — بيع أو إيجار. هذه الوحدة لا تحدده، فلا نعرض أرقاماً مبنية على تخمين.'
+            : 'The yield and finance analysis is shown only when the offer type is confirmed - a rent or a sale. This listing does not settle it, so no numbers are invented from a guess.'}
+        </div>
+      </section>
+    );
+  }
 
   const hasPrice = priceEGP > 0;
   const area = areaSqm > 0 ? areaSqm : 150;
