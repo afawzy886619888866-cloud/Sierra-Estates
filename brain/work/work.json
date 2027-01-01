@@ -1,11 +1,11 @@
 {
-  "generated_at": "2027-01-01T03:23:55Z",
-  "generated_at_cairo": "1 Jan 2027, 05:23",
-  "commit": "5feeff575",
+  "generated_at": "2027-01-01T04:10:20Z",
+  "generated_at_cairo": "1 Jan 2027, 06:10",
+  "commit": "00676bbf5",
   "counts": {
-    "waiting_on_him": 63,
+    "waiting_on_him": 64,
     "blocked_on_system": 0,
-    "queued_unclaimed": 1,
+    "queued_unclaimed": 0,
     "finished_24h": 5,
     "malformed": 6
   },
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-30T14:00:58.03+00:00"
+      "detail": "31 jobs, window back to 2026-12-30T14:58:50.894+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2302,6 +2302,48 @@
         "nextAction": "his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest."
       },
       {
+        "id": "dea8f0b5-5752-420f-b5d1-34759eb2cf72",
+        "source": "automation_runs",
+        "source_ref": "cron:inventory-sync",
+        "title": "inventory-sync",
+        "detail": "the job reported failure with no cause",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix inventory-sync, then force one dispatch of inventory-sync and watch this row close",
+        "priority": 50,
+        "status": "waiting",
+        "stop_reason": "needs_ahmed_decision",
+        "stop_note": "A person must obtain the last error log, implement the fix, and manually trigger the inventory‑sync dispatch.",
+        "waiting_on": "Ahmed",
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 4,
+        "evidence": null,
+        "created_at": "2026-12-22T17:46:04.965378+00:00",
+        "updated_at": "2027-01-01T03:31:11.829017+00:00",
+        "closed_at": null,
+        "failure_count": 5,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "مزامنة المخزون",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-sync، وبعدين شغّل inventory-sync مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "يحتاج شخص إلى جلب سجل الخطأ الأخير، تطبيق الإصلاح، وتشغيل الإرسال.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix inventory-sync, then force one dispatch of inventory-sync and watch this row close"
+      },
+      {
         "id": "6460c1ac-de62-4cd0-bae5-64f2602371b5",
         "source": "brain/known-defects",
         "source_ref": "3ae292abdbd84d10",
@@ -2681,50 +2723,7 @@
       }
     ],
     "blocked": [],
-    "queued": [
-      {
-        "id": "dea8f0b5-5752-420f-b5d1-34759eb2cf72",
-        "source": "automation_runs",
-        "source_ref": "cron:inventory-sync",
-        "title": "inventory-sync",
-        "detail": "the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix inventory-sync, then force one dispatch of inventory-sync and watch this row close",
-        "priority": 50,
-        "status": "queued",
-        "stop_reason": null,
-        "stop_note": null,
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 3,
-        "evidence": null,
-        "created_at": "2026-12-22T17:46:04.965378+00:00",
-        "updated_at": "2027-01-01T03:21:13.586991+00:00",
-        "closed_at": null,
-        "failure_count": 5,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "مزامنة المخزون",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح inventory-sync، وبعدين شغّل inventory-sync مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "استرجاع سجل الخطأ الأخير لـ `inventory‑sync`، تطبيق الإصلاح المحدد، تنفيذ أمر الإرسال القسري، والتحقق من إكمال المهمة بنجاح لإغلاق الصف.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix inventory-sync, then force one dispatch of inventory-sync and watch this row close"
-      }
-    ],
+    "queued": [],
     "finished": [
       {
         "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
@@ -3194,64 +3193,88 @@
   },
   "ledger": [
     {
+      "job": "queue-executor",
+      "status": "skipped",
+      "started_at": "2027-01-01T04:01:04.134+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2027-01-01T04:01:01.582+00:00",
+      "error": null
+    },
+    {
+      "job": "work-queue",
+      "status": "skipped",
+      "started_at": "2027-01-01T04:00:59.589+00:00",
+      "error": null
+    },
+    {
+      "job": "tasks-reminders",
+      "status": "skipped",
+      "started_at": "2027-01-01T04:00:56.448+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2027-01-01T03:41:50.128+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-snapshot",
+      "status": "success",
+      "started_at": "2027-01-01T03:41:25.443+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2027-01-01T03:41:25.251+00:00",
+      "error": null
+    },
+    {
+      "job": "memory-consolidation",
+      "status": "success",
+      "started_at": "2027-01-01T03:36:16.031+00:00",
+      "error": null
+    },
+    {
+      "job": "llm-catalog-refresh",
+      "status": "success",
+      "started_at": "2027-01-01T03:26:52.85+00:00",
+      "error": null
+    },
+    {
+      "job": "expire-photo-requests",
+      "status": "skipped",
+      "started_at": "2027-01-01T03:25:40.597+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "skipped",
+      "started_at": "2027-01-01T03:25:40.325+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2027-01-01T03:25:29.989+00:00",
+      "error": null
+    },
+    {
       "job": "inventory-sync",
       "status": "failed",
       "started_at": "2027-01-01T03:21:08.981+00:00",
       "error": "the job reported failure with no cause"
     },
     {
-      "job": "queue-executor",
-      "status": "skipped",
-      "started_at": "2027-01-01T03:16:15.349+00:00",
-      "error": null
-    },
-    {
-      "job": "work-queue",
-      "status": "skipped",
-      "started_at": "2027-01-01T03:16:04.898+00:00",
-      "error": null
-    },
-    {
-      "job": "tasks-reminders",
-      "status": "skipped",
-      "started_at": "2027-01-01T03:15:57.667+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2027-01-01T03:01:08.755+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2027-01-01T02:42:05.531+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2027-01-01T02:41:38.794+00:00",
-      "error": null
-    },
-    {
       "job": "price-index",
       "status": "failed",
       "started_at": "2027-01-01T02:15:58.63+00:00",
       "error": "worker killed before the job reported its outcome — no completion recorded within 5 min (Cloudflare 1102 class); re-dispatched on the next trigger"
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2027-01-01T02:10:39.455+00:00",
-      "error": null
-    },
-    {
-      "job": "expire-photo-requests",
-      "status": "skipped",
-      "started_at": "2027-01-01T02:10:37.514+00:00",
-      "error": null
     },
     {
       "job": "expire-reservations",
@@ -3266,12 +3289,6 @@
       "error": null
     },
     {
-      "job": "inventory-snapshot",
-      "status": "success",
-      "started_at": "2027-01-01T02:07:47.048+00:00",
-      "error": null
-    },
-    {
       "job": "ingest-tiers",
       "status": "success",
       "started_at": "2027-01-01T02:07:39.628+00:00",
@@ -3281,18 +3298,6 @@
       "job": "job-liveness",
       "status": "success",
       "started_at": "2027-01-01T02:05:52.69+00:00",
-      "error": null
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2027-01-01T01:26:59.496+00:00",
-      "error": null
-    },
-    {
-      "job": "research-sweep",
-      "status": "skipped",
-      "started_at": "2027-01-01T00:25:51.547+00:00",
       "error": null
     },
     {
@@ -3371,12 +3376,6 @@
       "job": "brain-brief",
       "status": "success",
       "started_at": "2026-12-31T06:06:37.801+00:00",
-      "error": null
-    },
-    {
-      "job": "memory-consolidation",
-      "status": "success",
-      "started_at": "2026-12-31T03:36:29.746+00:00",
       "error": null
     }
   ],
