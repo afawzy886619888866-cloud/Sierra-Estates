@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 1 Jan 2027, 10:47 Cairo · commit `9ece9a2f6` · read 2027-01-01T08:47:01Z.
+> Generated 1 Jan 2027, 10:59 Cairo · commit `f06415a23` · read 2027-01-01T08:59:31Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -119,15 +119,15 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 1m ago | skipped | — |
-| work-queue | 1m ago | skipped | — |
-| tasks-reminders | 1m ago | skipped | — |
-| staleness-guard | 31m ago | success | — |
-| sync-leads | 36m ago | skipped | — |
+| production-smoke | 2m ago | success | — |
+| lead-timers | 3m ago | skipped | — |
+| queue-executor | 13m ago | skipped | — |
+| work-queue | 14m ago | skipped | — |
+| tasks-reminders | 14m ago | skipped | — |
+| staleness-guard | 44m ago | success | — |
+| sync-leads | 48m ago | skipped | — |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
-| lead-timers | 1h ago | skipped | — |
-| production-smoke | 1h ago | success | — |
 | job-liveness | 2h ago | success | — |
 | expire-photo-requests | 2h ago | skipped | — |
 | research-sweep | 2h ago | success | workflow concluded success |
@@ -144,12 +144,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | origin-503-watch | 12h ago | success | — |
 | client-followup | 15h ago | success | — |
 | whatsapp-dispatch | 15h ago | skipped | — |
-| stack-health | 17h ago | success | — |
-| agent-fleet | 17h ago | failed | the job reported failure with no cause |
+| stack-health | 18h ago | success | — |
+| agent-fleet | 18h ago | failed | the job reported failure with no cause |
 | protection-check | 18h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 18h ago | success | — |
 | catalogue-integrity | 20h ago | success | — |
-| docs-rag-eval | 20h ago | success | — |
+| docs-rag-eval | 21h ago | success | — |
 
 ## Known defects
 
@@ -182,6 +182,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 125 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-30T19:01:00.347+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-30T19:11:44.64+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 50 decisions in 50 file(s) |
