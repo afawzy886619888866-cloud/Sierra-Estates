@@ -80,6 +80,23 @@ import { evaluatePriceSanity } from '../../workflows/lib/price-sanity.js';
 const COLUMNS =
   'id,ref_id,code,sbr_code,title,title_ar,compound,location_area,city,property_type,deal_type,price,price_currency,bedrooms,bathrooms,area_sqm,status,description,description_ar,finishing_type,furnishing_status,agent_name,amenities,images,img,tag,ai_score,latitude,longitude,featured,is_hot_deal,source_channel,pf_reference_number,publish_to_client,updated_at,published_at,reconfirmed_at';
 
+/** THE THREE COLUMNS THAT ARE ONLY EVER USED BY A SERVED UNIT (2027-01-01).
+ *
+ *  The job reads every publish-gated row to decide which of them the site may
+ *  carry, and about 300 of ~14,800 survive that decision. Only those carry a
+ *  description into the payload (capped at 200 characters below) and amenities
+ *  into the card. The sheet catalogue reads thirteen named fields and none of
+ *  these three; no surface filter reads any of them either.
+ *
+ *  So they do not belong in the read that decides membership. They are fetched
+ *  in a second pass, by id, for the units that survived. Measured 2026-12-17:
+ *  the whole read is 13,107,661 bytes; description alone is most of it. */
+const HEAVY_COLUMNS = ['description', 'description_ar', 'amenities'] as const;
+const SLIM_COLUMNS = COLUMNS
+  .split(',')
+  .filter((c) => !(HEAVY_COLUMNS as readonly string[]).includes(c))
+  .join(',');
+
 /** The publish gate in PostgREST syntax: the same two predicates the public
  *  endpoints serve from. */
 /**
@@ -101,6 +118,12 @@ const MIN_UNITS = 1000;
 const MIN_VISIBLE_UNITS = 100;
 
 const SNAPSHOT_KV_KEY = 'inventory/snapshot.json.gz';
+
+/** Bytes of JSON the database actually sent, per read pass. The whole point of
+ *  this job is egress, and until now the run never said what its own read cost:
+ *  it logged the payload it wrote, not the bytes it pulled. */
+const readBytes = { slim: 0, heavy: 0, legacy: 0 };
+let readPass: 'slim' | 'heavy' | 'legacy' = 'slim';
 
 function log(msg: string) {
   console.log(`[snapshot] ${msg}`);
@@ -205,13 +228,13 @@ async function exactCount(creds: Credentials): Promise<number> {
 
 /** Keyset pagination on id — deterministic, no offset drift, terminates on a
  *  short page, and fails loudly rather than looping. */
-async function readAllRows(creds: Credentials, expected: number): Promise<Record<string, unknown>[]> {
+async function readAllRows(creds: Credentials, expected: number, columns: string = COLUMNS): Promise<Record<string, unknown>[]> {
   const rows: Record<string, unknown>[] = [];
   const ids = new Set<string>();
   let after: string | null = null;
   for (let page = 0; page < MAX_PAGES; page++) {
     const url = new URL(`${creds.url}/rest/v1/listings`);
-    url.searchParams.set('select', COLUMNS);
+    url.searchParams.set('select', columns);
     for (const pair of PREDICATE.split('&')) {
       const [k, v] = pair.split('=');
       url.searchParams.set(k, v);
@@ -223,7 +246,9 @@ async function readAllRows(creds: Credentials, expected: number): Promise<Record
     const batch = await retry(`page ${page}`, async () => {
       const res = await fetch(url.toString(), { headers: headersFor(creds) });
       if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 200)}`);
-      const data = await res.json();
+      const text = await res.text();
+      readBytes[readPass] += Buffer.byteLength(text, 'utf8');
+      const data = JSON.parse(text);
       if (!Array.isArray(data)) throw new Error('non-array page');
       return data as Record<string, unknown>[];
     });
@@ -238,6 +263,35 @@ async function readAllRows(creds: Credentials, expected: number): Promise<Record
     if (page === MAX_PAGES - 1) throw new Error(`hit the ${MAX_PAGES}-page cap without a short page`);
   }
   return rows;
+}
+
+/** The heavy columns for the units that survived the surface filters.
+ *
+ *  Keyset paging is unnecessary here: the list is ~300 ids and PostgREST takes
+ *  them in one `in.(...)`. It is chunked anyway so a quiet week that leaves a
+ *  few thousand servable units cannot produce a URL long enough to be refused.
+ */
+async function readHeavyRows(creds: Credentials, ids: string[]): Promise<Record<string, unknown>[]> {
+  const out: Record<string, unknown>[] = [];
+  const CHUNK = 150;
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const chunk = ids.slice(i, i + CHUNK);
+    const url = new URL(`${creds.url}/rest/v1/listings`);
+    url.searchParams.set('select', `id,${HEAVY_COLUMNS.join(',')}`);
+    url.searchParams.set('id', `in.(${chunk.join(',')})`);
+    url.searchParams.set('limit', String(CHUNK));
+    const batch = await retry(`heavy ${i / CHUNK}`, async () => {
+      const res = await fetch(url.toString(), { headers: headersFor(creds) });
+      if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 200)}`);
+      const text = await res.text();
+      readBytes.heavy += Buffer.byteLength(text, 'utf8');
+      const data = JSON.parse(text);
+      if (!Array.isArray(data)) throw new Error('non-array heavy page');
+      return data as Record<string, unknown>[];
+    });
+    out.push(...batch);
+  }
+  return out;
 }
 
 async function readCompounds(creds: Credentials): Promise<Record<string, unknown>[]> {
@@ -505,7 +559,22 @@ async function main() {
   log(`database says ${expected} publish-gated rows`);
   if (expected < MIN_UNITS) throw new Error(`only ${expected} rows (< ${MIN_UNITS}) — refusing to write a snapshot`);
 
-  const [rows, compounds] = await Promise.all([readAllRows(creds, expected), readCompounds(creds)]);
+  // TWO PASSES, ONE PAYLOAD (2027-01-01). The first read decides membership and
+  // costs the slim column set; the second fetches the three heavy columns for
+  // the ~300 units that survived. buildPayload is pure, so running it once on
+  // the slim rows to learn which ids survived costs CPU and no bytes.
+  const [rows, compounds] = await Promise.all([readAllRows(creds, expected, SLIM_COLUMNS), readCompounds(creds)]);
+  const survivors = buildPayload(rows, compounds).payload.units
+    .map((u) => String((u as { id?: unknown }).id ?? ''))
+    .filter(Boolean);
+  const heavy = await readHeavyRows(creds, survivors);
+  const heavyById = new Map(heavy.map((r) => [String(r.id), r]));
+  let merged = 0;
+  for (const row of rows) {
+    const extra = heavyById.get(String(row.id));
+    if (extra) { Object.assign(row, extra); merged += 1; }
+  }
+  log(`two-phase read: ${rows.length} slim rows (${readBytes.slim}B) + heavy columns for ${merged}/${survivors.length} servable units (${readBytes.heavy}B) = ${readBytes.slim + readBytes.heavy}B out of the database`);
 
   // HARD GATE: the rows actually read must equal the count the database gave
   // for the same predicate. A partial traversal cannot pass this.
@@ -516,6 +585,51 @@ async function main() {
   if (distinctIds !== rows.length) throw new Error(`read ${rows.length} rows but only ${distinctIds} distinct ids — paging overlapped`);
 
   const { mappedCount, dedupedUnits, sheetRows, payload } = buildPayload(rows, compounds);
+
+  // --compare: run the OLD read as well, in the same process, against the same
+  // rows, and prove the two payloads are identical. This is the gate for the
+  // two-phase read: a byte-identical payload for the servable units, or the run
+  // fails with the first unit and field that differ rather than two hashes and
+  // a mystery. It costs one extra full traversal, so it is a probe, not the
+  // daily job.
+  if (process.argv.includes('--compare')) {
+    readPass = 'legacy';
+    const legacyRows = await readAllRows(creds, expected);
+    readPass = 'slim';
+    const legacy = buildPayload(legacyRows, compounds);
+    const strip = (p: { units: unknown[] } & Record<string, unknown>) =>
+      JSON.stringify({ ...p, generatedAt: 'fixed-for-comparison' });
+    const before = strip(legacy.payload as never);
+    const after = strip(payload as never);
+    log(`compare: legacy_json=${before.length}B two_phase_json=${after.length}B equal=${before === after}`);
+    log(`compare: read cost legacy=${readBytes.legacy}B two_phase=${readBytes.slim + readBytes.heavy}B saved=${readBytes.legacy - readBytes.slim - readBytes.heavy}B`);
+    if (before !== after) {
+      const lu = legacy.payload.units as Array<Record<string, unknown>>;
+      const nu = payload.units as Array<Record<string, unknown>>;
+      const len = Math.max(lu.length, nu.length);
+      let first = -1;
+      for (let i = 0; i < len; i++) {
+        if (JSON.stringify(lu[i]) !== JSON.stringify(nu[i])) { first = i; break; }
+      }
+      if (first === -1) {
+        const keys = new Set([...Object.keys(legacy.payload), ...Object.keys(payload)]);
+        const differing = [...keys].filter(
+          (k) => k !== 'generatedAt' && k !== 'units'
+            && JSON.stringify((legacy.payload as Record<string, unknown>)[k])
+              !== JSON.stringify((payload as Record<string, unknown>)[k]),
+        );
+        log(`compare: units identical (${lu.length}), metadata differs: ${differing.join(',') || 'none found'}`);
+      } else {
+        const a = lu[first] ?? {};
+        const b = nu[first] ?? {};
+        const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+        const fields = [...keys].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+        log(`compare: FIRST DIFF index=${first} legacy_id=${String(a.id ?? '(none)')} two_phase_id=${String(b.id ?? '(none)')} fields=${fields.join(',') || 'none found'}`);
+      }
+      throw new Error('compare: the two-phase read does not reproduce the payload — refusing to write a snapshot');
+    }
+    log('compare: identical, byte for byte, with generatedAt fixed');
+  }
 
   // R52 (2026-12-31). The line that explains the count prints BEFORE the floor
   // gate, not after it. It sat after, so a run that refused printed one sentence

@@ -203,17 +203,43 @@ async function load() {
 
 const OPEN_STATES = new Set(['queued', 'claimed', 'waiting']);
 
+/**
+ * Every reason the queue's own contract allows a row to be stopped for.
+ *
+ * THE LIST IS THE APP'S, NOT THIS FILE'S (2027-01-01). It mirrors
+ * WAITING_REASONS in apps/sierra-estates-realty/lib/server/work-queue.ts. This
+ * classifier knew two of them (no_next_action, needs_ahmed_decision) and called
+ * the other six malformed, so seven rows that each carried a full sentence
+ * explaining what they were waiting for were reported as "no next action and no
+ * reason" - including the one this page was built to show, a job blocked on the
+ * WhatsApp station. The page's own rule is "a row is a job when it carries a
+ * next action OR SAYS WHY IT CANNOT", and a stop_reason with a note is exactly
+ * that. A row with no reason at all is still malformed; nothing here is more
+ * permissive about that.
+ */
+const QUEUE_WAITING_REASONS = new Set([
+    'needs_ahmed_decision',
+    'needs_a_person',
+    'blocked_station',
+    'blocked_third_party',
+    'no_next_action',
+    'worker_died',
+    'standing_job',
+    'recovery_unverified',
+]);
+
 /** A row is a job only when it carries a next action or says why it cannot. */
 function nextActionOf(item) {
     const action = (item.next_action || '').trim();
     if (action) return { ok: true, text: action };
-    if (item.status === 'waiting' && item.stop_reason === 'no_next_action') {
-        return { ok: true, text: `none — ${item.stop_note || 'no sentence'}` };
-    }
-    if (item.status === 'waiting' && item.stop_reason === 'needs_ahmed_decision') {
-        return { ok: true, text: `his decision — ${item.stop_note || 'no question written'}` };
-    }
     if (item.status === 'done') return { ok: true, text: 'closed' };
+    const reason = (item.stop_reason || '').trim();
+    const note = (item.stop_note || '').trim();
+    if (item.status === 'waiting' && QUEUE_WAITING_REASONS.has(reason) && note) {
+        if (reason === 'needs_ahmed_decision') return { ok: true, text: `his decision — ${note}` };
+        if (reason === 'no_next_action') return { ok: true, text: `none — ${note}` };
+        return { ok: true, text: `stopped — ${note}` };
+    }
     return { ok: false, text: 'MALFORMED — no next action and no reason' };
 }
 
@@ -238,6 +264,12 @@ function group(queue) {
         if (!OPEN_STATES.has(item.status)) continue;
         if (item.stop_reason === 'needs_ahmed_decision') onHim.push(row);
         else if (item.stop_reason === 'blocked_station' || item.stop_reason === 'blocked_third_party' || item.stop_reason === 'worker_died') blocked.push(row);
+        // ANY OTHER REASON IS STILL A STOP (2027-01-01). A row stopped as
+        // standing_job or recovery_unverified used to match none of these
+        // branches and quietly leave the page: not malformed, not blocked, not
+        // anywhere. It is stopped and it says why, so it belongs in blocked
+        // with its sentence rather than nowhere.
+        else if (item.status === 'waiting' && item.stop_reason) blocked.push(row);
         else if (item.status === 'queued' && (minutesSince(item.created_at) ?? 0) > 60) idle.push(row);
     }
 
