@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 1 Jan 2027, 18:16 Cairo · commit `9ae8439ec` · read 2027-01-01T16:16:38Z.
+> Generated 1 Jan 2027, 18:23 Cairo · commit `989ae7b58` · read 2027-01-01T16:23:04Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -95,8 +95,8 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke has failed twice in a row | automation | 31m | The job's newest run succeeded at 2027-01-01T15:42:10.943+00:00 (run 7c49b040-a8bc-4946-ab08-6b276ea68b0e), after the failure this row was opened for. Checked by the queue ingest at 2027-01-01T15:46:04.784Z. |
-| production-smoke | automation | 3h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53137337394 |
+| production-smoke has failed twice in a row | automation | 37m | The job's newest run succeeded at 2027-01-01T15:42:10.943+00:00 (run 7c49b040-a8bc-4946-ab08-6b276ea68b0e), after the failure this row was opened for. Checked by the queue ingest at 2027-01-01T15:46:04.784Z. |
+| production-smoke | automation | 4h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53137337394 |
 | client-matches | automation | 10h | 9b8214cc-9729-4b9e-91d5-8d66d0d47cce |
 | price-index | automation | 12h | ebfc8a4a-d677-47ae-aeef-5b14311b3bd8 |
 
@@ -119,24 +119,24 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 0m ago | skipped | — |
-| work-queue | 1m ago | skipped | — |
-| tasks-reminders | 1m ago | skipped | — |
-| client-followup | 6m ago | skipped | — |
-| whatsapp-dispatch | 6m ago | skipped | — |
-| staleness-guard | 30m ago | success | — |
-| job-liveness | 32m ago | failed | 1 scheduled job did not run inside the window its own registry promises: inventory-sync |
-| production-smoke | 34m ago | success | — |
-| lead-timers | 40m ago | skipped | — |
-| inventory-sync | 46m ago | failed | inventory-sync has not succeeded for 36.1 h (expected at least every 24 h, daily 03:20 UTC via the router). Its last success was 2026-12-31T03:25:01.088+00:00; it has run since (newest row 2027-01-01T03:21:08.981+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53081473747","reportedBy":"workflow"} |
-| stack-health | 47m ago | success | — |
-| llm-catalog-refresh | 50m ago | success | — |
-| agent-fleet | 51m ago | failed | the job reported failure with no cause |
-| expire-photo-requests | 51m ago | skipped | — |
-| research-sweep | 51m ago | skipped | — |
-| check-availability-sla | 51m ago | skipped | — |
+| queue-executor | 7m ago | skipped | — |
+| work-queue | 7m ago | skipped | — |
+| tasks-reminders | 7m ago | skipped | — |
+| client-followup | 12m ago | skipped | — |
+| whatsapp-dispatch | 12m ago | skipped | — |
+| staleness-guard | 37m ago | success | — |
+| job-liveness | 38m ago | failed | 1 scheduled job did not run inside the window its own registry promises: inventory-sync |
+| production-smoke | 41m ago | success | — |
+| lead-timers | 47m ago | skipped | — |
+| inventory-sync | 52m ago | failed | inventory-sync has not succeeded for 36.1 h (expected at least every 24 h, daily 03:20 UTC via the router). Its last success was 2026-12-31T03:25:01.088+00:00; it has run since (newest row 2027-01-01T03:21:08.981+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53081473747","reportedBy":"workflow"} |
+| stack-health | 53m ago | success | — |
+| llm-catalog-refresh | 56m ago | success | — |
+| agent-fleet | 57m ago | failed | the job reported failure with no cause |
+| expire-photo-requests | 57m ago | skipped | — |
+| research-sweep | 57m ago | skipped | — |
+| check-availability-sla | 58m ago | skipped | — |
 | mutation-log-guard | 1h ago | success | — |
-| origin-503-watch | 1h ago | failed | the job reported failure with no cause |
+| origin-503-watch | 2h ago | failed | the job reported failure with no cause |
 | catalogue-integrity | 3h ago | success | — |
 | docs-rag-eval | 4h ago | success | — |
 | ingest-tiers | 5h ago | success | — |
