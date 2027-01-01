@@ -449,8 +449,22 @@ export default function PropertyDetail({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {hero ? <img src={hero} alt={`${typeWord} ${inWord} ${p.cmp || '—'}`} onError={() => setFailedPhotos(v => [...v, hero])} /> : <div style={{ minHeight: 300, display: 'grid', placeItems: 'center', background: 'var(--surface-2)', color: 'var(--muted)' }}>{isAr ? 'صور الوحدة غير متاحة حالياً' : 'Unit photos are not available yet'}</div>}
                 <div className="gallery-badges flex flex-wrap gap-1.5">
-                  <span className={`tag ${p.mode === 'rent' ? 'rent' : 'sale'}`}>
-                    {p.mode === 'rent' ? t('modeRent') : t('modeSale')}
+                  {/* THE BADGE ASKS THE SAME QUESTION AS THE PRICE LABEL
+                      (2027-01-02). It read `p.mode` on its own, and `p.mode`
+                      comes from the detail payload, which prints the row's own
+                      word - so on INV-341BF94B82C4 the label said the contract
+                      type was unconfirmed while the badge beside it said sale.
+                      It reads `offer` now: the one rule in
+                      lib/inventory/offer-type.ts, decided once above, and
+                      unknown stays unknown instead of being rounded to the
+                      row's word. The wording is the label's own, not a new
+                      concept. */}
+                  <span className={`tag ${offer === 'rent' ? 'rent' : offer === 'sale' ? 'sale' : 'unknown'}`}>
+                    {offer === 'rent'
+                      ? t('modeRent')
+                      : offer === 'sale'
+                        ? t('modeSale')
+                        : (isAr ? 'نوع التعاقد غير مؤكد' : 'Contract type unconfirmed')}
                   </span>
                 </div>
 
