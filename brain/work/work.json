@@ -1,7 +1,7 @@
 {
-  "generated_at": "2027-01-01T16:33:06Z",
-  "generated_at_cairo": "1 Jan 2027, 18:33",
-  "commit": "ba71e34d9",
+  "generated_at": "2027-01-01T17:31:31Z",
+  "generated_at_cairo": "1 Jan 2027, 19:31",
+  "commit": "c1eaaa8b7",
   "counts": {
     "waiting_on_him": 62,
     "blocked_on_system": 31,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-31T02:31:25.004+00:00"
+      "detail": "31 jobs, window back to 2026-12-31T03:25:01.088+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -2982,20 +2982,20 @@
         "title": "work-queue",
         "detail": "work-queue has not succeeded for 191.5 h (expected at least every 15 min, every 15 minutes, */15). Its last success was 2026-12-24T14:00:57.335+00:00; it has run since (newest row 2027-01-01T13:30:59.432+00:00, status in_flight), and that run does not count as a success.",
         "lane": "automation",
-        "next_action": "Read the last run of cron:work-queue in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is in_flight at 2027-01-01T16:31:00.438+00:00 (run b2cdb157-d7d2-445f-9c80-e128452d4909). It has not reported a success since, so the failure is not shown to be gone.",
+        "next_action": "Read the last run of cron:work-queue in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is in_flight at 2027-01-01T17:30:58.664+00:00 (run 8210fa4f-ac82-4876-83ea-6c801c8f3b0c). It has not reported a success since, so the failure is not shown to be gone.",
         "priority": 50,
         "status": "waiting",
         "stop_reason": "needs_a_person",
-        "stop_note": "Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is in_flight at 2027-01-01T16:31:00.438+00:00 (run b2cdb157-d7d2-445f-9c80-e128452d4909). It has not reported a success since, so the failure is not shown to be gone.",
+        "stop_note": "Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is in_flight at 2027-01-01T17:30:58.664+00:00 (run 8210fa4f-ac82-4876-83ea-6c801c8f3b0c). It has not reported a success since, so the failure is not shown to be gone.",
         "waiting_on": "a person",
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
         "attempts": 18,
-        "evidence": "The job's newest run is in_flight at 2027-01-01T16:31:00.438+00:00 (run b2cdb157-d7d2-445f-9c80-e128452d4909). It has not reported a success since, so the failure is not shown to be gone.",
+        "evidence": "The job's newest run is in_flight at 2027-01-01T17:30:58.664+00:00 (run 8210fa4f-ac82-4876-83ea-6c801c8f3b0c). It has not reported a success since, so the failure is not shown to be gone.",
         "created_at": "2026-12-24T01:31:02.01875+00:00",
-        "updated_at": "2027-01-01T16:31:02.342+00:00",
+        "updated_at": "2027-01-01T17:30:59.98+00:00",
         "closed_at": null,
         "failure_count": 14,
         "last_failure": null,
@@ -3015,7 +3015,7 @@
         "duration_ms": null,
         "dismissed_by": null,
         "dismissed_at": null,
-        "nextAction": "Read the last run of cron:work-queue in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is in_flight at 2027-01-01T16:31:00.438+00:00 (run b2cdb157-d7d2-445f-9c80-e128452d4909). It has not reported a success since, so the failure is not shown to be gone."
+        "nextAction": "Read the last run of cron:work-queue in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is in_flight at 2027-01-01T17:30:58.664+00:00 (run 8210fa4f-ac82-4876-83ea-6c801c8f3b0c). It has not reported a success since, so the failure is not shown to be gone."
       },
       {
         "id": "7bee5ab5-fd27-45cc-976f-107784b10f9a",
@@ -3276,20 +3276,20 @@
         "title": "whatsapp-dispatch",
         "detail": "whatsapp-dispatch has not succeeded for 111.6 h (expected at least every 24 h, hourly 10:10-17:10 UTC). Its last success was 2026-12-23T17:10:35.374+00:00; it has run since (newest row 2026-12-27T17:10:36.453+00:00), and that run does not count as a success.",
         "lane": "automation",
-        "next_action": "Read the last run of cron:whatsapp-dispatch in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2027-01-01T16:10:36.386+00:00 (run cd4f5600-d45e-4fb9-9653-27f55ef95533). It has not reported a success since, so the failure is not shown to be gone.",
+        "next_action": "Read the last run of cron:whatsapp-dispatch in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2027-01-01T17:10:36.046+00:00 (run 8ae94e82-4f6e-413d-b96d-b1a7e1ddf9f6). It has not reported a success since, so the failure is not shown to be gone.",
         "priority": 50,
         "status": "waiting",
         "stop_reason": "needs_a_person",
-        "stop_note": "Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is skipped at 2027-01-01T16:10:36.386+00:00 (run cd4f5600-d45e-4fb9-9653-27f55ef95533). It has not reported a success since, so the failure is not shown to be gone.",
+        "stop_note": "Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is skipped at 2027-01-01T17:10:36.046+00:00 (run 8ae94e82-4f6e-413d-b96d-b1a7e1ddf9f6). It has not reported a success since, so the failure is not shown to be gone.",
         "waiting_on": null,
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
         "attempts": 6,
-        "evidence": "The job's newest run is skipped at 2027-01-01T16:10:36.386+00:00 (run cd4f5600-d45e-4fb9-9653-27f55ef95533). It has not reported a success since, so the failure is not shown to be gone.",
+        "evidence": "The job's newest run is skipped at 2027-01-01T17:10:36.046+00:00 (run 8ae94e82-4f6e-413d-b96d-b1a7e1ddf9f6). It has not reported a success since, so the failure is not shown to be gone.",
         "created_at": "2026-12-25T08:31:00.007423+00:00",
-        "updated_at": "2027-01-01T16:16:05.66+00:00",
+        "updated_at": "2027-01-01T17:15:58.713+00:00",
         "closed_at": null,
         "failure_count": 4,
         "last_failure": null,
@@ -3309,7 +3309,7 @@
         "duration_ms": null,
         "dismissed_by": null,
         "dismissed_at": null,
-        "nextAction": "Read the last run of cron:whatsapp-dispatch in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2027-01-01T16:10:36.386+00:00 (run cd4f5600-d45e-4fb9-9653-27f55ef95533). It has not reported a success since, so the failure is not shown to be gone."
+        "nextAction": "Read the last run of cron:whatsapp-dispatch in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2027-01-01T17:10:36.046+00:00 (run 8ae94e82-4f6e-413d-b96d-b1a7e1ddf9f6). It has not reported a success since, so the failure is not shown to be gone."
       },
       {
         "id": "fc3d2117-4a11-44e6-a9b5-4c3d81a79b8f",
@@ -3877,7 +3877,7 @@
         "attempts": 2,
         "evidence": "Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered.",
         "created_at": "2027-01-01T14:23:26.6158+00:00",
-        "updated_at": "2027-01-01T16:31:15.647465+00:00",
+        "updated_at": "2027-01-01T17:31:11.061136+00:00",
         "closed_at": null,
         "failure_count": 1,
         "last_failure": null,
@@ -3945,6 +3945,48 @@
     "queued": [],
     "finished": [
       {
+        "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
+        "source": "automation_runs",
+        "source_ref": "cron:production-smoke",
+        "title": "production-smoke",
+        "detail": "the job reported failure with no cause",
+        "lane": "automation",
+        "next_action": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close",
+        "priority": 50,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "resolved after 171 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53168874969",
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 21,
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53168874969",
+        "created_at": "2026-12-22T13:37:55.391291+00:00",
+        "updated_at": "2027-01-01T16:53:10.101367+00:00",
+        "closed_at": "2027-01-01T16:53:10.101367+00:00",
+        "failure_count": 171,
+        "last_failure": "no model answered: HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy one with USDC (x402) at https://enter.pollinations.ai/api/x402/keys. Fr",
+        "last_failure_at": "2026-12-22T16:16:11.574254+00:00",
+        "last_output": null,
+        "title_ar": "اختبار الدخان في الإنتاج",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح production-smoke، وبعدين شغّل production-smoke مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "اتحل بعد 26 فشل بتشغيل ناجح: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden]",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close"
+      },
+      {
         "id": "c95d0d20-be95-4cbc-8dce-d644eb30668f",
         "source": "automation_runs",
         "source_ref": "production-smoke",
@@ -3985,48 +4027,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Open the last failed run of production-smoke (2026-12-30T14:58:50.894+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason."
-      },
-      {
-        "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
-        "source": "automation_runs",
-        "source_ref": "cron:production-smoke",
-        "title": "production-smoke",
-        "detail": "the job reported failure with no cause",
-        "lane": "automation",
-        "next_action": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close",
-        "priority": 50,
-        "status": "done",
-        "stop_reason": "finished",
-        "stop_note": "resolved after 170 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53137337394",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 21,
-        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53137337394",
-        "created_at": "2026-12-22T13:37:55.391291+00:00",
-        "updated_at": "2027-01-01T12:18:33.084793+00:00",
-        "closed_at": "2027-01-01T12:18:33.084793+00:00",
-        "failure_count": 170,
-        "last_failure": "no model answered: HTTP 401 {\"success\":false,\"error\":{\"message\":\"A valid API key is required. Get one at https://enter.pollinations.ai/keys, or buy one with USDC (x402) at https://enter.pollinations.ai/api/x402/keys. Fr",
-        "last_failure_at": "2026-12-22T16:16:11.574254+00:00",
-        "last_output": null,
-        "title_ar": "اختبار الدخان في الإنتاج",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح production-smoke، وبعدين شغّل production-smoke مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "اتحل بعد 26 فشل بتشغيل ناجح: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/5[number hidden]",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last error above and fix production-smoke, then force one dispatch of production-smoke and watch this row close"
       },
       {
         "id": "778324a2-e46a-479f-948f-6302c4a5f7a7",
@@ -4119,31 +4119,49 @@
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2027-01-01T16:31:08.963+00:00",
+      "started_at": "2027-01-01T17:31:04.123+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2027-01-01T16:31:00.438+00:00",
+      "started_at": "2027-01-01T17:30:58.664+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2027-01-01T16:30:56.587+00:00",
+      "started_at": "2027-01-01T17:30:56.452+00:00",
+      "error": null
+    },
+    {
+      "job": "client-followup",
+      "status": "skipped",
+      "started_at": "2027-01-01T17:10:38.526+00:00",
+      "error": null
+    },
+    {
+      "job": "whatsapp-dispatch",
+      "status": "skipped",
+      "started_at": "2027-01-01T17:10:36.046+00:00",
       "error": null
     },
     {
       "job": "production-smoke",
       "status": "success",
-      "started_at": "2027-01-01T16:26:44.525+00:00",
+      "started_at": "2027-01-01T16:53:09.055+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2027-01-01T16:26:24.678+00:00",
+      "started_at": "2027-01-01T16:52:29.704+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2027-01-01T16:46:05.382+00:00",
       "error": null
     },
     {
@@ -4156,24 +4174,6 @@
       "job": "check-availability-sla",
       "status": "skipped",
       "started_at": "2027-01-01T16:25:28.18+00:00",
-      "error": null
-    },
-    {
-      "job": "client-followup",
-      "status": "skipped",
-      "started_at": "2027-01-01T16:10:41.326+00:00",
-      "error": null
-    },
-    {
-      "job": "whatsapp-dispatch",
-      "status": "skipped",
-      "started_at": "2027-01-01T16:10:36.386+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2027-01-01T15:46:13.381+00:00",
       "error": null
     },
     {
@@ -4320,12 +4320,13 @@
       "defect": "/add-listing is white on white in the light theme",
       "where": "components/client/PublicAddListingForm.tsx",
       "impact": "21 hardcoded dark-only inline colours make the public listing form unreadable in the light theme",
-      "proposed_fix": "replace the 21 inline colours with theme tokens - cause known, not fixed"
+      "proposed_fix": "Apply the theme-token change to components/client/PublicAddListingForm.tsx: the form hard-codes 21 dark-only colours, which is why the light theme is white on white. Replace them with the site's tokens. The change is customer-facing so the deploy waits for Ahmed's word, but the code change does not. Done when /add-listing is readable in the light theme at 390 and 1280, screenshot in both."
     },
     {
       "defect": "/ai-engine statistics render unstyled",
-      "where": "app/(site)/ai-engine/page.tsx",
-      "impact": ".stats-inline is defined in no stylesheet, so the stats block is bare text"
+      "where": "app/(en)/(site)/ai-engine/page.tsx",
+      "impact": ".stats-inline is defined in no stylesheet, so the stats block is bare text",
+      "proposed_fix": "Open https://sierra-estates.net/ai-engine in the light theme and the dark theme. The statistics block paints as loose text instead of the card treatment the rest of the site uses. Read the component app/(en)/(site)/ai-engine/page.tsx renders for that block, compare it with one page that renders statistics correctly, and write down the difference before changing anything. Then apply it. Done when a screenshot of that block at 390 and 1280, in both themes, shows the statistics as cards."
     },
     {
       "defect": "Intermittent 503 on /api/listings",
@@ -4353,44 +4354,51 @@
     },
     {
       "defect": "/price-index renders two empty unlabelled boxes under the trend chart",
-      "where": "app/(site)/price-index/page.tsx",
-      "impact": "the chart reads as broken to a visitor"
+      "where": "app/(en)/(site)/price-index/page.tsx",
+      "impact": "the chart reads as broken to a visitor",
+      "proposed_fix": "Open https://sierra-estates.net/price-index in both themes: two boxes paint under the trend chart with no label and no value. Read the component that renders them and its props to establish what they were meant to show; if the data is there, label them from it, and if it is not, remove the boxes rather than leave two empty frames. Done when a screenshot at 390 and 1280, both themes, shows no unlabelled empty box."
     },
     {
       "defect": "/notebookllm hero is pale on pale in both languages",
-      "where": "app/(site)/notebookllm/page.tsx and app/ar/notebookllm/page.tsx",
-      "impact": "the hero text is close to unreadable"
+      "where": "app/(en)/(site)/notebookllm/page.tsx and app/(ar)/ar/notebookllm/page.tsx",
+      "impact": "the hero text is close to unreadable",
+      "proposed_fix": "Open https://sierra-estates.net/notebookllm and /ar/notebookllm. The hero text and its background are near the same tone. Read the two colour tokens the hero uses, choose a pair that passes contrast, and apply it to both language routes. Done when the hero is legible in a screenshot of both routes and the repo's contrast workflow is green for them."
     },
     {
       "defect": "/properties filter dropdowns paint empty in the dark theme, and in both themes on /ar/properties",
-      "where": "app/(site)/properties/page.tsx and app/ar/properties/page.tsx",
-      "impact": "the filters look broken and a visitor cannot tell what they are choosing"
+      "where": "app/(en)/(site)/properties/page.tsx and app/(ar)/ar/properties/page.tsx",
+      "impact": "the filters look broken and a visitor cannot tell what they are choosing",
+      "proposed_fix": "Open https://sierra-estates.net/properties in the dark theme and open a filter dropdown: the options paint with no visible text. The trigger is themed and the option text is not. Fix that pair in the dropdown component both language routes use. Done when a screenshot of an open dropdown at 390 and 1280, both themes, shows readable options."
     },
     {
       "defect": "/pricing clips its select values to fragments",
-      "where": "app/(site)/pricing/page.tsx",
-      "impact": "the plan selector shows cut-off text instead of the value"
+      "where": "app/(en)/(site)/pricing/page.tsx",
+      "impact": "the plan selector shows cut-off text instead of the value",
+      "proposed_fix": "Open https://sierra-estates.net/pricing and look at the select controls: the chosen value is clipped to a fragment. Give the control the width of its longest option, or let the value truncate with an ellipsis and a title attribute, whichever the layout allows. Done when the longest option's value is fully readable at 390 and 1280, screenshot."
     },
     {
       "defect": "Supabase egress is over the plan: 6.67 GB of 5 GB",
       "where": "the Supabase project's egress (the cause is PostgREST reads, not images)",
       "impact": "over the plan limit, so the project is a candidate for restriction",
-      "proposed_fix": "two patches, one deployed"
+      "proposed_fix": "The two patches an earlier attempt drafted (patch_reduce_egress.sql, patch_limit_postgrest.sql) are not in the repository and were never verified, so treat them as lost. The measured position on 1 Jan: about 345 MB/day of REST egress against a 167 MB/day allowance, with the write-path cuts worth about 25 MB/day. Next: take the single largest measured read path and cut it, with before and after numbers from the dashboard. Done when the daily egress series shows three consecutive days under 167 MB/day, or Ahmed chooses the paid plan and this becomes margin."
     },
     {
       "defect": "Supabase database is 421 MB of a 500 MB limit",
       "where": "the Supabase project's database size",
-      "impact": "84 percent of the plan's database size, with writes failing at the limit"
+      "impact": "84 percent of the plan's database size, with writes failing at the limit",
+      "proposed_fix": "A full database stops writes, so this is a deadline and not a tidiness item. Measured 1 Jan 2027: 462 MB total, of which listings is 239.6 MB across 30,696 rows, followups 35.6 MB, whatsapp_queue 28.0 MB, webhook_logs 27.8 MB. Pick the one table to archive and write the retention change for it; archiving rather than deleting is Ahmed's call, so the line ends at the proposal. Done when free headroom is at least 100 MB, or the size has been flat for seven days."
     },
     {
       "defect": "143 unit titles on the site are codes rather than titles",
       "where": "the unit titles shown on the site (listings data)",
-      "impact": "a visitor sees a code where the unit name belongs"
+      "impact": "a visitor sees a code where the unit name belongs",
+      "proposed_fix": "Name them first: select the rows where title equals code, export the 143 with their codes and compounds, then fix the writer that stores the code as the title and backfill the titles from the sheet. Done when that count is 0 and ten units checked by hand show a human title on their page."
     },
     {
       "defect": "203 drafts and 107 live listings contain duplicates",
       "where": "the listings table, drafts and live rows",
-      "impact": "the same unit appears more than once, including on the live site"
+      "impact": "the same unit appears more than once, including on the live site",
+      "proposed_fix": "Use the duplicate key the snapshot builder already uses (code, case-insensitive) and run it over drafts and live rows to list the groups. Archive the losers - archive, never delete - and add the check that refuses the next duplicate at ingest. Done when the duplicate-group count is 0 and the guard fails on a deliberately duplicated code."
     },
     {
       "defect": "Expired Black Friday banner and navbar pill are still live",
@@ -4401,7 +4409,8 @@
     {
       "defect": "Vault has two placeholder entries and its only real-looking Supabase token points at the dead project",
       "where": "Supabase Vault (admin keys)",
-      "impact": "a run that trusts the vault token fails against a project that no longer exists, and two entries are placeholders"
+      "impact": "a run that trusts the vault token fails against a project that no longer exists, and two entries are placeholders",
+      "proposed_fix": "Two entries are 14-byte placeholders: 'Sierra Estates Supabase Postgres verification' and 'Sierra Estates Supabase management API token'. A vault link for the management token is open for Ahmed; the Postgres entry needs the same treatment, or Database token access turned on for the old project. Done when the size audit shows no login entry under 20 bytes and one of the two actually reads the old project."
     },
     {
       "defect": "The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head",
