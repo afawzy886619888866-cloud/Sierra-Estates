@@ -188,7 +188,7 @@ export function filtersToQuery(f: PropertyFilters): string {
  * What it moved is counted, so the page can say how many units were read by
  * price instead of by label — not hide it.
  */
-const RENT_SCALE_CEILING = 1_000_000;
+export const RENT_SCALE_CEILING = 1_000_000;
 
 /**
  * The deal a unit is actually offered on. Exported so the card's badge and its
