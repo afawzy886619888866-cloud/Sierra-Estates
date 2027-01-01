@@ -69,6 +69,14 @@ const SHEET_COLUMNS = {
   contactName: ['Contact Name'],
   market: ['Market'],
   lastContact: ['Last_Contact_Date'],
+  // Extended Workflow #1 columns (AB:AH — 34-column Master_Inventory A:AH)
+  driveMediaFolderLink: ['Drive Media Folder Link'],
+  driveMediaStatus: ['Drive Media Status'],
+  assignedTo: ['Assigned_To'],
+  outreachStatus: ['Outreach_Status'],
+  nextFollowupDate: ['Next_Followup_Date'],
+  creativeStatus: ['Creative_Status'],
+  socialStatus: ['Social_Status'],
 };
 
 /**
@@ -512,7 +520,37 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
         reason_ar: `مش هتتنشر: ناقص ${missingSpecs.join('، ')} — اكتب العدد في عمود Bedrooms في الشيت.`,
       });
     }
-    const publishable = status === 'active' && !quarantinedRow && !priceRule && !emptyRow && missingSpecs.length === 0;
+    const isOwnerRow = !/broker|وسيط/.test(at('advertiser').toLowerCase());
+    const driveMediaFolderLink = at('driveMediaFolderLink');
+    const driveMediaStatus = at('driveMediaStatus');
+    const assignedTo = at('assignedTo');
+    const outreachStatus = at('outreachStatus');
+    const nextFollowupDate = at('nextFollowupDate');
+    let creativeStatus = at('creativeStatus');
+    const socialStatus = at('socialStatus');
+    if (!creativeStatus && driveMediaStatus.toUpperCase().includes('VERIFIED_AUTHENTIC_OWNER_MEDIA')) {
+      creativeStatus = 'PENDING';
+    }
+    const driveMediaGateFailed =
+      isOwnerRow &&
+      cols.driveMediaStatus >= 0 &&
+      driveMediaStatus.length > 0 &&
+      !(
+        driveMediaStatus.toUpperCase().includes('VERIFIED') &&
+        Boolean(compound) &&
+        area > 0 &&
+        bedrooms > 0 &&
+        price > 0 &&
+        Boolean(dealType)
+      );
+
+    const publishable =
+      status === 'active' &&
+      !quarantinedRow &&
+      !priceRule &&
+      !emptyRow &&
+      missingSpecs.length === 0 &&
+      !driveMediaGateFailed;
 
     const row = {
       id: listingIdFor(code),
@@ -531,16 +569,8 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
       finishing_type: at('finishing') || null,
       furnishing_status: at('furnishing') || null,
       floor: at('floor') || null,
-      owner_type: /broker|وسيط/.test(at('advertiser').toLowerCase()) ? 'broker' : 'owner',
-      // THE PHONE IS WRITTEN ONLY WHEN THE SHEET HAS ONE (2026-12-31).
-      // Same rule as the photos below, and for the same reason: PostgREST
-      // merges duplicates column by column, so a key that is present is a write
-      // and a key that is absent is untouched. An empty or unusable cell
-      // therefore leaves the number already on the row alone instead of erasing
-      // it. Without this the nightly run wiped the 59 contacts backfilled from
-      // this same sheet at 01:41Z on 2026-12-31, the gate re-judged those rows
-      // as having no contact, and the storefront fell from 140 back to 86.
-      ...(ownerPhone ? { owner_phone: ownerPhone } : {}),
+      owner_type: isOwnerRow ? 'owner' : 'broker',
+      owner_phone: normalizePhone(at('ownerPhone')) || null,
       description: at('description') || null,
       // PHOTOS ARE ONLY WRITTEN WHEN THE SHEET HAS SOME (2026-12-30).
       // PostgREST merges duplicates column by column, so a key that is present
@@ -566,6 +596,13 @@ export function buildRows(values, { usdEgpRate = 48, pinFor = () => null } = {})
         sheet_availability_raw: at('availability') || null,
         sheet_market: at('market') || null,
         sheet_last_contact: at('lastContact') || null,
+        drive_media_folder_link: driveMediaFolderLink || null,
+        drive_media_status: driveMediaStatus || null,
+        assigned_to: assignedTo || null,
+        outreach_status: outreachStatus || null,
+        next_followup_date: nextFollowupDate || null,
+        creative_status: creativeStatus || null,
+        social_status: socialStatus || null,
       },
       // Report-only flag, stripped before the row is sent to PostgREST.
       outOfRangeNumeric,
