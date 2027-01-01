@@ -32,6 +32,13 @@ const CompoundsMap = dynamic(() => import('@/components/site/CompoundsMap'), {
     </div>
   ),
 });
+const SchematicPlan = dynamic(() => import('@/components/site/SchematicPlan'), {
+  loading: () => (
+    <div style={{ display: 'grid', placeItems: 'center', height: '100%', minHeight: 460, color: 'var(--muted)', fontSize: 13 }}>
+      Loading Vector Masterplan…
+    </div>
+  ),
+});
 const CartographicMap = dynamic(() => import('@/components/site/CartographicMap'), {
   // Rendered on the server too: the 4K masterplan artwork must be visible
   // even before the client bundle hydrates. The component only touches
@@ -58,7 +65,7 @@ export default function CompoundsPage() {
   const [sheetModalCompound, setSheetModalCompound] = useState<string | null>(null);
   const [sheetModalOpen, setSheetModalOpen] = useState(false);
   const [cpdMapTheme, setCpdMapTheme] = useState<'dark' | 'light'>('light');
-  const [cpdMapEngine, setCpdMapEngine] = useState<'4k-cadastral' | 'hotspots'>('4k-cadastral');
+  const [cpdMapEngine, setCpdMapEngine] = useState<'vector-masterplan' | '4k-cadastral' | 'hotspots'>('vector-masterplan');
   const [inspectedMapUnit, setInspectedMapUnit] = useState<CadastralUnitListing | null>(null);
   const [inventoryLoading, setInventoryLoading] = useState(true);
   const [inventoryError, setInventoryError] = useState(false);
@@ -311,6 +318,22 @@ export default function CompoundsPage() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => setCpdMapEngine('vector-masterplan')}
+                    style={{
+                      padding: '5px 12px',
+                      borderRadius: 8,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      border: 'none',
+                      background: cpdMapEngine === 'vector-masterplan' ? 'rgba(223, 173, 58, 0.35)' : 'rgba(255,255,255,0.05)',
+                      color: cpdMapEngine === 'vector-masterplan' ? '#f6d88b' : '#94a3b8',
+                    }}
+                  >
+                    {isAr ? '✨ الخريطة المتجهية (جوجل مابس)' : '✨ Vector Master Map (Zero-Pixel)'}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setCpdMapEngine('hotspots')}
                     style={{
                       padding: '5px 12px',
@@ -334,7 +357,12 @@ export default function CompoundsPage() {
                 </span>
               </div>
 
-              {cpdMapEngine === '4k-cadastral' ? (
+              {cpdMapEngine === 'vector-masterplan' ? (
+                <SchematicPlan
+                  liveUnitCount={unitCount}
+                  onSelectCompound={(name) => handleSelectCompound(name)}
+                />
+              ) : cpdMapEngine === '4k-cadastral' ? (
                 <CartographicMap
                   lang={isAr ? 'ar' : 'en'}
                   isDarkMode={cpdMapTheme === 'dark'}

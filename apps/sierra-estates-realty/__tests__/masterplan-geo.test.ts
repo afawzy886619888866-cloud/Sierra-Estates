@@ -68,6 +68,15 @@ describe('masterplan-geo (Google Maps vector projection)', () => {
     expect(dir.en).toBe('East');
     expect(distanceKm([AUC_HUB.lat, AUC_HUB.lng], [villette.lat, villette.lng])).toBeGreaterThan(3);
     expect(distanceKm([AUC_HUB.lat, AUC_HUB.lng], [villette.lat, villette.lng])).toBeLessThan(6);
+
+    const arabella = byId.get('arabella')!;
+    expect(arabella.googleVerified).toBe(true);
+    const arabellaPt = projectLatLng(arabella.lat, arabella.lng);
+    expect(arabellaPt.x).toBeLessThan(auc.x); // Arabella is West of AUC
+    expect(arabellaPt.y).toBeGreaterThan(auc.y); // and South of AUC
+
+    expect(byId.get('al-rehab')!.googleVerified).toBe(true);
+    expect(byId.get('madinaty')!.googleVerified).toBe(true);
   });
 
   it('builds valid arterial road SVG paths and Google Maps links', () => {

@@ -27,6 +27,8 @@ type Look = { theme: 'light' | 'dark'; lang: 'en' | 'ar' };
 export interface SchematicPlanProps {
   /** Optional callback so selecting a compound can filter the catalog below. */
   onSelectCompound?: (compoundName: string) => void;
+  /** Optional live published unit count from /api/inventory (never hardcoded). */
+  liveUnitCount?: number | null;
 }
 
 const COPY = {
@@ -37,8 +39,11 @@ const COPY = {
     note: 'Pure vector cartography projected from Google Maps coordinates (true North up). Click any compound for directions or live listings.',
     registry: 'Sierra Registry',
     clickHint: 'Select any compound enclave on the map to inspect its Google Maps coordinates, direction from AUC, and live units.',
-    rows: ['Compounds mapped', 'Brokerage companies', 'Freelance brokers', 'Units, Fifth Settlement'],
-    vals: ['', '350+', '1,500+', '~32,000'],
+    rowCompounds: 'Compounds in catalog',
+    rowEnclaves: 'Google-verified enclaves',
+    rowUnits: 'Published units (live)',
+    rowProjection: 'Zoom quality',
+    projectionVal: 'Pure SVG Vector (8×)',
     developer: 'Developer',
     zone: 'District',
     fromAuc: 'From AUC',
@@ -62,8 +67,11 @@ const COPY = {
     note: 'خريطة متجهية فائقة الدقة مبنية على إحداثيات جوجل مابس الحقيقية (الشمال الجغرافي لأعلى). اضغط على أي كمبوند للاتجاهات أو عرض الوحدات.',
     registry: 'سجل سييرا',
     clickHint: 'اختر أي كمبوند على الخريطة لعرض إحداثيات جوجل مابس، الاتجاه من الجامعة الأمريكية، والوحدات المتاحة.',
-    rows: ['كمبوندات على الخريطة', 'شركات تسويق عقاري', 'سماسرة مستقلون', 'وحدات التجمع الخامس'],
-    vals: ['', '+٣٥٠', '+١٬٥٠٠', '~٣٢٬٠٠٠'],
+    rowCompounds: 'كمبوندات في الدليل',
+    rowEnclaves: 'كمبوندات موثقة (جوجل مابس)',
+    rowUnits: 'الوحدات المنشورة (مباشر)',
+    rowProjection: 'جودة التكبير',
+    projectionVal: 'فيكتور نقي بدون بكسلة (8×)',
     developer: 'المطور',
     zone: 'المنطقة',
     fromAuc: 'من الجامعة الأمريكية',
@@ -96,7 +104,7 @@ const DARK_TONES: Record<EnclaveTone, { fill: string; stroke: string; text: stri
   slate: { fill: '#10253c', stroke: '#4fd1f0', text: '#e5f2ff' },
 };
 
-export default function SchematicPlan({ onSelectCompound }: SchematicPlanProps = {}) {
+export default function SchematicPlan({ onSelectCompound, liveUnitCount }: SchematicPlanProps = {}) {
   const { theme: siteTheme, isAr } = useSite();
   const [look, setLook] = useState<Look>({
     theme: siteTheme === 'dark' ? 'dark' : 'light',
@@ -189,14 +197,20 @@ export default function SchematicPlan({ onSelectCompound }: SchematicPlanProps =
     setSelectedId((prev) => (prev === compound.id ? null : compound.id));
   };
 
-  const statRows = t.rows.map((label, idx) => [
-    label,
-    idx === 0
-      ? ar
-        ? HZDATA.compounds.length.toLocaleString('ar-EG')
-        : String(HZDATA.compounds.length)
-      : t.vals[idx],
-  ]);
+  const statRows: [string, string][] = [
+    [
+      t.rowCompounds,
+      ar ? HZDATA.compounds.length.toLocaleString('ar-EG') : String(HZDATA.compounds.length),
+    ],
+    [
+      t.rowEnclaves,
+      ar ? MASTERPLAN_COMPOUNDS.length.toLocaleString('ar-EG') : String(MASTERPLAN_COMPOUNDS.length),
+    ],
+    ...(typeof liveUnitCount === 'number' && Number.isFinite(liveUnitCount) && liveUnitCount > 0
+      ? [[t.rowUnits, ar ? liveUnitCount.toLocaleString('ar-EG') : liveUnitCount.toLocaleString('en-US')] as [string, string]]
+      : []),
+    [t.rowProjection, t.projectionVal],
+  ];
 
   const pillClass = (active: boolean) => {
     if (dk) return `${styles.pill} ${styles.pillDark}${active ? ` ${styles.pillDarkActive}` : ''}`;

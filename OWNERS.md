@@ -54,7 +54,7 @@ Keep this to one screen. A claim log nobody maintains is worse than none.
 
 | Area | Claimed by | Since | Doing |
 | --- | --- | --- | --- |
-| app: apps/sierra-estates-realty/components/site/SchematicPlan.tsx, apps/sierra-estates-realty/lib/site/masterplan-geo.ts | Anti-Gravity (local PC) | 2027-01-01 | vector master map redesign with Google Maps coordinates |
+| app: apps/sierra-estates-realty/components/site/SchematicPlan.tsx, apps/sierra-estates-realty/lib/site/masterplan-geo.ts, apps/sierra-estates-realty/app/(en)/(site)/compounds/CompoundsPage.tsx | Anti-Gravity (local PC) | 2027-01-01 | vector master map redesign with Google Maps coordinates |
 
 
 Empty is the normal state. One filled line looks like this:
