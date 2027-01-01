@@ -210,7 +210,7 @@ function readRows(file, sheetName) {
   return XLSX.utils.sheet_to_json(workbook.Sheets[sheet], { defval: '' });
 }
 
-function toListing(row) {
+export function toListing(row) {
   // Compound: keep whatever we have; 'Unknown' placeholder so NOT NULL is satisfied — never drop the row
   const compound = String(value(row, 'Compound', 'compound', 'Compound / Project', 'compound / project', 'Project')).trim() || 'Unknown';
   const propertyType = String(value(row, 'Property Type', 'property_type', 'PropertyType', 'propertytype', 'Unit Type', 'unit_type', 'Type')).trim() || 'Unknown';
@@ -238,7 +238,6 @@ function toListing(row) {
   area = Math.round(area * 100) / 100;
 
   const isVerified = String(value(row, 'Verified', 'verified', 'Listing Status')).toLowerCase().includes('verified');
-  const isPublish = ['true', 'yes', 'published', 'active', 'available'].includes(String(value(row, 'Publish to Client', 'publish_to_client', 'Status', 'status', 'Availability')).toLowerCase());
 
   const ref = stableReference(row);
   const code = safeCode(value(row, 'Code', 'code', 'Reference Code', 'reference_code', 'Unit Code', 'UnitCode'));
@@ -280,7 +279,18 @@ function toListing(row) {
     finishing_type: String(value(row, 'Furnishing', 'Furnishing Status', 'Finishing', 'finishing_type', 'finishing')).trim() || null,
     status,
     verified_at: isVerified ? new Date().toISOString() : null,
-    published_at: isPublish ? new Date().toISOString() : null,
+    // published_at is NOT written here (2027-01-01).
+    //
+    // It used to be `isPublish ? new Date().toISOString() : null`, which made the
+    // column mean "the moment this file was imported" for every row the push
+    // touched, and erased the date on any row the sheet did not read as
+    // publishable. The date a card prints is not an import timestamp: it is the
+    // moment the unit first became client-visible, and the publish gate stamps it
+    // once, when publish_to_client goes false to true
+    // (public.listings_auto_publish, `new.published_at := coalesce(new.published_at, now())`).
+    // An import that can overwrite or null that is a second, quieter author of the
+    // same fact. Omitting the column leaves the gate's value alone on update, and
+    // lets the gate set it on insert.
     owner_name: String(value(row, 'Owner / Contact Name', 'Contact Name', 'ContactName', 'owner_name', 'name')).trim() || null,
     owner_phone: ownerPhone,
     source_channel: String(value(row, 'Source Channel', 'source_channel', 'SourceFile')).trim() || 'excel_import',
