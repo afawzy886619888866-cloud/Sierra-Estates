@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 1 Jan 2027, 13:51 Cairo · commit `a5b99a295` · read 2027-01-01T11:51:05Z.
+> Generated 1 Jan 2027, 13:59 Cairo · commit `6f6e0c16e` · read 2027-01-01T11:59:55Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -119,12 +119,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 5m ago | skipped | — |
-| work-queue | 5m ago | skipped | — |
-| tasks-reminders | 5m ago | skipped | — |
-| staleness-guard | 20m ago | success | — |
-| client-followup | 40m ago | skipped | — |
-| whatsapp-dispatch | 40m ago | skipped | — |
+| queue-executor | 14m ago | skipped | — |
+| work-queue | 14m ago | skipped | — |
+| tasks-reminders | 14m ago | skipped | — |
+| staleness-guard | 29m ago | success | — |
+| client-followup | 49m ago | skipped | — |
+| whatsapp-dispatch | 49m ago | skipped | — |
 | ingest-tiers | 1h ago | success | — |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
@@ -144,12 +144,12 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | expire-reservations | 9h ago | skipped | — |
 | maintenance | 9h ago | skipped | — |
 | origin-503-watch | 15h ago | success | — |
-| stack-health | 20h ago | success | — |
-| agent-fleet | 20h ago | failed | the job reported failure with no cause |
+| stack-health | 21h ago | success | — |
+| agent-fleet | 21h ago | failed | the job reported failure with no cause |
 | protection-check | 21h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 21h ago | success | — |
 | catalogue-integrity | 23h ago | success | — |
-| docs-rag-eval | 23h ago | success | — |
+| docs-rag-eval | 1d 0h ago | success | — |
 
 ## Known defects
 
