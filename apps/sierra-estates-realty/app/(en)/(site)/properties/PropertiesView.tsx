@@ -64,13 +64,13 @@ function priceText(unit: InventoryUnit, isAr: boolean): string {
     : `${value} ${currency}`;
 }
 
-function Card({ unit, isAr }: { unit: InventoryUnit; isAr: boolean }) {
+function Card({ unit, isAr, unitBasePath }: { unit: InventoryUnit; isAr: boolean; unitBasePath: string }) {
   const photo = photoLinks(unit)[0];
   return (
     <article className="au-card">
       <div className="au-photo">
         {photo ? (
-          <Link href={`/property/${encodeURIComponent(unit.id)}`} aria-label={isAr ? 'تفاصيل الوحدة' : 'Property details'}>
+          <Link href={`${unitBasePath}/${encodeURIComponent(unit.id)}`} aria-label={isAr ? 'تفاصيل الوحدة' : 'Property details'}>
             <Image src={photo} alt={`${unit.propertyType || ''} · ${unit.compound || unit.location}`} fill sizes="(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 33vw" unoptimized />
           </Link>
         ) : (
@@ -85,7 +85,7 @@ function Card({ unit, isAr }: { unit: InventoryUnit; isAr: boolean }) {
       <div className="au-card-body">
         <p className="au-price">{priceText(unit, isAr)}</p>
         <h3>
-          <Link href={`/property/${encodeURIComponent(unit.id)}`}>{unit.compound || unit.location}</Link>
+          <Link href={`${unitBasePath}/${encodeURIComponent(unit.id)}`}>{unit.compound || unit.location}</Link>
         </h3>
         <p className="au-type">{unit.propertyType || (isAr ? 'النوع عند الطلب' : 'Type on request')}</p>
         <div className="au-specs">
@@ -95,7 +95,7 @@ function Card({ unit, isAr }: { unit: InventoryUnit; isAr: boolean }) {
         </div>
         <div className="au-card-bottom">
           {cardReference(unit) ? <span title={cardReference(unit) as string}>{cardReference(unit)}</span> : <span />}
-          <Link href={`/property/${encodeURIComponent(unit.id)}`}>{isAr ? 'التفاصيل ↗' : 'Details ↗'}</Link>
+          <Link href={`${unitBasePath}/${encodeURIComponent(unit.id)}`}>{isAr ? 'التفاصيل ↗' : 'Details ↗'}</Link>
         </div>
       </div>
     </article>
@@ -118,6 +118,7 @@ const pagerStep: CSSProperties = {
 export default function PropertiesView({
   result,
   basePath = '/properties',
+  unitBasePath = '/property',
 }: {
   result: PropertyQueryResult;
   /**
@@ -127,6 +128,13 @@ export default function PropertiesView({
    * reader to the English site, and so does changing a filter (2026-12-31).
    */
   basePath?: string;
+  /**
+   * Where a unit card points. The Arabic tree renders this same view, and until
+   * 2026-12-31 every card there linked to the English /property/<id>: an Arabic
+   * visitor browsed in Arabic and finished in English, which is the step where a
+   * client either asks about a unit or leaves.
+   */
+  unitBasePath?: string;
 }) {
   const { isAr } = useSite();
   const router = useRouter();
@@ -432,7 +440,7 @@ export default function PropertiesView({
       ) : (
         <div className="au-grid">
           {drawn.map((unit) => (
-            <Card key={unit.id} unit={unit} isAr={isAr} />
+            <Card key={unit.id} unit={unit} isAr={isAr} unitBasePath={unitBasePath} />
           ))}
         </div>
       )}
