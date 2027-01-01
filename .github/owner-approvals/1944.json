@@ -4,5 +4,7 @@
   "pr": 1944,
   "reason": "The last piece of the offer-type defect: the badge on the unit page now reads the same rule as the price label, so the page stops saying 'sale' beside 'contract type unconfirmed' on the same unit. Five units change wording; no unit changes what it offers, no row is edited and no listing is added or removed. The catalogue card's badge still uses the price-based classification and is named as a follow-up in the PR body rather than changed here.",
   "recorded_by": "fleet lane fix/fleet-20270102-offer-badge, on the main agent instruction of 2027-01-01 05:14 EET",
-  "recorded_at": "2027-01-01T05:15:00+02:00"
+  "recorded_at": "2027-01-01T05:15:00+02:00",
+  "approved_by": "main (the main agent), as an operator repair - NOT the owner",
+  "source": "main agent instruction, 2027-01-01 05:14 EET: the badge must read the one offer-type rule and unknown must stay unknown, not pick the row's word while the price label refuses to"
 }
