@@ -160,6 +160,16 @@ export function mapPublicInventoryPage(listingsData: any[], compoundsData: any[]
         // number with currency left unknown (§21 — never assumed EGP).
         priceCurrency: listing.price_currency || null,
         dealType: listing.deal_type || null,
+        // THE MODERATION SWITCH, CARRIED FOR THE GATES THAT READ THIS SHAPE
+        // (2027-01-01). The snapshot's client-switch gate reads
+        // `row.publishToClient` off this mapped unit, and the mapper never set
+        // it, so the gate could only ever answer "public": measured live, the
+        // snapshot reported `client_switch: 0` while 79 rows with
+        // publish_to_client = false were being served, every one of them
+        // answering 404 on its own page. `toPublicUnit` strips this field
+        // before it reaches a client (PRIVATE_FIELDS in public-payload.ts), so
+        // it exists for the gates and never for the payload.
+        publishToClient: listing.publish_to_client !== false,
         priceLabel: price
           ? listing.price_currency
             ? `${listing.price_currency} ${formatPriceEn(price)}`
