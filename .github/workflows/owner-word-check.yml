@@ -74,7 +74,13 @@ jobs:
 
       - name: Publish the check run
         env:
-          GH_TOKEN: ${{ secrets.DISPATCH_TOKEN || secrets.GITHUB_TOKEN }}
+          # GITHUB_TOKEN, not the PAT, and the first real run proved why: a
+          # fine-grained PAT cannot create a check run at all - GitHub answers
+          # 403 "You must authenticate via a GitHub App." Check runs come from
+          # the Actions app or a GitHub App installation, which is also the
+          # property worth having here: a lane holding a PAT cannot publish this
+          # check itself, so the verdict cannot be forged, only re-triggered.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.sha }}
         run: >-
