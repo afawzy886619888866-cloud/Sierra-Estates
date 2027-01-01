@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { useSite } from '@/lib/site/SiteContext';
 import { SiteConfig } from '@/lib/config';
-import { localizedHref, hasArabicRoute } from '@/lib/site/arabic-routes';
+import { localizedHref, crossLanguageNote } from '@/lib/site/arabic-routes';
 import { SHIELD_TIGHT } from '@/lib/brand';
 
 export type ActiveNav = 'home' | 'cpds' | 'best' | 'net' | 'properties' | 'contact' | 'projects' | 'career' | 'vision' | null;
@@ -75,7 +75,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
             </Link>
             <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/atlas', isAr)}>{isAr ? 'أطلس القاهرة الجديدة' : 'Atlas'}</Link>
             <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/vision', isAr)} className={act('vision')}>{isAr ? 'الرؤية' : 'Vision'}</Link>
-            <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/compounds', isAr)} className={act('cpds')}>{t('navCpds')}</Link>
+            <Link title={crossLanguageNote('/compounds', isAr, 'هذه الصفحة بالإنجليزية فقط')} href={localizedHref('/compounds', isAr)} className={act('cpds')}>{t('navCpds')}</Link>
             <Link href={localizedHref('/properties', isAr)} className={act('properties')}>{isAr ? 'العقارات' : 'Residences'}</Link>
             <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/roi', isAr)}>{isAr ? 'استثمر' : 'Invest'}</Link>
             <Link href={isAr ? '/ar/careers' : '/careers'} className={act('career')}>

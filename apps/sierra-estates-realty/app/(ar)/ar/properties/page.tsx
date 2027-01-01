@@ -34,7 +34,7 @@ export default async function Page({
   const result = await queryProperties(filters);
   return (
     <SiteShell active="properties">
-      <PropertiesView result={result} basePath="/ar/properties" />
+      <PropertiesView result={result} basePath="/ar/properties" unitBasePath="/ar/property" />
     </SiteShell>
   );
 }
