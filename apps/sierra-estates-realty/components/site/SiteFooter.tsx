@@ -110,7 +110,7 @@ export default function SiteFooter() {
             <div className="contact-line">
               <Phone className="i" style={{ color: '#10b981' }} />
               <a href={`https://wa.me/${SiteConfig.contact.whatsapp}`} target="_blank" rel="noopener noreferrer" style={{ color: '#10b981', fontWeight: 600 }}>
-                {SiteConfig.contact.whatsappDisplay} (WhatsApp Business)
+                <bdi dir="ltr">{SiteConfig.contact.whatsappDisplay}</bdi> (WhatsApp Business)
               </a>
             </div>
             {/* Tap to dial (2026-12-31). The WhatsApp line above is the primary
@@ -120,7 +120,7 @@ export default function SiteFooter() {
             <div className="contact-line">
               <Phone className="i" />
               <a href={`tel:${SiteConfig.contact.whatsappE164}`}>
-                {isAr ? 'اتصل بنا' : 'Call us'}: {SiteConfig.contact.whatsappDisplay}
+                {isAr ? 'اتصل بنا' : 'Call us'}: <bdi dir="ltr">{SiteConfig.contact.whatsappDisplay}</bdi>
               </a>
             </div>
             <div className="contact-line">

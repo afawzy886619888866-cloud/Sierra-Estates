@@ -106,7 +106,7 @@ export function Topbar() {
     <div className="topbar">
       <div className="wrap">
         <div className="tb-left">
-          <span><IconPhone size={14} /> {PHONE}</span>
+          <span><IconPhone size={14} /> <bdi dir="ltr">{PHONE}</bdi></span>
           <span><IconMail size={14} /> Info@sierra-estates.net</span>
           <span><IconMapPin size={14} /> {t('addr')}</span>
         </div>
@@ -183,7 +183,7 @@ export function Footer() {
             <Link href="/compounds">{t('z3')}</Link><Link href="/compounds">{t('z4')}</Link></div>
           <div className="fcol"><h5>{t('fTouch')}</h5>
             <div className="contact-line"><IconMapPin size={18} /><span>{t('fAddr')}</span></div>
-            <div className="contact-line"><IconPhone size={18} /><span>{PHONE}</span></div>
+            <div className="contact-line"><IconPhone size={18} /><span><bdi dir="ltr">{PHONE}</bdi></span></div>
             <div className="contact-line"><IconMail size={18} /><span>Info@sierra-estates.net</span></div>
           </div>
         </div>

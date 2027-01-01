@@ -789,7 +789,7 @@ export default function InquiryForm({
               }}
             >
               <MessageCircle style={{ width: 18, height: 18 }} />
-              <span>{isAr ? `تأكيد الحجز فوراً عبر واتساب (${SiteConfig.contact.whatsappDisplay})` : `Instant WhatsApp Confirmation (${SiteConfig.contact.whatsappDisplay})`}</span>
+              <span>{isAr ? 'تأكيد الحجز فوراً عبر واتساب (' : 'Instant WhatsApp Confirmation ('}<bdi dir="ltr">{SiteConfig.contact.whatsappDisplay}</bdi>{')'}</span>
             </a>
 
             <button
