@@ -1,10 +1,10 @@
 # What is stopped, and why
 
-> Generated 1 Jan 2027, 03:49 Cairo · commit `1961bb815` · read 2027-01-01T01:49:59Z.
+> Generated 1 Jan 2027, 04:07 Cairo · commit `11d1ea4c7` · read 2027-01-01T02:07:06Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
-**62 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 4 finished in the last 24h**
+**62 waiting on him · 0 blocked on a system · 0 queued with nobody on them · 5 finished in the last 24h**
 
 **6 row(s) carry no next action and no reason — they are a worry, not a job. Fix or close them.**
 
@@ -68,14 +68,14 @@ Each row carries the question. Nothing here moves without his word.
 | One source of truth: the same number in the sheet, Supabase, the site, the map and the inventory | His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. | data-core | 10d 0h | his decision — His condition for retiring the old workbook is that the five counts match. He has to accept the proof before the workbook is retired. |
 | Lead reminders working again, and the 37,201 duplicates decided | 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. | automation | 10d 0h | his decision — 37,201 duplicate Auto-timer rows: archive them (the never-delete rule allows archive, not delete) or keep them? One word from him and it is done. |
 | One shared Drive folder as our working space, Gmail reconnected | Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. | data-core | 10d 0h | his decision — Gmail access is revoked and only he can reconnect it. One click in the console unblocks the rest. |
-| Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0 | A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code. | automation | 4d 0h | load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed |
-| /employees and /ar/employees render unstyled | A developer must apply these changes to the two files, run tests, and commit the updates to the repository. | automation | 4d 0h | import career.css - fix merged |
-| Intermittent 503 on /api/listings | a developer must apply | automation | 4d 0h | partly fixed; still about 1 in 30 |
-| The unit page answers 200 with a body that says not found | A developer must apply the code change to the repository, run tests, and deploy the updated service. | automation | 4d 0h | answer 503 instead of 200 when the unit cannot be served |
-| /explore and /cairo-plaza and their Arabic twins die on the error boundary when the device has no WebGL | A person must review and merge PR #452 for /cairo-plaza and deploy the updated code. | automation | 4d 0h | gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR |
-| /client is publicly reachable with no auth and serves an internal client-acquisition dashboard | an owner must review, approve, and apply the authentication changes to the codebase. | automation | 4d 0h | put it behind auth - not fixed, needs an owner decision |
-| Expired Black Friday banner and navbar pill are still live | A person must create the PR in the code repository, add the code deletions, and merge/deploy it. | automation | 4d 0h | removed in a PR, not yet deployed |
-| The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head | A person must merge PR #1544. | automation | 4d 0h | fixed in PR #1544 |
+| Arabic home page renders blank below the hero: 52 of 54 .rv wrappers sit at opacity 0 | A developer must apply this change, commit it to PR #1543, merge the PR, and deploy the updated code. | automation | 4d 1h | load quiet-system.css in app/ar/layout.tsx - fix in PR #1543, not yet deployed |
+| /employees and /ar/employees render unstyled | A developer must apply these changes to the two files, run tests, and commit the updates to the repository. | automation | 4d 1h | import career.css - fix merged |
+| Intermittent 503 on /api/listings | a developer must apply | automation | 4d 1h | partly fixed; still about 1 in 30 |
+| The unit page answers 200 with a body that says not found | A developer must apply the code change to the repository, run tests, and deploy the updated service. | automation | 4d 1h | answer 503 instead of 200 when the unit cannot be served |
+| /explore and /cairo-plaza and their Arabic twins die on the error boundary when the device has no WebGL | A person must review and merge PR #452 for /cairo-plaza and deploy the updated code. | automation | 4d 1h | gate the 3D scene on WebGL capability - /explore gate merged, /cairo-plaza gate in PR |
+| /client is publicly reachable with no auth and serves an internal client-acquisition dashboard | an owner must review, approve, and apply the authentication changes to the codebase. | automation | 4d 1h | put it behind auth - not fixed, needs an owner decision |
+| Expired Black Friday banner and navbar pill are still live | A person must create the PR in the code repository, add the code deletions, and merge/deploy it. | automation | 4d 1h | removed in a PR, not yet deployed |
+| The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head | A person must merge PR #1544. | automation | 4d 1h | fixed in PR #1544 |
 
 ## 2. Blocked on a system
 
@@ -95,6 +95,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
+| production-smoke | automation | 8m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53072664780 |
 | job-liveness | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53061038374 |
 | protection-check has failed twice in a row | automation | 20h | The job's newest run succeeded at 2026-12-31T05:32:19.413+00:00 (run c534b219-0703-4767-98d9-e9069b802f9c), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T05:45:58.998Z. |
 | inventory-snapshot has failed twice in a row | data-core | 21h | The job's newest run succeeded at 2026-12-31T04:16:28.957+00:00 (run 48a27db0-7147-4e7a-a3c2-33a2526867a3), after the failure this row was opened for. Checked by the queue ingest at 2026-12-31T04:31:01.747Z. |
@@ -118,34 +119,34 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 4m ago | skipped | — |
-| work-queue | 4m ago | skipped | — |
-| tasks-reminders | 4m ago | skipped | — |
-| staleness-guard | 19m ago | success | — |
-| llm-catalog-refresh | 23m ago | success | — |
-| check-availability-sla | 24m ago | skipped | — |
-| lead-timers | 24m ago | skipped | — |
-| production-smoke | 26m ago | failed | the job reported failure with no cause |
+| lead-timers | 0m ago | skipped | — |
+| job-liveness | 1m ago | success | — |
+| ingest-tiers | 1m ago | handed_off | — |
+| queue-executor | 6m ago | skipped | — |
+| work-queue | 6m ago | skipped | — |
+| tasks-reminders | 6m ago | skipped | — |
+| production-smoke | 8m ago | success | — |
+| staleness-guard | 36m ago | success | — |
+| llm-catalog-refresh | 40m ago | success | — |
+| check-availability-sla | 41m ago | skipped | — |
 | expire-photo-requests | 1h ago | skipped | — |
 | research-sweep | 1h ago | skipped | — |
-| job-liveness | 1h ago | success | — |
 | expire-reservations | 1h ago | skipped | — |
 | maintenance | 1h ago | success | — |
 | origin-503-watch | 5h ago | success | — |
 | client-followup | 8h ago | success | — |
 | whatsapp-dispatch | 8h ago | skipped | — |
-| stack-health | 10h ago | success | — |
-| agent-fleet | 10h ago | failed | the job reported failure with no cause |
+| stack-health | 11h ago | success | — |
+| agent-fleet | 11h ago | failed | the job reported failure with no cause |
 | protection-check | 11h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 11h ago | success | — |
 | inventory-snapshot | 12h ago | success | — |
 | catalogue-integrity | 13h ago | success | — |
-| docs-rag-eval | 13h ago | success | — |
-| ingest-tiers | 15h ago | success | — |
+| docs-rag-eval | 14h ago | success | — |
 | sync-leads | 15h ago | success | — |
 | client-matches | 19h ago | skipped | — |
 | sync-listings | 19h ago | skipped | — |
-| brain-brief | 19h ago | success | — |
+| brain-brief | 20h ago | success | — |
 | memory-consolidation | 22h ago | success | — |
 | inventory-sync | 22h ago | success | — |
 
@@ -180,6 +181,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 123 rows |
-| automation_runs | ok | 30 jobs, window back to 2026-12-30T11:31:00.56+00:00 |
+| automation_runs | ok | 30 jobs, window back to 2026-12-30T12:00:59.494+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 50 decisions in 50 file(s) |
