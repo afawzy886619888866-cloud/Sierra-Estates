@@ -243,7 +243,12 @@ describe('classifyLedger — the allowlist is a decision, not a hole', () => {
   // both CHECKs and the listings foreign key, RLS on with both staff policies,
   // plus whatsapp_station_groups with its four seeded rows and
   // match_waiting_list_gemini. The live shape is the file's shape.
-  it('the shipped allowlist names exactly the four reviewed files', () => {
+  // Five since 2027-01-01. The fifth is 167's header-only drift (commit 243c2f6d
+  // corrected "Migration 166" to "Migration 167" after the file had been applied,
+  // and deploy run 53157743966 refused it, correctly). The list is a decision, so
+  // this assertion is the place a new decision has to be written down: changing
+  // the file without changing this test fails here, on purpose.
+  it('the shipped allowlist names exactly the five reviewed files', () => {
     const listed = fs
       .readFileSync(path.join(MIGRATIONS, '.ledger-drift-accepted'), 'utf8')
       .split(/\r?\n/)
@@ -254,6 +259,7 @@ describe('classifyLedger — the allowlist is a decision, not a hole', () => {
       '20261101_041_close_view_rls_bypass_and_pii_columns.sql',
       '20261120_052_listing_waiting_list.sql',
       '20261221_095_patch_rpc_sync_columns.sql',
+      '20261231_167_broker_source_cannot_publish.sql',
     ]);
   });
 });
