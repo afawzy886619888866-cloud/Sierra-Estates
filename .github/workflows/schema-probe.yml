@@ -37,6 +37,7 @@ on:
           - snapshot_ledger
           - source_policy
           - source_values
+          - job_ledger
 
 permissions:
   contents: read
@@ -163,6 +164,25 @@ jobs:
               count api_predicate_with_pin "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null"
               count api_predicate_with_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&photo_count=gt.0"
               count api_predicate_with_pin_and_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null&photo_count=gt.0"
+              ;;
+            job_ledger)
+              # 2026-12-31/2027-01-01. expire-reservations has not recorded a
+              # success since 23 Dec while its row appears every night at 02:10Z,
+              # so the staleness guard calls it silent. This prints the newest
+              # ledger rows for the job with their status and error text, which is
+              # what the guard reads and what the run said when it failed.
+              echo -n "job_last_runs="
+              curl -sS --max-time 30 \
+                "${SUPABASE_URL}/rest/v1/job_last_runs?job=eq.expire-reservations" \
+                -H "apikey: ${SUPABASE_SECRET_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" || echo "unavailable"
+              echo
+              echo -n "newest_rows="
+              curl -sS --max-time 30 \
+                "${SUPABASE_URL}/rest/v1/automation_runs?job=eq.expire-reservations&select=status,trigger_source,started_at,error&order=started_at.desc&limit=6" \
+                -H "apikey: ${SUPABASE_SECRET_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}" || echo "unavailable"
+              echo
               ;;
             source_values)
               # 2026-12-31. The source allowlist refuses anything it has not
