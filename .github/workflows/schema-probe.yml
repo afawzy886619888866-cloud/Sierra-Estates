@@ -39,6 +39,7 @@ on:
           - source_values
           - job_ledger
           - job_status_counts
+          - smoke_allowlist
 
 permissions:
   contents: read
@@ -165,6 +166,17 @@ jobs:
               count api_predicate_with_pin "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null"
               count api_predicate_with_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&photo_count=gt.0"
               count api_predicate_with_pin_and_photo "status=in.(active,available)&publish_status=eq.PUBLISHABLE&latitude=not.is.null&longitude=not.is.null&photo_count=gt.0"
+              ;;
+            smoke_allowlist)
+              # The rows the smoke gate calls suspicious, by id: sale under
+              # 100,000 EGP, publishable and on the market. The allowlist in
+              # scripts/ops/sierra names rows by id, so this is what says
+              # whether those ids are still the live ones.
+              curl -sS --max-time 45 \
+                "${SUPABASE_URL}/rest/v1/listings?select=id,title,price,area_sqm,deal_type,status,publish_status&status=in.(active,available)&publish_status=eq.PUBLISHABLE&or=(deal_type.neq.rent,deal_type.is.null)&price=gt.0&price=lt.100000&order=price.asc&limit=25" \
+                -H "apikey: ${SUPABASE_SECRET_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_SECRET_KEY}"
+              echo
               ;;
             job_status_counts)
               # Seven days of the ledger per job, for the jobs the staleness
