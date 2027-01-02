@@ -1,7 +1,15 @@
 import { NextResponse } from 'next/server';
 import { getOpenClawGatewayConfig } from '@/lib/server/openclaw';
+import { requireStaffOrServiceKey } from '@/lib/server/route-guard';
 
 export async function POST(req: Request) {
+  // STAFF OR A SERVICE KEY (2027-01-02). This sends the caller's text to the
+  // project's model gateway with the server's own token. Until now it did so
+  // for anyone who asked, with no limit: an open proxy onto the project's AI
+  // spend. No page calls it.
+  const denied = await requireStaffOrServiceKey(req);
+  if (denied) return denied;
+
   try {
     const { text } = await req.json();
     if (!text) return NextResponse.json({ error: 'Missing text' }, { status: 400 });
