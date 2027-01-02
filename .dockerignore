@@ -1,0 +1,16 @@
+# Docker builds whose context is the repository root (the WhatsApp gateway in
+# infra/docker-compose.rag-station.yml and infra/aws/whatsapp-station). Without
+# this, `COPY apps/agents/whatsapp-multi-session/ ./` would drag a host
+# node_modules and a live whatsapp-auth session into the image.
+.git
+.gitignore
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+**/coverage
+**/whatsapp-auth
+**/.state
+**/*.log
+.env
+.env.*

@@ -34,12 +34,14 @@ services:
   # ───────────────────────────────────────────────────────────────────────────
   gateway:
     build:
-      # The gateway image is built from its own directory, which is what its
-      # Dockerfile expects (COPY package.json, COPY . ., CMD node worker.js).
-      # Pointing the context at the repo root builds an image with no worker.js
-      # in it, and the container exits on start.
-      context: ../../../apps/agents/whatsapp-multi-session
-      dockerfile: Dockerfile
+      # The context is the REPOSITORY ROOT, not the app directory, and that is
+      # load-bearing: the gateway's harvester writes owner_phone and calls the
+      # one phone rule (workflows/lib/phone-utils.js), which lives outside this
+      # app's directory. The Dockerfile prefixes its COPY paths accordingly and
+      # copies the rule to /app/workflows/lib/phone-utils.js.
+      # The image still runs `node worker.js` from /app, so nothing else moves.
+      context: ../../..
+      dockerfile: apps/agents/whatsapp-multi-session/Dockerfile
     image: sierra-whatsapp-station-gateway:local
     container_name: se-station-gateway
     restart: unless-stopped

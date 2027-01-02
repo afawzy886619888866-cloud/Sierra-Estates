@@ -46,10 +46,20 @@ ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
 
 WORKDIR /app
 
-COPY package.json ./
+# THE BUILD CONTEXT IS THE REPOSITORY ROOT (see the compose files). The gateway
+# needs one file that does not live in this directory — workflows/lib/phone-utils.js,
+# the single phone rule that harvester.js calls — and a build context of this
+# directory cannot reach it. That is why the COPY paths below are prefixed.
+COPY apps/agents/whatsapp-multi-session/package.json ./package.json
 RUN npm install --no-audit --no-fund
 
-COPY . .
+COPY apps/agents/whatsapp-multi-session/ ./
+
+# The one phone rule, at the path harvester.js resolves in the image
+# (/app/workflows/lib/phone-utils.js). Copied, never vendored: the file in the
+# repo stays the only copy, and workflows/__tests__/phone-single-rule.check.cjs
+# fails if this line disappears.
+COPY workflows/lib/phone-utils.js ./workflows/lib/phone-utils.js
 
 EXPOSE 2785
 

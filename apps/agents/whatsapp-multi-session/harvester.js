@@ -25,6 +25,40 @@ try {
   resolveCanonicalCompound = null;
 }
 
+/**
+ * THE phone rule — workflows/lib/phone-utils.js — and nothing else.
+ *
+ * Two locations, one file: in the repo the module sits at
+ * <repo>/workflows/lib/phone-utils.js (three levels up from this file), and in
+ * the gateway image it sits at /app/workflows/lib/phone-utils.js (one level
+ * down from this file's /app). The Dockerfile copies the same file into the
+ * image; it is not a vendored copy and must not become one.
+ *
+ * There is deliberately no fallback to a local implementation. If the file is
+ * missing the harvester refuses to write owner_phone (fails closed, and says so
+ * on every message) instead of inventing a number, because a bad owner_phone
+ * here becomes a bad number everywhere downstream.
+ */
+function loadPhoneRule() {
+  const candidates = [
+    path.resolve(__dirname, '..', '..', '..', 'workflows', 'lib', 'phone-utils.js'),
+    path.resolve(__dirname, 'workflows', 'lib', 'phone-utils.js'),
+  ];
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate)) return require(candidate);
+    } catch (_) { /* try the next location */ }
+  }
+  return null;
+}
+
+const PHONE_RULE = loadPhoneRule();
+if (!PHONE_RULE) {
+  console.error('[harvester] workflows/lib/phone-utils.js not found: owner_phone will NOT be written for any message');
+}
+const normalizePhone = (raw) => (PHONE_RULE ? PHONE_RULE.normalizePhone(raw) : null);
+const normalizePhoneLoose = (raw) => (PHONE_RULE ? PHONE_RULE.normalizePhoneLoose(raw) : null);
+
 function formatCairoDate(d = new Date()) {
   try {
     return new Intl.DateTimeFormat('en-CA', {
@@ -38,31 +72,24 @@ function formatCairoDate(d = new Date()) {
   }
 }
 
+/**
+ * The owner number this harvester writes (owner_phone). A NORMALISER, and the
+ * rule is the only implementation: canonical Egyptian mobile, or null. A value
+ * this refuses is not written as an owner_phone.
+ */
 function normalizeEgyptPhoneE164(raw) {
-  if (!raw) return null;
-  let d = String(raw)
-    .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) & 0xf))
-    .replace(/@.*$/, '')
-    .replace(/\D/g, '');
-  if (!d) return null;
-  if (d.startsWith('0020') && d.length === 14) d = d.slice(4);
-  else if (d.startsWith('20') && d.length === 12) d = d.slice(2);
-  if (d.startsWith('0') && d.length === 11 && /^01[0125]/.test(d)) return `+20${d.slice(1)}`;
-  if (d.length === 10 && /^1[0125]/.test(d)) return `+20${d}`;
-  return null;
+  const canonical = normalizePhone(raw);
+  return canonical ? `+${canonical}` : null;
 }
 
+/**
+ * A Dubai-context contact number. Kept because those listings are real, and
+ * deliberately returned in the rule's LOOSE (matching-only) form: it is not a
+ * number this business may dial — the strict rule refuses every non-Egyptian
+ * number — so it must never reach a send path. Display and matching only.
+ */
 function normalizeUaePhoneE164(raw) {
-  if (!raw) return null;
-  let d = String(raw)
-    .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) & 0xf))
-    .replace(/@.*$/, '')
-    .replace(/\D/g, '');
-  if (!d) return null;
-  if (d.startsWith('00971')) d = d.slice(2);
-  if (d.startsWith('971') && d.length >= 11 && d.length <= 12) return `+${d}`;
-  if (d.startsWith('05') && d.length === 10) return `+971${d.slice(1)}`;
-  return null;
+  return normalizePhoneLoose(raw);
 }
 
 function isDubaiContext(text, groupName = '') {
