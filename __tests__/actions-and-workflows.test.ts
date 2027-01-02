@@ -147,7 +147,28 @@ describe('GitHub Actions & CI/CD Workflows Test Suite', () => {
       // And the duplicate skip is only taken when the Worker itself agrees it
       // serves that sha, so a record written before the fix cannot block a
       // real commit either.
-      expect(deploy).toContain('production serves ${SERVED} (per /api/version)');
+      //
+      // 2027-01-02: that comparison moved into
+      // scripts/deploy/already-deployed.mjs, and the direction of the
+      // unreadable case was reversed. The gate used to skip when /api/version
+      // could not be read ("skipping as before"), so the one case the check
+      // exists for was the one case it passed: the deploy that should have run
+      // quietly did not, and the run stayed green. Unreadable is a deploy now.
+      // Both halves are asserted, so neither can come back: the workflow must
+      // call the script and skip only on DECISION=skip, and the script must
+      // treat an unreadable answer as a deploy.
+      expect(deploy).toContain('scripts/deploy/already-deployed.mjs');
+      expect(deploy).toContain("grep -qx 'DECISION=skip'");
+      // The inversion itself, structurally rather than by comment text: an
+      // empty read of the served sha must never reach an already-deployed skip.
+      expect(deploy).not.toMatch(/if \[ -z "\$\{SERVED\}" \][\s\S]{0,400}skip_reason=already-deployed/);
+      const decision = fs.readFileSync(
+        path.join(ROOT_DIR, 'scripts', 'deploy', 'already-deployed.mjs'),
+        'utf-8',
+      );
+      expect(decision).toContain("version-unreadable");
+      expect(decision).toContain("'no-successful-deployment-record'");
+      expect(decision).toContain("decision: 'deploy'");
     });
 
     it('a production deploy that does not run must not read as a successful run', () => {
