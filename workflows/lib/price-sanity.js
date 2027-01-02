@@ -127,8 +127,63 @@ function priceGateAction({ verdict, isLive, priceChanged, sweepExisting = false 
   return 'list';
 }
 
+
+/**
+ * The deal-type bands: a price that cannot belong to the deal it sits on
+ * (2027-01-02, R33).
+ *
+ * The failure this exists for: five Mivida apartments were live as SALES at
+ * 60,000-120,000 EGP for 148-208 sqm - 288 to 649 EGP per sqm against a 54,622
+ * median - and the price-per-sqm ceiling above never fires on them, because a
+ * tiny price is not an impossible price per square metre. They are monthly
+ * rents on sale rows, and every public surface served them as "For Sale".
+ *
+ * The same three numbers the writer has used since 2026-12-23 (and that
+ * packages/db/lib/price-sanity.ts declares for the write path):
+ *   - a SALE below SALE_FLOOR_EGP is a monthly rent written into a sale row
+ *   - a RENT above RENT_CEILING_EGP is a sale price written into a rent row
+ *   - a RENT below RENT_FLOOR_EGP is a number that was read wrong
+ *
+ * The two declarations are kept equal by __tests__/price-sanity.test.ts; a
+ * reader and a writer that disagree about what is impossible is worse than one
+ * of them being wrong.
+ */
+const SALE_FLOOR_EGP = 500_000;
+const RENT_CEILING_EGP = 400_000;
+const RENT_FLOOR_EGP = 1_000;
+
+/** Fold the mode as the doors spell it to sale or rent. */
+function modeOf(row = {}) {
+  const raw = String(row.dealType ?? row.deal_type ?? row.mode ?? '').trim().toLowerCase();
+  if (!raw) return null;
+  if (['sale', 'resale', 'بيع', 'sale '].includes(raw)) return 'sale';
+  if (['rent', 'rental', 'إيجار', 'ايجار', 'للإيجار'].includes(raw)) return 'rent';
+  return null;
+}
+
+/**
+ * The reason this row's price cannot belong to its deal type, or null.
+ * A row whose mode is neither sale nor rent is left alone: this rule knows only
+ * the two shapes the failure came from.
+ */
+function dealTypeBandProblem(row = {}) {
+  const mode = modeOf(row);
+  if (!mode) return null;
+  const price = Number(String(row.price ?? '').replace(/[^\d.-]/g, ''));
+  if (!Number.isFinite(price) || price <= 0) return null;
+  if (mode === 'sale' && price < SALE_FLOOR_EGP) return 'rent_band_on_sale_row';
+  if (mode === 'rent' && price < RENT_FLOOR_EGP) return 'rent_below_floor';
+  if (mode === 'rent' && price > RENT_CEILING_EGP) return 'sale_price_on_rent_row';
+  return null;
+}
+
 module.exports = {
   MAX_PRICE_PER_SQM_EGP,
+  SALE_FLOOR_EGP,
+  RENT_CEILING_EGP,
+  RENT_FLOOR_EGP,
+  modeOf,
+  dealTypeBandProblem,
   MARKET_MEDIAN_PRICE_PER_SQM_EGP,
   evaluatePriceSanity,
   buildGateHistoryEntry,

@@ -17,10 +17,11 @@ import 'server-only';
 import {
   MAX_PRICE_PER_SQM_EGP,
   evaluatePriceSanity,
+  dealTypeBandProblem,
 } from '../../../../workflows/lib/price-sanity.js';
 import { RENT_FLOOR_EGP, isRentBelowFloor } from '@/lib/inventory/rent-floor';
 
-export { MAX_PRICE_PER_SQM_EGP, evaluatePriceSanity };
+export { MAX_PRICE_PER_SQM_EGP, evaluatePriceSanity, dealTypeBandProblem };
 export { RENT_FLOOR_EGP, isRentBelowFloor };
 
 /** What the rule says about one row, as the read paths consume it. */
@@ -62,5 +63,11 @@ export function isPriceRefused(row: {
   priceCurrency?: unknown;
   price_currency?: unknown;
 }): boolean {
-  return isPriceImpossible(row) || isRentBelowFloor(row);
+  // THE DEAL-TYPE BANDS JOIN THE NUMBER RULES (2027-01-02). A price that cannot
+  // belong to its deal type is as impossible as a price that cannot belong to
+  // its area, and until now nothing on a public read path tested it: five
+  // Mivida apartments at 60,000-120,000 EGP were served as "For Sale" because a
+  // tiny sale price is not an impossible price per square metre. The writer has
+  // refused that shape since 2026-12-23; the readers did not.
+  return isPriceImpossible(row) || isRentBelowFloor(row) || dealTypeBandProblem(row) !== null;
 }

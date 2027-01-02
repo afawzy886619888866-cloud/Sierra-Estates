@@ -309,11 +309,27 @@ function parsePriceEgp(rawText, fallbackPrice = 0) {
   }
 
   // 3. Explicit comma-formatted large numbers (e.g., 40,000,000 or 6,200,000 or 50,000)
-  const commaNums = [...t.matchAll(/\b(\d{1,3}(?:,\d{3})+)\b/g)]
-    .map((m) => parseInt(m[1].replace(/,/g, ''), 10))
-    .filter((n) => n >= 8_000 && n <= 500_000_000);
-  if (commaNums.length > 0) {
-    return Math.max(...commaNums);
+  //
+  // THE FIRST PRICE THE AD TIES TO A PRICE WORD, NOT THE BIGGEST NUMBER (2027-01-02).
+  // This used to return Math.max(...commaNums). A rent ad that mentions the rent
+  // and any larger figure - a deposit, the owner's sale expectation, a second
+  // unit - came back with the larger number, and inferDealType then read that
+  // number as a sale price. That is how a 70,000/month villa became a
+  // 70,000,000 sale. A number that follows a price/rent keyword is the price;
+  // the largest number in a message is not.
+  const commaCandidates = [...t.matchAll(/(\d{1,3}(?:,\d{3})+)/g)]
+    .map((m) => ({
+      value: parseInt(m[1].replace(/,/g, ''), 10),
+      context: t.slice(Math.max(0, (m.index || 0) - 25), m.index || 0),
+    }))
+    .filter((c) => c.value >= 8_000 && c.value <= 500_000_000);
+  if (commaCandidates.length > 0) {
+    const priceWord = /السعر|الإيجار|الايجار|إيجار|ايجار|شهري|ايجار|price|rent|monthly|per\s*month/i;
+    const tied = commaCandidates.filter((c) => priceWord.test(c.context));
+    if (tied.length > 0) return tied[0].value;
+    return commaCandidates.length === 1
+      ? commaCandidates[0].value
+      : Math.max(...commaCandidates.map((c) => c.value));
   }
 
   // 4. Explicit K / الف (e.g., Price: 50 k, 100K, 50 الف)
@@ -458,10 +474,18 @@ function extractRefCode(rawText, prefix, idx) {
 }
 
 function inferDealType(priceEgp, rawText, fallbackDealType = '') {
-  if (priceEgp > 400_000) return 'Resale';
-  if (priceEgp > 0 && priceEgp <= 400_000) return 'Rent';
+  // THE AD'S OWN WORDS DECIDE; THE NUMBER ONLY BREAKS A TIE (2027-01-02).
+  // This used to read `if (priceEgp > 400_000) return 'Resale'` first, so the
+  // deal type was a function of the price alone. Two failures followed from
+  // that: any misread price above 400,000 turned a rent into a sale (REH-S-2245,
+  // 70,000/month stored as a 70,000,000 sale), and every genuine rent above
+  // 400,000 EGP a month - a large furnished villa - was stored as a sale too.
   const t = `${rawText || ''} ${fallbackDealType || ''}`;
-  if (/للإيجار|للايجار|ايجار|إيجار|شهري|مفروش|for\s*rent|\brent\b|monthly/i.test(t)) return 'Rent';
+  const saysRent = /للإيجار|للايجار|ايجار|إيجار|شهري|مفروش|for\s*rent|\brent\b|monthly|per\s*month/i.test(t);
+  const saysSale = /للبيع|\bبيع\b|تمليك|resale|for\s*sale|\bsale\b/i.test(t);
+  if (saysRent && !saysSale) return 'Rent';
+  if (saysSale && !saysRent) return 'Resale';
+  if (priceEgp > 0 && priceEgp <= 400_000) return 'Rent';
   return 'Resale';
 }
 
