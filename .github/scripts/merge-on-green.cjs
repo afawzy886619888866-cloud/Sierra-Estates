@@ -79,6 +79,12 @@ const CUSTOMER_SURFACE = [
   'apps/sierra-estates-realty/lib/server/public-listing-count.ts',
   'apps/sierra-estates-realty/lib/server/public-listing-detail.ts',
   'apps/sierra-estates-realty/lib/realtime/listings-realtime-logic.ts',
+  // the storefront snapshot publisher. The daily job writes what /api/inventory
+  // serves, so a change here changes what a visitor is shown. It was missing
+  // from this list until 2027-01-02: a branch that would have let the job
+  // publish below its own floor was one ready pull request from merging
+  // unasked (#1809 was closed by the owner's decision instead).
+  'scripts/inventory/snapshot-to-kv.mts',
 ];
 
 const isCustomerSurface = (file) =>

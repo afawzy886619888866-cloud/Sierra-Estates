@@ -163,6 +163,8 @@ describe('customer-facing changes do not auto-merge', () => {
         expect(customerSurfaceHits(['apps/sierra-estates-realty/app/tokens/colors.css'])).toHaveLength(1);
         expect(customerSurfaceHits(['apps/sierra-estates-realty/lib/inventory/public-surface.ts'])).toHaveLength(1);
         expect(customerSurfaceHits(['apps/sierra-estates-realty/lib/server/properties-query.ts'])).toHaveLength(1);
+        // the job that writes the storefront snapshot (2027-01-02)
+        expect(customerSurfaceHits(['scripts/inventory/snapshot-to-kv.mts'])).toHaveLength(1);
         // The public pages that sit at the top of the tree, not inside (site).
         for (const route of ['explore', 'atlas', 'cairo-plaza', 'client', 'careers-media', 'u']) {
             expect(customerSurfaceHits([`apps/sierra-estates-realty/app/(en)/${route}/page.tsx`])).toHaveLength(1);
