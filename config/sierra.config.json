@@ -49,7 +49,8 @@
   "retiredSha256": {
     "_comment": "SHA-256 digests of retired workbook IDs, tab GIDs, and closed Supabase project refs so runtime loaders refuse them without storing raw banned strings in tracked files.",
     "workbookIds": [
-      "e6cc07fbba61959abc6e82fe1b5ab6a2d2d463bb7a3020342ad2eb62cc11f6da"
+      "e6cc07fbba61959abc6e82fe1b5ab6a2d2d463bb7a3020342ad2eb62cc11f6da",
+      "dba45ed4f54ba72f2040a3ba3aad2dc23a63fc5af388a1468e97c9c20ec9203b"
     ],
     "tabGids": [
       "0ca89c96c823a5f395342104f40bfed209c20c8816d189da404748ded6fa5bc9",
