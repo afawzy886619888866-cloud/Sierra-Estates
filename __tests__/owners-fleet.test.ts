@@ -31,7 +31,7 @@ import {
 import { JOBS, findJob, listJobs } from '../ops/owners/jobs/index.mjs';
 
 const ROOT = path.resolve(__dirname, '..');
-const API_DIR = path.join(ROOT, 'apps', 'sierra-estates-realty', 'app', 'api');
+const API_DIR = path.join(ROOT, 'apps', 'sierra-estates-realty', 'app', '(en)', 'api');
 
 const roster = loadRoster(ROOT);
 

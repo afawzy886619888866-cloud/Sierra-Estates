@@ -21,7 +21,7 @@
  *   0. Primary "Run" button handler: select "run" or "runSierraEstatesEngine"
  *      and click "Run ▶" — audits all sheets, outputs detailed execution logs.
  *   1. Preserved & Enhanced Owner Outreach Write-Back Endpoint (doGet & doPost).
- *      - Secret: SE_OUTREACH_SECRET_2026_CAIRO
+ *      - Secret: the Script Property SIERRA_SECRET_KEY (never a literal in this file)
  *      - Updates «تاريخ اخر تواصل» / Last Action Date matched by clean mobile.
  *   2. Famous Canonical Compound Unification (e.g. CFC, كايرو فيستيفال -> Cairo Festival City).
  *   3. 400,000 EGP Rent Ceiling Guard (Rent <= 400k | Resale = Millions).
@@ -35,10 +35,45 @@
  * ============================================================================
  */
 
+// ── OUTREACH SECRET: A SCRIPT PROPERTY, NEVER A LITERAL (owner ruling, 2026-12-31)
+//
+// This file used to carry the shared secret as a constant, and it is copied into
+// public repositories and pasted between Apps Script projects - so the secret
+// was published with it. It now comes only from the Script Property
+// SIERRA_SECRET_KEY (Project Settings > Script Properties), and when that
+// property is empty the endpoint refuses every request with a message naming
+// the property instead of throwing something nobody can act on.
+//
+// ORDER WHEN YOU DEPLOY THIS FILE: set SIERRA_SECRET_KEY to the CURRENT value
+// first, then paste this file, then rotate the value. Pasting first leaves the
+// endpoint refusing requests until the property exists.
+const OUTREACH_SECRET_PROPERTY = "SIERRA_SECRET_KEY";
+
+function outreachSecret_() {
+  try {
+    var value = PropertiesService.getScriptProperties().getProperty(OUTREACH_SECRET_PROPERTY);
+    return (value || "").trim();
+  } catch (err) {
+    return "";
+  }
+}
+
+/** The refusal a caller gets when the property is missing: it names what to set. */
+function outreachNotConfigured_() {
+  return {
+    ok: false,
+    error: "not_configured",
+    message:
+      "The outreach secret is not configured on this script. Set the Script Property " +
+      OUTREACH_SECRET_PROPERTY +
+      " (Project Settings > Script Properties) to the shared value, then send the request again."
+  };
+}
+
 // Core Configuration
 const CONFIG = {
   SPREADSHEET_ID: "1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY",
-  OUTREACH_SECRET: "SE_OUTREACH_SECRET_2026_CAIRO",
+  OUTREACH_SECRET: outreachSecret_(),
   TARGET_GID: 1734301610, // King Master Master_Inventory GID
   DATE_COL_NAME: "تاريخ اخر تواصل",
   PRICE_RENT_MAX: 400000, // 400k EGP ceiling for Rent
@@ -406,8 +441,15 @@ function doPost(e) {
     const rawData = e.postData.contents || "{}";
     const payload = JSON.parse(rawData);
 
-    // Validate Secret
-    if (!payload.secret || payload.secret !== CONFIG.OUTREACH_SECRET) {
+    // Validate Secret. Fails closed when the Script Property is not set, and
+    // says which property to set - the message is the only help whoever hits
+    // this at an awkward moment will get.
+    var expectedSecret = outreachSecret_();
+    if (!expectedSecret) {
+      return ContentService.createTextOutput(JSON.stringify(outreachNotConfigured_()))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    if (!payload.secret || payload.secret !== expectedSecret) {
       return ContentService.createTextOutput(JSON.stringify({
         ok: false,
         error: "unauthorized"
@@ -812,7 +854,7 @@ function showBotGuidanceDialog() {
       "<p>Send JSON POST to this script's Web App URL:</p>" +
       "<pre style='background:#0F172A;color:#38BDF8;padding:12px;border-radius:6px;font-size:11px;'>" +
       JSON.stringify({
-        "secret": "SE_OUTREACH_SECRET_2026_CAIRO",
+        "secret": "<your SIERRA_SECRET_KEY value>",
         "mobile": "01022844661",
         "compound": "cfc",
         "deal_type": "Rent",

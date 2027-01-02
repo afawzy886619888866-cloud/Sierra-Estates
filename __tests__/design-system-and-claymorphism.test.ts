@@ -9,7 +9,7 @@ import * as path from 'path';
  */
 describe('Design System, Claymorphism & Visual Tokens Test Suite', () => {
   const REALTY_APP_DIR = path.resolve(__dirname, '..', 'apps', 'sierra-estates-realty');
-  const ADMIN_CSS_PATH = path.join(REALTY_APP_DIR, 'app', 'admin', 'admin-portal.css');
+  const ADMIN_CSS_PATH = path.join(REALTY_APP_DIR, 'app', '(en)', 'admin', 'admin-portal.css');
   const SITE_REFINEMENTS_CSS_PATH = path.join(REALTY_APP_DIR, 'app', 'site-styles', 'site-refinements.css');
 
   describe('Admin Portal — Tactile Claymorphism Tokens', () => {

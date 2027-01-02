@@ -18,7 +18,22 @@ name: Auto-merge on green
 # satisfied, which is the same gate auto-merge used.
 #
 # It does not merge drafts, and it does not merge a pull request whose base is
-# not main.
+# not main. DO NOT REMOVE EITHER OF THOSE TWO: the draft rule is how a change
+# that needs the owner's word waits for it without anyone remembering to hold it.
+#
+# CUSTOMER-FACING SURFACE WAITS FOR THE OWNER (2026-12-31). The owner ruled that
+# anything changing what a customer or an owner sees waits for his word, and this
+# workflow was shipping exactly that kind of change unattended: it merged a route
+# change to main at 10:10Z while the person who had asked for a preview was still
+# reading it. So the script now reads the diff and refuses to merge a pull
+# request that touches the routes, the components they render, the design tokens
+# and stylesheet layers, the publish gate or the public inventory read paths. It
+# leaves the pull request open with a comment naming the file that stopped it.
+# Repairs, CI, docs, tests and internal libs still merge on green: the rule is
+# about what the change reaches, not about slowing the loop down.
+#
+# The path list lives in .github/scripts/merge-on-green.cjs as CUSTOMER_SURFACE,
+# next to the rule it implements, because a list in two places drifts.
 
 on:
   # Both workflows that carry a required context, so whichever finishes last is

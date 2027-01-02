@@ -17,8 +17,22 @@
  *   - the two directories disagree: a root file with no app mirror, or a mirror
  *     with no root file.
  *
- * It prints the highest number in use and the next free one, which is the only
- * number anyone should pick.
+ * It prints the highest number in use and the next free one.
+ *
+ * KNOWN GAP (2026-12-31): that "next free" is computed from the two migration
+ * directories and this ledger, and NEITHER CAN SEE A NUMBER CLAIMED BY A PULL
+ * REQUEST THAT HAS NOT MERGED. On 31 Dec two lanes both took 167 — this script
+ * was green on both branches, and the collision only showed up when the second
+ * one merged. It happened again the same day with 168.
+ *
+ * So the printed suggestion is a hint, not the number. The authority is the
+ * live ledger in the production database:
+ *
+ *   select name from public.schema_migrations order by name desc limit 5;
+ *
+ * Read that before picking, then add the row here in the same commit as the
+ * file. Do not "fix" this by trusting the folder harder: the folder was right
+ * on both branches and the number was still taken.
  */
 import fs from 'node:fs';
 import path from 'node:path';

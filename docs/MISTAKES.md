@@ -246,6 +246,7 @@ The six below are the failure that earned R52 to R61. Five were found by a faili
 **What happened:** The inventory snapshot job failed every night for three nights. It read the whole publish-gated table, then refused to publish because the photographed pool counted 75 units against a floor of 100. The only line a person saw was `only 75 units have a photo (< 100) - refusing to publish a storefront that thin`. The site kept serving the 28 Dec snapshot, 181 units, the whole time.
 **Found by:** The failing run, and a person reading it who could not answer "which rule emptied the catalogue" from the sentence.
 **Root cause:** `scripts/inventory/snapshot-to-kv.mts` threw the refusal at line 512 and printed the breakdown - rows read, units without a photo, `droppedByRule`, `undatedServed` - at line 519. The failing path never reached the line that explains the failure.
+**Resolved, 2026-12-31.** The photographed pool really was 86: the 03:21 master-sheet sync was erasing unit photos, so the count that gated the publish was true and the floor was right. `2bab29747` (#1810) made the sync read both phone columns and never erase a number; the catalogue went 75 to 139 and the floor passed on its own, then to 218 by 13:12. PR #1809, which would have turned the floor into a warning, was opened, measured and dropped. The photo predicate was never the fault (entry 27).
 **Rule:** R52. A gate that refuses prints the numbers it compared, on the failing path.
 **Check:** `scripts/guards/r52-refusal-shows-its-numbers.mjs`. It was red on the code as it stood: the refusal did not name `droppedByRule`, and the breakdown printed after the throw. Both fixed here, and the guard is green on the fixed file.
 **Fix:** this commit. The breakdown prints before the gate, and the refusal carries the count, the floor, the number without a photo and the per-rule drops.
@@ -258,7 +259,8 @@ The six below are the failure that earned R52 to R61. Five were found by a faili
 **Root cause:** The photo test is a deny list (`NOT_A_UNIT_PHOTO_HOSTS`, plus a second stock list in `hasPendingPhoto`). A host the site depends on is accepted only because it is absent from two lists and happens to parse as https, so "does the test recognise our host" is a question about two files agreeing, and nothing compared them.
 **Rule:** R53. A photo test names the hosts the site serves from; it is not a list of hosts it is not.
 **Check:** `scripts/guards/r53-photo-hosts-agree.mjs`, written here. Green today, because the test does accept the R2 host; red when that host is added to a deny list, which is the mistake it exists to catch.
-**Fix:** none needed in code. The count of 75 is still being explained in the snapshot lane, and this entry does not claim to explain it.
+**Resolved, 2026-12-31.** The fall was not the test's doing. The 03:21 master-sheet sync was erasing unit photos, the pool was genuinely 86, and `2bab29747` (#1810) restored it: 75 to 139, then 218 by 13:12. A change to the photo rule itself did ride in inside a sync patch the same day - the old rule rejected every non-active `supabase.co` host - and it is live, recorded as a decision in `docs/RECOVERY_BASELINE.md` §4b rather than as a drift. The predicate accepted the R2 host before and after; what was missing was any way to ask it.
+**Fix:** none needed in code.
 
 ### 28. One stale input turned two smoke checks red
 

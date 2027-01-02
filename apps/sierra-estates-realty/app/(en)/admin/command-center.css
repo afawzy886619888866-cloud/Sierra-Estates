@@ -1,0 +1,314 @@
+/* ────────────────────────────────────────────────────────────────────────────
+   SIERRA ESTATES — UNIFIED ADMIN COMMAND CENTER · "Luxury Minimal" theme
+   (Deep Navy #0A192F + Royal Gold #D4AF37).
+
+   Tailwind lives here rather than in app/globals.css — same isolation
+   contract as app/admin/admin-portal.css: the client site's design comes
+   from app/site-styles/*.css and must never receive Tailwind's preflight.
+   Imported only by the command-center pages under app/admin/ (overview,
+   pipeline, properties, leads, bots, applicants) so the legacy Intelligence
+   OS portal keeps its own stylesheet untouched.
+   ──────────────────────────────────────────────────────────────────────────── */
+@import "tailwindcss";
+
+@theme {
+  /* Oceanic Navy — Brand v3.2 surface scale */
+  --color-navy-950: #050D1A;
+  --color-navy-900: #004274;
+  --color-navy-850: #0A2540;
+  --color-navy-800: #0F355E;
+  --color-navy-700: #16487D;
+  --color-navy-600: #1E5C9C;
+  --color-navy-500: #2872BD;
+
+  /* Warm Rose-Gold — Brand v3.2 accent scale */
+  --color-gold-200: #F7C9B3;
+  --color-gold-300: #F0B092;
+  --color-gold-400: #C87D5E;
+  --color-gold-500: #B86649;
+  --color-gold-600: #964E35;
+  --color-gold-700: #753B27;
+
+  /* Semantic & Luminous AI Cyan */
+  --color-emerald-soft: #34D399;
+  --color-ruby-soft: #F87171;
+  --color-azure-soft: #38BDF8;
+
+  --font-sans: 'Inter', 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+}
+
+/* ── Command-center tokens (Brand Identity v3.2) ───────────────────────── */
+:root {
+  --cc-bg: #050D1A;
+  --cc-surface: rgba(0, 66, 116, 0.28);
+  --cc-surface-solid: #004274;
+  --cc-border: rgba(56, 189, 248, 0.20);
+  --cc-border-strong: rgba(240, 176, 146, 0.36);
+  --cc-text: #F5F7FA;
+  --cc-text-dim: #CBD5E1;
+  --cc-text-faint: #94A3B8;
+  --cc-gold: #F0B092;
+  --cc-cyan: #38BDF8;
+  --cc-cta: #C87D5E;
+  --cc-silk: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cc-page-shell {
+  background: var(--cc-bg);
+  color: var(--cc-text);
+}
+
+/* ── Glassmorphism surfaces ────────────────────────────────────────────── */
+.cc-glass {
+  background:
+    linear-gradient(155deg, rgba(10, 26, 76, 0.92) 0%, rgba(7, 22, 58, 0.88) 55%, rgba(5, 19, 62, 0.94) 100%);
+  border: 1px solid var(--cc-border);
+  backdrop-filter: blur(16px) saturate(1.15);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 56px -18px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(255, 255, 255, 0.02) inset;
+}
+
+.cc-glass-raised {
+  background:
+    linear-gradient(155deg, rgba(22, 34, 54, 0.96) 0%, rgba(13, 20, 34, 0.97) 60%, rgba(8, 12, 20, 0.98) 100%);
+  border: 1px solid var(--cc-border-strong);
+  backdrop-filter: blur(20px) saturate(1.2);
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  border-radius: 22px;
+  box-shadow:
+    0 28px 64px -16px rgba(0, 0, 0, 0.9),
+    0 0 32px rgba(212, 175, 55, 0.07);
+}
+
+.cc-glass-hover {
+  transition: transform 280ms var(--cc-silk), border-color 280ms var(--cc-silk),
+    box-shadow 280ms var(--cc-silk);
+}
+
+.cc-glass-hover:hover {
+  transform: translateY(-2px);
+  border-color: var(--cc-border-strong);
+  box-shadow:
+    0 32px 72px -18px rgba(0, 0, 0, 0.92),
+    0 0 36px rgba(212, 175, 55, 0.12);
+}
+
+/* ── Gold typography ───────────────────────────────────────────────────── */
+.cc-gold-text {
+  color: #d4af37;
+}
+
+.cc-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* ── Interactive elements ──────────────────────────────────────────────── */
+.cc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 12px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.55rem 1rem;
+  min-height: 44px;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--cc-silk),
+    color 180ms var(--cc-silk),
+    background-color 180ms var(--cc-silk),
+    border-color 180ms var(--cc-silk),
+    box-shadow 180ms var(--cc-silk);
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.cc-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.cc-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cc-btn-gold {
+  background: linear-gradient(115deg, #ad2d3e, #9b6b10);
+  border-color: rgba(201, 145, 48, 0.8);
+  color: #ffffff;
+}
+
+.cc-btn-gold:hover:not(:disabled) {
+  background: linear-gradient(115deg, #bd3548, #aa7818);
+  border-color: #d3a64e;
+  box-shadow: 0 8px 20px rgba(144, 48, 54, 0.22);
+}
+
+.cc-btn-ghost {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: var(--cc-text-dim);
+}
+
+.cc-btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--cc-text);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.cc-btn-danger {
+  background: rgba(230, 57, 70, 0.12);
+  border-color: rgba(230, 57, 70, 0.4);
+  color: #ff8b95;
+}
+
+.cc-btn-danger:hover:not(:disabled) {
+  background: rgba(230, 57, 70, 0.22);
+}
+
+.cc-input {
+  width: 100%;
+  min-height: 44px;
+  background: rgba(5, 19, 62, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  color: var(--cc-text);
+  font-size: 0.875rem;
+  padding: 0.6rem 0.9rem;
+  transition: border-color 200ms var(--cc-silk), box-shadow 200ms var(--cc-silk);
+}
+
+.cc-input::placeholder {
+  color: var(--cc-text-faint);
+}
+
+.cc-input:focus {
+  outline: none;
+  border-color: rgba(212, 175, 55, 0.55);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.12);
+}
+
+select.cc-input option {
+  background: #0a192f;
+  color: var(--cc-text);
+}
+
+/* ── Scrollbars (long lists) ──────────────────────────────────────────── */
+.cc-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.cc-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.cc-scroll::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.22);
+  border-radius: 8px;
+}
+
+.cc-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.4);
+}
+
+/* ── Pipeline stage tones (lib/crm-stages.ts CRM_STAGE_META) ──────────── */
+.cc-stage-neutral { --cc-stage-accent: rgba(245, 243, 236, 0.5); }
+.cc-stage-cool    { --cc-stage-accent: rgba(200, 150, 26, 0.75); }
+.cc-stage-warm    { --cc-stage-accent: rgba(245, 158, 11, 0.8); }
+.cc-stage-gold    { --cc-stage-accent: rgba(212, 175, 55, 0.9); }
+.cc-stage-green   { --cc-stage-accent: rgba(52, 211, 153, 0.85); }
+
+.cc-stage-column {
+  background: rgba(8, 13, 22, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 2px solid var(--cc-stage-accent, rgba(245, 243, 236, 0.5));
+  border-radius: 16px;
+}
+
+.cc-card-dragging {
+  opacity: 0.55;
+  transform: rotate(1.5deg) scale(0.98);
+}
+
+/* ── Status pills ─────────────────────────────────────────────────────── */
+.cc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 9999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid;
+}
+
+/* ── Live pulse dot (Realtime indicator) ──────────────────────────────── */
+@keyframes cc-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.5); }
+  50% { opacity: 0.65; box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); }
+}
+
+.cc-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #34d399;
+  animation: cc-pulse 2.2s ease-in-out infinite;
+}
+
+.cc-live-dot-off {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: rgba(245, 243, 236, 0.25);
+}
+
+@keyframes cc-shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+.cc-skeleton {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.03) 25%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.03) 75%);
+  background-size: 800px 100%;
+  animation: cc-shimmer 1.6s linear infinite;
+  border-radius: 10px;
+}
+
+/* ── Reduced motion ───────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .cc-glass-hover,
+  .cc-btn,
+  .cc-input {
+    transition: none;
+  }
+  .cc-live-dot,
+  .cc-skeleton {
+    animation: none;
+  }
+}
+
+/* ── INSIDE THE CONSOLE SHELL (2026-12-24, 02:00) ───────────────────────────
+   CcPageShell used to be a page: 100dvh, its own header band, its own padding.
+   Now that the shell owns all three, a section contributes content and a
+   toolbar, and nothing that looks like a second title. */
+.cc-page-shell.is-in-shell { min-height: 0; }
+.cc-page-shell.is-in-shell .cc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+}

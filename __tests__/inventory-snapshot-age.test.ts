@@ -6,7 +6,7 @@
  * covered. These assert the boundary itself rather than trusting it.
  */
 import { describe, expect, it } from 'vitest';
-import { snapshotAgeDays } from '../apps/sierra-estates-realty/app/api/inventory/download/route';
+import { snapshotAgeDays } from '../apps/sierra-estates-realty/app/(en)/api/inventory/download/route';
 
 const DAY = 86_400_000;
 const NOW = Date.parse('2026-12-22T12:00:00Z');

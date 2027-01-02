@@ -19,7 +19,7 @@ master_sheet: 1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY (tab Master_Inventory
 sheet_to_db_writer: scripts/inventory/sync-master-sheet.mjs, dispatched by .github/workflows/inventory-sync.yml
 docs_precedence: [RULES.md, PROJECT.md, README.md, AGENTS.md, BRAIN.md, docs/OPERATIONS.md, docs/MASTER-BOOK.md]
 brand: Sierra Estates ("BEST DECISIONS, AI-DRIVEN.")
-updated: 2026-12-28
+updated: 2026-12-31
 ---
 
 ## The system, in facts
@@ -51,9 +51,13 @@ updated: 2026-12-28
 - **WhatsApp transport:** OpenWA station on the owner's PC, port `2785`, via Cloudflare Tunnel — no other sending path
 - **Scheduler:** the Worker's `/api/cron/*` routes; GitHub Actions workflows are the manual door to the same jobs
 <<<<<<< HEAD
+<<<<<<< HEAD
 - **Brand:** Sierra Estates ONLY (`"THE BEST DECISIONS, AI-DRIVEN."`)
 >>>>>>> 6b0b76619699634f0da8862d4adba16b28779307
 =======
+=======
+- **Public catalogue gate:** a row is on the public site only when it is `active`, `publish_status = 'PUBLISHABLE'`, and carries a real photo. All three, every time. The photo requirement is permanent (owner ruling, 2026-12-31): the units without a photo are never listed, named, counted or priced on the public surface, and the answer to a thin catalogue is more photos and paging, never a looser rule. `/properties` shows 139 photographed units, 24 to a page, with the page number in the URL.
+>>>>>>> 176b4246fce8220113992bd8c17e9678a7663b77
 - **Brand:** Sierra Estates ONLY (`"BEST DECISIONS, AI-DRIVEN."`)
 >>>>>>> 5d1566aea795fd22005d55583e3e0d0c156d906c
 - **Retired, not to be reintroduced:** Vercel (removed 2026-11-20), Firebase, AWS EC2, GCP schedulers
@@ -63,10 +67,19 @@ updated: 2026-12-28
 
 # Sierra Estates — the direction file
 
-**Read this first, then stop reading and start working.** This file says what the
-project is, where each fact lives, and which rules are not negotiable. It is not a
-status report: what is broken this week lives in `BRAIN.md` (generated) and in
-`docs/` (dated). Everything here is meant to still be true next month.
+**Read this first, then read the Brain, then start working.** This file says what
+the project is, where each fact lives, and which rules are not negotiable. It is
+not a status report: what is live and what is broken this week lives in `BRAIN.md`
+(generated) and in `docs/` (dated). Everything here is meant to still be true next
+month.
+
+The two are a sequence, not a contest (settled 2026-12-31): this file is what the
+project *is*, and it is stable; `BRAIN.md` is what is true *right now*, and it is
+regenerated. Read this one to understand the system, then read the Brain in full
+before your first edit, because the agent gate in `AGENTS.md` refuses an agent
+that has not read it at this commit. Where this file and the Brain disagree about
+a fact that changes weekly, the Brain is right and this file is stale - say so and
+fix it here rather than working around it.
 
 If this file and another file disagree, the order in the header (`docs_precedence`)
 settles it. `RULES.md` wins over all of them, including this one.

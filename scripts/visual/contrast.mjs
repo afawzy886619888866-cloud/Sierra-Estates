@@ -114,10 +114,55 @@ await page('Runtime.enable');
 
 const COLLECT = `(() => {
   const parse = (value) => {
-    const m = /rgba?\\(([^)]+)\\)/.exec(value || '');
-    if (!m) return null;
-    const p = m[1].split(',').map(Number);
-    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+    const fromParts = (parts) => {
+      const p = parts.filter(Boolean).map(Number);
+      if (p.length < 3 || p.some((n) => Number.isNaN(n))) return null;
+      return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+    };
+    let s = String(value || '').trim();
+    let m = /rgba?\\(([^)]+)\\)/.exec(s);
+    if (m) return fromParts(m[1].split(/[,\\s/]+/));
+    m = /^#([0-9a-f]{3,8})$/i.exec(s);
+    if (m) {
+      let h = m[1];
+      if (h.length === 3 || h.length === 4) h = h.replace(/(.)/g, '$1$1');
+      return {
+        r: parseInt(h.slice(0, 2), 16),
+        g: parseInt(h.slice(2, 4), 16),
+        b: parseInt(h.slice(4, 6), 16),
+        a: h.length >= 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1,
+      };
+    }
+    // Chrome reports Tailwind v4 palette colours as oklch()/lab() (the
+    // fillStyle getter echoes the same lab() string back, so a string
+    // round-trip converts nothing) and its opacity modifiers as color-mix()
+    // — none of which match the rgb() shape above, so every Tailwind
+    // palette background was invisible to the walker and its text was
+    // measured against a surface further up the tree (the phantom
+    // light-edition-on-dark-body findings on /masterplan). Paint the colour
+    // into a 1×1 sRGB canvas and read the bytes back: getImageData converts
+    // any colour the browser accepts, wide-gamut included, exactly the way
+    // it reaches the screen. A detached probe resolves color-mix() first,
+    // because canvas will not take it raw.
+    if (!s) return null;
+    const ctx = (parse.ctx = parse.ctx || (() => {
+      const c = document.createElement('canvas');
+      c.width = 1; c.height = 1;
+      return c.getContext('2d', { willReadFrequently: true });
+    })());
+    if (s.includes('color-mix(')) {
+      const probe = (parse.probe = parse.probe || document.createElement('span'));
+      probe.style.backgroundColor = '';
+      probe.style.backgroundColor = s;
+      s = getComputedStyle(probe).backgroundColor || s;
+    }
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = '#010203';
+    ctx.fillStyle = s;
+    if (ctx.fillStyle === '#010203') return null;
+    ctx.fillRect(0, 0, 1, 1);
+    const d = ctx.getImageData(0, 0, 1, 1).data;
+    return { r: d[0], g: d[1], b: d[2], a: d[3] / 255 };
   };
   const over = (fg, bg) => ({
     r: fg.r * fg.a + bg.r * (1 - fg.a),
@@ -155,7 +200,14 @@ const COLLECT = `(() => {
   };
   const out = [];
   for (const el of Array.from(document.querySelectorAll('body *'))) {
-    if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'SVG', 'PATH', 'CANVAS'].includes(el.tagName)) continue;
+    if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'CANVAS'].includes(el.tagName)) continue;
+    // SVG text paints with fill/stroke, not the CSS color property, and it
+    // sits on vector shapes the ancestor walk cannot see. Measuring its
+    // inherited color reported phantom failures for labels whose fill was
+    // fine (CartographicMap's theme-aware #FDE047 dark labels read as dark
+    // stone ink at 1.04:1). The walker guards HTML text; vector labels are
+    // out of its model until it can sample the pixels behind them.
+    if (el.namespaceURI === 'http://www.w3.org/2000/svg') continue;
     const own = Array.from(el.childNodes)
       .filter((n) => n.nodeType === 3)
       .map((n) => n.textContent.trim())

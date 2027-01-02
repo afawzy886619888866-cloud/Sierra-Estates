@@ -371,7 +371,9 @@
 }
 
 .hudBannerDot {
-  color: #dfad3a;
+  /* #dfad3a sits at 1.95:1 on the banner's ivory strip (under the 2:1
+     unreadable line); the deeper identity gold clears it in both themes. */
+  color: #9a7b3e;
   font-weight: 800;
 }
 
@@ -385,7 +387,8 @@
 .hudBannerSub {
   font-size: 10px;
   font-family: var(--font-mono, monospace);
-  color: #dfad3a;
+  /* Same ivory strip, same 1.95:1 gold as the dot above. */
+  color: #9a7b3e;
   font-weight: 600;
 }
 

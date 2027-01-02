@@ -38,7 +38,7 @@ const SIERRA_CFG = {
   EXCLUDED_BROKERS_TAB: "Excluded_Brokers",
 
   // Secret Key for Webhooks
-  OUTREACH_SECRET: PropertiesService.getScriptProperties().getProperty("SIERRA_SECRET_KEY") || "SE_OUTREACH_SECRET_2026_CAIRO",
+  OUTREACH_SECRET: PropertiesService.getScriptProperties().getProperty("SIERRA_SECRET_KEY") || "",
   EASY_POLL_TOKEN: PropertiesService.getScriptProperties().getProperty("EASY_POLL_TOKEN") || "POLL_SE2026_PROD",
 
   // Rent Ceiling Guard: <= 400k EGP
@@ -232,6 +232,16 @@ function doPost(e) {
     if (data.action === "easy_sent") return handleEasySent(data);
 
     // Authentication check for system actions
+    // Fails closed when the Script Property is missing, and names it.
+    if (!SIERRA_CFG.OUTREACH_SECRET) {
+      return ContentService.createTextOutput(JSON.stringify({
+        ok: false,
+        error: "not_configured",
+        message:
+          "The outreach secret is not configured on this script. Set the Script Property " +
+          "SIERRA_SECRET_KEY (Project Settings > Script Properties) to the shared value, then send the request again."
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
     const secret = data.secret || (e.parameter && e.parameter.secret);
     if (secret !== SIERRA_CFG.OUTREACH_SECRET) {
       return ContentService.createTextOutput(JSON.stringify({ error: "Unauthorized" })).setMimeType(ContentService.MimeType.JSON);
@@ -349,6 +359,10 @@ function handleOutreachFeedback(data) {
   return ContentService.createTextOutput(JSON.stringify({ ok: true, updated: updated })).setMimeType(ContentService.MimeType.JSON);
 }
 
+function normalizeHeaderName(h) {
+  return String(h || "").trim().toLowerCase().replace(/[\s_\-]+/g, "");
+}
+
 function handleUpsertUnits(data) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const tabName = data.tab || SIERRA_CFG.MASTER_TAB;
@@ -356,28 +370,80 @@ function handleUpsertUnits(data) {
   if (!sheet) sheet = ss.insertSheet(tabName);
   const values = sheet.getDataRange().getValues();
   const hdr = values[0] || [];
-  const colCode = Math.max(0, findColByNames(hdr, ["Unit Code", "Unit_Code"]));
+  const units = Array.isArray(data.rows) ? data.rows : (Array.isArray(data.units) ? data.units : []);
+
+  // Column contract, checked before a single cell is written. The caller sends
+  // the column names it builds each row in; every one of them has to have a home
+  // in this tab's own header row, matched by name ("Unit Code" and "Unit_Code"
+  // are the same column).
+  //
+  // Before this, rows were written positionally from column 1: the sync's 23
+  // snake_case columns landed on top of the owner's 27 human-named columns, so
+  // every value sat under the wrong heading and the run still reported success.
+  // A write that cannot prove where its columns go now refuses instead.
+  // When the caller declares its columns, the tab has to host every one of them
+  // by name. A caller that declares nothing is writing in the tab's own order
+  // (the Python gateway and the older intake paths do), so the tab's header is
+  // the order - the values still land in the column their heading names.
+  const declared = Array.isArray(data.headers) ? data.headers.map(String) : [];
+  const expected = declared.length ? declared : hdr.map(String);
+  const sheetIndex = {};
+  for (let c = 0; c < hdr.length; c++) {
+    const key = normalizeHeaderName(hdr[c]);
+    if (key && sheetIndex[key] === undefined) sheetIndex[key] = c;
+  }
+  const targetCols = [];
+  const unmapped = [];
+  for (let i = 0; i < expected.length; i++) {
+    const key = normalizeHeaderName(expected[i]);
+    if (sheetIndex[key] === undefined) unmapped.push(expected[i]);
+    targetCols.push(sheetIndex[key] === undefined ? -1 : sheetIndex[key]);
+  }
+  if (unmapped.length) {
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: false,
+      error: "header_mismatch",
+      detail: "nothing was written: the tab header has no home for " + unmapped.join(", "),
+      tab: tabName,
+      sheetHeaders: hdr.map(String),
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // Unit_Code's position in the caller's row array (the canonical order), not in
+  // the sheet: rows arrive canonical, and targetCols is what maps them home.
+  let codePos = 0;
+  for (let i = 0; i < expected.length; i++) {
+    if (normalizeHeaderName(expected[i]) === "unitcode") { codePos = i; break; }
+  }
   const existingMap = {};
   for (let r = 1; r < values.length; r++) {
-    const k = String(values[r][colCode] || "").trim();
+    const k = String(values[r][codePos] || "").trim();
     if (k) existingMap[k] = r + 1;
   }
-  const units = Array.isArray(data.rows) ? data.rows : (Array.isArray(data.units) ? data.units : []);
+  const width = Math.max(hdr.length, 1);
   let appended = 0;
   let patched = 0;
   for (let i = 0; i < units.length; i++) {
     const u = units[i];
-    if (Array.isArray(u)) {
-      const code = String(u[0] || "").trim();
-      if (code && existingMap[code]) {
-        const rowNum = existingMap[code];
-        const colCount = Math.min(u.length, Math.max(18, hdr.length));
-        sheet.getRange(rowNum, 1, 1, colCount).setValues([u.slice(0, colCount)]);
-        patched++;
-      } else {
-        sheet.appendRow(u);
-        appended++;
+    if (!Array.isArray(u)) continue;
+    const code = String(u[codePos] || "").trim();
+    // Place every value in the column its header names, never by position.
+    const rowOut = [];
+    for (let c = 0; c < width; c++) rowOut.push("");
+    for (let k = 0; k < targetCols.length; k++) {
+      if (targetCols[k] >= 0 && k < u.length) rowOut[targetCols[k]] = u[k];
+    }
+    if (code && existingMap[code]) {
+      // Patch only the columns this sync owns; the owner's other columns are
+      // left exactly as they were.
+      for (let k = 0; k < targetCols.length; k++) {
+        if (targetCols[k] >= 0 && k < u.length) sheet.getRange(existingMap[code], targetCols[k] + 1).setValue(u[k]);
       }
+      patched++;
+    } else {
+      sheet.appendRow(rowOut);
+      if (code) existingMap[code] = sheet.getLastRow();
+      appended++;
     }
   }
   return ContentService.createTextOutput(JSON.stringify({ ok: true, count: units.length, patched: patched, appended: appended })).setMimeType(ContentService.MimeType.JSON);

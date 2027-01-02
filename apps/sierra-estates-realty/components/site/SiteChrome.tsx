@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { useSite } from '@/lib/site/SiteContext';
 import { SiteConfig } from '@/lib/config';
-import { localizedHref, hasArabicRoute } from '@/lib/site/arabic-routes';
+import { localizedHref, crossLanguageNote } from '@/lib/site/arabic-routes';
 import { SHIELD_TIGHT } from '@/lib/brand';
 
 export type ActiveNav = 'home' | 'cpds' | 'best' | 'net' | 'properties' | 'contact' | 'projects' | 'career' | 'vision' | null;
@@ -75,7 +75,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
             </Link>
             <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/atlas', isAr)}>{isAr ? 'أطلس القاهرة الجديدة' : 'Atlas'}</Link>
             <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/vision', isAr)} className={act('vision')}>{isAr ? 'الرؤية' : 'Vision'}</Link>
-            <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/compounds', isAr)} className={act('cpds')}>{t('navCpds')}</Link>
+            <Link title={crossLanguageNote('/compounds', isAr, 'هذه الصفحة بالإنجليزية فقط')} href={localizedHref('/compounds', isAr)} className={act('cpds')}>{t('navCpds')}</Link>
             <Link href={localizedHref('/properties', isAr)} className={act('properties')}>{isAr ? 'العقارات' : 'Residences'}</Link>
             <Link title={isAr ? 'هذه الصفحة بالإنجليزية فقط' : undefined} href={localizedHref('/roi', isAr)}>{isAr ? 'استثمر' : 'Invest'}</Link>
             <Link href={isAr ? '/ar/careers' : '/careers'} className={act('career')}>
@@ -138,7 +138,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
               target="_blank"
               rel="noopener noreferrer"
               className="nav-control-pill nav-wa-pill"
-              title={isAr ? `منصة واتساب للأعمال الرسمية (${SiteConfig.contact.whatsappDisplay})` : `Official WhatsApp Business Platform (${SiteConfig.contact.whatsappDisplay})`}
+              title={isAr ? `منصة واتساب للأعمال الرسمية (\u2066${SiteConfig.contact.whatsappDisplay}\u2069)` : `Official WhatsApp Business Platform (${SiteConfig.contact.whatsappDisplay})`}
               aria-label="WhatsApp Business Platform"
               style={{
                 borderColor: 'rgba(16, 185, 129, 0.45)',
@@ -281,7 +281,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
                 onClick={() => setMobileMenuOpen(false)}
               >
                 <Phone className="i" style={{ width: 18, height: 18, color: '#10b981' }} />
-                <span>{isAr ? `واتساب بزنس (${SiteConfig.contact.whatsappDisplay})` : `WhatsApp Business (${SiteConfig.contact.whatsappDisplay})`}</span>
+                <span>{isAr ? 'واتساب بزنس (' : 'WhatsApp Business ('}<bdi dir="ltr">{SiteConfig.contact.whatsappDisplay}</bdi>{')'}</span>
               </a>
               {/* Tap to dial (2026-12-31): the header shows the number in this
                   drawer, so the dial link sits next to it. Secondary to the
@@ -293,7 +293,7 @@ export default function SiteChrome({ active = null }: { active?: ActiveNav }) {
                 onClick={() => setMobileMenuOpen(false)}
               >
                 <Phone className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />
-                <span>{isAr ? `اتصل بنا (${SiteConfig.contact.whatsappDisplay})` : `Call us (${SiteConfig.contact.whatsappDisplay})`}</span>
+                <span>{isAr ? 'اتصل بنا (' : 'Call us ('}<bdi dir="ltr">{SiteConfig.contact.whatsappDisplay}</bdi>{')'}</span>
               </a>
               <Link href={localizedHref('/request', isAr)} className={`mobile-drawer-link${active === 'contact' ? ' active' : ''}`} onClick={() => setMobileMenuOpen(false)}>
                 <Phone className="i" style={{ width: 18, height: 18, color: '#e9c176' }} />

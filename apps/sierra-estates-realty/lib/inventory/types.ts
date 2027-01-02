@@ -4,7 +4,7 @@
  *
  * Deliberately excludes every owner-identifying field from the source data
  * (owner name, mobile/`ownerContact`). See lib/inventory/normalize.js and the
- * stripping in app/api/inventory/route.ts's mapping from InventoryQueryService.
+ * stripping in app/(en)/api/inventory/route.ts's mapping from InventoryQueryService.
  */
 
 export type InventoryMode = 'rent' | 'sale';
@@ -122,6 +122,17 @@ export interface InventoryResponse {
    */
   source: 'supabase' | 'domain' | 'live' | 'snapshot' | 'excel-hybrid' | 'none';
   count: number;
+  /**
+   * PAGING (2026-12-31). `count` is the size of this response; `total` is how
+   * many units the filters matched before paging. A pager needs both to say
+   * "page 2 of 6" honestly, and a client that ignores these fields keeps the
+   * old whole-catalogue behaviour. Present only when a limit, page or offset
+   * was asked for.
+   */
+  total?: number;
+  page?: number;
+  pageSize?: number;
+  offset?: number;
   /**
    * PARTIAL HONESTY (2026-11-13): false when the payload was produced under
    * degraded conditions — a pagination page failed after retry (partial

@@ -13,6 +13,9 @@ const updateRecordMock = jest.fn();
 
 jest.mock('@sierra-estates/db', () => ({
   insertRecord: (...args: unknown[]) => insertRecordMock(...args),
+  // The ledger now inserts without asking for the row back and mints its own
+  // id, so the write lands on the same spy under the new name.
+  insertRecordMinimal: (...args: unknown[]) => insertRecordMock(...args),
   updateRecord: (...args: unknown[]) => updateRecordMock(...args),
 }));
 
@@ -43,10 +46,12 @@ describe('logWebhookReceived', () => {
     const req = makeReq({ entry: [{ id: 'wamid.1' }] });
     const id = await logWebhookReceived(req, { source: 'whatsapp' });
 
-    expect(id).toBe('log-1');
     expect(insertRecordMock).toHaveBeenCalledTimes(1);
 
     const [table, values] = insertRecordMock.mock.calls[0] as [string, Record<string, unknown>];
+    // The id is minted by the caller and written in the same insert, so what
+    // comes back is the id that was inserted rather than one read back.
+    expect(id).toBe(values.id);
     expect(table).toBe('webhook_logs');
     expect(values.source).toBe('whatsapp');
     expect(values.status).toBe('received');

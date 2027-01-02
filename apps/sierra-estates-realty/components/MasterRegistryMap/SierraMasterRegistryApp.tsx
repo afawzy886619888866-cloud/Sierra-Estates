@@ -385,7 +385,7 @@ export default function SierraMasterRegistryApp({
                     <Sparkles className="w-3.5 h-3.5" />
                     {isAr ? 'معاينة سريعة لجدول الوحدات والمخطط' : 'INSTANT INVENTORY & BLUEPRINT PREVIEW'}
                   </span>
-                  <h2 className="text-xl sm:text-2xl font-serif font-bold text-stone-900 dark:text-white">
+                  <h2 className="text-xl sm:text-2xl font-serif font-bold text-stone-900 dark:text-white" style={{ color: isDarkMode ? '#ffffff' : '#1c1917' }}>
                     {isAr
                       ? `سجل وحدات الإيجار وإعادة البيع — ${selectedCompound.nameAr}`
                       : `Active Rent & Resale Sheet — ${selectedCompound.nameEn}`}
@@ -402,6 +402,7 @@ export default function SierraMasterRegistryApp({
                   <button
                     onClick={() => setCurrentTab('excel')}
                     className="px-4 py-2 rounded-lg text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white shadow-sm transition-all cursor-pointer"
+                    style={{ backgroundColor: '#0e7490', color: '#ffffff' }}
                   >
                     {isAr ? 'فتح شيت الإكسل الكامل ←' : 'Expand Full Excel Sheet →'}
                   </button>
@@ -491,6 +492,12 @@ export default function SierraMasterRegistryApp({
         className={`w-full py-8 border-t text-xs transition-colors ${
           isDarkMode ? 'border-cyan-900/30 bg-[#070E1A] text-stone-400' : 'border-[#E6DEC8] bg-[#F4EFE6] text-stone-600'
         }`}
+        /* Inline surface: shared.css paints every <footer> on a (site) page
+           navy (footer{background:var(--footer)}) from unlayered CSS that
+           outranks Tailwind's utilities, which repainted this light-edition
+           footer navy on /masterplan while its content stayed light-edition
+           (stone-900 wordmark at 1.35:1). Inline beats unlayered. */
+        style={{ backgroundColor: isDarkMode ? '#070E1A' : '#F4EFE6' }}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -503,10 +510,10 @@ export default function SierraMasterRegistryApp({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-cinzel tracking-wider font-bold text-stone-900 dark:text-stone-100 text-sm">
+                <span className={`font-cinzel tracking-wider font-bold text-sm ${isDarkMode ? 'text-stone-100' : 'text-stone-900'}`}>
                   {isAr ? 'سييرا إيستيتس' : 'SIERRA ESTATES'}
                 </span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 font-mono font-bold border border-amber-500/20">
+                <span className={`text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 font-mono font-bold border border-amber-500/20 ${isDarkMode ? 'text-amber-400' : 'text-amber-700'}`}>
                   {isAr ? 'مستقبل الاستثمار العقاري' : 'FUTURE OF REAL ESTATE'}
                 </span>
               </div>

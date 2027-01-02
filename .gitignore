@@ -25,6 +25,10 @@ apps/sierra-estates-realty/lib/**/*.js
 apps/sierra-estates-realty/components/**/*.js
 apps/sierra-estates-realty/app/**/*.js
 apps/sierra-estates-realty/__tests__/**/*.js
+# The 2027 unit-code engine is authored JS (UMD), not a compiled twin: the same
+# file runs on the server and in the browser copy under public/, and the two are
+# kept byte identical. Added 2026-12-31 with the brochure studio.
+!apps/sierra-estates-realty/lib/brochure/unit-code.js
 
 # Environment variables & secrets (CRITICAL: NEVER COMMIT SECRETS)
 .env
@@ -390,3 +394,4 @@ coverage/
 
 .savyre/
 stages/
+.claude/skills/savyre-*/

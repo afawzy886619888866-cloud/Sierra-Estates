@@ -16,7 +16,7 @@ const READ = /\b(fs\.readFileSync|fs\.readFile|readFileSync|readFile)\s*\(/g;
 export function check() {
   const violations = [];
   for (const file of serverCode()) {
-    if (!file.includes('/app/api/')) continue;
+    if (!file.includes('/app/(en)/api/')) continue;
     const text = readText(file);
     if (!/\bfs\b|from 'node:fs'|from "node:fs"/.test(text)) continue;
     const lines = text.split('\n');

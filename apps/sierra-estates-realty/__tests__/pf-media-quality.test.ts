@@ -24,7 +24,7 @@ jest.mock('@sierra-estates/db', () => ({
   listRecords: jest.fn(),
 }));
 
-import { GET as getPfApproval, POST as postPfApproval } from '../app/api/admin/pf-approval/route';
+import { GET as getPfApproval, POST as postPfApproval } from '../app/(en)/api/admin/pf-approval/route';
 
 function makePngBuffer(width: number, height: number): Uint8Array {
   const buf = new Uint8Array(24);

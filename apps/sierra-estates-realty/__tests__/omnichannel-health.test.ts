@@ -6,8 +6,8 @@
 
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import HealthView from '../app/admin/views/HealthView';
-import { GET as getHealth } from '../app/api/health/route';
+import HealthView from '../app/(en)/admin/views/HealthView';
+import { GET as getHealth } from '../app/(en)/api/health/route';
 
 // Mock Supabase admin
 jest.mock('@/lib/supabase', () => ({

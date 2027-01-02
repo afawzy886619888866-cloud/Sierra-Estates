@@ -17,7 +17,7 @@ jest.mock('@/lib/server/auth-guard', () => ({
   unauthorizedResponse: jest.fn(),
 }));
 
-import { POST } from '@/app/api/wealth/roi/route';
+import { POST } from '@/app/(en)/api/wealth/roi/route';
 import { NextRequest } from 'next/server';
 import { FinancialService } from '@/lib/services/financial-service';
 

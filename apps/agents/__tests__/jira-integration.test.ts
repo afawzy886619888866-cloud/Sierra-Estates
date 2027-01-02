@@ -117,8 +117,7 @@ describe('Jira Integration Suite', () => {
         REPO_ROOT,
         'apps',
         'sierra-estates-realty',
-        'app',
-        'api',
+        'app', '(en)', 'api',
         'integrations',
         'jira',
         'route.ts'

@@ -28,6 +28,7 @@
  */
 
 import { listingPhotoLinks } from './photo-links';
+import { publicDescription } from '@/lib/server/owner-privacy';
 
 /** The only statuses that mean "available right now". */
 export const PUBLIC_SURFACE_STATUSES = ['active', 'available'] as const;
@@ -106,8 +107,124 @@ export function isPublishableCode(code: unknown): boolean {
   return true;
 }
 
+/**
+ * Verified Drive media check for Workflow #1 (Master_Inventory column AC).
+ * Returns true when `driveMediaStatus` contains `VERIFIED` (e.g.
+ * `VERIFIED_AUTHENTIC_OWNER_MEDIA`). When no `drive_media_status` is present
+ * on legacy rows, callers can opt into `requireExplicitStatus: true` (strict
+ * owner publish gate) or fall back to `hasPublicPhoto`.
+ */
+export function extractDriveMediaStatus(row: Record<string, unknown> | null | undefined): string {
+  if (!row) return '';
+  const raw = (row.raw_data && typeof row.raw_data === 'object' ? row.raw_data : {}) as Record<string, unknown>;
+  const auto = (row.automation && typeof row.automation === 'object' ? row.automation : {}) as Record<string, unknown>;
+  const candidate =
+    row.driveMediaStatus ??
+    row.drive_media_status ??
+    row['Drive Media Status'] ??
+    raw.drive_media_status ??
+    raw.driveMediaStatus ??
+    auto.drive_media_status ??
+    '';
+  return String(candidate ?? '').trim();
+}
+
+export function hasVerifiedDriveMedia(
+  row: Record<string, unknown> | null | undefined,
+  { requireExplicitStatus = false }: { requireExplicitStatus?: boolean } = {},
+): boolean {
+  const status = extractDriveMediaStatus(row);
+  if (!status) return !requireExplicitStatus;
+  return status.toUpperCase().includes('VERIFIED');
+}
+
+export interface OwnerPublishGateEvaluation {
+  allowed: boolean;
+  reasons: string[];
+}
+
+/**
+ * Workflow #1 Publish Gate: blocks publishing to the website or `/api/pf-feed.xml`
+ * unless `Drive Media Status` contains `VERIFIED` AND mandatory fields
+ * (`compound`, `area`, `bedrooms`, `price`, `deal_type`) are present.
+ */
+export function evaluateOwnerPublishGate(
+  row: Record<string, unknown> | null | undefined,
+): OwnerPublishGateEvaluation {
+  const reasons: string[] = [];
+  if (!row) return { allowed: false, reasons: ['missing_row'] };
+
+  const mediaStatus = extractDriveMediaStatus(row);
+  if (!mediaStatus.toUpperCase().includes('VERIFIED')) {
+    reasons.push(`drive_media_status_not_verified:${mediaStatus || 'EMPTY'}`);
+  }
+
+  const compound = String(row.compound ?? row.location_area ?? '').trim();
+  if (!compound) reasons.push('missing_compound');
+
+  const area = Number(row.area_sqm ?? row.area ?? row.areaSqm ?? 0);
+  if (!(Number.isFinite(area) && area > 0)) reasons.push('missing_area');
+
+  const bedrooms = Number(row.bedrooms ?? row.beds ?? 0);
+  if (!(Number.isFinite(bedrooms) && bedrooms > 0)) reasons.push('missing_bedrooms');
+
+  const price = Number(row.price ?? 0);
+  if (!(Number.isFinite(price) && price > 0)) reasons.push('missing_price');
+
+  const dealType = String(row.deal_type ?? row.dealType ?? '').trim().toLowerCase();
+  if (!dealType || !['sale', 'resale', 'rent', 'primary'].includes(dealType)) {
+    reasons.push('missing_deal_type');
+  }
+
+  return { allowed: reasons.length === 0, reasons };
+}
+
+/**
+ * Strips private owner phone/contact fields from any payload heading to a
+ * public website API or XML feed, and scrubs owner mobiles out of description.
+ */
+export function stripPrivateOwnerFields<T extends Record<string, unknown>>(payload: T): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...payload };
+  for (const key of [
+    'owner_phone',
+    'ownerPhone',
+    'Owner_Phone',
+    'owner_contact',
+    'ownerContact',
+    'contactPhone',
+    'contact_phone',
+    'phone',
+    'Phone',
+    'mobile',
+    'Mobile',
+    'Phone (Last 7)',
+    'owner_name',
+    'ownerName',
+  ]) {
+    delete out[key];
+  }
+  if (typeof out.description === 'string') {
+    out.description = publicDescription(out.description);
+  }
+  if (out.raw_data && typeof out.raw_data === 'object') {
+    const cleanRaw = { ...(out.raw_data as Record<string, unknown>) };
+    delete cleanRaw.owner_phone;
+    delete cleanRaw.Owner_Phone;
+    delete cleanRaw.phone;
+    out.raw_data = cleanRaw;
+  }
+  return out;
+}
+
 /** Why a row is not on the public surface, for logs and admin copy. */
-export type SurfaceExclusion = 'no-photo' | 'not-publishable' | 'not-available' | 'unusable-code' | 'moderated' | null;
+export type SurfaceExclusion =
+  | 'no-photo'
+  | 'unverified-media'
+  | 'not-publishable'
+  | 'not-available'
+  | 'unusable-code'
+  | 'moderated'
+  | null;
 
 export function surfaceExclusion(row: {
   status?: unknown;
@@ -117,10 +234,16 @@ export function surfaceExclusion(row: {
   code?: unknown;
   sbr_code?: unknown;
   ref_id?: unknown;
+  drive_media_status?: unknown;
+  driveMediaStatus?: unknown;
+  raw_data?: unknown;
 } | null | undefined): SurfaceExclusion {
   if (!row) return 'not-publishable';
   if (String(row.publish_status ?? '') !== PUBLIC_SURFACE_PUBLISH_STATUS) return 'not-publishable';
   if (!(PUBLIC_SURFACE_STATUSES as readonly string[]).includes(String(row.status ?? ''))) return 'not-available';
+  if (!hasVerifiedDriveMedia(row as Record<string, unknown>, { requireExplicitStatus: false })) {
+    return 'unverified-media';
+  }
   if (!hasPublicPhoto(row)) return 'no-photo';
   if (!isPublishableCode(row.code || row.sbr_code || row.ref_id)) return 'unusable-code';
   if (!isClientPublished(row as { publish_to_client?: unknown })) return 'moderated';

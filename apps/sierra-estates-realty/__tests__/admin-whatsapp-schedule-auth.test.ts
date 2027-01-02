@@ -3,7 +3,7 @@
  * Gated by SIE-107-001 micro-contract.
  */
 import { NextRequest } from 'next/server';
-import { GET, POST } from '@/app/api/admin/whatsapp/schedule/route';
+import { GET, POST } from '@/app/(en)/api/admin/whatsapp/schedule/route';
 import { recoverStaleSendingJobs } from '@/lib/server/whatsapp-drain';
 
 // Mock auth-guard

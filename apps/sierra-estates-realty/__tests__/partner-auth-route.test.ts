@@ -12,7 +12,7 @@ jest.mock('@sierra-estates/db', () => ({
 }));
 
 import { NextRequest } from 'next/server';
-import { POST, GET } from '../app/api/auth/route';
+import { POST, GET } from '../app/(en)/api/auth/route';
 import { verifySession, SESSION_COOKIE, parseCookies } from '../lib/auth';
 
 const signin = (email: string, password: string) =>

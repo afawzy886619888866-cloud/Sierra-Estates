@@ -109,14 +109,6 @@
       "note": "Optional AWS Bedrock bearer API key for the 2-tier model router; unset falls back cleanly to Gemini."
     },
     {
-      "name": "AWS_SECRET_ACCESS_KEY",
-      "kind": "secret",
-      "where": [
-        "worker"
-      ],
-      "note": "Optional AWS IAM secret key for Bedrock 2-tier model routing; unset falls back cleanly to Gemini."
-    },
-    {
       "name": "CEREBRAS_API_KEY",
       "kind": "secret",
       "where": [
@@ -1385,6 +1377,58 @@
       ]
     },
     {
+      "name": "OWNER_SELF_TEST_NUMBER",
+      "kind": "variable",
+      "where": [
+        "github-variable"
+      ],
+      "note": "Optional. The owner's own number, digits only, used only by the station send proof so a self-test can message him without his number living in this public repository. Empty or unset means the proof may only message a station line, exactly as before."
+    },
+    {
+      "name": "PROPERTY_MEDIA_PUBLIC_BASE",
+      "kind": "variable",
+      "where": [
+        "github-variable",
+        "worker"
+      ],
+      "note": "Legacy alias read by the R2 media layer for the public base URL."
+    },
+    {
+      "name": "R2_ACCOUNT_ID",
+      "kind": "variable",
+      "where": [
+        "github-variable",
+        "worker"
+      ],
+      "note": "Cloudflare account id; used to build the R2 S3 endpoint when R2_ENDPOINT is not set."
+    },
+    {
+      "name": "R2_BUCKET_NAME",
+      "kind": "variable",
+      "where": [
+        "github-variable",
+        "worker"
+      ],
+      "note": "R2 bucket for property media. Default: property-media"
+    },
+    {
+      "name": "R2_ENDPOINT",
+      "kind": "variable",
+      "where": [
+        "github-variable"
+      ],
+      "note": "Explicit R2 S3 endpoint; when empty it is derived from R2_ACCOUNT_ID."
+    },
+    {
+      "name": "R2_PUBLIC_BASE_URL",
+      "kind": "variable",
+      "where": [
+        "github-variable",
+        "worker"
+      ],
+      "note": "Public base for R2 media reads; falls back to PROPERTY_MEDIA_PUBLIC_BASE, then the media.sierra-estates.net default."
+    },
+    {
       "name": "SUPABASE_PROJECT_REF",
       "kind": "variable",
       "where": [
@@ -1435,50 +1479,6 @@
       "where": [
         "github-variable"
       ]
-    },
-    {
-      "name": "R2_ACCOUNT_ID",
-      "kind": "variable",
-      "where": [
-        "github-variable",
-        "worker"
-      ],
-      "note": "Cloudflare account id; used to build the R2 S3 endpoint when R2_ENDPOINT is not set."
-    },
-    {
-      "name": "R2_BUCKET_NAME",
-      "kind": "variable",
-      "where": [
-        "github-variable",
-        "worker"
-      ],
-      "note": "R2 bucket for property media. Default: property-media"
-    },
-    {
-      "name": "R2_ENDPOINT",
-      "kind": "variable",
-      "where": [
-        "github-variable"
-      ],
-      "note": "Explicit R2 S3 endpoint; when empty it is derived from R2_ACCOUNT_ID."
-    },
-    {
-      "name": "R2_PUBLIC_BASE_URL",
-      "kind": "variable",
-      "where": [
-        "github-variable",
-        "worker"
-      ],
-      "note": "Public base for R2 media reads; falls back to PROPERTY_MEDIA_PUBLIC_BASE, then the media.sierra-estates.net default."
-    },
-    {
-      "name": "PROPERTY_MEDIA_PUBLIC_BASE",
-      "kind": "variable",
-      "where": [
-        "github-variable",
-        "worker"
-      ],
-      "note": "Legacy alias read by the R2 media layer for the public base URL."
     }
   ]
 }

@@ -9,9 +9,20 @@ export function stripWhatsAppSuffix(jid: string): string {
   return jid.replace('@c.us', '').replace('@g.us', '');
 }
 
-/** Digits-only form, e.g. for whitelist storage and admin-phone matching. */
+/**
+ * Digits-only form, e.g. for whitelist storage and admin-phone matching.
+ *
+ * A MATCHER: it never decides a send, so it is the rule's digit extraction and
+ * nothing more. It used to drop Arabic-Indic and Persian digits on the floor
+ * (`\D` is not a digit in ASCII), so a number typed in Arabic digits matched no
+ * whitelist entry at all. Pinned by
+ * workflows/__tests__/phone-single-rule.check.cjs to equal the rule's digitsOnly.
+ */
 export function normalizePhone(phoneStr: string): string {
-  return stripWhatsAppSuffix(phoneStr).replace(/\D/g, '');
+  return stripWhatsAppSuffix(String(phoneStr ?? ''))
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/\D/g, '');
 }
 
 /**

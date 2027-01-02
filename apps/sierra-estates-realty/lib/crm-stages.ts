@@ -5,7 +5,7 @@
  * kept in sync by the `trigger_leads_status_sync` BEFORE UPDATE trigger.
  *
  * Kept in a lib module (not a route or component file) so the pipeline board
- * (app/admin/pipeline), the leads console (app/admin/leads) and the API
+ * (app/(en)/admin/pipeline), the leads console (app/(en)/admin/leads) and the API
  * routes all share ONE definition, the same way lib/server/deal-stages.ts
  * serves the 7-stage deals kanban.
  *

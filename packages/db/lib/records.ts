@@ -420,6 +420,48 @@ export async function upsertRecord<T = RecordData>(
     return toRecord<T>(data);
 }
 
+/** Insert without asking for the row back.
+ *
+ * WHY (2027-01-01). insertRecord() ends in .select().single(), so every insert
+ * ships the whole row back over the wire. On webhook_logs that is 2,712 bytes
+ * average per insert at ~171 inserts an hour, and broker_listings 1,126 bytes
+ * at ~159 an hour: about 15 MB a day of egress for a caller that only ever
+ * wanted the primary key. Dropping .select() makes PostgREST answer
+ * `Prefer: return=minimal` - no body at all.
+ *
+ * The id is the caller's: both tables key on TEXT with a uuid default, so a
+ * caller that needs the key mints one (crypto.randomUUID()) and passes it in.
+ */
+export async function insertRecordMinimal(
+    table: string,
+    values: RecordData
+): Promise<void> {
+    assertPriceSane(table, values);
+    assertPhoneSane(table, values);
+    const { error } = await writeClient().from(table).insert(toColumns(values));
+    raise(`insert ${table}`, error);
+}
+
+/** Upsert without asking for the row back - the write-only twin of upsertRecord.
+ *
+ * WHY (2027-01-01). The WhatsApp heartbeat did getRecord() (select '*', the
+ * whole config JSONB) then upsertRecord(), which returned the row again. Four
+ * writers pulse every 60 s for a row nothing reads faster than ten minutes
+ * (FLEET_ACTIVE_WINDOW_MS). One write, no read, no returned row.
+ */
+export async function upsertRecordMinimal(
+    table: string,
+    values: RecordData,
+    onConflict = 'id'
+): Promise<void> {
+    assertPriceSane(table, values);
+    assertPhoneSane(table, values);
+    const { error } = await writeClient()
+        .from(table)
+        .upsert(toColumns(values), { onConflict });
+    raise(`upsert ${table}`, error);
+}
+
 /** Insert many rows in one round trip, chunked to keep the request body sane. */
 export async function insertRecords<T = RecordData>(
     table: string,

@@ -4,6 +4,7 @@ import { resolveLocation } from '@/lib/inventory/gazetteer';
 import { publicDescription, scrubOwnerContactText } from '@/lib/server/owner-privacy';
 import { getCompoundGisData } from '@/lib/gis/compound-polygons';
 import type { InventoryUnit } from '@/lib/inventory/types';
+import { publicPin } from '@/lib/inventory/public-geo';
 function deriveSegment(
   sourceChannel: unknown,
   mode: string,
@@ -141,10 +142,12 @@ export function mapPublicInventoryPage(listingsData: any[], compoundsData: any[]
         status: "available",
         statusLabel: "Available",
         location: label,
-        rawLocation: rawLocation || null,
         zone,
-        lat: listing.latitude ?? lat,
-        lng: listing.longitude ?? lng,
+        // PUBLIC PIN (2026-12-31): an exact coordinate points at the owner's
+        // building. The pin is snapped to a ~200 m grid before it leaves, so the
+        // map still lands in the right compound and nobody can walk to a door
+        // from it. See public-geo.ts.
+        ...publicPin(listing.latitude ?? lat, listing.longitude ?? lng),
         approxLocation: !matchedGeo && resolved.approx,
         propertyType: listing.property_type,
         beds: listing.bedrooms,
@@ -157,6 +160,16 @@ export function mapPublicInventoryPage(listingsData: any[], compoundsData: any[]
         // number with currency left unknown (§21 — never assumed EGP).
         priceCurrency: listing.price_currency || null,
         dealType: listing.deal_type || null,
+        // THE MODERATION SWITCH, CARRIED FOR THE GATES THAT READ THIS SHAPE
+        // (2027-01-01). The snapshot's client-switch gate reads
+        // `row.publishToClient` off this mapped unit, and the mapper never set
+        // it, so the gate could only ever answer "public": measured live, the
+        // snapshot reported `client_switch: 0` while 79 rows with
+        // publish_to_client = false were being served, every one of them
+        // answering 404 on its own page. `toPublicUnit` strips this field
+        // before it reaches a client (PRIVATE_FIELDS in public-payload.ts), so
+        // it exists for the gates and never for the payload.
+        publishToClient: listing.publish_to_client !== false,
         priceLabel: price
           ? listing.price_currency
             ? `${listing.price_currency} ${formatPriceEn(price)}`
@@ -167,7 +180,6 @@ export function mapPublicInventoryPage(listingsData: any[], compoundsData: any[]
         hasPhoto,
         // The staff moderation switch travels with the unit so every surface
         // can read the same decision (2026-12-22).
-        publishToClient: listing.publish_to_client !== false,
         // Section D (2026-10-27): free text can embed owner phones — scrub to
         // the concierge contact (same doctrine as the download route).
         description: publicDescription(listing.description),

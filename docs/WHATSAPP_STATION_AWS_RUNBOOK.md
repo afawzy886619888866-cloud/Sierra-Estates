@@ -296,6 +296,42 @@ docker compose restart gateway          # the usual fix for a stuck session
 docker compose down && docker compose up -d   # everything, keeps ./data
 ```
 
+### Restarting the station: the profile is not optional (2026-12-31)
+
+The compose file declares `profiles: ["rag-station"]` on both services, and a
+profile that is not activated starts nothing. So this:
+
+```bash
+docker compose -f infra/docker-compose.rag-station.yml up -d      # starts NOTHING
+docker compose -f infra/docker-compose.rag-station.yml down        # stops NOTHING
+```
+
+exits 0 and prints a success line while the station is untouched — worse than a
+failure, because the operator believes it and the next person debugs a container
+that was never rebuilt. Always name the profile:
+
+```bash
+docker compose -f infra/docker-compose.rag-station.yml --profile rag-station up -d --build
+docker compose -f infra/docker-compose.rag-station.yml --profile rag-station down
+```
+
+`--build` is what makes a restart also pick up new code; without it `up -d`
+reuses the old image and the restart is a no-op on the code even though the
+process really did restart. After either one, check `curl -s http://127.0.0.1:2785/api/health`:
+`status: ok` and `totalSessions: 3` (the live count — the compose file names
+eight ids, so a number that jumped is a second gateway, not a recovered one).
+
+Before any of this, confirm what is actually serving port 2785. The live gateway
+may be this container, or a bare `node worker.js` started by
+`start-openwa-4lines.bat`; running `down` on the container when the bare process
+holds the port takes nothing down, and `up -d` then fights it for 2785.
+
+**The only route onto that machine is the PC job runner** (`station start`,
+`station stop` in `lib/server/pc-jobs.ts`), and those two entries carry the same
+missing-profile trap. If `pc_runner_state.last_seen_at` is stale, nothing will
+pick a queued job up at all — on 24 Dec 2026 the runner stopped and a week of
+"run it on his PC" answers were quietly unanswerable.
+
 `./data/whatsapp-auth` holds the pairing and `./data/scraper` holds the
 watermark. Deleting either loses a pairing or forces a re-read; both survive
 `down`, a reboot and a rebuild. Docker is enabled at boot, and every service is

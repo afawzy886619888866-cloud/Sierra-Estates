@@ -5,11 +5,20 @@
 what must not break, the failure that earned each one, and the check that holds
 it. This file is orientation only - where the two disagree, RULES.md wins, and a
 rule is edited there in the same commit that changes the behaviour.
-## The Brain comes first
+## Two files before your first edit, in this order
 
-`BRAIN.md` at the repo root is the map of this project: what exists, what is live,
-what is broken, who owns what, and the rules. Read it in full before you change
-anything. If it is not at the root, stop and say so instead of guessing.
+1. **`PROJECT.md`** - what the project is: the business, the one system, where each
+   fact lives, how a sheet row becomes a published page, and what is forbidden. It
+   is stable, and it is the file a person new to the repo should read first.
+2. **`BRAIN.md`** - the map of what exists, what is live and what is broken *right
+   now*. It is generated, so it is current where `PROJECT.md` is stable. Read it in
+   full before you change anything. If it is not at the root, stop and say so
+   instead of guessing.
+
+This ordering is the settled one (2026-12-31). `PROJECT.md` used to say "read this
+first and stop reading", which read as a rival to the Brain; it now says the same
+thing this does - understand the system from `PROJECT.md`, then read the Brain
+because the gate below requires it and because it is the only current map.
 
 Reading it is a gate, not advice. `agents/run-agent.mjs` refuses to run any agent
 that has not read the Brain at this commit, and `.github/workflows/agent-run.yml`
@@ -275,3 +284,13 @@ This block is written and re-added by `turbo` before repository-scoped commands 
   `asm-exec` so the secret resolves at runtime without entering context.
 
 <!-- END:aws-agent-rules -->
+
+## Savyre seven-stage Chat (Codex)
+
+When the developer wants to **continue** the Savyre workflow in Codex Chat (not headless `codex exec` alone):
+
+1. Prefer MCP tools `savyre_next` / `savyre_start` / `savyre_answer` (configured via `.codex/config.toml` from the Savyre extension).
+2. Or run `"C:\Users\Sierr\.savyre\runtime\bin\node.exe" ~/.savyre/chat-runtime/hooks/savyre-guard.mjs next` (or `start` / `answer …`) from the project root.
+3. Or ask them to use Command Palette **Savyre: Next**.
+4. Speak only the returned `userMessage`. Chat cannot unlock stages. See `.codex/savyre-chat.md`.
+

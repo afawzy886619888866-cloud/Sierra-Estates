@@ -106,8 +106,14 @@ export async function logWebhookReceived(
     };
 
     const db = await import('@sierra-estates/db');
-    const created = await db.insertRecord<{ id: string }>('webhook_logs', body);
-    return created?.id ?? null;
+    // THE ID IS MINTED HERE, NOT READ BACK (2027-01-01). insertRecord returned
+    // the whole row - 2,712 bytes average across 10,644 rows - for a caller
+    // that only ever wanted the primary key, and this runs ~171 times an hour.
+    // webhook_logs.id is TEXT with a uuid default, so supplying it costs
+    // nothing and the insert can answer with no body at all.
+    const logId = crypto.randomUUID();
+    await db.insertRecordMinimal('webhook_logs', { id: logId, ...body });
+    return logId;
   } catch (err) {
     console.warn(
       `[webhook-log] ledger insert skipped (${entry.source}):`,

@@ -7,7 +7,17 @@ Who is working on what, right now. One line per piece of work.
 Four workers, one repo, and no two of them on the same work. These are rules a
 pull request is checked against, not advice. `.github/workflows/lane-guard.yml`
 runs `agents/check-lane.mjs` on every pull request and fails it when a lane is
-missing, does not match the files, or reaches into another worker's paths.
+missing, does not match the files, or crosses into another lane's paths without
+declaring it.
+
+**2026-12-31 (owner ruling).** The boundary is not "you may not touch". A lane
+may work in another lane's path - fleet in the UI, anti-gravity in the backend -
+as long as it says so on a `Cross-lane:` line naming the owner whose path it is
+touching, and that owner approves the pull request. An undeclared crossing
+fails the guard, and the failure names the file, the lane that file is in, and
+the line to add. Code ownership is mapped in `.github/CODEOWNERS`; the guard is
+what enforces, because CODEOWNERS can only name GitHub accounts and this repo
+has one.
 
 1. **The seven fleet agents write code, one owner per path, never two.** The
    seven are `site-frontend`, `data-core`, `admin-console`, `automation`,
@@ -20,8 +30,9 @@ missing, does not match the files, or reaches into another worker's paths.
    edits a path any agent owns.
 3. **Anti-Gravity takes one specific order at a time on its own branch.** It
    states `Lane: anti-gravity` and `Order: <the one order>`. If the order lives
-   inside a domain path, it also states `Owner: <agent id>` and may touch that
-   owner's paths only. One order per branch, never two owners in one branch.
+   inside a domain path, it also states `Owner: <agent id>`. A second owner's
+   path needs a `Cross-lane:` line naming that owner and saying why. One order
+   per branch, and a crossing is declared rather than hidden.
 4. **Every pull request states which lane it came from.** A pull request that
    touches no domain path still names its lane, because "which lane" is the
    question that stops two workers starting the same file.

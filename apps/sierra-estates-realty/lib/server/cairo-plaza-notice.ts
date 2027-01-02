@@ -7,7 +7,7 @@
  *
  * Usage: every auto-reply that mentions (or is prompted by a message that
  * mentions) Cairo Plaza El-Mataria must carry the notice at the end —
- * see app/api/webhooks/whatsapp/route.ts.
+ * see app/(en)/api/webhooks/whatsapp/route.ts.
  */
 
 export const CAIRO_PLAZA_DISCLAIMER_AR =

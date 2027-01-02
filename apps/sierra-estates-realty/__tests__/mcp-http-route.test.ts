@@ -1,5 +1,5 @@
 import { OAuthStore } from '../lib/mcp/oauth-store';
-import { GET, POST, DELETE } from '../app/api/mcp/route';
+import { GET, POST, DELETE } from '../app/(en)/api/mcp/route';
 
 describe('Streamable-HTTP MCP Transport Route (/api/mcp)', () => {
   let validToken: string;

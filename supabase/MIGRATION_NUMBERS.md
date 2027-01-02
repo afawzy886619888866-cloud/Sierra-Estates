@@ -7,6 +7,12 @@ reads this table and both migration directories and fails when a number is
 claimed twice without being marked `historical`, when a file has no row, when a
 row names no file, or when the app mirror and the root disagree.
 
+**This table cannot see a pull request that has not merged.** Two lanes took 167
+on the same day (31 Dec 2026), and 168 the same afternoon, because each read the
+next free number from the folders and this file. Production's
+`public.schema_migrations` is the authority — read it before picking a number,
+then add the row here in the same commit as the file.
+
 State is `merged` when the file is on main, `claimed` when it is in an open pull
 request. The PR column is `-` where the number predates this ledger. Files that
 predate the `<date>_<number>_` convention carry `legacy` in the number column.
@@ -181,3 +187,6 @@ predate the `<date>_<number>_` convention carry `legacy` in the number column.
 | 162 | 20261230_162_agent_jobs.sql | - | claimed |
 | 163 | 20261230_163_system_state_and_client_memory.sql | #1749 | open |
 | 164 | 20261231_164_publish_gate_keeps_live_units.sql | applied to production 2026-12-31, recorded here | open |
+| 165 | 20261231_165_whatsapp_drain_lock.sql | #1859 | claimed |
+| 166 | 20261231_166_whatsapp_dispatch_jobs.sql | #1866 | claimed |
+| 167 | 20261231_167_broker_source_cannot_publish.sql | #TBD | claimed |

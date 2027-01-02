@@ -28,7 +28,7 @@ jest.mock('@/lib/server/auth-guard', () => ({
     new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 }),
 }));
 
-import { GET, resetOverviewCache } from '@/app/api/admin/overview/route';
+import { GET, resetOverviewCache } from '@/app/(en)/api/admin/overview/route';
 import { NextRequest } from 'next/server';
 
 const makeReq = () => new NextRequest('http://localhost:3000/api/admin/overview');

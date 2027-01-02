@@ -388,7 +388,7 @@ export default function ApplicantForm({
             }}
           >
             <MessageCircle style={{ width: 16, height: 16 }} />
-            <span>{isAr ? 'تواصل مع مسؤول التوظيف عبر واتساب' : `WhatsApp Talent Desk (${SiteConfig.contact.whatsappDisplay})`}</span>
+            <span>{isAr ? 'تواصل مع مسؤول التوظيف عبر واتساب' : <>WhatsApp Talent Desk (<bdi dir="ltr">{SiteConfig.contact.whatsappDisplay}</bdi>)</>}</span>
           </a>
 
           {whatsappApplyHref && (

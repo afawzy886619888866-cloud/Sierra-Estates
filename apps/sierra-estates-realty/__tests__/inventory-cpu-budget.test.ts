@@ -47,7 +47,7 @@ function makeRows(n: number) {
   }));
 }
 
-import { GET, formatPriceEn, bustInventoryCache } from '@/app/api/inventory/route';
+import { GET, formatPriceEn, bustInventoryCache } from '@/app/(en)/api/inventory/route';
 
 beforeEach(() => {
   listingsReads = 0;

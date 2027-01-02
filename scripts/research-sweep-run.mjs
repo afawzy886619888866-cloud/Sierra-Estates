@@ -13,7 +13,7 @@
  * runs in GitHub Actions, and the cron route only asks for it.
  *
  * So: `.github/workflows/research-sweep.yml` runs this file on the 3-hourly
- * slot, and `app/api/cron/research-sweep` dispatches that workflow. Same ladder,
+ * slot, and `app/(en)/api/cron/research-sweep` dispatches that workflow. Same ladder,
  * same five gates, same $0 rule — the ladder is whole again, because a minute of
  * CPU in Actions costs nothing.
  *

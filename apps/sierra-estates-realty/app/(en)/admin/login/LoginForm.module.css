@@ -1,0 +1,187 @@
+/* Light identity (owner-approved palette, Dec 2026). The login page was the last
+   surface still painted dark: #FFFFFF page, #F8FAFC card, #0A192F navy type,
+   #D4AF37 gold with the #B8912B step that stays legible on white, #E2E8F0
+   borders. Only colour moves - geometry, radii, spacing and the logo frame are
+   exactly as they were. */
+.page {
+  /* one identity: the login card follows Brand Identity v3.2 tokens */
+  --li-bg: var(--clay-bg, #F7F8F9);
+  --li-surface: var(--clay-surface, #FFFFFF);
+  --li-ink: var(--clay-text, #004274);
+  --li-ink-soft: var(--clay-text, #004274);
+  --li-muted: var(--clay-text-muted, #475569);
+  --li-line: var(--clay-line, rgba(0, 66, 116, 0.12));
+  --li-inset: var(--clay-inset, #ECEFF3);
+  --li-sky-bg: rgba(0, 136, 221, 0.08);
+  --li-sky-line: rgba(0, 136, 221, 0.28);
+  --li-sky-glow: 0 10px 22px -14px rgba(0, 136, 221, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --li-sky-ink: var(--clay-text, #004274);
+  --li-tagline: var(--clay-gold, #B86649);
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: clamp(16px, 3vw, 32px);
+  overflow-x: hidden;
+  position: relative;
+  color: var(--li-ink);
+  color-scheme: light;
+  background:
+    radial-gradient(900px 480px at 50% -8%, rgba(0, 136, 221, 0.06), transparent 72%),
+    radial-gradient(600px 320px at 100% 100%, rgba(184, 102, 73, 0.05), transparent 70%),
+    var(--li-bg);
+}
+
+.card {
+  width: 100%;
+  max-width: 440px;
+  box-sizing: border-box;
+  position: relative;
+  z-index: 1;
+  padding: 36px 30px 32px;
+  border: 1px solid var(--li-line);
+  border-radius: 18px;
+  background: var(--li-surface);
+  box-shadow: var(--clay-shadow-raised, 0 20px 50px rgba(0, 66, 116, 0.10));
+  overflow: hidden;
+}
+
+/* Rose-gold / Cyan crown hairline — the card's signature edge. */
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--clay-accent, #0088DD) 30%,
+    var(--clay-gold, #B86649) 50%,
+    var(--clay-accent, #0088DD) 70%,
+    transparent
+  );
+}
+
+.logoFrame {
+  display: inline-flex;
+  padding: 6px;
+  border: 1px solid var(--clay-line, rgba(26, 41, 68, 0.10));
+  border-radius: 16px;
+  background: var(--clay-surface, #f4f7fc);
+  box-shadow: var(--clay-shadow-raised);
+  margin-bottom: 10px;
+}
+
+.brand {
+  color: var(--li-ink);
+  font-family: Inter, sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+.securityBadge {
+  white-space: nowrap;
+}
+
+.securityBadge + .securityBadge {
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--li-line);
+}
+
+.page :global(input:focus-visible),
+.page :global(button:focus-visible),
+.page :global(a:focus-visible),
+.page :global([role='button']:focus-visible) {
+  outline: 2px solid var(--clay-accent, #0088DD);
+  outline-offset: 3px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 480px), (max-height: 760px) {
+  .page {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .page {
+    padding: 12px;
+  }
+
+  .card {
+    padding: 24px 18px;
+    border-radius: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+
+/* The same clay, stepped down: the login page follows the console theme. */
+:global(html[data-theme='dark']) .page {
+  color-scheme: dark;
+  --li-sky-bg: rgba(56, 189, 248, 0.10);
+  --li-sky-line: rgba(56, 189, 248, 0.32);
+  --li-sky-glow: 0 12px 26px -18px rgba(56, 189, 248, 0.45);
+  --li-tagline: var(--clay-gold, #F0B092);
+}
+:global(html[data-theme='dark']) .card {
+  border-color: var(--clay-line);
+  background: var(--clay-surface, #0A1D36);
+  box-shadow: var(--clay-shadow-raised);
+}
+
+
+/* ── Owner direction 2026-12-18: on a phone the credentials come first ─────
+   He asked to log in from his phone, and at 390x760 the role cards and the
+   Google button pushed the email and password fields below the fold. The card
+   becomes a column only at phone sizes (and on short windows), and the order
+   is: brand, credentials, Google, role cards. Nothing is hidden and nothing
+   about the desktop layout moves - the same markup, reordered. */
+@media (max-width: 480px), (max-height: 760px) {
+  .card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .credentials {
+    order: 1;
+  }
+
+  .googleBlock {
+    order: 2;
+  }
+
+  .roleCards {
+    order: 3;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Trim the masthead so the first field is comfortably on screen, not
+     one line under it. */
+  .brandMark {
+    margin-bottom: 10px !important;
+  }
+
+  .brandHeader {
+    margin-bottom: 14px !important;
+  }
+}

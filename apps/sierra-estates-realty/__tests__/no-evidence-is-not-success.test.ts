@@ -1,4 +1,4 @@
-import { readWork } from '@/app/api/cron/dispatch/[job]/route';
+import { readWork } from '@/app/(en)/api/cron/dispatch/[job]/route';
 import { AUTOMATION_JOBS, getAutomationJob } from '@/lib/server/automation-jobs';
 
 /**

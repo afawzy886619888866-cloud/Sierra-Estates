@@ -73,7 +73,7 @@ jest.mock('@sierra-estates/db', () => {
   };
   const __dump = (t: string) => [...table(t).values()];
 
-  return { getRecord, upsertRecord, updateRecord, listRecords, insertRecord, assertCanonicalBackendForWrites: jest.fn(), __reset, __fail, __dump };
+  return { getRecord, upsertRecord, upsertRecordMinimal: upsertRecord, updateRecord, listRecords, insertRecord, insertRecordMinimal: insertRecord, assertCanonicalBackendForWrites: jest.fn(), __reset, __fail, __dump };
 });
 
 const parseMessage = jest.fn();
@@ -101,7 +101,7 @@ jest.mock('@/lib/server/google-ai', () => ({
   GoogleAIService: { generateContent: jest.fn() },
 }));
 
-import { POST } from '../app/api/ingest/whatsapp/route';
+import { POST } from '../app/(en)/api/ingest/whatsapp/route';
 import { NextRequest } from 'next/server';
 
 const mocked = jest.requireMock('@sierra-estates/db') as {

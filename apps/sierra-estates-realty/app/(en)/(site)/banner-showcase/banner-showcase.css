@@ -1,0 +1,25 @@
+/* This page is authored entirely in Tailwind utilities, but globals.css
+   deliberately keeps Tailwind off the client site (its preflight fights
+   deploy/shared.css) and loads it only for the admin surface. A route-scoped
+   import gives this one route the utilities it was written against without
+   them reaching any other page: in the App Router a stylesheet imported by a
+   page loads for that route's tree only.
+
+   Without this file the page rendered bare — 25 of its text runs inherited
+   the site's dark-navy ink over the dark-navy body at 1.08:1 (issue #1805). */
+
+@import "tailwindcss";
+
+/* The site stylesheets paint every h1–h4 with var(--ink) from an unlayered
+   type rule, and unlayered author CSS outranks anything Tailwind puts in
+   @layer utilities — so this page's text-white headings lost their colour and
+   inherited the light theme's navy over the page's own dark canvas at
+   1.13:1. This rule is unlayered too, scoped to the page's root, and restores
+   plain inheritance so the utilities on the root div reach the headings. */
+.hbs-root h1, .hbs-root h2, .hbs-root h3, .hbs-root h4 {
+  color: inherit;
+  font-family: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+}

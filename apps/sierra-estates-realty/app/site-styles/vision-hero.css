@@ -6,10 +6,10 @@
    ========================================================================== */
 .vision-hero{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center;max-width:1180px;margin:0 auto;padding:72px 24px 80px}
 .vision-eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#D4AF37;margin:0 0 20px}
-.vision-copy h1{font-size:clamp(2.4rem,4.6vw,4rem);line-height:1.04;color:#1b2f4b;margin:0}
+.vision-copy h1{font-size:clamp(2.4rem,4.6vw,4rem);line-height:1.04;color:var(--ink,#1b2f4b);margin:0}
 .vision-copy h1 em{display:block;color:#D4AF37;font-style:italic}
 .vision-rule{display:block;width:176px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#20d3ee,transparent);background-size:200% 100%;box-shadow:0 0 12px rgba(32,211,238,.55);animation:vision-laser 3.2s linear infinite;margin:28px 0}
-.vision-copy p{color:#5c6b7f;line-height:1.7;max-width:520px}
+.vision-copy p{color:var(--muted,#5c6b7f);line-height:1.7;max-width:520px}
 .vision-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
 .vision-btn{border:1px solid #E2E8F0;border-radius:999px;padding:14px 24px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#1b2f4b;background:#fff}
 .vision-btn-pri{background:#D4AF37;border-color:#D4AF37;color:#fff}

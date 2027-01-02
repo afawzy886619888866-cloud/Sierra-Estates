@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # ============================================================================
-# Sierra Estates — PRODUCTION SMOKE TEST (Cloudflare Workers edition, 17 checks)
+# Sierra Estates - PRODUCTION SMOKE TEST (Cloudflare Workers edition, 17 checks)
 # Target: https://sierra-estates.net (+ www 301 redirect + admin.sierra-estates.net)
 # Rebuilt 2026-10-12; updated 2026-11-20 for Cloudflare Edge. Known pitfalls:
 #   [P1] /api/inventory items live under `units[]`, coords under `lat`/`lng`
-#   [P2] `set -o pipefail` + `curl | grep -q` races (SIGPIPE/141) — every
+#   [P2] `set -o pipefail` + `curl | grep -q` races (SIGPIPE/141) - every
 #        response is saved to a temp file FIRST, then inspected
-#   [P3] dynamic routes / SSR isolates can hit cold-start 5xx/1102 — retry x3
+#   [P3] dynamic routes / SSR isolates can hit cold-start 5xx/1102 - retry x3
 # Usage: ./smoke_production.sh [BASE_URL] [ADMIN_URL]
 # Exit code = number of failed checks (0 = all green)
 # ============================================================================
@@ -23,7 +23,7 @@ PASS=0; FAIL=0; FAILED_NAMES=()
 # intermittently failing homepage can pass 3-attempt smoke while real users
 # see a 503 every fourth request (Cloudflare 1102 = Worker CPU-limit kill,
 # observed live on 2026-12-04 at ~25% of homepage hits). Retries that were
-# NEEDED are surfaced here as a WARN line — visible in every smoke run
+# NEEDED are surfaced here as a WARN line - visible in every smoke run
 # summary without turning CI red on a known-free-plan flake.
 FLAPS=0
 
@@ -43,9 +43,9 @@ http_code_retry() { # url outfile [max_attempts] -> retries transient 000/502/50
   while [ "$attempt" -le "$max" ]; do
     code=$(http_code "$url" "$out")
     if [ "$code" = "200" ]; then
-      # >&2: this helper usually runs inside $( ) — stdout is the RETURN
+      # >&2: this helper usually runs inside $( ) - stdout is the RETURN
       # channel, the flap notice must not pollute it.
-      [ "$attempt" -gt 1 ] && flap "$url needed $attempt attempts (transient 5xx/1102 under the retries — real users see these)" >&2
+      [ "$attempt" -gt 1 ] && flap "$url needed $attempt attempts (transient 5xx/1102 under the retries - real users see these)" >&2
       echo "$code"
       return 0
     fi
@@ -71,18 +71,18 @@ echo "================================================================"
 # --- 0: WAF preflight --------------------------------------------------------
 # The zone's Cloudflare WAF/Bot protection 403s datacenter clients (GitHub
 # Actions runners included) even on a perfectly healthy deploy. If engaged,
-# the 17 HTTP checks below would all be false failures — verify the edge
+# the 17 HTTP checks below would all be false failures - verify the edge
 # itself (Cloudflare API + workers.dev, which zone WAF does not cover) and
 # skip the HTTP assertions instead.
 PREFLIGHT_CODE=$(curl -s -D "$TMP/preflight.hdr" -o "$TMP/preflight.body" -w '%{http_code}' -A "$UA" --max-time 30 "$BASE_URL/" 2>/dev/null || echo "000")
 if [ "$PREFLIGHT_CODE" = "503" ] && grep -qi 'error code: 1102' "$TMP/preflight.body" 2>/dev/null; then
   echo " :: Apex → 503 'error code: 1102' (Workers FREE-plan 10 ms CPU cap on cold start)."
-  echo " :: HTTP checks are degraded by the plan cap — running edge-side verification"
+  echo " :: HTTP checks are degraded by the plan cap - running edge-side verification"
   echo " :: (Cloudflare API + workers.dev) instead of false failures. PAID-PLAN CALL PENDING."
   echo ""
   if [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
     if bash "$(dirname "$0")/verify_edge_via_cf_api.sh"; then
-      ok "edge verified via Cloudflare API + workers.dev (1102 CPU-cap degradation — HTTP checks skipped)"
+      ok "edge verified via Cloudflare API + workers.dev (1102 CPU-cap degradation - HTTP checks skipped)"
       printf ' RESULT: 1102-MODE GREEN (%s/1 checks; HTTP checks skipped by design)\n' "$PASS"
       echo "================================================================"
       exit 0
@@ -90,19 +90,19 @@ if [ "$PREFLIGHT_CODE" = "503" ] && grep -qi 'error code: 1102' "$TMP/preflight.
     bad "edge verification failed while CPU cap engaged"
     exit 1
   fi
-  bad "1102 CPU cap engaged and CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID not set — cannot verify edge"
+  bad "1102 CPU cap engaged and CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID not set - cannot verify edge"
   exit 1
 fi
 if [ "$PREFLIGHT_CODE" = "403" ] \
    && grep -qi '^server:[[:space:]]*cloudflare' "$TMP/preflight.hdr" 2>/dev/null \
    && grep -qi '^cf-ray:' "$TMP/preflight.hdr" 2>/dev/null; then
   echo " :: Cloudflare WAF engaged for this datacenter vantage (403 + cf-ray)."
-  echo " :: HTTP content checks are unverifiable from here — running edge-side"
+  echo " :: HTTP content checks are unverifiable from here - running edge-side"
   echo " :: verification (Cloudflare API + workers.dev) instead of 17 false fails."
   echo ""
   if [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
     if bash "$(dirname "$0")/verify_edge_via_cf_api.sh"; then
-      ok "edge verified via Cloudflare API + workers.dev (WAF engaged — HTTP checks skipped)"
+      ok "edge verified via Cloudflare API + workers.dev (WAF engaged - HTTP checks skipped)"
       printf ' RESULT: WAF-MODE GREEN (%s/1 checks; HTTP checks skipped by design)\n' "$PASS"
       echo "================================================================"
       exit 0
@@ -110,10 +110,10 @@ if [ "$PREFLIGHT_CODE" = "403" ] \
     bad "edge verification via Cloudflare API + workers.dev failed while WAF engaged"
     exit 1
   fi
-  bad "WAF engaged but CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID not set — cannot verify edge"
+  bad "WAF engaged but CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID not set - cannot verify edge"
   exit 1
 fi
-echo " Sierra Estates production smoke — $(date -u '+%Y-%m-%d %H:%M UTC')"
+echo " Sierra Estates production smoke - $(date -u '+%Y-%m-%d %H:%M UTC')"
 echo " client: $BASE_URL   admin: $ADMIN_URL"
 echo "================================================================"
 
@@ -271,18 +271,18 @@ geo  = sum(1 for u in units if u.get("lat") not in (None, "", 0) and u.get("lng"
 prc  = sum(1 for u in units if u.get("price") not in (None, "", 0))
 # STUB GATE NOTE (2026-10-27): /api/inventory masks the two known stub
 # values (999 rent / 5,000,000 sale) to 0 upstream ("Price on request"),
-# so this count is 0 by construction while the masking exists — it fails
+# so this count is 0 by construction while the masking exists - it fails
 # loudly again the moment the route ever stops masking. DB-side quarantine
 # of stub rows is owned by quarantine-stub-priced-listings.mjs.
 stub = sum(1 for u in units if str(u.get("price")) in ("999", "5000000"))
 # C3 CURRENCY/DEAL-AWARE suspicious-sale gate (2026-10-27): a sub-100k
-# "sale" price is suspicious only on the EGP scale — rows explicitly
+# "sale" price is suspicious only on the EGP scale - rows explicitly
 # labeled in another currency (USD/EUR/…) are legitimate at that number and
 # are excluded; rows with UNKNOWN currency stay IN scope (conservative:
 # unknown currency does not legitimize a 70k "sale"). Deal type prefers the
 # row's explicit dealType (mode is price-inferred when deal_type is NULL
 # and is not evidence of a sale mislabel). This filter can only REMOVE
-# false positives — it can never mask an EGP-labeled defect, and the 100k
+# false positives - it can never mask an EGP-labeled defect, and the 100k
 # threshold itself is unchanged.
 def _deal(u):
     return str(u.get("dealType") or u.get("mode") or "").lower()
@@ -310,7 +310,7 @@ PY
   # 2026-10-19 broker/owner sheet merges, which deliberately brought ~3.1k
   # unpriced units onto the public map. The repo's own remediation tooling
   # (scripts/ops/supabase/quarantine-stub-priced-listings.mjs) adjudicated
-  # that population: "unpriced: report only — NOT quarantined: 'Price on
+  # that population: "unpriced: report only - NOT quarantined: 'Price on
   # request' is honest presentation of absence", and /api/inventory renders
   # exactly that label. This gate therefore enforces an anti-collapse floor
   # (a price-pipeline regression must still fail loudly) instead of a state
@@ -361,7 +361,24 @@ PY
   fi
 
   # --- 5 (deferred): property detail page -------------------------------------
-  pid=$(python3 -c "import json,sys;us=json.load(open(sys.argv[1])).get('units') or [];print(us[0]['id'] if us else '')" "$INV" 2>/dev/null)
+  # 2026-12-31: this took its id from $INV, which is /api/inventory - and that
+  # endpoint serves the KV snapshot, an object that can be a day old. The detail
+  # page reads live, so the check compared a stale object against the live gate
+  # and went red on rows that had simply stopped being publishable since the
+  # object was written. Measured that afternoon: 4 of the snapshot's first 8
+  # units 404'd, and 79 of its 218 were gone from the live read.
+  #
+  # It samples the live read now - the same gated listing feed the pages use -
+  # so the assertion is "a unit published now opens now". The snapshot fallback
+  # stays for the case where /api/listings is itself down, because a detail-page
+  # check that cannot run is still worse than one that runs on older data.
+  LIVE="$TMP/live-listings.json"
+  live_code=$(http_code_retry "$BASE_URL/api/listings" "$LIVE" 2)
+  pid=$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));u=(d.get('units') if isinstance(d,dict) else d) or [];print(u[0].get('id','') if u else '')" "$LIVE" 2>/dev/null)
+  if [ -z "$pid" ] && [ "$live_code" != "200" ]; then
+    note "live listing read answered $live_code - falling back to the snapshot for the detail-page sample"
+    pid=$(python3 -c "import json,sys;us=json.load(open(sys.argv[1])).get('units') or [];print(us[0]['id'] if us else '')" "$INV" 2>/dev/null)
+  fi
   if [ -n "$pid" ]; then
     code=$(http_code_retry "$BASE_URL/property/$pid" "$TMP/detail.html" 3)
     [ "$code" = "200" ] && ok "GET /property/<live-id> → 200" || bad "GET /property/$pid → $code"
@@ -369,16 +386,16 @@ PY
     bad "no live property id available for detail-page check"
   fi
 else
-  bad "inventory body empty — skipping derived checks"
+  bad "inventory body empty - skipping derived checks"
 fi
 
 # --- 12: /api/health ---------------------------------------------------------
 # The health route is honest by design: it reports "degraded" (HTTP 503) while
 # its Supabase count-probe fails, so uptime monitors always see the truth.
 # Right after a deploy that probe can fail for a short settling window (new
-# isolates warming their DB connections) before the site self-heals — observed
+# isolates warming their DB connections) before the site self-heals - observed
 # on both post-deploy smokes (2026-12-03 21:35 and 22:38). Retry the WHOLE
-# check — status code and body — for up to ~60s before declaring failure.
+# check - status code and body - for up to ~60s before declaring failure.
 # 2026-12-12: /api/health now separates "serving" from "everything works".
 # `ready` is true when the site can serve and Supabase answered; `status` drops
 # to "degraded" whenever any channel is off (the WhatsApp gateway has been off
@@ -469,9 +486,9 @@ else
 fi
 if [ "$FLAPS" -gt 0 ]; then
   # Non-failing by design, but persistent FLAP lines across runs mean the
-  # Worker is being CPU-killed often enough that paying users notice —
+  # Worker is being CPU-killed often enough that paying users notice -
   # escalate to the Workers Paid plan (30s CPU) or shrink the bundle.
-  printf ' NOTE: \033[33m%s route(s) needed retries (transient 5xx/1102)\033[0m — see FLAP lines above\n' "$FLAPS"
+  printf ' NOTE: \033[33m%s route(s) needed retries (transient 5xx/1102)\033[0m - see FLAP lines above\n' "$FLAPS"
 fi
 echo "================================================================"
 exit "$FAIL"

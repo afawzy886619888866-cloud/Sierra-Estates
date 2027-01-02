@@ -2936,7 +2936,7 @@ sierra-estates-backend-completions.patch
 + 1
 
 5. ترقية مفتاح أمان مزامنة الشيت (app/api/sync/sheet-webhook/route.ts):
-أصبح المسار يقرأ متغير البيئة SIERRA_SECRET_KEY كأولوية أولى، مع الاحتفاظ بالمفتاح القديم (SE_OUTREACH_SECRET_2026_CAIRO) كبديل احتياطي (LEGACY_SECRET) حتى لا يتوقف الشيت الحالي عن العمل أثناء تحديث الإعدادات.   
+أصبح المسار يقرأ متغير البيئة SIERRA_SECRET_KEY كأولوية أولى، مع الاحتفاظ بالمفتاح القديم (<SIERRA_SECRET_KEY>) كبديل احتياطي (LEGACY_SECRET) حتى لا يتوقف الشيت الحالي عن العمل أثناء تحديث الإعدادات.   
 sierra-estates-backend-completions.patch
 + 1
 

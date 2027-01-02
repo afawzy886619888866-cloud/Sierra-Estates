@@ -29,7 +29,7 @@ import { MASTER } from '../../../config/sierra-config.mjs';
 /**
  * Minimal RFC-4180 CSV → array-of-objects parser. Self-contained so the
  * generator runs without installed node_modules; the Next.js runtime uses
- * papaparse instead (see app/api/inventory/route.ts).
+ * papaparse instead (see app/(en)/api/inventory/route.ts).
  */
 function parseCsv(text) {
   const rows = [];

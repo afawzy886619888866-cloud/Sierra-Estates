@@ -23,7 +23,7 @@ jest.mock('@/lib/server/gemini-embeddings', () => ({
   GeminiEmbeddingUnavailableError: class extends Error {},
 }));
 
-import { POST } from '@/app/api/internal/rag-search/route';
+import { POST } from '@/app/(en)/api/internal/rag-search/route';
 
 function post(body: unknown): Request {
   return new Request('http://localhost/api/internal/rag-search', {

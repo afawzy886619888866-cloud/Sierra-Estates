@@ -4,7 +4,7 @@ jest.mock('@/lib/server/public-listing-detail', () => ({
   readPublicListing: (...args: unknown[]) => readPublicListingMock(...args),
 }));
 
-import { GET } from '@/app/api/listings/[id]/route';
+import { GET } from '@/app/(en)/api/listings/[id]/route';
 
 describe('GET /api/listings/[id]', () => {
   beforeEach(() => {

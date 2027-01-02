@@ -232,6 +232,47 @@ incident harder to read, not shorter. The change that ends these kills is the
 decision and it is not taken here. The guard in §4 task 7 exists to show the kill
 rate move after that decision, not to guess at it in advance.
 
+### 2.6d A unit page that never fills is the same kill, seen from the browser *(verified 1 Jan 2027)*
+
+The site regression watch caught `sierra-estates.net/property/f893e21e-…` rendering
+its shell and staying on **"Loading listing…"** for at least thirty seconds at
+06:07 on 1 January 2027, on version `cd3b17dd`, where the same page had rendered
+after a normal wait minutes earlier.
+
+**It does not reproduce, and that is part of the finding.** Measured 06:16–06:22 on
+the same version: ten unit pages loaded in a browser (the flagged one three times,
+plus NC-S-2455, SE-SL-NEW-4E6BA3, SE-SL-NEW-273B88, NC-S-2222, MAD-S-2171,
+REH-S-2404, REH-S-2124, REH-S-2230) all rendered their listing, time to content on
+the flagged unit **1,257 ms**, and a full sweep of the detail API for **all 140**
+catalogue ids returned **140 × 200**. It is neither a per-unit defect nor a
+per-deploy one.
+
+**What produces that screen, read from the code.** `PropertyDetail` renders
+"Loading listing…" only while `!p && loadingLive`, and that flag is cleared in a
+`.finally`. So the screen requires the fetch to `/api/listings/<id>` **never to
+settle** — not resolve, not reject. A slow read cannot do that, and a 503 cannot
+either: a 503 rejects and the page shows "Listing temporarily unavailable".
+
+**An isolate killed inside its CPU budget does exactly that.** The connection is
+terminated without a response, so the browser waits forever instead of receiving
+an error. That is the same cause as the empty, headerless **503s in 0.06–0.16 s**
+already recorded in §2.5: two ids returned 503 twice each at 06:16 and 200 with
+full payloads minutes later, with no body and no `cache-control`. **The hang and
+the 503s are therefore one fault with two visible faces, not two faults**, and the
+change that ends both is the same one named in §2.6 — the **$5/month Workers Paid**
+plan. That decision is Ahmed's.
+
+**What to expect when he takes it.** The thing to watch is not only the 503 rate:
+a unit page that never fills is the same kill without the courtesy of an error. If
+the plan change is right, both stop together, and a page that still hangs after it
+means a different cause.
+
+**Instrumentation — noted, not built** (main agent instruction, 1 January 2027
+06:22). When the watch sees the stuck state it must record the request's own
+state: pending or failed, how long, and whether a response ever arrived. A
+screenshot of "Loading listing…" is not a diagnosis; it cannot tell a hung
+connection from a slow read, and two agents have now produced one each.
+
 ---
 
 ## 3. The three open pull requests, triaged
@@ -330,6 +371,24 @@ change is live, but it is a change to the public photo rule that was not the
 subject of the patch and was not separately decided. Recorded here so it is a
 decision on the record rather than a drift: if the photo rule changes again, it
 changes in its own pull request with its own before/after count.
+
+### 4b. The photo requirement is settled, and stays strict
+
+**Decision, 31 December 2026.** The photo rule and the snapshot floor are not to
+be relaxed, ever, to make a thin day look fuller. His words: the roughly 8,209
+unphotographed units must never be exposed on the public luxury site. A unit with
+no photo of its own does not belong on the site, and a shortfall is reported as a
+shortfall rather than resolved by lowering the bar.
+
+What changes instead is reach, not the rule: the photographed catalogue (139 units
+at the time of writing, growing as the R2 photo pool grows) is what a visitor
+should be able to browse in full - paginated at 24 per page or with a Load More -
+rather than the 24 that `/properties` happened to render. The API gained `page`,
+`offset`, `total`, `pageSize` and `offset` in the response so a pager can say
+"page 2 of 6" honestly; the page UI is a separate front-end change.
+
+Written down here so a future thin day does not reopen it: the answer to "only 24
+units are visible" is pagination and more photos, never a looser photo rule.
 
 ---
 

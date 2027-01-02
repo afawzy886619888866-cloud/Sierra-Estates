@@ -25,22 +25,35 @@ const COMPOUND_PREFIX_MAP: Array<[RegExp, string, string]> = [
 /**
  * Normalizes Egyptian mobile numbers into canonical 11-digit local format (`01xxxxxxxxx`).
  */
+/**
+ * An Egyptian mobile in local form (`01xxxxxxxxx`), or '' when the value is not
+ * one. A NORMALISER, and the rule it implements is workflows/lib/phone-utils.js:
+ * the same digit conversion, the same four prefix repairs, and the same refusal.
+ *
+ * What changed, and why the last line used to be dangerous: it ended with
+ * `digits.length >= 7 ? digits.slice(-11) : ''`, so a 14-digit WhatsApp LID
+ * became a plausible-looking `0…` mobile and a broker-sheet sentence with seven
+ * digits in it became a phone number. Both were then dialled. There is no
+ * "close enough" branch here any more: a value the rule refuses is ''.
+ *
+ * Pinned by workflows/__tests__/phone-single-rule.check.cjs, which executes this
+ * body against the rule's fixtures and corpus.
+ */
 export function normalizeEgyptianPhone(input: string | null | undefined): string {
   if (!input) return '';
-  const digits = String(input).replace(/[^\d]/g, '');
-  if (digits.startsWith('00201') && digits.length >= 15) {
-    return '0' + digits.slice(4, 14);
-  }
-  if (digits.startsWith('201') && digits.length >= 12) {
-    return '0' + digits.slice(2, 12);
-  }
-  if (digits.startsWith('1') && digits.length === 10) {
-    return '0' + digits;
-  }
-  if (digits.startsWith('01') && digits.length >= 11) {
-    return digits.slice(0, 11);
-  }
-  return digits.length >= 7 ? digits.slice(-11) : '';
+  let digits = String(input)
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0020')) digits = digits.slice(2); // 0020… → 20…
+  if (/^201[0125]\d{8}$/.test(digits)) return '0' + digits.slice(2);
+  if (/^20201[0125]\d{8}$/.test(digits)) return '0' + digits.slice(4);
+  if (/^2201[0125]\d{8}$/.test(digits)) return '0' + digits.slice(3);
+  if (/^2001[0125]\d{8}$/.test(digits)) return '0' + digits.slice(3);
+  if (/^01[0125]\d{8}$/.test(digits)) return digits;
+  if (/^1[0125]\d{8}$/.test(digits)) return '0' + digits;
+  return '';
 }
 
 export function normalizeCompoundName(raw: string | null | undefined): {

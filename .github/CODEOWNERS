@@ -2,6 +2,26 @@
 # these paths. On its own this is advisory; it becomes enforcement once
 # "Require review from Code Owners" is enabled in branch protection for main
 # (Settings → Branches → main → Require a pull request before merging).
+##
+# THE LANE RULE AS OF 2026-12-31 (owner ruling, relayed by main):
+#   A lane may touch a file outside its own paths. What it may not do is touch
+#   it without the other lane's approval: fleet editing UI needs anti-gravity's
+#   sign-off, anti-gravity editing backend needs fleet's.
+#
+# WHAT THIS FILE CAN AND CANNOT DO ABOUT THAT. CODEOWNERS can only name GitHub
+# accounts and teams. This repository has one human account and no teams, so
+# every line below resolves to the same reviewer. The file makes a human look at
+# every lane's paths and it records which lane owns what, but it cannot by
+# itself tell "this PR crossed a lane" apart from "this PR stayed home". That
+# signal lives in the lane guard (.github/workflows/lane-guard.yml), which reads
+# the `Lane:` and `Owner:` lines and the changed files; a crossing is declared on
+# a `Cross-lane:` line naming the other lane's owner, and the reviewer checks
+# that declaration against this map.
+#
+# DO NOT ENABLE "Require review from Code Owners" ON THIS REPOSITORY. With one
+# human account every line below resolves to the same person, so turning it on
+# would make every pull request in the repo wait on him - which is the thing he
+# asked us to stop doing on 2026-12-31. The guard enforces; this file maps.
 #
 # Why these paths: the deploy pipeline and security rules have each been
 # silently overwritten by unrelated work in this repo, reintroducing bugs that
@@ -36,6 +56,41 @@
 /pnpm-lock.yaml                 @afawzy886619888866-cloud
 /pnpm-workspace.yaml            @afawzy886619888866-cloud
 /package.json                   @afawzy886619888866-cloud
+
+# -- Paths no agent claims in agents/fleet.json -----------------------------
+# The runtime the fleet lane works in every night has no owner in the registry:
+# the tier router, Leila, the catalogue query, the dispatcher, the API routes.
+# A lane guard that reads only agents/fleet.json cannot see who owns them, so
+# they are mapped here and flagged where the boundary is a judgement call rather
+# than a fact.
+#
+# These are `automation`'s (owner ruling, 2026-12-31): it owns the workflows and
+# OpenClaw skills, and this is where that work actually lands. The registry has
+# no backend agent id at all - that is the gap, and it is named here rather than
+# filled by inventing an eighth agent.
+/apps/sierra-estates-realty/lib/server/          @afawzy886619888866-cloud
+/apps/sierra-estates-realty/lib/llm/             @afawzy886619888866-cloud
+/apps/sierra-estates-realty/lib/openclaw/        @afawzy886619888866-cloud
+# The non-admin API surface. This line sits above the admin-console block on
+# purpose: the last matching pattern wins, so /app/api/admin/ below stays
+# admin-console's.
+/apps/sierra-estates-realty/app/api/             @afawzy886619888866-cloud
+
+# site-frontend's (owner ruling, 2026-12-31): the public catalogue is its
+# surface and it is the one blamed when a mapping breaks. listings-growth
+# depends on it too and reviews as a cross-lane change.
+/apps/sierra-estates-realty/lib/inventory/       @afawzy886619888866-cloud
+
+# automation's (owner ruling, 2026-12-31): the outreach Worker is the one that
+# behaves like automation; the app Worker is plumbing that ships with it.
+/infra/cloudflare/                               @afawzy886619888866-cloud
+
+# Shared ground that belongs to no lane: a change here needs a human, not a
+# hand-off between lanes.
+/scripts/                                        @afawzy886619888866-cloud
+/docs/                                           @afawzy886619888866-cloud
+/brain/                                          @afawzy886619888866-cloud
+/.github/CODEOWNERS                              @afawzy886619888866-cloud
 
 # -- The seven domain agents -------------------------------------------------
 # One agent per domain, defined in agents/fleet.json and registered in

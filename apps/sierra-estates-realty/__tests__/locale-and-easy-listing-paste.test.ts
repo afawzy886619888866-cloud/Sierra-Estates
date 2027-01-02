@@ -2,7 +2,7 @@ import {
   resolveInitialLang, normalizeCountry, readGeoCache, browserPrefersArabic, pathLocale, GEO_CACHE_TTL_MS,
 } from '@/lib/site/locale-resolution';
 import { buildEasyListingRequest } from '@/lib/site/easy-listing-client';
-import { GET as geoGET } from '@/app/api/geo/route';
+import { GET as geoGET } from '@/app/(en)/api/geo/route';
 
 describe('resolveInitialLang', () => {
   it('manual choice always wins', () => {

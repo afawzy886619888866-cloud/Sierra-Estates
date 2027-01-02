@@ -56,14 +56,17 @@ const GUARD_BEAT_MS = 45 * 60_000;
 /** Don't re-alarm the same job more often than this. */
 export const ALARM_REPEAT_MS = 6 * 3_600_000;
 
+
 /**
- * How far back the guard looks for a row that counts as life (2026-12-24).
+ * How many per-job reads one guard run may spend (2027-01-01).
  *
- * Two days covers a nightly job that skipped all night and the morning after it,
- * which is the shape this read exists for; it is also a bounded read (500 rows),
- * so the guard cannot turn into a table scan.
+ * The guard rides the 15-minute work-queue pump, which has a subrequest budget
+ * of its own. A healthy fleet leaves this untouched - only jobs the view
+ * already calls stale are read - so the cap only matters when many jobs stop at
+ * once, and then the alarm for the ones past the cap comes from the view's
+ * last_success_at, which is the honest answer for a job with no fresh row.
  */
-const LIFE_WINDOW_MS = 48 * 3_600_000;
+const PER_JOB_READ_LIMIT = 40;
 
 export interface JobExpectation {
     job: string;
@@ -377,56 +380,70 @@ export async function raiseStalenessAlarms(now: Date = new Date()): Promise<Sile
     // A skip is not evidence that a job works, but a skip that says "I ran and
     // there was nothing to do" is evidence that it is running (2026-12-24). The
     // view carries the last success only, so the newest row that counts as life
-    // is read from the rows themselves and wins when it is newer. Fail-soft: a
-    // read that does not work leaves the view's answer standing.
+    // is read from the rows themselves and wins when it is newer.
+    //
+    // ONE READ PER JOB, NOT THE NEWEST 500 ROWS (2027-01-01). This used to read
+    // the newest 500 rows written in the last 48 hours, newest first, and take
+    // the first row it saw for each job. The ledger outgrew that: it writes
+    // 1,195 rows per 48 hours (617 of them between a nightly run at 02:10Z and
+    // 00:18Z the next morning), so 500 rows reach back about 20 hours and a
+    // once-a-day job's newest row is simply not in the read for the last hours
+    // of every day. The guard then fell back to the view's last_success_at,
+    // which for a job that only ever idles is the last time it did real work -
+    // 2026-12-23 for expire-reservations, which has recorded 23 rows since 25
+    // December and no success, because every one of them found nothing to
+    // expire. So a job that was working perfectly was called silent every
+    // evening, and the hourly check that asks this question failed 23 times in
+    // 33 runs over the seven days to 1 January, naming jobs that had succeeded
+    // hours earlier (research-sweep at 21:25Z, llm-catalog-refresh at 22:27Z)
+    // alongside the ones that idle by design.
+    //
+    // So the newest row is now read for the jobs that need it - the ones the
+    // view already calls stale - and only for those. A job that is inside its
+    // window costs no read at all, and the read is bounded so a fleet-wide
+    // outage cannot turn the guard into a hundred requests. Fail-soft: a read
+    // that does not work leaves the view's answer standing.
     const newestStatus = new Map<string, string | null>();
     const newestSummary = new Map<string, string | null>();
-    try {
-        const since = new Date(now.getTime() - LIFE_WINDOW_MS).toISOString();
-        const lifeRows = await listRecords<{
-            job: string;
-            status: string | null;
-            startedAt: string | null;
-            summary: Record<string, unknown> | null;
-            triggerSource: string | null;
-        }>('automation_runs', {
-            select: 'job,status,startedAt,summary,triggerSource',
-            where: [{ column: 'startedAt', op: 'gte', value: since }],
-            orderBy: { column: 'startedAt', ascending: false },
-            limit: 500,
-        });
-        for (const row of lifeRows ?? []) {
-            // The guard's own alarm is not the job speaking (2026-12-28). Asking
-            // "what did the job say when it failed" and getting back the guard's
-            // own "did_not_run" payload is a circle: the alarm quotes itself, and
-            // the reader learns nothing they were not already told. The alarm rows
-            // are already excluded from the clock; they are excluded from the
-            // evidence too.
-            if (row.triggerSource === STALENESS_TRIGGER) continue;
-            // The rows come newest-first, so the first row seen for a job is its
-            // newest one. Its status is what the alarm names when that newest row
-            // is a run that did not succeed (2026-12-25).
-            if (!newestStatus.has(row.job)) newestStatus.set(row.job, row.status ?? null);
-            if (!newestSummary.has(row.job)) {
-                // The reason, in the row's own words, bounded so one runaway
-                // payload cannot fill an issue.
-                let said: string | null = null;
-                if (row.summary && typeof row.summary === 'object') {
-                    const raw = JSON.stringify(row.summary);
-                    said = raw && raw !== '{}' ? raw.slice(0, 300) : null;
-                }
-                newestSummary.set(row.job, said);
+    const expectations = expectedJobs();
+    const stale = expectations.filter((expectation) => {
+        const known = lastSuccess.get(expectation.job) ?? null;
+        if (!known) return true;
+        const knownMs = new Date(known).getTime();
+        if (!Number.isFinite(knownMs)) return true;
+        return now.getTime() - knownMs > (expectation.everyMinutes + graceMinutes(expectation.everyMinutes)) * 60_000;
+    });
+    for (const expectation of stale.slice(0, PER_JOB_READ_LIMIT)) {
+        try {
+            const rows = await listRecords<{
+                status: string | null;
+                startedAt: string | null;
+                summary: Record<string, unknown> | null;
+            }>('automation_runs', {
+                select: 'status,startedAt,summary',
+                where: [
+                    { column: 'job', value: expectation.job },
+                    // The guard's own alarm is not the job speaking (2026-12-28).
+                    { column: 'triggerSource', op: 'neq', value: STALENESS_TRIGGER },
+                ],
+                orderBy: { column: 'startedAt', ascending: false },
+                limit: 1,
+            });
+            const row = rows?.[0];
+            if (!row) continue;
+            newestStatus.set(expectation.job, row.status ?? null);
+            if (row.summary && typeof row.summary === 'object') {
+                const raw = JSON.stringify(row.summary);
+                newestSummary.set(expectation.job, raw && raw !== '{}' ? raw.slice(0, 300) : null);
             }
-            if (!countsAsLife(row) || !row.startedAt) continue;
-            const known = lastSuccess.get(row.job) ?? null;
-            if (!known || new Date(row.startedAt).getTime() > new Date(known).getTime()) {
-                lastSuccess.set(row.job, row.startedAt);
+            if (countsAsLife(row) && row.startedAt) {
+                lastSuccess.set(expectation.job, row.startedAt);
             }
+        } catch (err) {
+            logger.warn(
+                `[staleness] could not read the newest row for ${expectation.job} (the view's last success stands): ${err instanceof Error ? err.message : String(err)}`,
+            );
         }
-    } catch (err) {
-        logger.warn(
-            `[staleness] could not read honest skips (the view's last success stands): ${err instanceof Error ? err.message : String(err)}`,
-        );
     }
 
     // Beat first, then look: the guard's own row must not make it look silent, and
@@ -452,7 +469,7 @@ export async function raiseStalenessAlarms(now: Date = new Date()): Promise<Sile
 
     // The guard cannot alarm on its own death: if it is running, it is alive, and
     // if it is not running, nothing here executes. Its row above is the evidence.
-    const silent = findSilentJobs(now, lastRuns, expectedJobs(), lastSuccess, newestStatus, newestSummary).filter(
+    const silent = findSilentJobs(now, lastRuns, expectations, lastSuccess, newestStatus, newestSummary).filter(
         (entry) => entry.job !== GUARD_JOB,
     );
     if (silent.length === 0) return [];

@@ -20,8 +20,10 @@ const path = require('path');
 
 /** Tashkeel (fathatan..sukun) + superscript alef strip. */
 const TASHKEEL_RE = /[\u064B-\u0652\u0670\u0640]/g;
-const ARABIC_INDIC_RE = /[٠-٩]/g;
-const ARABIC_INDIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+
+// THE phone rule (workflows/lib/phone-utils.js). The registry is a MATCHING
+// surface, so it uses the rule's permissive form — see normalizePhoneCanonical.
+const { normalizePhoneLoose, digitsOnly } = require('./phone-utils');
 
 /**
  * Normalize Arabic message text for intent matching:
@@ -38,22 +40,23 @@ function normalizeArabicText(text) {
 }
 
 /**
- * Canonical phone normalization for the opt_out registry:
- * Arabic-Indic digits → ASCII, strip everything non-digit (incl. +, spaces,
- * dashes, @c.us / @s.whatsapp.net JID suffixes), drop 00 international prefix
- * and Egyptian trunk 0, prefix Egyptian numbers with country code 20.
- * Output: digits only, e.g. 2010XXXXXXXX.
+ * The matching key for the opt_out registry (name kept: every caller and the
+ * opt_out.phone_normalized column use it).
+ *
+ * A MATCHER, not a send gate. It is the rule's permissive form
+ * (normalizePhoneLoose) because a suppression row that stops matching is a
+ * message sent to someone who asked us to stop. The bare-digits fallback keeps
+ * legacy rows matching: a value stored under the old private copy (a foreign
+ * number, a leading-zero landline) must keep suppressing, and that is the one
+ * thing a stricter matcher would break. Never use the result to decide a send —
+ * phoneGateDecision() does that.
+ *
+ * @returns {string|null} digits only, e.g. 2010XXXXXXXX
  */
 function normalizePhoneCanonical(raw) {
-  if (raw === null || raw === undefined) return null;
-  const withAscii = String(raw).replace(ARABIC_INDIC_RE, (d) => String(ARABIC_INDIC_DIGITS.indexOf(d)));
-  let digits = withAscii.replace(/\D/g, '');
-  if (!digits) return null;
-  if (digits.startsWith('00')) digits = digits.slice(2);
-  if (digits.startsWith('20') && digits.length >= 12) return digits; // already E.164-ish (20 + 10 digits)
-  if (digits.startsWith('0') && digits.length === 11) return `20${digits.slice(1)}`; // Egyptian trunk
-  if (digits.length === 10 && digits.startsWith('1')) return `20${digits}`; // Egyptian mobile w/o leading 0
-  return digits;
+  const loose = normalizePhoneLoose(raw);
+  if (loose) return loose;
+  return digitsOnly(raw) || null;
 }
 
 const OPT_OUT_PATTERNS = [

@@ -402,7 +402,7 @@ export default function SierraBrandLogo({
                 className="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-stone-200 font-semibold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
               >
                 <Phone className="w-4 h-4 text-amber-400" />
-                <span>Call VIP Desk ({SiteConfig.contact.whatsappDisplay})</span>
+                <span>Call VIP Desk (<bdi dir="ltr">{SiteConfig.contact.whatsappDisplay}</bdi>)</span>
               </a>
 
               {/* Copy Official URL */}

@@ -13,7 +13,7 @@ jest.mock('@sierra-estates/db', () => ({
   upsertRecord: (...args: unknown[]) => upsertRecordMock(...args),
 }));
 
-import { GET, POST } from '@/app/api/admin/contracts/route';
+import { GET, POST } from '@/app/(en)/api/admin/contracts/route';
 import type { NextRequest } from 'next/server';
 
 const req = (body?: unknown) =>

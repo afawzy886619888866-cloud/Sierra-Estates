@@ -113,7 +113,15 @@ var SHEET_COLUMNS = {
   ownerPhone: ['Owner_Phone', 'Phone'],
   contactName: ['Contact Name'],
   market: ['Market'],
-  lastContact: ['Last_Contact_Date']
+  lastContact: ['Last_Contact_Date'],
+  // Extended Workflow #1 columns (AB:AH — 34-column Master_Inventory A:AH)
+  driveMediaFolderLink: ['Drive Media Folder Link'],
+  driveMediaStatus: ['Drive Media Status'],
+  assignedTo: ['Assigned_To'],
+  outreachStatus: ['Outreach_Status'],
+  nextFollowupDate: ['Next_Followup_Date'],
+  creativeStatus: ['Creative_Status'],
+  socialStatus: ['Social_Status']
 };
 
 var ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
@@ -286,7 +294,26 @@ function buildRows(values, options) {
     // The same condition lives in scripts/inventory/sync-master-sheet.mjs and in
     // public.listings_publish_gate(); the three must not disagree.
     var missingBedrooms = !(bedrooms > 0);
-    var publishable = status === 'active' && !missingBedrooms;
+    var driveMediaLink = at('driveMediaFolderLink');
+    var driveMediaStatus = at('driveMediaStatus');
+    var assignedTo = at('assignedTo');
+    var outreachStatus = at('outreachStatus');
+    var nextFollowupDate = at('nextFollowupDate');
+    var creativeStatus = at('creativeStatus');
+    var socialStatus = at('socialStatus');
+    var isOwnerRow = !/broker|وسيط/.test(at('advertiser').toLowerCase());
+    if (!creativeStatus && driveMediaStatus.toUpperCase().indexOf('VERIFIED_AUTHENTIC_OWNER_MEDIA') !== -1) {
+      creativeStatus = 'PENDING';
+    }
+    var hasVerifiedMedia = driveMediaStatus
+      ? driveMediaStatus.toUpperCase().indexOf('VERIFIED') !== -1
+      : photos.length > 0;
+    var hasMandatoryPublishFields =
+      Boolean(compound) && area > 0 && bedrooms > 0 && price > 0 && Boolean(dealType);
+    var mediaGateOk = isOwnerRow && cols.driveMediaStatus >= 0
+      ? hasVerifiedMedia && hasMandatoryPublishFields
+      : !missingBedrooms;
+    var publishable = status === 'active' && !missingBedrooms && mediaGateOk;
 
     rows.push({
       id: listingIdFor(code),
@@ -305,7 +332,7 @@ function buildRows(values, options) {
       finishing_type: at('finishing') || null,
       furnishing_status: at('furnishing') || null,
       floor: at('floor') || null,
-      owner_type: /broker|وسيط/.test(at('advertiser').toLowerCase()) ? 'broker' : 'owner',
+      owner_type: isOwnerRow ? 'owner' : 'broker',
       owner_phone: normalizePhone(at('ownerPhone')) || null,
       description: at('description') || null,
       images: photos,
@@ -325,7 +352,14 @@ function buildRows(values, options) {
         sheet_price_raw: at('price') || null,
         sheet_availability_raw: at('availability') || null,
         sheet_market: at('market') || null,
-        sheet_last_contact: at('lastContact') || null
+        sheet_last_contact: at('lastContact') || null,
+        drive_media_folder_link: driveMediaLink || null,
+        drive_media_status: driveMediaStatus || null,
+        assigned_to: assignedTo || null,
+        outreach_status: outreachStatus || null,
+        next_followup_date: nextFollowupDate || null,
+        creative_status: creativeStatus || null,
+        social_status: socialStatus || null
       }
     });
   }

@@ -325,6 +325,10 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
                     ? 'bg-cyan-600 text-white font-bold shadow-xs'
                     : 'text-stone-700 dark:text-stone-300 hover:text-stone-900'
                 }`}
+                style={{
+                  backgroundColor: activePurpose === p ? '#0e7490' : 'transparent',
+                  color: activePurpose === p ? '#ffffff' : (isDarkMode ? '#e7e5e4' : '#1c1917'),
+                }}
               >
                 {p === 'All' ? (isAr ? 'الكل (إيجار وبيع)' : 'All (Rent & Resale)') : p === 'Resale' ? (isAr ? 'إعادة بيع فقط' : 'Resale Only') : (isAr ? 'إيجار فقط' : 'Rent Only')}
               </button>
@@ -502,7 +506,7 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
               <div className="w-full lg:w-1/2 flex flex-col justify-between gap-3 text-xs font-mono">
                 <div>
                   <div className="flex items-center justify-between pb-1 mb-2 border-b border-stone-200 dark:border-stone-800">
-                    <span className="font-cinzel font-bold text-sm text-stone-900 dark:text-white">
+                    <span className="font-cinzel font-bold text-sm text-stone-900 dark:text-white" style={{ color: isDarkMode ? '#ffffff' : '#1c1917' }}>
                       {showAllCompoundsMode
                         ? (isAr ? 'جميع مشروعات القاهرة الجديدة (١٨ كمبوند)' : 'All 18 New Cairo Enclaves')
                         : `${selectedCompound.nameEn} (${selectedCompound.nameAr})`}
@@ -667,7 +671,7 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
               <tr>
                 {/* Checkbox Compare Select Column */}
                 <th className="w-12 py-2 text-center border-r border-stone-300 dark:border-stone-700 text-cyan-600 dark:text-cyan-400">
-                  <span className="text-[9px] text-stone-400 block font-mono">VS</span>
+                  <span className="text-[9px] text-stone-500 block font-mono">VS</span>
                   <CheckSquare className="w-3.5 h-3.5 mx-auto" />
                 </th>
                 {/* Row Number Header Cell */}
@@ -675,52 +679,52 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
                   #
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700">
-                  <span className="text-[9px] text-stone-400 block">A</span>
+                  <span className="text-[9px] text-stone-500 block">A</span>
                   {isAr ? 'رمز الوحدة' : 'Unit Code'}
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 font-sans">
-                  <span className="text-[9px] text-stone-400 block font-mono">B</span>
+                  <span className="text-[9px] text-stone-500 block font-mono">B</span>
                   {isAr ? 'المشروع' : 'Compound'}
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 font-sans">
-                  <span className="text-[9px] text-stone-400 block font-mono">C</span>
+                  <span className="text-[9px] text-stone-500 block font-mono">C</span>
                   {isAr ? 'النوع Typology' : 'Typology'}
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 text-right">
-                  <span className="text-[9px] text-stone-400 block">D</span>
+                  <span className="text-[9px] text-stone-500 block">D</span>
                   BUA m²
                 </th>
                 {/* HIGHLIGHTED: Price Per M² Column */}
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 text-right text-cyan-600 dark:text-cyan-400 bg-cyan-500/10">
-                  <span className="text-[9px] text-stone-400 block">E</span>
+                  <span className="text-[9px] text-stone-500 block">E</span>
                   {isAr ? 'سعر المتر EGP/m²' : 'Price / M²'}
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 text-right">
-                  <span className="text-[9px] text-stone-400 block">F</span>
+                  <span className="text-[9px] text-stone-500 block">F</span>
                   Land m²
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 text-center">
-                  <span className="text-[9px] text-stone-400 block">G</span>
+                  <span className="text-[9px] text-stone-500 block">G</span>
                   Bed/Bath
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 text-center">
-                  <span className="text-[9px] text-stone-400 block">H</span>
+                  <span className="text-[9px] text-stone-500 block">H</span>
                   {isAr ? 'الغرض' : 'Purpose'}
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 text-right text-emerald-800 dark:text-emerald-400">
-                  <span className="text-[9px] text-stone-400 block">I</span>
+                  <span className="text-[9px] text-stone-500 block">I</span>
                   {isAr ? 'الإيجار الشهري' : 'Monthly Rent'}
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 text-right text-amber-800 dark:text-amber-400">
-                  <span className="text-[9px] text-stone-400 block">J</span>
+                  <span className="text-[9px] text-stone-500 block">J</span>
                   {isAr ? 'سعر إعادة البيع' : 'Resale Price'}
                 </th>
                 <th className="py-2 px-3 border-r border-stone-300 dark:border-stone-700 text-right">
-                  <span className="text-[9px] text-stone-400 block">K</span>
+                  <span className="text-[9px] text-stone-500 block">K</span>
                   Yield %
                 </th>
                 <th className="py-2 px-3 text-center">
-                  <span className="text-[9px] text-stone-400 block">L</span>
+                  <span className="text-[9px] text-stone-500 block">L</span>
                   Action
                 </th>
               </tr>
@@ -844,6 +848,7 @@ export const ExcelInventorySheet: React.FC<ExcelInventorySheetProps> = ({
                         <button
                           onClick={() => onSelectUnit(unit)}
                           className="px-2 py-1 rounded-sm bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold cursor-pointer transition-colors shadow-xs"
+                          style={{ backgroundColor: '#047857', color: '#ffffff' }}
                           title="Inspect Unit Specs"
                         >
                           {isAr ? 'المواصفات' : 'Inspect'}

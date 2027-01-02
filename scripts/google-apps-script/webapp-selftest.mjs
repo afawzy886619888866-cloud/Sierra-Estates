@@ -19,7 +19,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const GS_PATH = new URL('./GoogleAppsScript_SierraEstates_OS.gs', import.meta.url);
-const SECRET = 'SE_OUTREACH_SECRET_2026_CAIRO'; // PropertiesService stub returns null → built-in fallback
+const SECRET = 'test-sierra-secret'; // the Script Property value the stub answers
+const SECRET_PROPERTY = 'SIERRA_SECRET_KEY';
+let scriptPropertyValue = SECRET; // a check flips this to simulate an unset property
 
 // ── stub Apps Script environment ────────────────────────────────────────────
 function textOut(text) {
@@ -27,7 +29,9 @@ function textOut(text) {
 }
 const ContentService = { MimeType: { JSON: 'json' }, createTextOutput: textOut };
 const PropertiesService = {
-  getScriptProperties: () => ({ getProperty: () => null }),
+  getScriptProperties: () => ({
+    getProperty: (key) => (key === SECRET_PROPERTY ? scriptPropertyValue : null),
+  }),
 };
 const Utilities = { formatDate: () => '06/12/2026' };
 
@@ -155,6 +159,11 @@ function main() {
   // 2. secret gate
   const denied = post(freshWebapp(), { secret: 'WRONG', action: 'read_tab', tab: 'Master_Inventory' });
   check('wrong secret → Unauthorized', denied.error === 'Unauthorized');
+  scriptPropertyValue = null;
+  const notConfigured = post(freshWebapp(), { secret: SECRET, action: 'list_tabs' });
+  scriptPropertyValue = SECRET;
+  check('unset property → not_configured', notConfigured.error === 'not_configured');
+  check('unset property names SIERRA_SECRET_KEY', String(notConfigured.message || '').includes('SIERRA_SECRET_KEY'));
   const noSecret = post(freshWebapp(), { action: 'list_tabs' });
   check('missing secret → Unauthorized', noSecret.error === 'Unauthorized');
 

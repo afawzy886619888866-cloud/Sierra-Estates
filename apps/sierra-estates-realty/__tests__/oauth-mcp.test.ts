@@ -1,13 +1,13 @@
 import crypto from 'crypto';
 import { OAuthStore } from '../lib/mcp/oauth-store';
-import { GET as getAuthMetadata } from '../app/api/well-known/oauth-authorization-server/route';
-import { GET as getResourceMetadata } from '../app/api/well-known/oauth-protected-resource/route';
-import { POST as registerClientRoute } from '../app/api/mcp/oauth/register/route';
+import { GET as getAuthMetadata } from '../app/(en)/api/well-known/oauth-authorization-server/route';
+import { GET as getResourceMetadata } from '../app/(en)/api/well-known/oauth-protected-resource/route';
+import { POST as registerClientRoute } from '../app/(en)/api/mcp/oauth/register/route';
 
 // DCR route is service/staff-gated; tests authenticate with the runner key.
 process.env.RUNNER_API_KEY = 'test-runner-key';
-import { GET as authorizeRoute } from '../app/api/mcp/oauth/authorize/route';
-import { POST as tokenRoute } from '../app/api/mcp/oauth/token/route';
+import { GET as authorizeRoute } from '../app/(en)/api/mcp/oauth/authorize/route';
+import { POST as tokenRoute } from '../app/(en)/api/mcp/oauth/token/route';
 
 describe('OAuth 2.1 Remote MCP Authorization Engine', () => {
   describe('1. OAuthStore & PKCE Verification', () => {
@@ -99,8 +99,11 @@ describe('OAuth 2.1 Remote MCP Authorization Engine', () => {
       const verifier = 'secret_verifier_string_1234567890';
       const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
 
+      // The gate is part of this route (see the comment at the top of this
+      // file), so a request that is meant to reach the redirect carries it.
       const req = new Request(
         `https://sierra-estates.net/api/mcp/oauth/authorize?response_type=code&client_id=sierra-mcp-connector&redirect_uri=https://claude.ai/api/auth/callback&code_challenge=${challenge}&code_challenge_method=S256&state=xyz123`,
+        { headers: { 'x-runner-key': 'test-runner-key' } },
       );
 
       const res = await authorizeRoute(req);
@@ -108,6 +111,28 @@ describe('OAuth 2.1 Remote MCP Authorization Engine', () => {
       const location = res.headers.get('location');
       expect(location).toContain('code=');
       expect(location).toContain('state=xyz123');
+    });
+
+    it('answers 401, not a code, when the caller has neither a service key nor a staff session', async () => {
+      // The gate sat inside the `response_type !== 'code'` branch from the
+      // 2026-11-16 baseline, so the one path that mints a code never reached
+      // it. Any caller could start the flow, ask for `scope=mcp:*`, and
+      // exchange the code for a token that reaches send_message and
+      // create_payment_intent. This case is what holds the gate in place.
+      const verifier = 'secret_verifier_string_1234567890';
+      const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+      const url =
+        `https://sierra-estates.net/api/mcp/oauth/authorize?response_type=code&client_id=sierra-mcp-connector` +
+        `&redirect_uri=https://claude.ai/api/auth/callback&code_challenge=${challenge}&code_challenge_method=S256&scope=mcp:*`;
+
+      const anonymous = await authorizeRoute(new Request(url));
+      expect(anonymous.status).toBe(401);
+      expect(anonymous.headers.get('location')).toBeNull();
+      expect((await anonymous.json()).error).toBe('unauthorized');
+
+      const wrongKey = await authorizeRoute(new Request(url, { headers: { 'x-runner-key': 'not-the-key' } }));
+      expect(wrongKey.status).toBe(401);
+      expect(wrongKey.headers.get('location')).toBeNull();
     });
 
     it('exchanges code for access token via token route', async () => {

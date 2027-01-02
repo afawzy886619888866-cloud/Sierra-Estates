@@ -26,7 +26,7 @@
 
 import { publicDescription } from '@/lib/server/owner-privacy';
 
-import type { RealListing } from '@/app/(site)/properties/PropertiesPage';
+import type { RealListing } from '@/app/(en)/(site)/properties/PropertiesPage';
 
 /** A raw `public.listings` row as delivered in a postgres_changes payload. */
 export type RawListingRow = Record<string, unknown>;

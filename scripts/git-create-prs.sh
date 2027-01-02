@@ -78,7 +78,17 @@ while IFS= read -r full_branch; do
   fi
   
   title="Merge $branch_short into $BASE_BRANCH"
-  body="Automated PR to sync \`$branch_short\` ($ahead commit(s) ahead) into \`$BASE_BRANCH\`."
+
+  # The lane declaration the guard requires, derived from what this branch
+  # actually touches (2026-12-31). A body without a `Lane:` line is red, and
+  # adding the line by hand to each pull request this script opens fixes nothing.
+  declaration=$(git diff --name-only "$REMOTE/$BASE_BRANCH...$full_branch" \
+    | node "$(dirname "$0")/lane-declaration.mjs" --order "sync $branch_short into $BASE_BRANCH") || {
+      echo "  [ERROR] could not derive the lane declaration for $branch_short" >&2
+      continue
+    }
+  body="$declaration
+Automated PR to sync \`$branch_short\` ($ahead commit(s) ahead) into \`$BASE_BRANCH\`."
   
   if [[ "$DRY_RUN" == "true" ]]; then
     echo "  [DRY RUN] Would create PR: '$title' for $branch_short"

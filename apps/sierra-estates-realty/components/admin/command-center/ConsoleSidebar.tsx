@@ -10,8 +10,8 @@
  * the CcPageShell chrome (properties / leads / pipeline / bots / applicants
  * / client-requests) and any future console route all read as ONE product.
  *
- * Styling comes from the .dg-* block in app/admin/diagnostic-overview.css
- * (imported by app/admin/layout.tsx so every admin route has the chrome).
+ * Styling comes from the .dg-* block in app/(en)/admin/diagnostic-overview.css
+ * (imported by app/(en)/admin/layout.tsx so every admin route has the chrome).
  */
 import React from 'react';
 import Link from 'next/link';

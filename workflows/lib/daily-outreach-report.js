@@ -14,6 +14,9 @@
 const fs = require('fs');
 const path = require('path');
 
+// THE phone rule (workflows/lib/phone-utils.js). No private copy here.
+const { normalizePhoneLoose } = require('./phone-utils');
+
 const ROOT_DIR = path.resolve(__dirname, '..', '..');
 const STATE_DIR = path.join(ROOT_DIR, 'workflows', '.state');
 const CONTACTED_CSV = path.join(ROOT_DIR, 'data', 'outreach_contacted_units.csv');
@@ -29,9 +32,14 @@ function getCairoDate(d = new Date()) {
   }
 }
 
+/**
+ * The dedup key for this report — a MATCHER, so it is the rule's permissive
+ * form (workflows/lib/phone-utils.js). The local version it replaces turned
+ * every 01… into 2001… (replace ^0 with 20), so the same owner appeared as
+ * 2001012345678 here and 201012345678 everywhere else.
+ */
 function normalizePhone(raw) {
-  if (!raw) return '';
-  return String(raw).replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '20');
+  return normalizePhoneLoose(raw) || '';
 }
 
 function classifyReply(text) {
@@ -279,4 +287,6 @@ if (require.main === module) {
   console.log(JSON.stringify(rep, null, 2));
 }
 
-module.exports = { generateDailyOutreachReport, classifyReply };
+// normalizePhone is exported so the one-rule check can hold it to the rule
+// (workflows/__tests__/phone-single-rule.check.cjs).
+module.exports = { generateDailyOutreachReport, classifyReply, normalizePhone };

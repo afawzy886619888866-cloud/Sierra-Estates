@@ -53,3 +53,26 @@
 # scan, and the guard cannot tell history from configuration. This entry is the
 # smaller lie: it says exactly what happened.
 20261120_052_listing_waiting_list.sql
+
+# 2027-01-01: 20261231_167_broker_source_cannot_publish.sql. Recorded as applied
+# by deploy run 52993106785 on 2026-12-31T15:44:30Z, then edited on 1 January by
+# 243c2f6d (#1974), which landed at 15:19:17Z. The edit is one line, the file's
+# first line, in both copies (root and the app bundle):
+#   -- Migration 166: a broker source cannot publish as ours.
+#   -- Migration 167: a broker source cannot publish as ours.
+# The number in the header was wrong; 167 is the number the ledger records. No SQL
+# statement, identifier, grant, policy or comment other than that line was touched,
+# and a byte-for-byte diff of the two versions is that single line. The applied
+# behaviour is therefore identical: the function body that ran is the body on disk.
+#
+# The next deploy refused at this file, correctly:
+#   • 20261231_167_broker_source_cannot_publish.sql
+#   Refusing to continue: re-running an edited, already-applied file is not safe.
+# (deploy run 53157743966, 2027-01-01T15:19:20Z, failed for this reason alone; the
+# live ledger stayed at 171 and nothing was applied or lost.)
+#
+# Reverting the edit was considered and rejected: it is another edit to the same
+# applied file, and it would put the wrong number back in the tree. This entry is
+# the smaller lie - it says exactly what happened, and why the recorded checksum
+# belongs to the pre-edit file.
+20261231_167_broker_source_cannot_publish.sql

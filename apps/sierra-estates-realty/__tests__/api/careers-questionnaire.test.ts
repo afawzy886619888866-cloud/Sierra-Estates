@@ -2,7 +2,7 @@ const insert=jest.fn();const append=jest.fn();const notify=jest.fn();
 jest.mock('@sierra-estates/db',()=>({insertRecord:(...a:unknown[])=>insert(...a),updateRecord:jest.fn()}));
 jest.mock('@/lib/services/GoogleSheetsV4Service',()=>({SHEET_TABS:{careersApplicants:'careers'},SHEET_HEADERS:{careersApplicants:[]},appendToManagedTab:(...a:unknown[])=>append(...a)}));
 jest.mock('@/lib/services/TelegramNotifier',()=>({sendTelegramNotification:(...a:unknown[])=>notify(...a),formatCareerApplicantMessage:()=>''}));
-import {POST} from '@/app/api/careers/apply/route';
+import {POST} from '@/app/(en)/api/careers/apply/route';
 const body={fullName:'Test Applicant',phone:'01012345678',email:'test@example.com',role:'General careers enquiry',experienceYears:3,hasVehicle:true,questionnaire:{workedInRealEstate:'yes',educationStatus:'graduated',previousJobs:'Customer support',workPreference:'Home based with occasional meetings'}};
 const request=()=>new Request('http://localhost/api/careers/apply',{method:'POST',body:JSON.stringify(body)});
 beforeEach(()=>{jest.clearAllMocks();delete process.env.RESEND_API_KEY;insert.mockResolvedValue({id:'test-id'});append.mockResolvedValue({ok:false,error:'mock unavailable'});notify.mockResolvedValue({ok:false,error:'mock unavailable'})});
