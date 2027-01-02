@@ -257,12 +257,31 @@ const AGENT_BUSINESS_ROLES: Record<
   },
 };
 
+/** What /api/health says about the WhatsApp gateway. Copied field by field from its answer. */
+type GatewayReport = {
+  configured: boolean;
+  gateway: 'reachable' | 'unreachable' | 'not_configured';
+  lines: number | null;
+  error: string | null;
+};
+
+type ChannelRead =
+  | { state: 'reading' }
+  | { state: 'read'; whatsapp: GatewayReport | null; at: string }
+  | { state: 'failed'; error: string };
+
 export default function AgentsView({ lang = 'en' }: { lang?: string }) {
   const isAr = lang === 'ar';
   const [activeTab, setActiveTab] = useState<'fleet' | 'scheduler'>('fleet');
   const [fleet, setFleet] = useState<AgentData[]>(DEFAULT_FLEET);
   const [selectedAgentId, setSelectedAgentId] = useState<string>('sierra-bot');
   const [statusMessage, setStatusMessage] = useState<string>('');
+  // WHAT THE CHANNELS REPORT (2027-01-02). The panel at the bottom of this page
+  // carried four statuses written into the file ("ACTIVE · FEED 2.1", "5,200
+  // units", "CONNECTED", "SCANNING"); nothing reported any of them (RULES.md
+  // R29). /api/health probes the WhatsApp gateway, so that channel is read
+  // from it. The others have no probe in this project and say so.
+  const [channelRead, setChannelRead] = useState<ChannelRead>({ state: 'reading' });
   const [isRepairingAll, setIsRepairingAll] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [repairReport, setRepairReport] = useState<FleetRepairReport | null>(null);
@@ -401,6 +420,33 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
     return () => clearInterval(interval);
   }, []);
 
+  // Read the channels once from /api/health. The route calls the gateway with
+  // a short timeout and never throws; what it answers is what this shows.
+  const readChannels = async () => {
+    try {
+      const res = await fetch('/api/health', { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const report = data?.components?.omnichannel?.whatsapp;
+      const whatsapp: GatewayReport | null =
+        report && typeof report.configured === 'boolean' && typeof report.gateway === 'string'
+          ? {
+              configured: report.configured,
+              gateway: report.gateway,
+              lines: typeof report.lines === 'number' ? report.lines : null,
+              error: typeof report.error === 'string' ? report.error : null,
+            }
+          : null;
+      setChannelRead({ state: 'read', whatsapp, at: new Date().toISOString() });
+    } catch (err) {
+      setChannelRead({ state: 'failed', error: err instanceof Error ? err.message : String(err) });
+    }
+  };
+
+  useEffect(() => {
+    readChannels();
+  }, []);
+
   // There is no control here that pauses or starts an agent: nothing is sent
   // anywhere. Until 2027-01-02 a switch flipped a local flag and announced
   // "status switched", which read as an action on the agent (RULES.md R3). The
@@ -494,6 +540,61 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
       setChatLoading(false);
     }
   };
+
+  // The four channel rows as this page can state them: one is read from
+  // /api/health, one is the page itself answering, two have no probe.
+  const channelRows: Array<{ channel: string; status: string; desc: string; color: string }> = (() => {
+    const notMeasured = isAr ? 'غير مُقاس هنا · NOT MEASURED' : 'NOT MEASURED HERE';
+    const muted = 'var(--tx-m)';
+    let whatsapp: { status: string; desc: string; color: string };
+    if (channelRead.state === 'reading') {
+      whatsapp = { status: isAr ? 'جاري القراءة…' : 'READING…', desc: isAr ? 'يُقرأ من /api/health.' : 'Read from /api/health.', color: muted };
+    } else if (channelRead.state === 'failed') {
+      whatsapp = { status: isAr ? 'لم يُقرأ' : 'NOT READ', desc: channelRead.error, color: 'var(--gold)' };
+    } else if (!channelRead.whatsapp) {
+      whatsapp = { status: notMeasured, desc: isAr ? 'إجابة /api/health لا تحمل تقريرًا للبوابة.' : 'The /api/health answer carried no gateway report.', color: muted };
+    } else {
+      const gateway = channelRead.whatsapp;
+      if (!gateway.configured || gateway.gateway === 'not_configured') {
+        whatsapp = { status: isAr ? 'غير مُعدّ · NOT CONFIGURED' : 'NOT CONFIGURED', desc: isAr ? 'رابط البوابة غير مضبوط على الخادم.' : 'The gateway address is not set on the server.', color: 'var(--gold)' };
+      } else if (gateway.gateway === 'reachable') {
+        const lines = gateway.lines === null ? (isAr ? 'عدد الخطوط غير متاح' : 'lines غير متاح') : `${gateway.lines} ${isAr ? 'خط' : 'line(s)'}`;
+        whatsapp = { status: `REACHABLE · ${lines}`, desc: isAr ? 'أجابت البوابة عندما ناداها /api/health.' : 'The gateway answered when /api/health called it.', color: 'var(--emerald)' };
+      } else {
+        whatsapp = { status: isAr ? 'لا يصل · UNREACHABLE' : 'UNREACHABLE', desc: gateway.error || (isAr ? 'لم تجب البوابة.' : 'The gateway did not answer.'), color: 'var(--red)' };
+      }
+    }
+    let site: { status: string; desc: string; color: string };
+    if (channelRead.state === 'read') {
+      site = { status: 'ANSWERING', desc: isAr ? 'هذه الصفحة و /api/health يخدمان من الموقع؛ إجابة 200 هي القياس.' : 'This page and /api/health are served by the site; a 200 answer is the measurement.', color: 'var(--emerald)' };
+    } else if (channelRead.state === 'failed') {
+      site = { status: isAr ? 'لم يُقرأ' : 'NOT READ', desc: channelRead.error, color: 'var(--gold)' };
+    } else {
+      site = { status: isAr ? 'جاري القراءة…' : 'READING…', desc: '', color: muted };
+    }
+    return [
+      {
+        channel: isAr ? 'توزيع بروبرتي فايندر' : 'Property Finder Syndication',
+        status: notMeasured,
+        desc: isAr ? 'لا يوجد مسار في المشروع يبلغ هل الفيد مقبول أو كم وحدة يحمل.' : 'No route in this project reports whether the feed is accepted or how many units it carries.',
+        color: muted,
+      },
+      {
+        channel: isAr ? 'بوابة واتساب' : 'WhatsApp Omnichannel Gateway',
+        ...whatsapp,
+      },
+      {
+        channel: isAr ? 'الموقع العام' : 'Website Public Client Portal',
+        ...site,
+      },
+      {
+        channel: isAr ? 'رادار الصور' : 'Photo Hunter Autonomous Radar',
+        status: notMeasured,
+        desc: isAr ? 'لا يوجد مسار يبلغ هل الرادار اشتغل أو متى.' : 'No route reports whether the radar ran, or when.',
+        color: muted,
+      },
+    ];
+  })();
 
   return (
     <div className="fade-up space-y-6" style={{ color: 'var(--tx)' }}>
@@ -1365,37 +1466,21 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
               }}
             >
               <h3 style={{ fontSize: 14, fontWeight: 700, color: 'var(--tx-s)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                <ShieldCheck className="w-4 h-4 text-[color:var(--tx-m)]" />
                 <span>{isAr ? 'حالة التوزيع والقنوات التشغيلية' : 'Syndication & Feed Operations'}</span>
               </h3>
+              <div style={{ fontSize: 11, color: 'var(--tx-m)' }}>
+                {channelRead.state === 'read' && (isAr
+                  ? `قُرئ من /api/health الساعة ${new Date(channelRead.at).toLocaleTimeString('en-GB')}. القنوات الأخرى ليس لها فحص في المشروع.`
+                  : `Read from /api/health at ${new Date(channelRead.at).toLocaleTimeString('en-GB')}. The other channels have no probe in this project.`)}
+                {channelRead.state === 'reading' && (isAr ? 'جاري قراءة /api/health…' : 'Reading /api/health…')}
+                {channelRead.state === 'failed' && (isAr
+                  ? `تعذّر قراءة /api/health: ${channelRead.error}`
+                  : `/api/health could not be read: ${channelRead.error}`)}
+              </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {[
-                  {
-                    channel: 'Property Finder Syndication',
-                    status: 'ACTIVE · FEED 2.1',
-                    desc: '5,200 rental & sale units syndicated with automated lead capture.',
-                    color: 'var(--emerald)',
-                  },
-                  {
-                    channel: 'WhatsApp Omnichannel Gateway',
-                    status: 'CONNECTED',
-                    desc: 'Inbound customer webhook active. Direct owner inventory intake online.',
-                    color: 'var(--emerald)',
-                  },
-                  {
-                    channel: 'Website Public Client Portal',
-                    status: 'PUBLISHED (sierra-estates.net)',
-                    desc: 'Interactive search, virtual tours, and ROI calculator live on Edge.',
-                    color: 'var(--gold)',
-                  },
-                  {
-                    channel: 'Photo Hunter Autonomous Radar',
-                    status: 'SCANNING',
-                    desc: 'Vertex Omni scanning high-yield units lacking photos for agent assignment.',
-                    color: 'var(--purple)',
-                  },
-                ].map((item, idx) => (
+                {channelRows.map((item, idx) => (
                   <div
                     key={idx}
                     style={{
