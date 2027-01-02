@@ -69,6 +69,8 @@ export async function GET(req: NextRequest) {
     // console's egress. One row is a few hundred bytes.
     if (params.get('probe') === '1') {
       const [newest] = await listRecords('leads', {
+        // COLUMNS, NOT * (2026-01-02): the probe reports two fields.
+        select: 'id,createdAt',
         limit: 1,
         orderBy: { column: 'createdAt', ascending: false },
       });

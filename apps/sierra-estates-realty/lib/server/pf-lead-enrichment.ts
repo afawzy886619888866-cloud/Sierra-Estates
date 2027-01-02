@@ -62,6 +62,9 @@ export async function enrichPfLeadFromInventory(params: {
 
   try {
     const leads = await listRecords<LeadRow>('leads', {
+      // COLUMNS, NOT * (2026-01-02): LeadRow is the whole contract - the
+      // matcher reads these five fields and nothing else.
+      select: 'id,targetCompound,zone,preferredPropertyType,budgetCurrency',
       where: [{ column: 'pfLeadId', op: 'eq', value: pfLeadId }],
       limit: 1,
     });
