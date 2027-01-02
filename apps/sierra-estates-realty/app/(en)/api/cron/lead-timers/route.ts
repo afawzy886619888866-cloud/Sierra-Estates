@@ -98,6 +98,10 @@ export async function GET(req: NextRequest) {
     // Active leads (bounded read, newest 500). In-memory filter on !archived
     // keeps this resilient to PostgREST schema-cache reload timing.
     const rawLeads = await listRecords<LeadLike>('leads', {
+      // COLUMNS, NOT * (2026-01-02). This read ran 500 rows and shipped every
+      // column nobody here touches. LeadLike is the whole contract: the fields
+      // below are what isLeadStale, isTestLead and the digest read.
+      select: 'id,pipelineStage,archived,hot,fullName,updatedAt',
       orderBy: { column: 'updatedAt', ascending: false },
       limit: 500,
     });

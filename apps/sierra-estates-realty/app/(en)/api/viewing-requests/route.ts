@@ -194,6 +194,8 @@ export async function POST(request: NextRequest) {
     let leadId: string | null = null;
     try {
       const existing = await listRecords<{ id: string }>('leads', {
+        // COLUMNS, NOT * (2026-01-02): the lookup only needs the id.
+        select: 'id',
         where: [{ column: 'phone', value: phone }],
         orderBy: { column: 'createdAt', ascending: false },
         limit: 1,

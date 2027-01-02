@@ -109,6 +109,9 @@ export async function runLeadTimerDigest(options: LeadDigestOptions = {}): Promi
   let rows: LeadTimerRow[] = [];
   try {
     rows = await listRecords<LeadTimerRow>('followups', {
+      // COLUMNS, NOT * (2026-01-02): LeadTimerRow is the contract; `*` shipped
+      // the note body and every unrelated column on each due row.
+      select: 'id,leadId,agentId,title,dueAt,status,reminderSentAt',
       where: [
         { column: 'status', op: 'in', value: ['pending', 'overdue'] },
         { column: 'dueAt', op: 'lt', value: now.toISOString() },
@@ -142,6 +145,9 @@ export async function runLeadTimerDigest(options: LeadDigestOptions = {}): Promi
     const chunk = leadIds.slice(i, i + 50);
     try {
       const found = await listRecords<{ id: string; fullName?: string | null; phone?: string | null; assignedAgentId?: string | null }>('leads', {
+        // COLUMNS, NOT * (2026-01-02): the three fields below are all this
+        // digest reads, and `*` was pulling the lead's whole row per chunk.
+        select: 'id,fullName,phone,assignedAgentId',
         where: [{ column: 'id', op: 'in', value: chunk }],
         limit: chunk.length,
       });

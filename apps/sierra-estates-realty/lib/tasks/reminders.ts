@@ -180,6 +180,9 @@ export async function runTaskReminders(options: ReminderRunOptions = {}): Promis
   let rows: TaskRecordLike[] = [];
   try {
     rows = await listRecords<TaskRecordLike>('followups', {
+      // COLUMNS, NOT * (2026-01-02): TaskRecordLike is the contract; the
+      // reminder only needs what it prints and what it marks as sent.
+      select: 'id,title,notes,dueAt,status,priority,agentId,linkedType,linkedId,source,remindAt,reminderSentAt',
       where: [
         { column: 'status', op: 'in', value: ['pending', 'in_progress', 'overdue'] },
         { column: 'dueAt', op: 'gte', value: new Date(now.getTime() - maxAgeHours * 3600_000).toISOString() },

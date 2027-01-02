@@ -89,6 +89,9 @@ export async function assignDefaultOwnerToNewLeads(options: { now?: Date; dryRun
   let rows: LeadLikeRow[] = [];
   try {
     rows = await listRecords<LeadLikeRow>('leads', {
+      // COLUMNS, NOT * (2026-01-02): LeadLikeRow is the contract - the owner
+      // rule reads the assignee, the dates and the archive flag.
+      select: 'id,assignedAgentId,createdAt,archived,fullName,metadata',
       where: [
         { column: 'assignedAgentId', op: 'is', value: null },
         { column: 'createdAt', op: 'gte', value: RULE_START },
@@ -103,6 +106,7 @@ export async function assignDefaultOwnerToNewLeads(options: { now?: Date; dryRun
     // applying because a filter changed shape is worse than a slower read.
     try {
       const recent = await listRecords<LeadLikeRow>('leads', {
+        select: 'id,assignedAgentId,createdAt,archived,fullName,metadata',
         where: [{ column: 'createdAt', op: 'gte', value: RULE_START }],
         orderBy: { column: 'createdAt', ascending: true },
         limit: 500,
