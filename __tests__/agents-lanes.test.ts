@@ -35,12 +35,34 @@ describe('reading the declaration', () => {
   });
 });
 
-describe('the three lanes exist', () => {
-  it('is fleet, copilot, anti-gravity and dependencies, and nothing else', () => {
+describe('the lanes exist', () => {
+  it('is fleet, copilot, anti-gravity, dependencies and guards, and nothing else', () => {
     // dependencies joined on 2026-12-21: a dependency bot cannot write a pull
     // request body, so requiring one kept every bump permanently red.
-    expect(LANES).toEqual(['fleet', 'copilot', 'anti-gravity', 'dependencies']);
+    // guards joined on 2027-01-02: the rule guards and the register were
+    // nobody's lane, so a guard-only pull request could not state a true lane
+    // and the only line that passed was borrowing copilot's name - green and
+    // false. A lane that exists beats an exception that quietly widens.
+    expect(LANES).toEqual(['fleet', 'copilot', 'anti-gravity', 'dependencies', 'guards']);
     expect(LANE_FILE.lanes.map((lane: { id: string }) => lane.id)).toEqual(LANES);
+  });
+});
+
+describe('the guards lane', () => {
+  it('passes on the guard scripts and the register files', () => {
+    const result = check('Lane: guards', [
+      'scripts/guards/r58-harvester-writes-outside-public.mjs',
+      'docs/MISTAKES.md',
+      'docs/RULES.md',
+      'docs/RULES-ENFORCEMENT.md',
+    ]);
+    expect(result.problems).toEqual([]);
+    expect(result.lane).toBe('guards');
+  });
+
+  it('fails the moment it touches a domain path', () => {
+    const result = check('Lane: guards', ['scripts/guards/run-all.mjs', SITE_FILE]);
+    expect(result.problems.join(' ')).toMatch(/is a domain path owned by site-frontend/);
   });
 });
 
