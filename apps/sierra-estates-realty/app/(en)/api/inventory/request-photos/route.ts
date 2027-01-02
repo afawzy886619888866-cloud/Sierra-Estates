@@ -441,8 +441,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Check if batch sweep was requested
+    // THE SWEEP IS NOT A PUBLIC ACTION (2027-01-02). This route is public on
+    // purpose for one unit's "request photos". The batch sweep asks many
+    // owners at once, and until now any visitor reached it from here by
+    // sending sweep: true: rate limited per IP, and stopped only by the hold
+    // switch. It now takes the same credential as the scheduled GET.
     if (parsed.data.sweep || parsed.data.mode === 'batch' || parsed.data.mode === 'sweep') {
+      const denied = verifyCronRequest(req);
+      if (denied) {
+        return denied;
+      }
       const sweepOutput = await runBatchPhotoSweep({
         minPhotos: parsed.data.minPhotos,
         limit: parsed.data.limit,
