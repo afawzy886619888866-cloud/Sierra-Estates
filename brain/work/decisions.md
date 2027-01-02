@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 2 Jan 2027, 13:42 Cairo · commit `a5097599c`. The open questions come from the queue;
+> Generated 2 Jan 2027, 14:01 Cairo · commit `0aad54c03`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -8,7 +8,7 @@
 ### protection-check has failed twice in a row
 
 - **The question:** A person must actually open the run URL, examine the logs, implement the fix in the repository, push the change, and verify the next run succeeds.
-- **Lane:** automation · **waiting:** 6d 9h · **source:** automation_runs protection-check
+- **Lane:** automation · **waiting:** 6d 10h · **source:** automation_runs protection-check
 - **Next action after his answer:** Open the last failed run of protection-check (2027-01-02T00:01:12.628+00:00), fix the cause, and let the next scheduled run prove it. If it cannot be fixed now, close this as waiting with the reason.
 
 ### /pricing clips its select values to fragments
