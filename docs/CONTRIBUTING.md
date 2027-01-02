@@ -118,3 +118,28 @@ change it authorises.
 
 A draft pull request does not get the check, and a draft cannot merge anyway.
 Marking it ready publishes the check.
+
+## Pushing a branch from an agent sandbox (2027-01-02)
+
+An agent sandbox has no git credential: `git push` answers
+`could not read Username for 'https://github.com'`. The token is in the vault, and
+it reaches the shell as a file, never as output:
+
+```bash
+tools vault write-file --key password \
+  --name "GitHub fine-grained token - Sierra-Estates repo only (contents, pull requests, workflows)" \
+  --return-channel app_chat
+# → {"path": "/home/sandbox/.vault/<entry>/password"}   (mode 0600)
+
+TOKEN="$(cat /home/sandbox/.vault/<entry>/password)"
+git push "https://x-access-token:${TOKEN}@github.com/afawzy886619888866-cloud/Sierra-Estates.git" \
+  <branch>:<branch>
+```
+
+Never print the token, echo it, or put it in a remote URL that gets saved, a log,
+a patch or a pull request body. Use the URL inline for the one push, and delete the
+vault file when the lane is done. Two lanes lost time to this on 2026-01-02; this
+paragraph is so the third does not.
+
+Do not clone the whole tree into a sandbox to work: it takes minutes per directory.
+Fetch the tarball once and extract only the paths the work reads.

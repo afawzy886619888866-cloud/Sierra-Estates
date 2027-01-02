@@ -1,0 +1,10 @@
+{
+  "decision": "approved",
+  "head_sha": "80b81d5766ed9cfb572be7e3eeb5ec1f40d9e22e",
+  "pr": 2021,
+  "reason": "The date on a property card, which the owner asked for himself on 2026-12-24. The card on /properties printed no date while the unit page printed one, so a buyer could not tell a listing put up last week from one put up in September until they opened it. The card now prints 'Listed ... / Checked ...' through the same helper the unit page uses. No data change, no new query, no listing added or removed, and /master-map is untouched.",
+  "recorded_by": "fleet lane fix/properties-card-listed-date, on the main agent instruction of 2027-01-02 12:35 EET",
+  "recorded_at": "2027-01-02T12:37:00+02:00",
+  "approved_by": "the owner - his own request of 2026-12-24, relayed by the main agent",
+  "source": "Owner request of 2026-12-24, carried in the todo 'تاريخ على كل إعلان، وإلغاء تلقائي بعد ٣٠ يوم': 'No card carries a date. Property Finder, Bayut and Rightmove all print when a listing went up and when it was last updated. Add listed on / checked on to card and listing.' The main agent confirmed on 2027-01-02 12:35 EET that this is his own instruction and does not need a fresh word."
+}
