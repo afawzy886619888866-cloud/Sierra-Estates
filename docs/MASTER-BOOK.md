@@ -26,7 +26,7 @@
 
 **مفيش standby:** الاتنين كانوا الخانتين المجانية، والـbackup بقى هو نفسه البرودكشن. الاستعادة اتجربت ونجحت (٢٠ جدول، ٤٤٬٥٤٨ صف) بس مفيش مكان نرجّع فيه.
 
-**الشيت:** الماستر الحالي اسمه King Master (`1WCoNs95…`)، تاب `Master_Inventory` بـ٢٧ عمود و٥٬٨٣٠ صف. اللي بيكتب في الداتابيز هو `inventory-sync.yml` كل يوم ٠٣:٢٠ UTC. الشيت القديم اسمه Old Archive، لسه فيه حاجات بتقرأ منه، ومحدش بيكتب فيه من ٢٣ ديسمبر.
+**الشيت:** الماستر الحالي اسمه King Master (`1WCoNs95…`)، تاب `Master_Inventory` بـ٣٤ عمود و٨٬٠١٨ صف. اللي بيكتب في الداتابيز هو `inventory-sync.yml` كل يوم ٠٣:٢٠ UTC. الشيت القديم اسمه Old Archive، لسه فيه حاجات بتقرأ منه، ومحدش بيكتب فيه من ٢٣ ديسمبر.
 
 **الواتساب:** الجيت واي شغال على جهازه (PM2، بورت ٢٧٨٥) والرسايل بتستنى موافقة في `whatsapp_queue` قبل ما تخرج. النهاردة الجيت واي مش موصول (الصحة بتقول 530).
 
@@ -87,7 +87,7 @@ Measured on 24 December 2026:
 | --- | --- | --- |
 | Active property records | 29,439 | `/api/health` on the live site, `activeProperties` |
 | Rows the public inventory read actually serves | 14,604 publishable, of which 168 were price-gated | R33 in `RULES.md`, measured 22 December |
-| Units in the master workbook | 5,830 rows in `Master_Inventory` (header + 5,829) | Live read of the sheet, 24 December |
+| Units in the master workbook | 8,018 rows in `Master_Inventory` (header + 8,017) | Live read of the sheet, 2 January 2027 |
 | Published units quoted to the owner in the strategy doc | 15,215 units in 62 compounds | `docs/COMPANY.md`, 18 December, owner-stated |
 | Commission pool the plan is drawn against | 4 to 15 billion EGP a year in New Cairo; target 60 million EGP a year | `docs/COMPANY.md`, from `docs/sierra-strategy.md` |
 
@@ -196,13 +196,13 @@ There are also about 25 more for specific jobs (photo audit, unit export, Sunday
 
 **What it is.** A workbook the team reads and edits by hand, and the inventory pipeline reads once a day. It is a mirror, not a source of truth.
 
-**Which one.** **`King Master`**, id `1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY`, converted from the uploaded `16-11-2026.xlsx` on 16 December. The `Master_Inventory` tab (gid `1734301610`) has 27 columns and **5,830 rows** (header plus 5,829 units), verified by a live read on 24 December.
+**Which one.** **`King Master`**, id `1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY`, converted from the uploaded `16-11-2026.xlsx` on 16 December. The `Master_Inventory` tab (gid `1734301610`) has 34 columns (`A:AH`) and **8,018 rows** (header plus 8,017 units), verified by a live read on 2 January 2027.
 
-**What it holds.** 28 tabs. The ones that carry weight:
+**What it holds.** 37 tabs. The ones that carry weight:
 
 | Tab | Rows (live, 24 Dec) | What it is |
 | --- | --- | --- |
-| `Master_Inventory` | 5,830 | The canonical workbook view of every unit |
+| `Master_Inventory` | 8,018 (2 Jan) | The canonical workbook view of every unit |
 | `WA_Resale` | 9,000+ (read capped at 9,000) | Units harvested from WhatsApp, resale |
 | `WA_Rent` | 6,135 | Units harvested from WhatsApp, rent |
 | `Client_Requests` | 2,246 | What clients asked for |
@@ -217,7 +217,7 @@ There are also about 25 more for specific jobs (photo audit, unit export, Sunday
 - **A bound Apps Script** (`apps-script/master-sheet-sync.gs`) exists as a port of the same mapping, verified against it on 399 rows across 29 fields with no differences. It is **not enabled**, on purpose: two writers of the same rows is one too many. Its trigger stays off while `inventory-sync` is the writer.
 - **Daily verified backups** appear as separate spreadsheets named `King Master - verified backup YYYY-MM-DD`; copies for 22, 23 and 24 December exist.
 
-**The old sheet.** `Old Archive`, id `1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk`. Same structure, 24 tabs, no new tabs. Its last modification was 23 December 23:21 UTC with no rows added or removed, and five quiet hours were re-checked on 24 December. It is still read by `INVENTORY_SHEET_ID` (the published-CSV inventory map), by `WF_SHEET_WRITE_URL` (the web app bound to the old workbook, whose secret nobody here can read), and by several `workflows/` scripts and `sierra_master.py`.
+**The old sheet.** `Old Archive`, id `1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk`. 27 tabs. Its `Master_Inventory` carries 27 columns, the same 27 that begin King Master's 34 and in the same order, and 5,830 rows (header + 5,829), unchanged since 23 December. Its last modification was 23 December 23:21 UTC with no rows added or removed, and five quiet hours were re-checked on 24 December. It is still read by `INVENTORY_SHEET_ID` (the published-CSV inventory map), by `WF_SHEET_WRITE_URL` (the web app bound to the old workbook, whose secret nobody here can read), and by several `workflows/` scripts and `sierra_master.py`.
 
 **What breaks if the sheet stops.** The team loses its working view, and the daily ingest stops bringing in rows the team added. The public site keeps working, because it reads Supabase.
 
