@@ -5,6 +5,7 @@
   ".github/agents/roster.yml",
   ".github/workflows/agent-fleet.yml",
   ".github/workflows/agent-run.yml",
+  ".github/workflows/apply-price-corrections.yml",
   ".github/workflows/arabic-normalizer-gate.yml",
   ".github/workflows/brain-brief.yml",
   ".github/workflows/brain.yml",
@@ -172,6 +173,7 @@
   "scripts/harvest-zero-hit-signals.ts",
   "scripts/import-whatsapp-chat.mjs",
   "scripts/ingest-listings.mjs",
+  "scripts/inventory/apply-price-corrections.mjs",
   "scripts/inventory/collect-owner-units-to-drive.mjs",
   "scripts/inventory/photo-audit.mjs",
   "scripts/inventory/repair-photo-count.mjs",
@@ -262,5 +264,9 @@
   "workflows/lib/stage-approved-rent-unit.js",
   "workflows/lib/supabase-sync.js",
   "workflows/lib/two-hour-outreach-digest.js"
- ]
+ ],
+ "reasons": {
+  ".github/workflows/apply-price-corrections.yml": "2027-01-02: writes the reviewed audit corrections to public.listings for the rows the master sheet does not hold (five Mivida rents recorded as sales, a daily-rate unit, and one wrong price/size). Dry by default; patches by exact unit code only.",
+  "scripts/inventory/apply-price-corrections.mjs": "2027-01-02: the script behind that job; it PATCHes public.listings?code=eq.<code> with only the columns the corrections file names, and prints the rows it matched."
+ }
 }
