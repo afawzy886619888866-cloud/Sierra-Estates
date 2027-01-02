@@ -1,6 +1,6 @@
 # Decisions
 
-> Generated 2 Jan 2027, 13:09 Cairo · commit `bcb2c4a7c`. The open questions come from the queue;
+> Generated 2 Jan 2027, 13:34 Cairo · commit `37a8c4650`. The open questions come from the queue;
 > the log below is what he has already decided, so nobody asks him twice.
 
 ## Open — his word is what unblocks these
@@ -14,31 +14,31 @@
 ### /pricing clips its select values to fragments
 
 - **The question:** A developer must add the measurement script, apply the CSS to the selects, test at viewport widths 390 px and 1280 px, and provide screenshots showing the full value readable.
-- **Lane:** automation · **waiting:** 17h · **source:** brain/known-defects f4ddb3a7ee6a5344
+- **Lane:** automation · **waiting:** 18h · **source:** brain/known-defects f4ddb3a7ee6a5344
 - **Next action after his answer:** Open https://sierra-estates.net/pricing and look at the select controls: the chosen value is clipped to a fragment. Give the control the width of its longest option, or let the value truncate with an ellipsis and a title attribute, whichever the layout allows. Done when the longest option's value is fully readable at 390 and 1280, screenshot.
 
 ### /properties filter dropdowns paint empty in the dark theme, and in both themes on /ar/properties
 
 - **The question:** A developer must apply the code changes, rebuild/deploy the site, open https://sierra-estates.net/properties in both light and dark themes, capture screenshots of an open filter dropdown at viewport widths 390 px and 1280 px, and confirm the option text is readable.
-- **Lane:** automation · **waiting:** 17h · **source:** brain/known-defects 8b83e524d8bd8ff9
+- **Lane:** automation · **waiting:** 18h · **source:** brain/known-defects 8b83e524d8bd8ff9
 - **Next action after his answer:** Open https://sierra-estates.net/properties in the dark theme and open a filter dropdown: the options paint with no visible text. The trigger is themed and the option text is not. Fix that pair in the dropdown component both language routes use. Done when a screenshot of an open dropdown at 390 and 1280, both themes, shows readable options.
 
 ### /notebookllm hero is pale on pale in both languages
 
 - **The question:** A person must commit these changes to the repository, run the CI contrast workflow to confirm it passes, and capture screenshots of the hero on both `/notebookllm` and `/ar/notebookllm` showing legible text.
-- **Lane:** automation · **waiting:** 17h · **source:** brain/known-defects 5d504c846d5cd157
+- **Lane:** automation · **waiting:** 18h · **source:** brain/known-defects 5d504c846d5cd157
 - **Next action after his answer:** Open https://sierra-estates.net/notebookllm and /ar/notebookllm. The hero text and its background are near the same tone. Read the two colour tokens the hero uses, choose a pair that passes contrast, and apply it to both language routes. Done when the hero is legible in a screenshot of both routes and the repo's contrast workflow is green for them.
 
 ### /price-index renders two empty unlabelled boxes under the trend chart
 
 - **The question:** A person must actually open the site in both themes, take the before/after screenshots, edit the component code as indicated, and verify the final result.
-- **Lane:** automation · **waiting:** 17h · **source:** brain/known-defects 85f05e8487b629e5
+- **Lane:** automation · **waiting:** 18h · **source:** brain/known-defects 85f05e8487b629e5
 - **Next action after his answer:** Open https://sierra-estates.net/price-index in both themes: two boxes paint under the trend chart with no label and no value. Read the component that renders them and its props to establish what they were meant to show; if the data is there, label them from it, and if it is not, remove the boxes rather than leave two empty frames. Done when a screenshot at 390 and 1280, both themes, shows no unlabelled empty box.
 
 ### /ai-engine statistics render unstyled
 
 - **The question:** Apply the prepared patch to the repository, rebuild/deploy the site, and capture screenshots of the statistics block at viewport widths 390 px and 1280 px in both light and dark themes to confirm the stats appear as cards.
-- **Lane:** automation · **waiting:** 17h · **source:** brain/known-defects 013b433def99afeb
+- **Lane:** automation · **waiting:** 18h · **source:** brain/known-defects 013b433def99afeb
 - **Next action after his answer:** Open https://sierra-estates.net/ai-engine in the light theme and the dark theme. The statistics block paints as loose text instead of the card treatment the rest of the site uses. Read the component app/(en)/(site)/ai-engine/page.tsx renders for that block, compare it with one page that renders statistics correctly, and write down the difference before changing anything. Then apply it. Done when a screenshot of that block at 390 and 1280, in both themes, shows the statistics as cards.
 
 ### The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head

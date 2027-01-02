@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 2 Jan 2027, 13:09 Cairo · commit `bcb2c4a7c` · read 2027-01-02T11:09:57Z.
+> Generated 2 Jan 2027, 13:34 Cairo · commit `37a8c4650` · read 2027-01-02T11:34:20Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -75,11 +75,11 @@ Each row carries the question. Nothing here moves without his word.
 | /client is publicly reachable with no auth and serves an internal client-acquisition dashboard | an owner must review, approve, and apply the authentication changes to the codebase. | automation | 5d 10h | put it behind auth - not fixed, needs an owner decision |
 | Expired Black Friday banner and navbar pill are still live | A person must create the PR in the code repository, add the code deletions, and merge/deploy it. | automation | 5d 10h | removed in a PR, not yet deployed |
 | The deploy gate shipped a stale commit: it deployed the triggering CI run's head_sha while being labelled with main's head | A person must merge PR #1544. | automation | 5d 10h | fixed in PR #1544 |
-| /ai-engine statistics render unstyled | Apply the prepared patch to the repository, rebuild/deploy the site, and capture screenshots of the statistics block at viewport widths 390 px and 1280 px in both light and dark themes to confirm the stats appear as cards. | automation | 17h | Open https://sierra-estates.net/ai-engine in the light theme and the dark theme. The statistics block paints as loose text instead of the card treatment the rest of the site uses. Read the component app/(en)/(site)/ai-engine/page.tsx renders for that block, compare it with one page that renders statistics correctly, and write down the difference before changing anything. Then apply it. Done when a screenshot of that block at 390 and 1280, in both themes, shows the statistics as cards. |
-| /price-index renders two empty unlabelled boxes under the trend chart | A person must actually open the site in both themes, take the before/after screenshots, edit the component code as indicated, and verify the final result. | automation | 17h | Open https://sierra-estates.net/price-index in both themes: two boxes paint under the trend chart with no label and no value. Read the component that renders them and its props to establish what they were meant to show; if the data is there, label them from it, and if it is not, remove the boxes rather than leave two empty frames. Done when a screenshot at 390 and 1280, both themes, shows no unlabelled empty box. |
-| /notebookllm hero is pale on pale in both languages | A person must commit these changes to the repository, run the CI contrast workflow to confirm it passes, and capture screenshots of the hero on both `/notebookllm` and `/ar/notebookllm` showing legible text. | automation | 17h | Open https://sierra-estates.net/notebookllm and /ar/notebookllm. The hero text and its background are near the same tone. Read the two colour tokens the hero uses, choose a pair that passes contrast, and apply it to both language routes. Done when the hero is legible in a screenshot of both routes and the repo's contrast workflow is green for them. |
-| /properties filter dropdowns paint empty in the dark theme, and in both themes on /ar/properties | A developer must apply the code changes, rebuild/deploy the site, open https://sierra-estates.net/properties in both light and dark themes, capture screenshots of an open filter dropdown at viewport widths 390 px and 1280 px, and confirm the option text is readable. | automation | 17h | Open https://sierra-estates.net/properties in the dark theme and open a filter dropdown: the options paint with no visible text. The trigger is themed and the option text is not. Fix that pair in the dropdown component both language routes use. Done when a screenshot of an open dropdown at 390 and 1280, both themes, shows readable options. |
-| /pricing clips its select values to fragments | A developer must add the measurement script, apply the CSS to the selects, test at viewport widths 390 px and 1280 px, and provide screenshots showing the full value readable. | automation | 17h | Open https://sierra-estates.net/pricing and look at the select controls: the chosen value is clipped to a fragment. Give the control the width of its longest option, or let the value truncate with an ellipsis and a title attribute, whichever the layout allows. Done when the longest option's value is fully readable at 390 and 1280, screenshot. |
+| /ai-engine statistics render unstyled | Apply the prepared patch to the repository, rebuild/deploy the site, and capture screenshots of the statistics block at viewport widths 390 px and 1280 px in both light and dark themes to confirm the stats appear as cards. | automation | 18h | Open https://sierra-estates.net/ai-engine in the light theme and the dark theme. The statistics block paints as loose text instead of the card treatment the rest of the site uses. Read the component app/(en)/(site)/ai-engine/page.tsx renders for that block, compare it with one page that renders statistics correctly, and write down the difference before changing anything. Then apply it. Done when a screenshot of that block at 390 and 1280, in both themes, shows the statistics as cards. |
+| /price-index renders two empty unlabelled boxes under the trend chart | A person must actually open the site in both themes, take the before/after screenshots, edit the component code as indicated, and verify the final result. | automation | 18h | Open https://sierra-estates.net/price-index in both themes: two boxes paint under the trend chart with no label and no value. Read the component that renders them and its props to establish what they were meant to show; if the data is there, label them from it, and if it is not, remove the boxes rather than leave two empty frames. Done when a screenshot at 390 and 1280, both themes, shows no unlabelled empty box. |
+| /notebookllm hero is pale on pale in both languages | A person must commit these changes to the repository, run the CI contrast workflow to confirm it passes, and capture screenshots of the hero on both `/notebookllm` and `/ar/notebookllm` showing legible text. | automation | 18h | Open https://sierra-estates.net/notebookllm and /ar/notebookllm. The hero text and its background are near the same tone. Read the two colour tokens the hero uses, choose a pair that passes contrast, and apply it to both language routes. Done when the hero is legible in a screenshot of both routes and the repo's contrast workflow is green for them. |
+| /properties filter dropdowns paint empty in the dark theme, and in both themes on /ar/properties | A developer must apply the code changes, rebuild/deploy the site, open https://sierra-estates.net/properties in both light and dark themes, capture screenshots of an open filter dropdown at viewport widths 390 px and 1280 px, and confirm the option text is readable. | automation | 18h | Open https://sierra-estates.net/properties in the dark theme and open a filter dropdown: the options paint with no visible text. The trigger is themed and the option text is not. Fix that pair in the dropdown component both language routes use. Done when a screenshot of an open dropdown at 390 and 1280, both themes, shows readable options. |
+| /pricing clips its select values to fragments | A developer must add the measurement script, apply the CSS to the selects, test at viewport widths 390 px and 1280 px, and provide screenshots showing the full value readable. | automation | 18h | Open https://sierra-estates.net/pricing and look at the select controls: the chosen value is clipped to a fragment. Give the control the width of its longest option, or let the value truncate with an ellipsis and a title attribute, whichever the layout allows. Done when the longest option's value is fully readable at 390 and 1280, screenshot. |
 
 ## 2. Blocked on a system
 
@@ -94,14 +94,14 @@ A system we run is down, or a third party is holding it. The row names which.
 | محطة الواتساب على متصفح حديث ومحدّث | He diagnosed it and installed Firefox; the station is still down. Nothing to pull until it answers. | the WhatsApp station | whatsapp-channel | 11d 10h | stopped — He diagnosed it and installed Firefox; the station is still down. Nothing to pull until it answers. |
 | WhatsApp station: AWS + local + center, scraper into the sheet, six lines protected | The station is down (tunnel 530). The design and the scraper can wait until it answers; the send cannot. | the WhatsApp station | whatsapp-channel | 11d 10h | stopped — The station is down (tunnel 530). The design and the scraper can wait until it answers; the send cannot. |
 | agent-fleet | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is failed at 2027-01-01T15:26:02.477+00:00 (run 530399d9-05b2-48df-b877-2d8861e03628) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone. | a person | automation | 10d 20h | Read the last run of cron:agent-fleet in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2027-01-01T15:26:02.477+00:00 (run 530399d9-05b2-48df-b877-2d8861e03628) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone. |
-| work-queue | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is in_flight at 2027-01-02T11:01:01.978+00:00 (run a6d7cc72-0d5c-4377-9ee8-77cf2b3d0eb2). It has not reported a success since, so the failure is not shown to be gone. | a person | automation | 9d 9h | Read the last run of cron:work-queue in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is in_flight at 2027-01-02T11:01:01.978+00:00 (run a6d7cc72-0d5c-4377-9ee8-77cf2b3d0eb2). It has not reported a success since, so the failure is not shown to be gone. |
+| work-queue | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is in_flight at 2027-01-02T11:31:03.196+00:00 (run 79c57c88-1443-422f-a491-6a0331402590). It has not reported a success since, so the failure is not shown to be gone. | a person | automation | 9d 10h | Read the last run of cron:work-queue in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is in_flight at 2027-01-02T11:31:03.196+00:00 (run 79c57c88-1443-422f-a491-6a0331402590). It has not reported a success since, so the failure is not shown to be gone. |
 | check-availability-sla | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is skipped at 2027-01-02T10:25:50.139+00:00 (run 095ed680-8880-47e1-9e37-6938b7f70758). It has not reported a success since, so the failure is not shown to be gone. | Ahmed | automation | 9d 8h | Read the last run of cron:check-availability-sla in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2027-01-02T10:25:50.139+00:00 (run 095ed680-8880-47e1-9e37-6938b7f70758). It has not reported a success since, so the failure is not shown to be gone. |
 | job-liveness | Reported no longer failing, not verified. Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. | — | automation | 8d 20h | Read the last run of cron:job-liveness in automation_runs and decide whether the failure is gone. The ingest last saw: Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. |
-| deploy-staleness has failed twice in a row | Reported no longer failing, not verified, and two reads have not settled it. Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. | a person | automation | 8d 19h | Read the last run of deploy-staleness in automation_runs and decide whether the failure is gone. The ingest last saw: Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. |
+| deploy-staleness has failed twice in a row | Reported no longer failing, not verified, and two reads have not settled it. Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. | a person | automation | 8d 20h | Read the last run of deploy-staleness in automation_runs and decide whether the failure is gone. The ingest last saw: Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. |
 | job-liveness has failed twice in a row | Reported no longer failing, not verified, and two reads have not settled it. Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. | a person | automation | 8d 19h | Read the last run of job-liveness in automation_runs and decide whether the failure is gone. The ingest last saw: Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. |
 | expire-reservations | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is skipped at 2027-01-02T02:10:54.967+00:00 (run b97f69fe-346e-42f9-a509-10676a867349). It has not reported a success since, so the failure is not shown to be gone. | a person | automation | 8d 16h | Read the last run of cron:expire-reservations in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2027-01-02T02:10:54.967+00:00 (run b97f69fe-346e-42f9-a509-10676a867349). It has not reported a success since, so the failure is not shown to be gone. |
-| expire-reservations has failed twice in a row | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is skipped at 2027-01-02T02:10:54.967+00:00 (run b97f69fe-346e-42f9-a509-10676a867349). It has not reported a success since, so the failure is not shown to be gone. | Ahmed | automation | 8d 9h | Read the last run of expire-reservations in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2027-01-02T02:10:54.967+00:00 (run b97f69fe-346e-42f9-a509-10676a867349). It has not reported a success since, so the failure is not shown to be gone. |
-| whatsapp-dispatch | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is skipped at 2027-01-02T10:10:34.162+00:00 (run 56297f58-c8fb-4253-9db7-e879f2f87306). It has not reported a success since, so the failure is not shown to be gone. | — | automation | 8d 2h | Read the last run of cron:whatsapp-dispatch in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2027-01-02T10:10:34.162+00:00 (run 56297f58-c8fb-4253-9db7-e879f2f87306). It has not reported a success since, so the failure is not shown to be gone. |
+| expire-reservations has failed twice in a row | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is skipped at 2027-01-02T02:10:54.967+00:00 (run b97f69fe-346e-42f9-a509-10676a867349). It has not reported a success since, so the failure is not shown to be gone. | Ahmed | automation | 8d 10h | Read the last run of expire-reservations in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2027-01-02T02:10:54.967+00:00 (run b97f69fe-346e-42f9-a509-10676a867349). It has not reported a success since, so the failure is not shown to be gone. |
+| whatsapp-dispatch | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is skipped at 2027-01-02T11:10:35.498+00:00 (run b72f5bae-3337-4d43-a258-31a3dfd302c3). It has not reported a success since, so the failure is not shown to be gone. | — | automation | 8d 3h | Read the last run of cron:whatsapp-dispatch in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2027-01-02T11:10:35.498+00:00 (run b72f5bae-3337-4d43-a258-31a3dfd302c3). It has not reported a success since, so the failure is not shown to be gone. |
 | expire-photo-requests | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is skipped at 2027-01-02T09:25:48.034+00:00 (run 74c5e31c-ef03-4561-9ad5-ffd29ad9e800). It has not reported a success since, so the failure is not shown to be gone. | Ahmed | automation | 7d 5h | Read the last run of cron:expire-photo-requests in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2027-01-02T09:25:48.034+00:00 (run 74c5e31c-ef03-4561-9ad5-ffd29ad9e800). It has not reported a success since, so the failure is not shown to be gone. |
 | protection-check | Reported no longer failing, not verified. The job's newest run is failed at 2027-01-02T06:01:16.874+00:00 (run 33bb46c4-4848-445a-8d02-915ed28aa1a5) — protection-check has not succeeded for 48.5 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-31T05:32:19.413+00:00; it has run since (newest row 2026-12-31T14:26:04.283+. It has not reported a success since, so the failure is not shown to be gone. | — | automation | 6d 22h | Read the last run of cron:protection-check in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2027-01-02T06:01:16.874+00:00 (run 33bb46c4-4848-445a-8d02-915ed28aa1a5) — protection-check has not succeeded for 48.5 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-31T05:32:19.413+00:00; it has run since (newest row 2026-12-31T14:26:04.283+. It has not reported a success since, so the failure is not shown to be gone. |
 | /add-listing is white on white in the light theme | model_malformed: The model did not say what was left: the answer carried no LEFT line. Its DID line was: "drafted a git‑style patch for **components/client/PublicAddListingForm.tsx** that replaces the 21 hard‑coded dark‑only colour values with the project's theme tokens (e.g., `theme.colors.textPrimary`, ". Nothing was verified, so this is not finished. | — | automation | 5d 10h | replace the 21 inline colours with theme tokens - cause known, not fixed |
@@ -123,16 +123,16 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 1h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53277984030 |
-| client-matches | automation | 4h | e5ca02f3-8ce4-439c-b4c2-9b762bb4211e |
+| production-smoke | automation | 6m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53290904443 |
+| client-matches | automation | 5h | e5ca02f3-8ce4-439c-b4c2-9b762bb4211e |
 | inventory-sync has failed twice in a row | data-core | 7h | The job's newest run succeeded at 2027-01-02T03:24:56.49+00:00 (run aecad791-9715-4455-95e9-9c5f44e912a8), after the failure this row was opened for. Checked by the queue ingest at 2027-01-02T03:45:57.438Z. |
-| inventory-sync | automation | 7h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53241302248 |
-| origin-503-watch | automation | 13h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53201939294 |
-| /pricing clips its select values to fragments | automation | 17h | the brain/known-defects list no longer carries 63ca7ba5f709c022 (ingest 2027-01-01T17:31:34.905Z) |
-| /notebookllm hero is pale on pale in both languages | automation | 17h | the brain/known-defects list no longer carries 84e59fff80edf58e (ingest 2027-01-01T17:31:34.905Z) |
-| /properties filter dropdowns paint empty in the dark theme, and in both themes on /ar/properties | automation | 17h | the brain/known-defects list no longer carries 2da932385987741e (ingest 2027-01-01T17:31:34.905Z) |
-| /price-index renders two empty unlabelled boxes under the trend chart | automation | 17h | the brain/known-defects list no longer carries 12b66612c208e007 (ingest 2027-01-01T17:31:34.905Z) |
-| /ai-engine statistics render unstyled | automation | 17h | the brain/known-defects list no longer carries 7cc6ab134d2b0aee (ingest 2027-01-01T17:31:34.905Z) |
+| inventory-sync | automation | 8h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53241302248 |
+| origin-503-watch | automation | 14h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53201939294 |
+| /pricing clips its select values to fragments | automation | 18h | the brain/known-defects list no longer carries 63ca7ba5f709c022 (ingest 2027-01-01T17:31:34.905Z) |
+| /ai-engine statistics render unstyled | automation | 18h | the brain/known-defects list no longer carries 7cc6ab134d2b0aee (ingest 2027-01-01T17:31:34.905Z) |
+| /price-index renders two empty unlabelled boxes under the trend chart | automation | 18h | the brain/known-defects list no longer carries 12b66612c208e007 (ingest 2027-01-01T17:31:34.905Z) |
+| /properties filter dropdowns paint empty in the dark theme, and in both themes on /ar/properties | automation | 18h | the brain/known-defects list no longer carries 2da932385987741e (ingest 2027-01-01T17:31:34.905Z) |
+| /notebookllm hero is pale on pale in both languages | automation | 18h | the brain/known-defects list no longer carries 84e59fff80edf58e (ingest 2027-01-01T17:31:34.905Z) |
 | production-smoke has failed twice in a row | automation | 19h | The job's newest run succeeded at 2027-01-01T15:42:10.943+00:00 (run 7c49b040-a8bc-4946-ab08-6b276ea68b0e), after the failure this row was opened for. Checked by the queue ingest at 2027-01-01T15:46:04.784Z. |
 
 ## The clock behind this page
@@ -142,37 +142,37 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| production-smoke | 3m ago | success | — |
-| lead-timers | 3m ago | skipped | — |
-| docs-rag-eval | 4m ago | success | — |
-| queue-executor | 9m ago | skipped | — |
-| staleness-guard | 9m ago | success | — |
-| work-queue | 9m ago | skipped | — |
-| tasks-reminders | 9m ago | skipped | — |
-| ingest-tiers | 28m ago | success | — |
-| llm-catalog-refresh | 43m ago | success | — |
-| check-availability-sla | 44m ago | skipped | — |
-| sync-leads | 59m ago | skipped | — |
-| client-followup | 59m ago | success | — |
-| whatsapp-dispatch | 59m ago | skipped | — |
-| expire-photo-requests | 1h ago | skipped | — |
-| research-sweep | 1h ago | skipped | — |
-| client-matches | 4h ago | success | — |
-| sync-listings | 4h ago | skipped | — |
+| queue-executor | 3m ago | skipped | — |
+| work-queue | 3m ago | skipped | — |
+| tasks-reminders | 3m ago | skipped | — |
+| production-smoke | 6m ago | success | — |
+| lead-timers | 6m ago | skipped | — |
+| catalogue-integrity | 9m ago | success | — |
+| job-liveness | 15m ago | failed | 1 scheduled job did not run inside the window its own registry promises: protection-check |
+| client-followup | 24m ago | skipped | — |
+| whatsapp-dispatch | 24m ago | skipped | — |
+| docs-rag-eval | 28m ago | success | — |
+| staleness-guard | 33m ago | success | — |
+| ingest-tiers | 52m ago | success | — |
+| llm-catalog-refresh | 1h ago | success | — |
+| check-availability-sla | 1h ago | skipped | — |
+| sync-leads | 1h ago | skipped | — |
+| expire-photo-requests | 2h ago | skipped | — |
+| research-sweep | 2h ago | skipped | — |
+| client-matches | 5h ago | success | — |
+| sync-listings | 5h ago | skipped | — |
 | brain-brief | 5h ago | success | — |
 | protection-check | 5h ago | failed | protection-check has not succeeded for 48.5 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-31T05:32:19.413+00:00; it has run since (newest row 2026-12-31T14:26:04.283+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52981414943","reportedBy":"workflow"} |
 | inventory-snapshot | 7h ago | success | — |
 | memory-consolidation | 7h ago | success | — |
-| inventory-sync | 7h ago | success | — |
-| job-liveness | 7h ago | failed | 2 scheduled jobs did not run inside the window its own registry promises: inventory-sync, protection-check |
-| expire-reservations | 8h ago | skipped | — |
-| maintenance | 8h ago | success | — |
-| origin-503-watch | 13h ago | success | — |
-| stack-health | 19h ago | success | — |
-| agent-fleet | 19h ago | failed | the job reported failure with no cause |
+| inventory-sync | 8h ago | success | — |
+| expire-reservations | 9h ago | skipped | — |
+| maintenance | 9h ago | success | — |
+| origin-503-watch | 14h ago | success | — |
+| stack-health | 20h ago | success | — |
+| agent-fleet | 20h ago | failed | the job reported failure with no cause |
 | mutation-log-guard | 20h ago | success | — |
-| catalogue-integrity | 22h ago | success | — |
-| price-index | 1d 6h ago | success | — |
+| price-index | 1d 7h ago | success | — |
 
 ## Known defects
 
@@ -205,6 +205,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 132 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-31T14:31:04.294+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-31T15:25:30.343+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 51 decisions in 51 file(s) |
