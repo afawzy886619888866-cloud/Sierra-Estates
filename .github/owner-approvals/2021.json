@@ -1,6 +1,6 @@
 {
   "decision": "approved",
-  "head_sha": "80b81d5766ed9cfb572be7e3eeb5ec1f40d9e22e",
+  "head_sha": "0daa4da3e3f97628a8ecf9bf37e56947bf8a5066",
   "pr": 2021,
   "reason": "The date on a property card, which the owner asked for himself on 2026-12-24. The card on /properties printed no date while the unit page printed one, so a buyer could not tell a listing put up last week from one put up in September until they opened it. The card now prints 'Listed ... / Checked ...' through the same helper the unit page uses. No data change, no new query, no listing added or removed, and /master-map is untouched.",
   "recorded_by": "fleet lane fix/properties-card-listed-date, on the main agent instruction of 2027-01-02 12:35 EET",
