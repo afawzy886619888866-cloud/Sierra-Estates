@@ -62,11 +62,17 @@ jobs:
           MASTER_SHEET_ID: ${{ secrets.MASTER_SHEET_ID }}
           GOOGLE_OAUTH_ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
           DRY_RUN: ${{ inputs.dry_run }}
+          # Only two of the nine corrections live in the master sheet; the rest
+          # were written straight into public.listings by ingest paths that do
+          # not read it. The script patches those rows by unit code as well, and
+          # a dry run only reports what it would patch.
+          SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: |
           set -euo pipefail
           ARGS="--corrections '${{ inputs.corrections }}' --report corrections-report.json"
           if [ "${DRY_RUN}" = "true" ]; then
-            echo "DRY RUN: no cell will be written"
+            echo "DRY RUN: no cell and no row will be written"
           else
             ARGS="$ARGS --apply"
           fi
