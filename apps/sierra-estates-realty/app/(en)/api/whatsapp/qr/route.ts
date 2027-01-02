@@ -40,10 +40,13 @@ async function resolveActiveSession(): Promise<string> {
 }
 
 export async function GET(req: Request) {
-  if (!gatewayConfigured()) {
-
+  // Staff or a service key, always. Until 2027-01-02 this guard stood inside
+  // the "not configured" branch below, so with a configured gateway the QR
+  // that links the business WhatsApp line was returned to anyone who asked.
   const denied = await requireStaffOrServiceKey(req);
   if (denied) return denied;
+
+  if (!gatewayConfigured()) {
     return NextResponse.json(
       { status: 'not_configured', qrCode: null, message: 'WhatsApp gateway is not configured. Set OPENWA_HOST and OPENWA_ADMIN_API_KEY environment variables.' },
       { status: 503 },

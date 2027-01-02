@@ -55,6 +55,17 @@ describe('/api/whatsapp/qr Route', () => {
     expect(JSON.stringify(data)).not.toContain('openwa-gateway.internal');
   });
 
+  // THE GUARD DOES NOT DEPEND ON THE GATEWAY'S CONFIGURATION (2027-01-02). It
+  // used to stand inside the "not configured" branch, so a configured gateway
+  // handed the linking QR to anyone who asked for it.
+  it('refuses an anonymous caller when the gateway is configured, and never calls the gateway', async () => {
+    global.fetch = jest.fn();
+
+    const response = await GET(new Request('http://localhost:3000/api/whatsapp/qr'));
+    expect(response.status).toBe(401);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
   it('returns qrCode and status when OpenWA returns valid QR data', async () => {
     const mockQrData = {
       status: 'qr_ready',
