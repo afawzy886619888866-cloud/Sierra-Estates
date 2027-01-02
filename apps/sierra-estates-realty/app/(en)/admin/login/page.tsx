@@ -29,7 +29,7 @@ export const metadata: Metadata = {
  * anything paints, so the tokens are the right ones from the first frame; and
  * the skeleton itself now uses tokens and shows the shape of the form.
  */
-const THEME_BOOTSTRAP = `(function(){try{var t=localStorage.getItem('admin_theme');var d=document.documentElement;d.setAttribute('data-theme',(t==='light'||t==='dark')?t:'dark');d.setAttribute('data-clay','on');}catch(e){var d2=document.documentElement;d2.setAttribute('data-theme','dark');d2.setAttribute('data-clay','on');}})();`;
+const THEME_BOOTSTRAP = `(function(){try{var t=localStorage.getItem('admin_theme');var d=document.documentElement;d.setAttribute('data-theme',(t==='light'||t==='dark')?t:'light');d.setAttribute('data-clay','on');}catch(e){var d2=document.documentElement;d2.setAttribute('data-theme','light');d2.setAttribute('data-clay','on');}})();`;
 
 export default function AdminLoginPage() {
   return (

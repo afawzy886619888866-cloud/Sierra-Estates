@@ -2,36 +2,9 @@ import React from 'react';
 import type { Series, Trends } from '@/lib/server/dashboard-trends';
 
 /**
- * Charts.tsx — the four plots on the board.
- *
- * WHAT THESE ARE, AND WHAT THE BARS WERE NOT (owner, 2026-12-23 23:00)
- * «مش شايف ولا رسم بياني واحد». The board was made of progress bars: a value
- * against a maximum. A bar cannot show direction, change, or shape, and there
- * was no time axis anywhere on the page. These four do the four things he asked
- * for, from dated rows:
- *
- *   1. Trend     leads and requests per day, 90 days, two series, real dates.
- *   2. Columns   units published per month, 12 months.
- *   3. Donut     the open task board split by state.
- *   4. Funnel    lead → deal, with the count at every stage.
- *
- * WHY HAND-DRAWN SVG AND NOT A CHART LIBRARY
- * The page is a server component with no client JavaScript (page.tsx says so,
- * and it is the reason the board opens instantly on a phone). A client chart
- * library — recharts is in the app's dependencies — would need a client
- * boundary, hydration and a measured container before it draws anything, which
- * also means it cannot be checked in the render harness before it ships: it
- * renders an empty box until JavaScript runs. Server SVG draws the final pixels
- * in the same render that draws the page, so what was screenshotted is what
- * deploys, in both themes, with no bundle cost.
- *
- * RTL: every plot is drawn inside dir="ltr". A mirrored time axis reads
- * backwards, so direction never follows the page here. The words inside the SVG
- * are positioned by hand for the same reason, and the axis carries six labels
- * rather than ninety so Arabic month names cannot collide.
- *
- * A SERIES WITH FEWER THAN TWO REAL POINTS IS NOT DRAWN. It is stated. That is
- * the finding, and a flat line through one dot would hide it.
+ * Charts.tsx — Server-rendered SVG plots for /admin/dashboard.
+ * Zero client bundle cost; styled purely through --clay-* tokens so Light Clay
+ * and Dark Clay render with crisp contrast and sculpted depth.
  */
 
 export type Lang = 'en' | 'ar';
@@ -55,7 +28,6 @@ function monthLabel(key: string, lang: Lang): string {
   return lang === 'ar' ? MONTHS_AR[Number(m) - 1] : MONTHS_EN[Number(m) - 1];
 }
 
-/** The stated gap. Used when a series has nothing real to plot. */
 export function ChartGap({ title, why }: { title: string; why: string }) {
   return (
     <div className="bd-chart-gap">
@@ -66,7 +38,7 @@ export function ChartGap({ title, why }: { title: string; why: string }) {
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
-   1. TREND — two series, 90 days, real dates
+   1. TREND — two series, 90 days, real dates + soft area gradient wash
    ──────────────────────────────────────────────────────────────────────────── */
 
 interface TrendProps {
@@ -76,21 +48,15 @@ interface TrendProps {
   t: T;
 }
 
-/**
- * One plot, two lines, one y axis. When one day is wildly larger than the rest
- * it is clipped and labelled with its real value rather than allowed to flatten
- * the other line into the baseline — the reader sees both the shape and the
- * outlier, and is told which is which.
- */
 export function TrendChart({ leads, requests, lang, t }: TrendProps) {
   const usable = leads.available || requests.available;
   if (!usable) {
     return (
       <ChartGap
-        title={t('no dated rows', 'مفيش صفوف بتاريخ')}
+        title={t('No dated records', 'لا توجد سجلات مؤرّخة')}
         why={t(
-          'Neither leads nor requests have a dated row in the last 90 days, so there is no trend to draw. The query is leads.createdAt and client_requests.createdAt over 90 days.',
-          'مفيش صف عميل ولا طلب بتاريخ في آخر ٩٠ يوم، فمفيش خط اتجاه أرسمه. الاستعلام هو leads.createdAt و client_requests.createdAt على ٩٠ يوم.',
+          'Neither leads nor client requests contain dated records in the last 90 days.',
+          'لا توجد سجلات مؤرّخة للعملاء أو الطلبات خلال آخر ٩٠ يومًا لرسم خط الاتجاه.',
         )}
       />
     );
@@ -112,79 +78,124 @@ export function TrendChart({ leads, requests, lang, t }: TrendProps) {
   const peakDay = clipped ? keys[peakIsLead ? peakIndex : peakIndex - leadVals.length] : '';
 
   const W = 760;
-  const H = 232;
-  const padL = 34;
-  const padR = 12;
-  const padT = 16;
-  const padB = 30;
+  const H = 236;
+  const padL = 36;
+  const padR = 14;
+  const padT = 18;
+  const padB = 32;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
   const x = (i: number) => padL + (keys.length <= 1 ? 0 : (i / (keys.length - 1)) * plotW);
   const y = (v: number) => padT + plotH - (Math.min(v, top) / top) * plotH;
 
-  /**
-   * A series is only drawn from the day its first real row exists. Zero-filling
-   * before that would draw a flat line at zero and say "no leads arrived", when
-   * the truth is "nothing was recorded yet". The gap on the left is the finding.
-   */
   const startOf = (s: Series) => {
     if (!s.first) return keys.length;
     const day = s.first.slice(0, 10);
     const i = keys.findIndex((k) => k >= day);
     return i < 0 ? keys.length : i;
   };
+
+  const leadStart = startOf(leads);
+  const reqStart = startOf(requests);
+
   const path = (vals: number[], from: number) =>
     vals
       .slice(from)
       .map((v, i) => `${i === 0 ? 'M' : 'L'}${x(from + i).toFixed(1)},${y(v).toFixed(1)}`)
       .join(' ');
 
+  const areaPath = (vals: number[], from: number) => {
+    const sliced = vals.slice(from);
+    if (sliced.length < 2) return '';
+    const line = path(vals, from);
+    const endX = x(from + sliced.length - 1).toFixed(1);
+    const startX = x(from).toFixed(1);
+    const baseY = (padT + plotH).toFixed(1);
+    return `${line} L${endX},${baseY} L${startX},${baseY} Z`;
+  };
+
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(top * f));
   const labelEvery = Math.max(1, Math.floor(keys.length / 6));
+  const leadArea = areaPath(leadVals, leadStart);
 
   return (
     <div className="bd-chart" dir="ltr">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('Leads and requests per day, last 90 days', 'العملاء والطلبات في اليوم، آخر ٩٠ يوم')}>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={t('Leads and requests per day, last 90 days', 'العملاء والطلبات يوميًا خلال آخر ٩٠ يومًا')}
+      >
+        <defs>
+          <linearGradient id="bdLeadFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--clay-accent)" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="var(--clay-accent)" stopOpacity="0.01" />
+          </linearGradient>
+        </defs>
         {ticks.map((v) => (
           <g key={v}>
             <line x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} className="bd-chart-grid" />
-            <text x={padL - 6} y={y(v) + 3.5} className="bd-chart-tick" textAnchor="end">{num(v)}</text>
+            <text x={padL - 8} y={y(v) + 3.5} className="bd-chart-tick" textAnchor="end">
+              {num(v)}
+            </text>
           </g>
         ))}
         {keys.map((k, i) =>
           i % labelEvery === 0 || i === keys.length - 1 ? (
-            <text key={k} x={x(i)} y={H - 10} className="bd-chart-tick" textAnchor={i === 0 ? 'start' : i === keys.length - 1 ? 'end' : 'middle'}>
+            <text
+              key={k}
+              x={x(i)}
+              y={H - 10}
+              className="bd-chart-tick"
+              textAnchor={i === 0 ? 'start' : i === keys.length - 1 ? 'end' : 'middle'}
+            >
               {dayLabel(k, lang)}
             </text>
           ) : null,
         )}
-        <path d={path(leadVals, startOf(leads))} className="bd-line bd-line-leads" />
-        <path d={path(reqVals, startOf(requests))} className="bd-line bd-line-requests" />
+        {leadArea ? <path d={leadArea} fill="url(#bdLeadFill)" /> : null}
+        <path d={path(leadVals, leadStart)} className="bd-line bd-line-leads" />
+        <path d={path(reqVals, reqStart)} className="bd-line bd-line-requests" />
         {clipped ? (
           <g>
-            <circle cx={x(peakIsLead ? peakIndex : peakIndex - leadVals.length)} cy={padT + 4} r="3.5" className={peakIsLead ? 'bd-dot-leads' : 'bd-dot-requests'} />
-            <text x={x(peakIsLead ? peakIndex : peakIndex - leadVals.length) - 8} y={padT + 8} className="bd-chart-note" textAnchor="end">
+            <circle
+              cx={x(peakIsLead ? peakIndex : peakIndex - leadVals.length)}
+              cy={padT + 4}
+              r="4"
+              className={peakIsLead ? 'bd-dot-leads' : 'bd-dot-requests'}
+            />
+            <text
+              x={x(peakIsLead ? peakIndex : peakIndex - leadVals.length) - 9}
+              y={padT + 8}
+              className="bd-chart-note"
+              textAnchor="end"
+            >
               {num(peak)} · {dayLabel(peakDay, lang)}
             </text>
           </g>
         ) : null}
       </svg>
       <div className="bd-chart-legend">
-        <span><i className="bd-key bd-key-leads" />{t('leads', 'عملاء')} · {num(leads.total)}</span>
-        <span><i className="bd-key bd-key-requests" />{t('requests', 'طلبات')} · {num(requests.total)}</span>
+        <span>
+          <i className="bd-key bd-key-leads" />
+          {t('Leads', 'العملاء')} · <b dir="ltr">{num(leads.total)}</b>
+        </span>
+        <span>
+          <i className="bd-key bd-key-requests" />
+          {t('Requests', 'الطلبات')} · <b dir="ltr">{num(requests.total)}</b>
+        </span>
         {clipped ? (
-          <span className="bd-chart-caption">
+          <span className="bd-chart-caption" style={{ marginTop: 0 }}>
             {t(
-              `peak drawn at the top of the scale: ${num(peak)} on ${dayLabel(peakDay, lang)}, ${pct((peak / Math.max(1, peakIsLead ? leads.total : requests.total)) * 100)} of that series in one day`,
-              `أعلى نقطة مرسومة على سقف المقياس: ${num(peak)} يوم ${dayLabel(peakDay, lang)}، ${pct((peak / Math.max(1, peakIsLead ? leads.total : requests.total)) * 100)} من السلسلة في يوم واحد`,
+              `Peak at scale top: ${num(peak)} on ${dayLabel(peakDay, lang)} (${pct((peak / Math.max(1, peakIsLead ? leads.total : requests.total)) * 100)} of series)`,
+              `الذروة عند سقف المقياس: ${num(peak)} يوم ${dayLabel(peakDay, lang)} (${pct((peak / Math.max(1, peakIsLead ? leads.total : requests.total)) * 100)} من السلسلة)`,
             )}
           </span>
         ) : null}
       </div>
       <p className="bd-chart-caption">
         {t(
-          `leads from ${leads.first ? dayLabel(leads.first.slice(0, 10), lang) : '—'}, requests from ${requests.first ? dayLabel(requests.first.slice(0, 10), lang) : '—'}. Nothing older exists in either table, so the left of the axis is empty because there is no data there, not because the number was zero.`,
-          `العملاء من ${leads.first ? dayLabel(leads.first.slice(0, 10), lang) : '—'}، والطلبات من ${requests.first ? dayLabel(requests.first.slice(0, 10), lang) : '—'}. مفيش أقدم من كده في الجدولين، فالشمال فاضي لأنه مفيش بيانات، مش لأن الرقم صفر.`,
+          `Leads recorded from ${leads.first ? dayLabel(leads.first.slice(0, 10), lang) : '—'}; requests from ${requests.first ? dayLabel(requests.first.slice(0, 10), lang) : '—'}. Unpopulated earlier dates remain blank rather than zero-filled.`,
+          `تبدأ بيانات العملاء من ${leads.first ? dayLabel(leads.first.slice(0, 10), lang) : '—'} والطلبات من ${requests.first ? dayLabel(requests.first.slice(0, 10), lang) : '—'}. تبقى الفترات السابقة فارغة بصدق دون تعبئتها بأصفار.`,
         )}
       </p>
     </div>
@@ -199,10 +210,10 @@ export function PublishedColumns({ series, lang, t }: { series: Series; lang: La
   if (!series.available || series.nonZero < 1) {
     return (
       <ChartGap
-        title={t('no publish dates', 'مفيش تواريخ نشر')}
+        title={t('No publish dates recorded', 'لا توجد تواريخ نشر مسجّلة')}
         why={t(
-          'Nothing records when a unit went live: listings.publishedAt is null on every published row, and the published catalogue carries updatedAt only. So "units published per month" cannot be drawn — it would be twelve invented columns. To make this chart real, stamp publishedAt when a unit passes the publish gate, or read the publish events out of audit_logs (the log only holds publish events from October onward today).',
-          'مفيش حاجة مسجّلة إمتى الوحدة اتنشرت: listings.publishedAt فاضي في كل صف منشور، والكتالوج المنشور فيه updatedAt بس. فـ«الوحدات المنشورة شهريًا» مش ممكن تترسم — هتبقى ١٢ عمود مخترعين. علشان الرسم يبقى حقيقي: يتكتب publishedAt لحظة تجاوز بوابة النشر، أو تتقرا أحداث النشر من audit_logs (والسجل حاليًا فيه أحداث من أكتوبر بس).',
+          'listings.publishedAt is currently null on published rows, so monthly publish volume cannot be plotted without inventing dates.',
+          'حقل تاريخ النشر غير مسجّل حاليًا في الصفوف المنشورة، لذلك لا يمكن رسم الحجم الشهري دون أرقام تقديرية.',
         )}
       />
     );
@@ -227,7 +238,9 @@ export function PublishedColumns({ series, lang, t }: { series: Series; lang: La
         {[0, 0.5, 1].map((f) => (
           <g key={f}>
             <line x1={padL} x2={W - padR} y1={y(top * f)} y2={y(top * f)} className="bd-chart-grid" />
-            <text x={padL - 6} y={y(top * f) + 3.5} className="bd-chart-tick" textAnchor="end">{num(top * f)}</text>
+            <text x={padL - 6} y={y(top * f) + 3.5} className="bd-chart-tick" textAnchor="end">
+              {num(top * f)}
+            </text>
           </g>
         ))}
         {series.points.map((p, i) => (
@@ -236,12 +249,14 @@ export function PublishedColumns({ series, lang, t }: { series: Series; lang: La
               x={padL + i * bw + bw * 0.16}
               y={y(p.v)}
               width={bw * 0.68}
-              height={Math.max(p.v > 0 ? 2 : 0.6, plotH - (y(p.v) - padT))}
-              rx="2"
+              height={Math.max(p.v > 0 ? 3 : 1, plotH - (y(p.v) - padT))}
+              rx="4"
               className={p.v > 0 ? 'bd-col' : 'bd-col-zero'}
             />
             {p.v > 0 ? (
-              <text x={padL + i * bw + bw / 2} y={y(p.v) - 5} className="bd-chart-value" textAnchor="middle">{num(p.v)}</text>
+              <text x={padL + i * bw + bw / 2} y={y(p.v) - 6} className="bd-chart-value" textAnchor="middle">
+                {num(p.v)}
+              </text>
             ) : null}
             <text x={padL + i * bw + bw / 2} y={H - 9} className="bd-chart-tick" textAnchor="middle">
               {monthLabel(p.key, lang)}
@@ -251,8 +266,8 @@ export function PublishedColumns({ series, lang, t }: { series: Series; lang: La
       </svg>
       <p className="bd-chart-caption">
         {t(
-          `${num(series.total)} published in the last 12 months, from ${series.rows} dated rows.`,
-          `${num(series.total)} اتنشروا في آخر ١٢ شهر، من ${series.rows} صف بتاريخ.`,
+          `${num(series.total)} published in the last 12 months from ${series.rows} dated records.`,
+          `نُشرت ${num(series.total)} وحدة خلال آخر ١٢ شهرًا من ${series.rows} سجلًا مؤرّخًا.`,
         )}
       </p>
     </div>
@@ -260,7 +275,7 @@ export function PublishedColumns({ series, lang, t }: { series: Series; lang: La
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
-   3. DONUT — the open task board split by state
+   3. DONUT — open tasks split by state (crisp clay ring dividers)
    ──────────────────────────────────────────────────────────────────────────── */
 
 export interface DonutSlice {
@@ -269,14 +284,29 @@ export interface DonutSlice {
   tone: 'bad' | 'warn' | 'accent' | 'good';
 }
 
-export function TaskDonut({ slices, center, caption, t }: { slices: DonutSlice[]; center: string; caption: string; t: T }) {
+export function TaskDonut({
+  slices,
+  center,
+  caption,
+  t,
+}: {
+  slices: DonutSlice[];
+  center: string;
+  caption: string;
+  t: T;
+}) {
   const total = slices.reduce((s, x) => s + x.value, 0);
   if (total <= 0) {
-    return <ChartGap title={t('nothing open', 'مفيش حاجة مفتوحة')} why={t('The task board has no open row to split.', 'مفيش صفوف مفتوحة في لوحة المهام.')} />;
+    return (
+      <ChartGap
+        title={t('No open tasks', 'لا توجد مهام مفتوحة')}
+        why={t('The task board currently has zero open items.', 'لا توجد حاليًا أي مهام مفتوحة في لوحة المهام.')}
+      />
+    );
   }
 
-  const R = 54;
-  const r = 34;
+  const R = 56;
+  const r = 36;
   const cx = 70;
   const cy = 70;
   let angle = -Math.PI / 2;
@@ -296,9 +326,21 @@ export function TaskDonut({ slices, center, caption, t }: { slices: DonutSlice[]
   return (
     <div className="bd-chart bd-donut" dir="ltr">
       <svg viewBox="0 0 140 140" role="img" aria-label={caption}>
-        {arcs.map((a) => <path key={a.key} d={a.d} className={`bd-arc bd-arc-${a.tone}`} />)}
-        <text x={cx} y={cy + 2} className="bd-donut-center" textAnchor="middle">{center}</text>
-        <text x={cx} y={cy + 17} className="bd-donut-sub" textAnchor="middle">{t('open', 'مفتوحة')}</text>
+        {arcs.map((a) => (
+          <path
+            key={a.key}
+            d={a.d}
+            className={`bd-arc bd-arc-${a.tone}`}
+            stroke="var(--clay-surface)"
+            strokeWidth="2.2"
+          />
+        ))}
+        <text x={cx} y={cy + 3} className="bd-donut-center" textAnchor="middle">
+          {center}
+        </text>
+        <text x={cx} y={cy + 18} className="bd-donut-sub" textAnchor="middle">
+          {t('Open', 'مفتوحة')}
+        </text>
       </svg>
       <ul className="bd-donut-key">
         {slices.map((s) => (
@@ -326,7 +368,12 @@ export interface FunnelStage {
 export function DealFunnel({ stages, t }: { stages: FunnelStage[]; t: T }) {
   const known = stages.filter((s) => s.value !== null) as { label: string; value: number }[];
   if (known.length < 2) {
-    return <ChartGap title={t('no stage counts', 'مفيش أعداد للمراحل')} why={t('The CRM stages could not be read.', 'مراحل الـCRM ماتقريتش.')} />;
+    return (
+      <ChartGap
+        title={t('Stage counts unavailable', 'أعداد المراحل غير متاحة')}
+        why={t('CRM funnel stages could not be read right now.', 'تعذّرت قراءة مراحل مسار الصفقات حاليًا.')}
+      />
+    );
   }
   const head = known[0].value || 1;
 
@@ -334,14 +381,20 @@ export function DealFunnel({ stages, t }: { stages: FunnelStage[]; t: T }) {
     <div className="bd-chart bd-funnel-chart" dir="ltr">
       {stages.map((s, i) => {
         const prev = i > 0 ? stages[i - 1].value : null;
-        const width = s.value === null ? 0 : Math.max(1.6, (s.value / head) * 100);
+        const width = s.value === null ? 0 : Math.max(2, (s.value / head) * 100);
         const step = prev && prev > 0 && s.value !== null ? (s.value / prev) * 100 : null;
         return (
           <div className="bd-funnel-row" key={s.label}>
             <div className="bd-funnel-head">
               <span className="bd-funnel-label">{s.label}</span>
-              <b className="bd-funnel-value" dir="ltr">{s.value === null ? '—' : num(s.value)}</b>
-              {step !== null ? <em className="bd-funnel-step" dir="ltr">{pct(step)}</em> : null}
+              <b className="bd-funnel-value" dir="ltr">
+                {s.value === null ? '—' : num(s.value)}
+              </b>
+              {step !== null ? (
+                <em className="bd-funnel-step" dir="ltr">
+                  {pct(step)}
+                </em>
+              ) : null}
             </div>
             <div className="bd-funnel-track">
               <div className="bd-funnel-fill" style={{ width: `${width}%` }} />
@@ -351,28 +404,24 @@ export function DealFunnel({ stages, t }: { stages: FunnelStage[]; t: T }) {
       })}
       <p className="bd-chart-caption">
         {t(
-          'Bars are proportional to the count, so the collapse between stages is the width, not a label. The step percentage is that stage against the one above it.',
-          'العرض نسبة للعدد، فالانحدار بين المراحل هو العرض نفسه مش رقم. والنسبة هي المرحلة مقابل اللي فوقها.',
+          'Bar widths scale proportionally to stage volume; percentages show conversion from the preceding stage.',
+          'يتناسب عرض كل شريط مع العدد الفعلي للمرحلة، وتعرض النسبة معدل الانتقال من المرحلة السابقة.',
         )}
       </p>
     </div>
   );
 }
 
-/* ────────────────────────────────────────────────────────────────────────────
-   The row that holds them
-   ──────────────────────────────────────────────────────────────────────────── */
-
 export function chartSummary(trends: Trends, t: T): string {
   const l = trends.leadsPerDay;
   const r = trends.requestsPerDay;
-  if (!l.available && !r.available) return t('no dated rows to plot', 'مفيش صفوف بتاريخ للرسم');
+  if (!l.available && !r.available) return t('No dated rows to plot', 'لا توجد بيانات مؤرّخة للرسم');
   const half = Math.floor(l.points.length / 2);
   const leadsFirst = l.points.slice(0, half).reduce((s, p) => s + p.v, 0);
   const leadsLast = l.points.slice(half).reduce((s, p) => s + p.v, 0);
-  const dir = leadsLast > leadsFirst ? t('up', 'زيادة') : leadsLast < leadsFirst ? t('down', 'نقصان') : t('flat', 'ثابت');
+  const dir = leadsLast > leadsFirst ? t('Up', 'ارتفاع') : leadsLast < leadsFirst ? t('Down', 'تراجع') : t('Steady', 'ثبات');
   return t(
-    `leads ${dir}: ${num(leadsFirst)} in the first 45 days, ${num(leadsLast)} in the last 45`,
-    `العملاء ${dir}: ${num(leadsFirst)} في أول ٤٥ يوم، و${num(leadsLast)} في آخر ٤٥ يوم`,
+    `${dir}: ${num(leadsFirst)} first 45d → ${num(leadsLast)} last 45d`,
+    `${dir}: ${num(leadsFirst)} في أول ٤٥ يومًا ← ${num(leadsLast)} في آخر ٤٥ يومًا`,
   );
 }
