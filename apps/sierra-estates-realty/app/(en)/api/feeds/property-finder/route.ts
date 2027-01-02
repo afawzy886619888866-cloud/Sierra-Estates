@@ -19,8 +19,7 @@ import { NextResponse } from 'next/server';
 import { getSupabase } from '@sierra-estates/db';
 import { logger } from '@/lib/logger';
 import { SiteConfig } from '@/lib/config';
-import { migrateMediaUrl } from '@/lib/media/remote-media';
-import { isSupabaseStorageUrl } from '@/lib/media/r2-media';
+import { hasVerifiedDriveMedia } from '@/lib/inventory/public-surface';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -83,6 +82,7 @@ type ListingRow = {
   area_sqm?: number | null;
   images?: string[] | null;
   source_channel?: string | null;
+  raw_data?: Record<string, unknown> | null;
 };
 
 /** Explicit-evidence broker attribution, mirroring /api/inventory's
@@ -147,7 +147,7 @@ async function loadUnits(): Promise<FeedUnit[]> {
       const { data, error } = await supabase
         .from('listings')
         .select(
-          'id, code, ref_id, compound, location_area, city, property_type, deal_type, price, bedrooms, bathrooms, area_sqm, images, source_channel',
+          'id, code, ref_id, compound, location_area, city, property_type, deal_type, price, bedrooms, bathrooms, area_sqm, images, source_channel, raw_data',
         )
         .eq('status', 'active')
         // PUBLISH GATE (Phase D): verified rows only leave the database.
@@ -168,6 +168,8 @@ async function loadUnits(): Promise<FeedUnit[]> {
       for (const row of page) {
         if (!isBrokerListed(row)) continue; // defense in depth (query filters)
         if (!isForSale(row)) continue; // defense in depth (query filters)
+        // Workflow #1 Publish Gate: block any row whose Drive Media Status is explicitly unverified (e.g. MISSING_PHOTOS / QUARANTINED)
+        if (!hasVerifiedDriveMedia(row as Record<string, unknown>, { requireExplicitStatus: false })) continue;
         all.push({
           code: row.code || row.ref_id || row.id,
           id: row.id,

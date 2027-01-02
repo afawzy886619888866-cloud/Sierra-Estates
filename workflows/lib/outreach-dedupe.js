@@ -122,29 +122,87 @@ async function releaseOutreachClaim(sb, phone) {
   } catch (_) { /* best-effort */ }
 }
 
-function isClaimableOwnerRow(row) {
-  if (!row || typeof row !== 'object') return false;
-  const fields = [
-    row.tab,
-    row.source_tab,
-    row.sheet_tab,
-    row.status,
-    row.publish_status,
-    row.availability,
-    row.Listing_Status,
-    row.Contact_Status,
-    row.review_status,
-  ]
-    .filter(Boolean)
-    .join(' ');
-  return !/\bconflicts?\b|needs_review|needs\s+review|review_required/i.test(fields);
+const CLAIM_TTL_MS = 48 * 60 * 60 * 1000; // 48h auto-release for unsent CLAIMED rows
+
+/**
+ * Evaluates whether a King Master (A:AH) owner row is eligible to be claimed
+ * by solo-operator / Bot-Outreach.
+ * Rules:
+ *   - Advertiser Type must be Direct Owner (when column is provided).
+ *   - Outreach_Status must be blank or NEW (or a stale CLAIMED older than 48h).
+ *   - Assigned_To must be blank (unless the prior CLAIMED lock expired >48h ago).
+ */
+function isClaimableOwnerRow(row = {}, nowMs = Date.now()) {
+  const adv = String(row.advertiserType ?? row['Advertiser Type'] ?? 'Direct Owner').trim().toLowerCase();
+  if (adv && !adv.includes('owner') && !adv.includes('مالك')) {
+    return { claimable: false, reason: 'not_direct_owner' };
+  }
+
+  const status = String(row.outreachStatus ?? row.Outreach_Status ?? '').trim().toUpperCase();
+  const assignedTo = String(row.assignedTo ?? row.Assigned_To ?? '').trim();
+  const claimedAtMs = row.claimedAt ? Date.parse(String(row.claimedAt)) : NaN;
+  const isStaleClaim =
+    status === 'CLAIMED' && Number.isFinite(claimedAtMs) && nowMs - claimedAtMs >= CLAIM_TTL_MS;
+
+  if (isStaleClaim) {
+    return { claimable: true, reason: 'stale_claim_auto_released', autoReleased: true };
+  }
+
+  if (status && status !== 'NEW') {
+    return { claimable: false, reason: `status_${status.toLowerCase()}` };
+  }
+  if (assignedTo) {
+    return { claimable: false, reason: `already_assigned:${assignedTo}` };
+  }
+  return { claimable: true, reason: 'eligible_new_owner' };
+}
+
+/**
+ * Atomic in-process row claim lock (mirrors DB PK lock on owner_outreach_claims
+ * + Master_Inventory AD:Assigned_To / AE:Outreach_Status). Guarantees two
+ * concurrent workers claiming the same unit/phone cannot collide, and auto-releases
+ * unsent CLAIMED locks after 48 hours.
+ */
+function claimOwnerRowLock(
+  lockStore,
+  { unitCode, phone, assignee = 'Bot-Outreach', nowMs = Date.now() },
+) {
+  const key = String(unitCode || normalizePhone(phone) || '').trim().toUpperCase();
+  if (!key) return { claimed: false, reason: 'missing_key' };
+
+  const existing = lockStore.get(key);
+  if (existing) {
+    const expired =
+      existing.outreachStatus === 'CLAIMED' && nowMs - existing.claimedAtMs >= CLAIM_TTL_MS;
+    if (!expired) {
+      return {
+        claimed: false,
+        reason: 'already_claimed',
+        heldBy: existing.assignedTo,
+        outreachStatus: existing.outreachStatus,
+      };
+    }
+  }
+
+  const lock = {
+    unitCode: key,
+    phone: normalizePhone(phone) || null,
+    assignedTo: assignee,
+    outreachStatus: 'CLAIMED',
+    claimedAtMs: nowMs,
+    claimedAt: new Date(nowMs).toISOString(),
+  };
+  lockStore.set(key, lock);
+  return { claimed: true, reason: 'claimed', lock };
 }
 
 module.exports = {
+  CLAIM_TTL_MS,
   fetchAllPhonesFromTable,
   readLocalLedgers,
   loadAllClaimedPhones,
   claimOutreachPhone,
   releaseOutreachClaim,
   isClaimableOwnerRow,
+  claimOwnerRowLock,
 };
