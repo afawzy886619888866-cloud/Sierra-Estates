@@ -167,7 +167,7 @@
 - **Lane:** site-frontend · **waiting:** 11d 9h · **source:** instinct_todo todo-01MA4P578RWSZVY0QW8H496XT2
 - **Next action after his answer:** Filter the public grid to available units with photos, count it, and produce one Excel per compound for the rest.
 
-### Property Finder: decision on the 2,444 credits
+### Property Finder: decision on the credits (last measured 2026-12-30 00:04: 0, after 70 expired)
 
 - **The question:** Provide the full Property Finder credit email thread (or at least the latest email) so the ask and sender’s name can be extracted and a reply drafted.
 - **Lane:** listings-growth · **waiting:** 11d 9h · **source:** instinct_todo todo-01M95T49GMJ53R8HK1DZW33PPB
