@@ -27,6 +27,7 @@ import {
   type SortKey,
 } from '@/lib/inventory/properties-contract';
 import type { InventoryUnit } from '@/lib/inventory/types';
+import type { InventoryUnit as ProbeUnit } from '@/lib/inventory/types';
 import SourceRequest from './SourceRequest';
 import '@/app/site-styles/available-units.css';
 import '@/app/site-styles/properties-filter.css';
