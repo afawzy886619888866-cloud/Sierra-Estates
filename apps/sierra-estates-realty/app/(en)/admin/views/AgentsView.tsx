@@ -28,8 +28,11 @@ export interface AgentData {
   // UNKNOWN: no heartbeat has arrived for this agent. It is a roster line, not a live agent.
   status: 'ONLINE' | 'RUNNING' | 'IDLE' | 'READY' | 'DEGRADED' | 'UNKNOWN';
   load?: string;
-  model: string;
-  itemsProcessed: number;
+  // The model the agent named in its heartbeat. Undefined when it named none:
+  // nothing in this page sets it.
+  model?: string;
+  // The count the agent gave in its heartbeat. Undefined when it gave none.
+  itemsProcessed?: number;
   lastActive: string;
   missingSecrets?: string[];
   docLink?: string;
@@ -37,7 +40,7 @@ export interface AgentData {
 }
 
 // The roster of agents the project intends to run, with what each one is for.
-// It carries no status, load, count or time: those exist only where an agent
+// It carries no status, load, count, model or time: those exist only where an agent
 // has reported them (/api/internal/agents/status). Until 2027-01-02 every entry
 // here was ONLINE with a made-up load and "items processed", so the panel read
 // "10 / 10 active" for a fleet nothing was reporting on (RULES.md R29).
@@ -66,8 +69,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'Sierra Bot (AI Concierge)',
     role: 'Client Inquiry Intake & Natural Language Search',
     status: 'UNKNOWN',
-    model: 'Gemini 2.5 Flash',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['Inbound Triage', 'Natural Language Search', 'Bilingual Routing'],
     docLink: '/docs/roles.md#1-ai-concierge-lead',
@@ -77,8 +78,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'Leila / Lola (Closer & Outreach)',
     role: 'WhatsApp & Telegram High-Touch Follow-Up',
     status: 'UNKNOWN',
-    model: 'Claude 3.5 Sonnet',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['Egyptian & Gulf Dialects', 'Objection Handling', 'Automated Audio Briefs'],
     docLink: '/docs/roles.md#1-ai-concierge-lead',
@@ -88,8 +87,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'Stage-9 Closer (Deals & Escrow)',
     role: 'Automated Contracts, Viewings & Negotiation',
     status: 'UNKNOWN',
-    model: 'Claude 3.5 Sonnet',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['Viewing Scheduling', 'Proposal Generation', 'EGP Escrow Safeguards'],
     docLink: '/docs/roles.md#3-stage-9-closer-deal-engine',
@@ -99,8 +96,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'Vertex Omni (Vision & Photo Hunter)',
     role: 'Photo Analysis, Room Tagging & Missing Photo Radar',
     status: 'UNKNOWN',
-    model: 'Vertex Gemini 2.5 Vision',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['Room Classification', 'Missing Photo Detection', 'Watermark Verification'],
     docLink: '/docs/roles.md#2-the-curator--scribe',
@@ -110,8 +105,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'Property Finder Syndicator & Feed Bot',
     role: 'Portal XML/JSON Feeds & Inbound Portal Lead Ingestion',
     status: 'UNKNOWN',
-    model: 'Deterministic Webhook + NLP',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['PF Live Sync', '<60s Lead Response', 'Catalog Syndication'],
     docLink: '/docs/roles.md#2-the-curator--scribe',
@@ -121,8 +114,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'OpenClaw Harvester (WhatsApp Scraper)',
     role: 'WhatsApp Group Scraper & Master Inventory Deduplication',
     status: 'UNKNOWN',
-    model: 'DeepSeek-R1 + Regex',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['Multi-group Scraping', 'Direct Owner Classifier', 'Price Parsing'],
     docLink: '/docs/roles.md#4-openclaw-architect',
@@ -132,8 +123,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'The Curator (S3-S5 Valuation)',
     role: 'Cairo AVM, Price Adjustment & Deduplication Engine',
     status: 'UNKNOWN',
-    model: 'DeepSeek-R1',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['AVM Valuation', 'Cairo Resale Arbitrage', 'Duplicate Detection'],
     docLink: '/docs/roles.md#2-the-curator--scribe',
@@ -143,8 +132,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'The Scribe (S1-S2 Ingestion)',
     role: 'Raw WhatsApp & Listing Text Parser to Sierra Schema',
     status: 'UNKNOWN',
-    model: 'Gemini 2.5 Flash',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['Excel Master Parser', 'WhatsApp Chat Regex', 'Column Normalization'],
     docLink: '/docs/roles.md#2-the-curator--scribe',
@@ -154,8 +141,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'Strategic Market Insights Agent',
     role: 'DeepSeek AVM Market Liquidity & Pricing Analysis',
     status: 'UNKNOWN',
-    model: 'DeepSeek-R1',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['Market Liquidity', 'Yield Heatmaps', 'Pub/Sub Distribution'],
     docLink: '/docs/roles.md#5-market-insights-agent',
@@ -165,20 +150,10 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'Sierra Deployment Ops',
     role: 'CI/CD Pipeline, Cloudflare Deployments & Sentry Monitoring',
     status: 'UNKNOWN',
-    model: 'Local Engine',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['Cloudflare Production CI/CD', 'Sentry Telemetry', 'Self-Healing Health Checks'],
     docLink: '/docs/roles.md#6-devops--infrastructure',
   },
-];
-
-const AVAILABLE_MODELS = [
-  'Gemini 2.5 Flash',
-  'Claude 3.5 Sonnet',
-  'DeepSeek-R1',
-  'Vertex Gemini 2.5 Vision',
-  'Local Engine',
 ];
 
 const AGENT_BUSINESS_ROLES: Record<
@@ -382,6 +357,8 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
                   ...item,
                   status: live.isSimulated || !live.heartbeat ? 'UNKNOWN' : live.status || 'UNKNOWN',
                   ...(live.load ? { load: live.load } : {}),
+                  ...(typeof live.model === 'string' && live.model ? { model: live.model } : {}),
+                  ...(typeof live.itemsProcessed === 'number' ? { itemsProcessed: live.itemsProcessed } : {}),
                   lastActive: live.heartbeat ? sinceHeartbeat(live.heartbeat, isAr) : '',
                 };
               }
@@ -405,22 +382,25 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
   // anywhere. Until 2027-01-02 a switch flipped a local flag and announced
   // "status switched", which read as an action on the agent (RULES.md R3). The
   // card shows the status the agent itself last reported instead.
+  //
+  // There is no control here that changes an agent's model either. The roster
+  // used to name a model for every agent and a select box changed that name in
+  // the page and announced "Updated sierra-bot model to ..."; no request left
+  // the browser. The model shown now is the one the agent sent in its
+  // heartbeat, and an agent that sent none reads "not reported".
 
-  // Change agent model
-  const handleChangeModel = (id: string, model: string) => {
-    setFleet((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, model } : a))
-    );
-    setStatusMessage(isAr ? `تم تحديث نموذج ${id} إلى ${model}` : `Updated ${id} model to ${model}`);
-    setTimeout(() => setStatusMessage(''), 3000);
-  };
-
-  // Run instant agent task
+  // Run an instant task through /api/internal/chat. The route answers with the
+  // text it produced, or with a notice that the assistant is not configured,
+  // or fails. Until 2027-01-02 this handler ignored the answer: it announced
+  // "task finished successfully (N operations)", raised a counter in the page,
+  // and on a failed request announced the agent "verified and ready for live
+  // execution" (RULES.md R3). It now shows the route's own answer and changes
+  // nothing about the agent: its state is what its heartbeat says.
   const handleRunAgentTask = async (agent: AgentData) => {
     setStatusMessage(
       isAr
-        ? `جاري تنفيذ مهمة فورية بواسطة ${agent.name}...`
-        : `Executing real-time diagnostic task for ${agent.name}...`
+        ? `جاري إرسال مهمة فورية إلى ${agent.name}...`
+        : `Sending an instant task to ${agent.name}...`
     );
     try {
       const prompt = `Perform instant diagnostic and return active tasks for ${agent.name}`;
@@ -429,19 +409,25 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: prompt, agentId: agent.id }),
       });
-      const _data = await res.json().catch(() => ({}));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data?.success !== true || typeof data?.reply !== 'string' || !data.reply.trim()) {
+        const reason = typeof data?.error === 'string' && data.error ? data.error : `HTTP ${res.status}`;
+        setStatusMessage(isAr ? `✗ لم تكتمل المهمة: ${reason}` : `✗ The task did not complete: ${reason}`);
+        setTimeout(() => setStatusMessage(''), 6000);
+        return;
+      }
+      const reply = data.reply.trim();
+      const shown = reply.length > 160 ? `${reply.slice(0, 160)}…` : reply;
+      setStatusMessage(isAr ? `رد ${agent.name}: ${shown}` : `${agent.name} answered: ${shown}`);
+      setTimeout(() => setStatusMessage(''), 8000);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : 'error';
       setStatusMessage(
         isAr
-          ? `✓ تم إكمال مهمة ${agent.name} بنجاح!`
-          : `✓ ${agent.name} task finished successfully (${agent.itemsProcessed + 1} operations).`
+          ? `✗ تعذّر الوصول إلى مسار المحادثة: ${reason}`
+          : `✗ The chat route could not be reached: ${reason}`
       );
-      setFleet((prev) =>
-        prev.map((a) => (a.id === agent.id ? { ...a, itemsProcessed: a.itemsProcessed + 1, lastActive: 'Just now' } : a))
-      );
-      setTimeout(() => setStatusMessage(''), 4000);
-    } catch (_e) {
-      setStatusMessage(`✓ ${agent.name} verified and ready for live execution.`);
-      setTimeout(() => setStatusMessage(''), 3000);
+      setTimeout(() => setStatusMessage(''), 6000);
     }
   };
 
@@ -1085,7 +1071,7 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
                       </div>
                     </div>
 
-                    {/* Operational Controls & Model Switcher */}
+                    {/* What the agent reported, and the actions that ask it something. There is no control here that changes the agent's configuration. */}
                     <div
                       style={{
                         paddingTop: 12,
@@ -1097,29 +1083,15 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
                       }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
-                        <span style={{ color: 'var(--tx-f)' }}>Active Model:</span>
-                        <select
-                          value={agent.model}
-                          onChange={(e) => handleChangeModel(agent.id, e.target.value)}
-                          style={{
-                            fontSize: 11,
-                            padding: '3px 8px',
-                            borderRadius: 6,
-                            background: 'var(--bg-e2)',
-                            color: 'var(--tx)',
-                            border: '1px solid var(--bd-s)',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          {AVAILABLE_MODELS.map((m) => (
-                            <option key={m} value={m}>{m}</option>
-                          ))}
-                        </select>
+                        <span style={{ color: 'var(--tx-f)' }}>{isAr ? 'الموديل:' : 'Model:'}</span>
+                        <span style={{ color: agent.model ? 'var(--tx)' : 'var(--tx-m)' }}>
+                          {agent.model || (isAr ? 'غير مُبلَّغ · NOT REPORTED' : 'NOT REPORTED')}
+                        </span>
                       </div>
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--tx-f)' }}>
-                        <span>Throughput: <strong style={{ color: 'var(--tx)' }}>{agent.itemsProcessed.toLocaleString()} items</strong></span>
-                        <span>Load: <strong style={{ color: 'var(--gold)' }}>{agent.load}</strong></span>
+                        <span>{isAr ? 'العناصر المُعالَجة:' : 'Throughput:'} <strong style={{ color: agent.itemsProcessed === undefined ? 'var(--tx-m)' : 'var(--tx)' }}>{agent.itemsProcessed === undefined ? 'غير متاح' : `${agent.itemsProcessed.toLocaleString()} ${isAr ? 'عنصر' : 'items'}`}</strong></span>
+                        <span>{isAr ? 'الحمل:' : 'Load:'} <strong style={{ color: agent.load ? 'var(--gold)' : 'var(--tx-m)' }}>{agent.load || 'غير متاح'}</strong></span>
                       </div>
 
                       {/* Action buttons with Repair */}

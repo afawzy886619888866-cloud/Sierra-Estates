@@ -37,7 +37,31 @@ describe('/api/internal/agents/status — reported, never assumed', () => {
       expect(agent.status).toBe('UNKNOWN');
       expect(agent.heartbeat).toBeNull();
       expect(agent.load).toBeUndefined();
+      // The roster names no model and no count for an agent: both exist only
+      // where the agent's own heartbeat gave them.
+      expect(agent.model).toBeUndefined();
+      expect(agent.itemsProcessed).toBeUndefined();
     }
+  });
+
+  it('carries the model and the count a heartbeat gives, and nothing else does', async () => {
+    const sent = await (await post({ id: 'count-reporter', status: 'RUNNING', model: '  test-model-1  ', itemsProcessed: 12 })).json();
+    expect(sent.success).toBe(true);
+
+    const data = await (await GET()).json();
+    const reporter = data.agents.find((a: { id: string }) => a.id === 'count-reporter');
+    expect(reporter.model).toBe('test-model-1');
+    expect(reporter.itemsProcessed).toBe(12);
+  });
+
+  it('refuses a count that is not a whole number of 0 or more', async () => {
+    expect((await post({ id: 'count-agent', status: 'IDLE', itemsProcessed: -1 })).status).toBe(400);
+    expect((await post({ id: 'count-agent', status: 'IDLE', itemsProcessed: 1.5 })).status).toBe(400);
+    expect((await post({ id: 'count-agent', status: 'IDLE', itemsProcessed: '12' })).status).toBe(400);
+    expect((await post({ id: 'count-agent', status: 'IDLE', model: 7 })).status).toBe(400);
+
+    const data = await (await GET()).json();
+    expect(data.agents.find((a: { id: string }) => a.id === 'count-agent')).toBeUndefined();
   });
 
   it('counts as reporting only the agents that sent a heartbeat', async () => {
