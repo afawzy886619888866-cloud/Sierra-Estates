@@ -34,8 +34,6 @@ const expected = String(opt('expected', '') || '').trim();
 const url = String(opt('url', 'https://sierra-estates.net/api/version'));
 const timeoutSeconds = Number(opt('timeout', '300'));
 const intervalSeconds = Number(opt('interval', '5'));
-/** How long a JUST-DEPLOYED edge may keep answering with the previous version. */
-const settleSeconds = Number(opt('settle', '30'));
 
 function fail(message) {
   console.error(`::error::${message}`);
@@ -47,7 +45,39 @@ if (!expected) fail('No expected commit was given, so nothing can be proven. An 
 const short = (sha) => String(sha || '').trim().slice(0, 12);
 const same = (a, b) => a.length > 0 && b.length > 0 && (a.startsWith(b) || b.startsWith(a));
 
+/**
+ * Is `sha` present in this clone?
+ *
+ * WHY THIS EXISTS (2027-01-02). The deploy job checks out with `fetch-depth: 2`,
+ * so a commit two hops back is simply not there, and `git merge-base
+ * --is-ancestor` then answers "no" for a commit that IS an ancestor. The check
+ * read that "no" as "this history cannot explain what is serving" and failed a
+ * deploy that had worked. An absent object is not evidence about ancestry, so
+ * it is fetched before the question is asked, and if it still cannot be read
+ * the caller is told the comparison was impossible rather than false.
+ */
+function haveCommit(sha) {
+  try {
+    execFileSync('git', ['cat-file', '-e', `${sha}^{commit}`], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function ensureCommit(sha) {
+  if (!sha || haveCommit(sha)) return true;
+  try {
+    execFileSync('git', ['fetch', '--no-tags', '--depth=200', 'origin', sha], { stdio: 'ignore' });
+  } catch {
+    // fall through to the presence check
+  }
+  return haveCommit(sha);
+}
+
+/** true / false, or null when the commits are not both present to compare. */
 function gitIsAncestor(maybeAncestor, descendant) {
+  if (!ensureCommit(maybeAncestor) || !ensureCommit(descendant)) return null;
   try {
     execFileSync('git', ['merge-base', '--is-ancestor', maybeAncestor, descendant], { stdio: 'ignore' });
     return true;
@@ -73,10 +103,14 @@ function gitIsAncestor(maybeAncestor, descendant) {
  */
 async function readServed() {
   const deadline = Date.now() + timeoutSeconds * 1000;
-  // An older answer is only tolerated for the settle window. Past it, an older
-  // commit is a regression and the check should say so rather than wait out the
-  // full timeout.
-  const settleUntil = Date.now() + settleSeconds * 1000;
+  // HOW LONG TO KEEP ASKING (2027-01-02). This used to stop asking after
+  // `settle` seconds and return whatever the edge said, which on 2 January was
+  // the PREVIOUS commit: the deploy of d0e32013 finished, the edge still served
+  // 7d44de36 thirty seconds later, and the check failed a deploy that landed a
+  // minute after it gave up. A Worker upload is not visible at the edge the
+  // instant the build finishes, and thirty seconds is inside that window, not
+  // outside it. So the loop now runs to the deadline: it stops early only when
+  // the edge serves the commit we asked for or one that contains it.
   let lastError = '';
   let last = { commit: '', body: undefined };
   let attempt = 0;
@@ -100,10 +134,10 @@ async function readServed() {
           lastError = '';
           // Settled: the commit we asked for, or one that contains it.
           if (same(commit, expected)) return last;
-          if (gitIsAncestor(expected, commit)) return last;
-          // An OLDER commit may still be the edge catching up, but only for so
-          // long: past the settle window it is a regression, not propagation.
-          if (Date.now() >= settleUntil) return last;
+          if (gitIsAncestor(expected, commit) === true) return last;
+          // An older commit is the edge catching up, and that can take a
+          // minute or two. Keep asking until the deadline; the verdict is
+          // decided below, once, with the last thing the edge said.
         } else {
           lastError = 'the served bytes do not name their commit (commit=unknown)';
         }
@@ -133,15 +167,20 @@ if (same(served.commit, expected)) {
 }
 
 // The served commit is a real sha and differs from the requested one. Which way
-// it differs decides whether this is a failure or a re-run.
-if (gitIsAncestor(served.commit, expected)) {
+// it differs decides whether this is a failure or a re-run. A comparison that
+// could not be made is a third answer, and it says so instead of borrowing the
+// language of a regression.
+const servedIsOlder = gitIsAncestor(served.commit, expected);
+const servedIsNewer = gitIsAncestor(expected, served.commit);
+
+if (servedIsOlder === true) {
   fail(
-    `Production is serving ${served.commit}, which is OLDER than ${expected}. ` +
+    `Production is serving ${served.commit}, which is OLDER than ${expected}, after ${timeoutSeconds}s of asking. ` +
       `The deploy reported success and shipped a commit it was not asked to ship.`,
   );
 }
 
-if (gitIsAncestor(expected, served.commit)) {
+if (servedIsNewer === true) {
   console.log(
     `::notice::Production serves ${served.commit}, which is newer than the requested ${expected}: ` +
       `a later deploy landed while this one ran. Superseded, not a failure.`,
@@ -149,7 +188,14 @@ if (gitIsAncestor(expected, served.commit)) {
   process.exit(0);
 }
 
+if (servedIsOlder === null || servedIsNewer === null) {
+  fail(
+    `Production is serving ${served.commit}, and the two commits could not be compared because one of them is not in this clone ` +
+      `(${expected} vs ${served.commit}). That is a missing object, not a regression: fetch the history and re-run the comparison.`,
+  );
+}
+
 fail(
-  `Production is serving ${served.commit}, which is neither ${expected} nor a descendant of it. ` +
+  `Production is serving ${served.commit}, which is neither ${expected} nor a descendant of it, after ${timeoutSeconds}s of asking. ` +
     `This history cannot explain what is serving, so the deploy is unproven.`,
 );
