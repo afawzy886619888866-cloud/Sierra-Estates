@@ -52,6 +52,7 @@ COPY 21-usb-phone-harvester ./21-usb-phone-harvester
 COPY 22-whatsapp-station ./22-whatsapp-station
 COPY 23-layla-academy ./23-layla-academy
 COPY 24-propertyfinder-ad-push ./24-propertyfinder-ad-push
+COPY 25-instinct-3x3-publisher ./25-instinct-3x3-publisher
 
 # Run-state (overlap locks, last-run summaries) survives restarts via the
 # compose volume mount at /app/.state.
