@@ -165,7 +165,8 @@ export default function DashboardView({
   const [autoHealth, setAutoHealth] = useState<AutomationHealth | null>(null);
   const [hotLeads, setHotLeads] = useState<DashboardLead[]>(FALLBACK_HOT_LEADS);
   const [showInventoryTable, setShowInventoryTable] = useState(false);
-  const [isBroadcasting, setIsBroadcasting] = useState(false);
+  const [isReadingFleet, setIsReadingFleet] = useState(false);
+  const [fleetRead, setFleetRead] = useState<{ reporting: number; roster: number; at: number } | null>(null);
   const [broadcastFeedback, setBroadcastFeedback] = useState<string | null>(null);
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
   const [isGuardOpen, setIsGuardOpen] = useState(false);
@@ -380,30 +381,30 @@ export default function DashboardView({
       .catch((err) => console.warn('[DashboardView] Inventory fetch failed:', err));
   }, []);
 
-  const handleBroadcastFleet = async () => {
-    setIsBroadcasting(true);
-    setBroadcastFeedback(isAr ? 'جاري بث نبضات الأسطول...' : 'Broadcasting fleet pulse...');
+  // Read what the agents themselves have reported. Nothing is written. Until
+  // 2027-01-02 this button POSTed four made-up ONLINE heartbeats, with invented
+  // loads, to the status route and then announced "pulse broadcast 4/4" even
+  // when every request had failed (RULES.md R3, R29).
+  const handleRefreshFleet = async () => {
+    setIsReadingFleet(true);
     try {
-      const simulateList = [
-        { id: 'sierra-bot', name: 'Sierra Bot (AI Concierge)', status: 'ONLINE', load: '96%' },
-        { id: 'laila-bilingual', name: 'Laila / Lola (Bilingual)', status: 'ONLINE', load: '91%' },
-        { id: 'stage9-closer', name: 'Stage-9 Closer (Deals)', status: 'ONLINE', load: '82%' },
-        { id: 'openclaw-architect', name: 'OpenClaw Architect', status: 'ONLINE', load: '75%' },
-      ];
-
-      for (const agent of simulateList) {
-        await fetch('/api/internal/agents/status', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(agent),
-        }).catch(() => {});
+      const res = await fetch('/api/internal/agents/status', { cache: 'no-store' });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !Array.isArray(data.agents)) {
+        setBroadcastFeedback(isAr ? '✗ تعذّرت قراءة حالة الأسطول' : '✗ Fleet status could not be read');
+        return;
       }
-      setBroadcastFeedback(isAr ? `✓ تم بث نبضة ${simulateList.length}/${simulateList.length} وكلاء (محاكاة)` : `✓ Fleet pulse posted for ${simulateList.length}/${simulateList.length} agents (simulated)`);
+      const reporting = data.agents.filter((a: { isSimulated?: boolean }) => !a.isSimulated).length;
+      setFleetRead({ reporting, roster: data.agents.length, at: Date.now() });
+      setBroadcastFeedback(
+        isAr
+          ? `${reporting} من ${data.agents.length} وكيل يبلّغ عن حالته`
+          : `${reporting} of ${data.agents.length} agents are reporting`
+      );
     } catch {
-      setBroadcastFeedback(isAr ? 'خطأ في المزامنة' : 'Broadcast warning');
+      setBroadcastFeedback(isAr ? '✗ تعذّرت قراءة حالة الأسطول' : '✗ Fleet status could not be read');
     } finally {
-      setIsBroadcasting(false);
-      setTimeout(() => setBroadcastFeedback(null), 3500);
+      setIsReadingFleet(false);
     }
   };
 
@@ -1690,19 +1691,19 @@ export default function DashboardView({
                 <span>{isAr ? 'نشاط الأسطول المباشر (Fleet Telemetry)' : 'Live Agent Fleet Telemetry'}</span>
               </h3>
               {broadcastFeedback && (
-                <div className="text-[11px] font-mono text-emerald-400 mt-0.5">{broadcastFeedback}</div>
+                <div className="text-[11px] font-mono text-slate-300 mt-0.5">{broadcastFeedback}</div>
               )}
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleBroadcastFleet}
-                disabled={isBroadcasting}
+                onClick={handleRefreshFleet}
+                disabled={isReadingFleet}
                 className="clay-btn-dark px-3 py-1.5 text-xs font-mono gap-1.5 text-[#F5D78E] cursor-pointer disabled:opacity-50"
-                title="Broadcast fleet pulse"
+                title={isAr ? 'قراءة حالة الأسطول' : 'Read fleet status'}
               >
                 <span>⚡</span>
-                <span>{isBroadcasting ? (isAr ? 'جاري البث...' : 'Broadcasting...') : (isAr ? 'نبضة الأسطول' : 'Broadcast Pulse')}</span>
+<span>{isReadingFleet ? (isAr ? 'جاري القراءة...' : 'Reading...') : (isAr ? 'قراءة حالة الأسطول' : 'Read Fleet Status')}</span>
               </button>
               <button
                 type="button"
@@ -1711,10 +1712,12 @@ export default function DashboardView({
               >
                 {isAr ? 'إدارة الأسطول →' : 'Fleet Command →'}
               </button>
-              <span className="clay-stat-badge bg-[#211A0D] border border-[#C8961A]/40 text-[#E9C176]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#E9C176] animate-ping"></span>
-                LIVE SYNC
-              </span>
+              {/* The panel says when its status was last read; it does not pulse "live" for a list nothing is syncing (RULES.md R29). */}
+              {fleetRead && (
+                <span className="clay-stat-badge bg-[#211A0D] border border-[#C8961A]/40 text-[#E9C176]">
+                  {isAr ? `قُرئت الحالة ${new Date(fleetRead.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : `Status read ${new Date(fleetRead.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
+                </span>
+              )}
             </div>
           </div>
 

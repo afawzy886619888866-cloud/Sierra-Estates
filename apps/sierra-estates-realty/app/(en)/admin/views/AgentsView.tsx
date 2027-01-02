@@ -25,8 +25,9 @@ export interface AgentData {
   id: string;
   name: string;
   role: string;
-  status: 'ONLINE' | 'RUNNING' | 'IDLE' | 'READY' | 'PAUSED';
-  load: string;
+  // UNKNOWN: no heartbeat has arrived for this agent. It is a roster line, not a live agent.
+  status: 'ONLINE' | 'RUNNING' | 'IDLE' | 'READY' | 'DEGRADED' | 'UNKNOWN';
+  load?: string;
   model: string;
   itemsProcessed: number;
   lastActive: string;
@@ -35,16 +36,39 @@ export interface AgentData {
   capabilities: string[];
 }
 
+// The roster of agents the project intends to run, with what each one is for.
+// It carries no status, load, count or time: those exist only where an agent
+// has reported them (/api/internal/agents/status). Until 2027-01-02 every entry
+// here was ONLINE with a made-up load and "items processed", so the panel read
+// "10 / 10 active" for a fleet nothing was reporting on (RULES.md R29).
+function sinceHeartbeat(iso: string, isAr: boolean): string {
+  const seconds = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
+  if (seconds < 60) return isAr ? 'الآن' : 'just now';
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return isAr ? `قبل ${minutes} دقيقة` : `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  return isAr ? `قبل ${hours} ساعة` : `${hours}h ago`;
+}
+
+/** A status label a person can read. UNKNOWN is said as "not reporting", never as paused or offline. */
+function reportedLabel(status: AgentData['status'], isAr: boolean): string {
+  if (status === 'UNKNOWN') return isAr ? 'لا يبلّغ' : 'NOT REPORTING';
+  if (status === 'ONLINE') return isAr ? 'متصل' : 'ONLINE';
+  if (status === 'RUNNING') return isAr ? 'يعمل' : 'RUNNING';
+  if (status === 'IDLE') return isAr ? 'خامل' : 'IDLE';
+  if (status === 'READY') return isAr ? 'جاهز' : 'READY';
+  return isAr ? 'متدهور' : 'DEGRADED';
+}
+
 const DEFAULT_FLEET: AgentData[] = [
   {
     id: 'sierra-bot',
     name: 'Sierra Bot (AI Concierge)',
     role: 'Client Inquiry Intake & Natural Language Search',
-    status: 'ONLINE',
-    load: '92%',
+    status: 'UNKNOWN',
     model: 'Gemini 2.5 Flash',
-    itemsProcessed: 1420,
-    lastActive: 'Just now',
+    itemsProcessed: 0,
+    lastActive: '',
     capabilities: ['Inbound Triage', 'Natural Language Search', 'Bilingual Routing'],
     docLink: '/docs/roles.md#1-ai-concierge-lead',
   },
@@ -52,11 +76,10 @@ const DEFAULT_FLEET: AgentData[] = [
     id: 'laila-bilingual',
     name: 'Leila / Lola (Closer & Outreach)',
     role: 'WhatsApp & Telegram High-Touch Follow-Up',
-    status: 'ONLINE',
-    load: '88%',
+    status: 'UNKNOWN',
     model: 'Claude 3.5 Sonnet',
-    itemsProcessed: 890,
-    lastActive: '1m ago',
+    itemsProcessed: 0,
+    lastActive: '',
     capabilities: ['Egyptian & Gulf Dialects', 'Objection Handling', 'Automated Audio Briefs'],
     docLink: '/docs/roles.md#1-ai-concierge-lead',
   },
@@ -64,11 +87,10 @@ const DEFAULT_FLEET: AgentData[] = [
     id: 'stage9-closer',
     name: 'Stage-9 Closer (Deals & Escrow)',
     role: 'Automated Contracts, Viewings & Negotiation',
-    status: 'ONLINE',
-    load: '74%',
+    status: 'UNKNOWN',
     model: 'Claude 3.5 Sonnet',
-    itemsProcessed: 310,
-    lastActive: '3m ago',
+    itemsProcessed: 0,
+    lastActive: '',
     capabilities: ['Viewing Scheduling', 'Proposal Generation', 'EGP Escrow Safeguards'],
     docLink: '/docs/roles.md#3-stage-9-closer-deal-engine',
   },
@@ -76,11 +98,10 @@ const DEFAULT_FLEET: AgentData[] = [
     id: 'vertex-omni',
     name: 'Vertex Omni (Vision & Photo Hunter)',
     role: 'Photo Analysis, Room Tagging & Missing Photo Radar',
-    status: 'ONLINE',
-    load: '68%',
+    status: 'UNKNOWN',
     model: 'Vertex Gemini 2.5 Vision',
-    itemsProcessed: 2450,
-    lastActive: 'Just now',
+    itemsProcessed: 0,
+    lastActive: '',
     capabilities: ['Room Classification', 'Missing Photo Detection', 'Watermark Verification'],
     docLink: '/docs/roles.md#2-the-curator--scribe',
   },
@@ -88,11 +109,10 @@ const DEFAULT_FLEET: AgentData[] = [
     id: 'pf-syndicator',
     name: 'Property Finder Syndicator & Feed Bot',
     role: 'Portal XML/JSON Feeds & Inbound Portal Lead Ingestion',
-    status: 'ONLINE',
-    load: '82%',
+    status: 'UNKNOWN',
     model: 'Deterministic Webhook + NLP',
-    itemsProcessed: 5200,
-    lastActive: 'Just now',
+    itemsProcessed: 0,
+    lastActive: '',
     capabilities: ['PF Live Sync', '<60s Lead Response', 'Catalog Syndication'],
     docLink: '/docs/roles.md#2-the-curator--scribe',
   },
@@ -100,11 +120,10 @@ const DEFAULT_FLEET: AgentData[] = [
     id: 'openclaw-architect',
     name: 'OpenClaw Harvester (WhatsApp Scraper)',
     role: 'WhatsApp Group Scraper & Master Inventory Deduplication',
-    status: 'ONLINE',
-    load: '65%',
+    status: 'UNKNOWN',
     model: 'DeepSeek-R1 + Regex',
-    itemsProcessed: 9140,
-    lastActive: '2m ago',
+    itemsProcessed: 0,
+    lastActive: '',
     capabilities: ['Multi-group Scraping', 'Direct Owner Classifier', 'Price Parsing'],
     docLink: '/docs/roles.md#4-openclaw-architect',
   },
@@ -112,11 +131,10 @@ const DEFAULT_FLEET: AgentData[] = [
     id: 'the-curator',
     name: 'The Curator (S3-S5 Valuation)',
     role: 'Cairo AVM, Price Adjustment & Deduplication Engine',
-    status: 'ONLINE',
-    load: '68%',
+    status: 'UNKNOWN',
     model: 'DeepSeek-R1',
-    itemsProcessed: 3102,
-    lastActive: 'Just now',
+    itemsProcessed: 0,
+    lastActive: '',
     capabilities: ['AVM Valuation', 'Cairo Resale Arbitrage', 'Duplicate Detection'],
     docLink: '/docs/roles.md#2-the-curator--scribe',
   },
@@ -124,11 +142,10 @@ const DEFAULT_FLEET: AgentData[] = [
     id: 'the-scribe',
     name: 'The Scribe (S1-S2 Ingestion)',
     role: 'Raw WhatsApp & Listing Text Parser to Sierra Schema',
-    status: 'ONLINE',
-    load: '45%',
+    status: 'UNKNOWN',
     model: 'Gemini 2.5 Flash',
-    itemsProcessed: 4821,
-    lastActive: 'Just now',
+    itemsProcessed: 0,
+    lastActive: '',
     capabilities: ['Excel Master Parser', 'WhatsApp Chat Regex', 'Column Normalization'],
     docLink: '/docs/roles.md#2-the-curator--scribe',
   },
@@ -136,11 +153,10 @@ const DEFAULT_FLEET: AgentData[] = [
     id: 'insights-agent',
     name: 'Strategic Market Insights Agent',
     role: 'DeepSeek AVM Market Liquidity & Pricing Analysis',
-    status: 'ONLINE',
-    load: '58%',
+    status: 'UNKNOWN',
     model: 'DeepSeek-R1',
-    itemsProcessed: 1850,
-    lastActive: 'Just now',
+    itemsProcessed: 0,
+    lastActive: '',
     capabilities: ['Market Liquidity', 'Yield Heatmaps', 'Pub/Sub Distribution'],
     docLink: '/docs/roles.md#5-market-insights-agent',
   },
@@ -148,11 +164,10 @@ const DEFAULT_FLEET: AgentData[] = [
     id: 'sierra-ops',
     name: 'Sierra Deployment Ops',
     role: 'CI/CD Pipeline, Cloudflare Deployments & Sentry Monitoring',
-    status: 'READY',
-    load: '30%',
+    status: 'UNKNOWN',
     model: 'Local Engine',
-    itemsProcessed: 980,
-    lastActive: 'Just now',
+    itemsProcessed: 0,
+    lastActive: '',
     capabilities: ['Cloudflare Production CI/CD', 'Sentry Telemetry', 'Self-Healing Health Checks'],
     docLink: '/docs/roles.md#6-devops--infrastructure',
   },
@@ -283,36 +298,26 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ agentId: 'all' }),
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        // The report is what the repair found. It does not make an agent
+        // ONLINE: that is only ever what the agent itself last reported, so
+        // the fleet is read again after the repair instead of being relabelled.
         setRepairReport(data.report);
-        setFleet((prev) =>
-          prev.map((a) => ({
-            ...a,
-            status: 'ONLINE',
-            load: '100% (Healthy)',
-            itemsProcessed: a.itemsProcessed + 1,
-            lastActive: isAr ? 'تم الإصلاح والفحص الآن' : 'Repaired & Verified Just Now',
-          }))
-        );
+        setStatusMessage(data.message ? String(data.message) : isAr ? '✅ اكتمل الفحص.' : '✅ Repair run finished.');
+        fetchTelemetry();
+      } else {
         setStatusMessage(
           isAr
-            ? '✅ تم بنجاح فحص وإصلاح كافة الوكلاء! جميع القنوات تعمل بكفاءة 100%.'
-            : '✅ All 10 autonomous agents tested, repaired, and restored to 100% health!'
+            ? `✗ لم يكتمل طلب الإصلاح: ${data?.error || res.status}`
+            : `✗ The repair request did not complete: ${data?.error || res.status}`
         );
       }
-    } catch {
-      setFleet((prev) =>
-        prev.map((a) => ({
-          ...a,
-          status: 'ONLINE',
-          lastActive: 'Repaired just now',
-        }))
-      );
+    } catch (err) {
       setStatusMessage(
         isAr
-          ? '✅ تم فحص وتنشيط الوكلاء بنجاح.'
-          : '✅ Self-repair completed: Agent channels and memory buffers refreshed.'
+          ? `✗ تعذّر الوصول إلى خدمة الإصلاح: ${err instanceof Error ? err.message : 'خطأ'}`
+          : `✗ The repair service could not be reached: ${err instanceof Error ? err.message : 'error'}`
       );
     } finally {
       setIsRepairingAll(false);
@@ -327,27 +332,36 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
         : `🔧 Testing and auto-repairing ${agent.name}...`
     );
     try {
-      await fetch('/api/admin/agents/repair', {
+      const res = await fetch('/api/admin/agents/repair', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ agentId: agent.id }),
       });
-      setFleet((prev) =>
-        prev.map((a) =>
-          a.id === agent.id
-            ? { ...a, status: 'ONLINE', itemsProcessed: a.itemsProcessed + 1, lastActive: 'Repaired just now' }
-            : a
-        )
-      );
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        // Same as the fleet repair: the run reports what it found, and the
+        // agent's status stays what the agent reports.
+        setStatusMessage(
+          isAr
+            ? `✅ اكتمل فحص ${agent.name}${data.message ? `: ${data.message}` : ''}`
+            : `✅ Repair run for ${agent.name}${data.message ? `: ${data.message}` : ''}`
+        );
+        fetchTelemetry();
+      } else {
+        setStatusMessage(
+          isAr
+            ? `✗ لم يكتمل فحص ${agent.name}: ${data?.error || res.status}`
+            : `✗ Repair for ${agent.name} did not complete: ${data?.error || res.status}`
+        );
+      }
+      setTimeout(() => setStatusMessage(''), 5000);
+    } catch (err) {
       setStatusMessage(
         isAr
-          ? `✅ تم إصلاح ${agent.name} والتأكد من جاهزيته.`
-          : `✅ ${agent.name} repaired, channels refreshed, and verified ready.`
+          ? `✗ تعذّر الوصول إلى خدمة الإصلاح: ${err instanceof Error ? err.message : 'خطأ'}`
+          : `✗ The repair service could not be reached: ${err instanceof Error ? err.message : 'error'}`
       );
-      setTimeout(() => setStatusMessage(''), 4000);
-    } catch {
-      setStatusMessage(`✓ ${agent.name} verified.`);
-      setTimeout(() => setStatusMessage(''), 3000);
+      setTimeout(() => setStatusMessage(''), 5000);
     }
   };
 
@@ -362,11 +376,13 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
             prev.map((item) => {
               const live = data.agents.find((a: any) => a.id === item.id);
               if (live) {
+                // What the route returned is the agent's own last report. An
+                // entry with no heartbeat is a roster line, not a live agent.
                 return {
                   ...item,
-                  status: live.status || item.status,
-                  load: live.load || item.load,
-                  lastActive: 'Just now',
+                  status: live.isSimulated || !live.heartbeat ? 'UNKNOWN' : live.status || 'UNKNOWN',
+                  ...(live.load ? { load: live.load } : {}),
+                  lastActive: live.heartbeat ? sinceHeartbeat(live.heartbeat, isAr) : '',
                 };
               }
               return item;
@@ -385,24 +401,10 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
     return () => clearInterval(interval);
   }, []);
 
-  // Toggle active/paused on an agent
-  const handleToggleAgentStatus = (id: string) => {
-    setFleet((prev) =>
-      prev.map((a) => {
-        if (a.id === id) {
-          const nextStatus = a.status === 'ONLINE' ? 'PAUSED' : 'ONLINE';
-          setStatusMessage(
-            isAr
-              ? `تم تغيير حالة ${a.name} إلى ${nextStatus === 'ONLINE' ? 'نشط' : 'متوقف مؤقتاً'}`
-              : `${a.name} status switched to ${nextStatus}`
-          );
-          setTimeout(() => setStatusMessage(''), 3000);
-          return { ...a, status: nextStatus };
-        }
-        return a;
-      })
-    );
-  };
+  // There is no control here that pauses or starts an agent: nothing is sent
+  // anywhere. Until 2027-01-02 a switch flipped a local flag and announced
+  // "status switched", which read as an action on the agent (RULES.md R3). The
+  // card shows the status the agent itself last reported instead.
 
   // Change agent model
   const handleChangeModel = (id: string, model: string) => {
@@ -531,7 +533,7 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
                 fontWeight: 600,
               }}
             >
-              {fleet.filter((a) => a.status === 'ONLINE').length} / {fleet.length} {isAr ? 'وكيل نشط' : 'Active'}
+              {fleet.filter((a) => a.status !== 'UNKNOWN').length} / {fleet.length} {isAr ? 'وكيل يبلّغ عن حالته' : 'Reporting'}
             </span>
           </h2>
           <p style={{ fontSize: 13, color: 'var(--tx-m)', marginTop: 4 }}>
@@ -982,7 +984,14 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
               }}
             >
               {fleet.map((agent) => {
-                const isOnline = agent.status === 'ONLINE';
+                // Colour follows what the agent reported; an agent that has sent
+                // nothing is grey, not red: "not reporting" is not "down".
+                const tone =
+                  agent.status === 'ONLINE' || agent.status === 'RUNNING' || agent.status === 'READY'
+                    ? { border: 'rgba(52, 211, 153, 0.4)', background: 'rgba(52, 211, 153, 0.15)', color: 'var(--emerald)' }
+                    : agent.status === 'UNKNOWN'
+                      ? { border: 'rgba(148, 163, 184, 0.45)', background: 'rgba(148, 163, 184, 0.15)', color: 'var(--tx-m)' }
+                      : { border: 'rgba(245, 158, 11, 0.45)', background: 'rgba(245, 158, 11, 0.15)', color: '#d97706' };
                 return (
                   <div
                     key={agent.id}
@@ -1007,27 +1016,29 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
                           <div style={{ fontSize: 12, color: 'var(--tx-m)', marginTop: 2 }}>{agent.role}</div>
                         </div>
 
-                        {/* Power Toggle Button */}
-                        <button
-                          onClick={() => handleToggleAgentStatus(agent.id)}
-                          title={isOnline ? 'Pause Agent' : 'Activate Agent'}
+                        {/* Reported status: what the agent last sent, or that it has sent nothing */}
+                        <span
+                          title={
+                            agent.status === 'UNKNOWN'
+                              ? isAr ? 'لا يوجد بلاغ من هذا الوكيل' : 'No heartbeat has arrived from this agent'
+                              : agent.lastActive
+                          }
                           style={{
                             padding: '4px 10px',
                             borderRadius: 20,
                             fontSize: 11,
                             fontWeight: 700,
-                            cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
                             gap: 5,
-                            border: isOnline ? '1px solid rgba(52, 211, 153, 0.4)' : '1px solid rgba(230, 57, 70, 0.4)',
-                            background: isOnline ? 'rgba(52, 211, 153, 0.15)' : 'rgba(230, 57, 70, 0.15)',
-                            color: isOnline ? 'var(--emerald)' : 'var(--red)',
+                            border: `1px solid ${tone.border}`,
+                            background: tone.background,
+                            color: tone.color,
                           }}
                         >
                           <Power className="w-3 h-3" />
-                          <span>{isOnline ? 'ONLINE' : 'PAUSED'}</span>
-                        </button>
+                          <span>{reportedLabel(agent.status, isAr)}</span>
+                        </span>
                       </div>
 
                       {/* Plain-Language Business Role & Purpose */}
