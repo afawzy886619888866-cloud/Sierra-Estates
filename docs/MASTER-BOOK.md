@@ -390,7 +390,7 @@ The free-tier lesson is written into the code: Gemini was quota-exhausted on 17 
 
 | Credential | What it can do | What it cannot | Environment variable and where it is set |
 | --- | --- | --- | --- |
-| Property Finder API credentials (two sets, Atlas and Enterprise) | OAuth2 to Property Finder: publish listings, pull leads | The account is metered in credits, and the decision on the remaining 2,444 is the owner's | `PROPERTY_FINDER_API_KEY`, `PROPERTY_FINDER_API_SECRET`, `PF_WEBHOOK_SECRET` |
+| Property Finder API credentials (two sets, Atlas and Enterprise) | OAuth2 to Property Finder: publish listings, pull leads | The account is metered in credits and the balance moves: last measured 2026-12-30 00:04 at 0, after 70 expired. The decision on the plan is the owner's | `PROPERTY_FINDER_API_KEY`, `PROPERTY_FINDER_API_SECRET`, `PF_WEBHOOK_SECRET` |
 | Mail credentials: Zoho, Resend, Brevo, and a Resend key for Gmail send-as | Send and receive as the business addresses | | `RESEND_API_KEY`, SMTP settings; the Worker's `EMAIL` binding is keyless |
 | Console sign-in and session secret | Sign in to the console and sign its cookie | | `ADMIN_PASSWORD` / `ADMIN_PASSCODE`, `SESSION_SECRET` (production refuses to sign without it), `ADMIN_API_KEY` |
 | Hermes follow-up token | Pull approved follow-up rows and report back | Empty serves nothing | `HERMES_FOLLOWUP_TOKEN`, Worker secret |
@@ -584,7 +584,7 @@ Not projects, decisions. Each is one question with a price attached.
 | Decision | What it costs | Why it cannot wait forever |
 | --- | --- | --- |
 | Supabase Pro, or pause the dead project for a drill | 25 USD a month, or a pause window | There is no standby today. One bad day on `tyubilswpgmyjiaiyogh` and there is nothing to switch to. |
-| The 2,444 Property Finder credits | Depends on the plan | Listings and leads both stop when they run out |
+| The Property Finder credit balance | Depends on the plan | Listings and leads both stop when they run out. Last measured 2026-12-30 00:04: 0 credits, after 70 expired while 93 listings were renewed in the final seven minutes of the cycle. The balance moves with every relist, so read it from the portal before quoting it: relisting a taken-down listing spends credits, editing a live one does not |
 | Turn the queue executor on | Free; it uses Workers AI | 44 ready items sat unclaimed for twelve hours on 22 December |
 | The 195 leads with no owner | Staff time | 88 of them are a month old and never contacted |
 | Archive the old sheet now, or wait | Nothing, if archived | It is the last blocker on closing the old project cleanly |
