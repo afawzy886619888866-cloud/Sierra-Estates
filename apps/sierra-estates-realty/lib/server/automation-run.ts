@@ -777,12 +777,20 @@ export async function sweepKilledRuns(
         // is stranded by the migration. Both carry a heartbeat when the writer
         // that opened them did (2026-12-21).
         const [inFlight, legacy] = await Promise.all([
+            // COLUMNS, NOT * (2026-01-02). This sweep runs at the start of every
+            // dispatch, twice, from every colo - it is the single most frequent
+            // read in the project. OpenRow is the whole contract: the close only
+            // needs the id, the job name, when it started, its heartbeat and the
+            // summary it may have written. `*` shipped every other column of a
+            // 50-row page each time.
             listRecords<OpenRow>(RUNS_TABLE, {
+                select: 'id,job,startedAt,heartbeatAt,summary',
                 where: [{ column: 'status', value: IN_FLIGHT_STATUS }, ...window],
                 orderBy: { column: 'startedAt', ascending: false },
                 limit: 50,
             }),
             listRecords<OpenRow>(RUNS_TABLE, {
+                select: 'id,job,startedAt,heartbeatAt,summary',
                 where: [{ column: 'status', value: 'skipped' }, ...window],
                 orderBy: { column: 'startedAt', ascending: false },
                 limit: 50,
