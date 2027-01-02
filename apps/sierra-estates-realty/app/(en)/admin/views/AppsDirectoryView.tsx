@@ -15,7 +15,14 @@ export interface AppService {
   port?: string;
   route?: string;
   repoPath: string;
-  status: 'online' | 'running' | 'idle' | 'external';
+  /**
+   * Measured state of the service behind the entry, or 'unknown' when nothing
+   * measures it here. Most entries are console pages (actionType 'navigate'),
+   * and a page is not a service that can be online. Until 2027-01-02 all 28
+   * entries carried 'online' or 'running' as text and the header read
+   * "Services Operational" (RULES.md R29).
+   */
+  status: 'online' | 'running' | 'idle' | 'external' | 'unknown';
   icon: string;
   accentColor: string;
   actionType: 'navigate' | 'external' | 'api';
@@ -37,7 +44,7 @@ export const APPS_CATALOG: AppService[] = [
     port: ':3000 / Edge',
     route: '/',
     repoPath: 'apps/sierra-estates-realty',
-    status: 'online',
+    status: 'unknown',
     icon: '🏰',
     accentColor: '#C8961A',
     actionType: 'external',
@@ -57,7 +64,7 @@ export const APPS_CATALOG: AppService[] = [
     port: ':3000 /admin',
     route: '/admin',
     repoPath: 'apps/sierra-estates-realty/app/admin',
-    status: 'online',
+    status: 'unknown',
     icon: '🎛️',
     accentColor: '#34D399',
     actionType: 'navigate',
@@ -77,7 +84,7 @@ export const APPS_CATALOG: AppService[] = [
     port: ':2785 → /admin/whatsapp',
     route: '/admin/whatsapp',
     repoPath: 'apps/agents/whatsapp-multi-session',
-    status: 'running',
+    status: 'unknown',
     icon: '💬',
     accentColor: '#25D366',
     actionType: 'external',
@@ -97,7 +104,7 @@ export const APPS_CATALOG: AppService[] = [
     port: ':3000 /admin/apps',
     route: '/admin/apps',
     repoPath: 'apps/sierra-estates-realty/app/(en)/admin/apps',
-    status: 'online',
+    status: 'unknown',
     icon: '🧩',
     accentColor: '#e3c37d',
     actionType: 'external',
@@ -117,7 +124,7 @@ export const APPS_CATALOG: AppService[] = [
     port: ':8000 / Cloud Run',
     route: '/api/v1',
     repoPath: 'apps/api',
-    status: 'online',
+    status: 'unknown',
     icon: '⚡',
     accentColor: '#F59E0B',
     actionType: 'navigate',
@@ -137,7 +144,7 @@ export const APPS_CATALOG: AppService[] = [
     port: 'In-process / Cloud Run',
     route: '/admin/intelligence',
     repoPath: 'apps/agents',
-    status: 'online',
+    status: 'unknown',
     icon: '🧠',
     accentColor: '#c8961a',
     actionType: 'navigate',
@@ -157,7 +164,7 @@ export const APPS_CATALOG: AppService[] = [
     port: 'In-process / RAG',
     route: '/admin?tab=memory_brain',
     repoPath: 'packages/deepseek-harness',
-    status: 'online',
+    status: 'unknown',
     icon: '🧬',
     accentColor: '#C5A059',
     actionType: 'navigate',
@@ -177,7 +184,7 @@ export const APPS_CATALOG: AppService[] = [
     port: ':5678 / Docker',
     route: '/automations',
     repoPath: 'apps/automations',
-    status: 'running',
+    status: 'unknown',
     icon: '🪄',
     accentColor: '#E63946',
     actionType: 'navigate',
@@ -197,7 +204,7 @@ export const APPS_CATALOG: AppService[] = [
     port: 'Integrated',
     route: '/admin?tab=workflow_studio',
     repoPath: 'apps/sierra-estates-realty/app/(en)/admin/views/WorkflowStudioView.tsx',
-    status: 'online',
+    status: 'unknown',
     icon: '⚡',
     accentColor: '#34D399',
     actionType: 'navigate',
@@ -217,7 +224,7 @@ export const APPS_CATALOG: AppService[] = [
     port: ':3000 / QR Gateway',
     route: '/admin?tab=whatsapp_outreach',
     repoPath: 'apps/sierra-estates-realty/components/admin/WhatsAppScheduledSender.tsx',
-    status: 'online',
+    status: 'unknown',
     icon: '💬',
     accentColor: '#25D366',
     actionType: 'navigate',
@@ -237,7 +244,7 @@ export const APPS_CATALOG: AppService[] = [
     port: 'Integrated',
     route: '/admin?tab=inventory_os',
     repoPath: 'apps/sierra-estates-realty/app/(en)/admin/views/InventoryOsView.tsx',
-    status: 'online',
+    status: 'unknown',
     icon: '🏛️',
     accentColor: '#FBBF24',
     actionType: 'navigate',
@@ -257,7 +264,7 @@ export const APPS_CATALOG: AppService[] = [
     port: 'Integrated',
     route: '/admin?tab=leads',
     repoPath: 'apps/sierra-estates-realty/app/(en)/admin/AdminPortal.tsx',
-    status: 'online',
+    status: 'unknown',
     icon: '👥',
     accentColor: '#F87171',
     actionType: 'navigate',
@@ -277,7 +284,7 @@ export const APPS_CATALOG: AppService[] = [
     port: 'Integrated',
     route: '/admin/easy_listing',
     repoPath: 'apps/sierra-estates-realty/components/admin/EasyListingStudio.tsx',
-    status: 'online',
+    status: 'unknown',
     icon: '🎨',
     accentColor: '#E9C176',
     actionType: 'navigate',
@@ -297,7 +304,7 @@ export const APPS_CATALOG: AppService[] = [
     port: 'Integrated',
     route: '/admin?tab=cairo_plaza',
     repoPath: 'apps/sierra-estates-realty/app/(en)/admin/views/CairoPlazaAdminView.tsx',
-    status: 'online',
+    status: 'unknown',
     icon: '🏢',
     accentColor: '#C8961A',
     actionType: 'navigate',
@@ -317,7 +324,7 @@ export const APPS_CATALOG: AppService[] = [
     port: 'Integrated',
     route: '/admin/excel_merger',
     repoPath: 'apps/sierra-estates-realty/app/(en)/admin/views/ExcelMergerView.tsx',
-    status: 'online',
+    status: 'unknown',
     icon: '🗂️',
     accentColor: '#10B981',
     actionType: 'navigate',
@@ -337,7 +344,7 @@ export const APPS_CATALOG: AppService[] = [
     port: 'CLI / Web',
     route: '/admin/real_estate_processor',
     repoPath: 'apps/sierra-estates-realty/app/(en)/admin/views/RealEstateProcessorView.tsx',
-    status: 'online',
+    status: 'unknown',
     icon: '🏘️',
     accentColor: '#C8961A',
     actionType: 'navigate',
@@ -357,7 +364,7 @@ export const APPS_CATALOG: AppService[] = [
     port: 'Integrated',
     route: '/admin/contracts',
     repoPath: 'apps/sierra-estates-realty/app/(en)/admin/views/ContractsView.tsx',
-    status: 'online',
+    status: 'unknown',
     icon: '📜',
     accentColor: '#d6ae5c',
     actionType: 'navigate',
@@ -377,7 +384,7 @@ export const APPS_CATALOG: AppService[] = [
     port: 'Integrated',
     route: '/admin/heatmap',
     repoPath: 'apps/sierra-estates-realty/app/(en)/admin/views/HeatmapView.tsx',
-    status: 'online',
+    status: 'unknown',
     icon: '🗺️',
     accentColor: '#EC4899',
     actionType: 'navigate',
@@ -397,7 +404,7 @@ export const APPS_CATALOG: AppService[] = [
     port: 'Integrated',
     route: '/admin/notebookllm',
     repoPath: 'apps/sierra-estates-realty/components/client/NotebookLMStudio.tsx',
-    status: 'online',
+    status: 'unknown',
     icon: '🎙️',
     accentColor: '#F43F5E',
     actionType: 'navigate',
@@ -417,7 +424,7 @@ export const APPS_CATALOG: AppService[] = [
     port: 'Automated',
     route: '/admin/deployment',
     repoPath: '.github/workflows',
-    status: 'online',
+    status: 'unknown',
     icon: '🚀',
     accentColor: '#34D399',
     actionType: 'navigate',
@@ -437,7 +444,7 @@ export const APPS_CATALOG: AppService[] = [
     port: ':3000 /api',
     route: '/api',
     repoPath: 'apps/sierra-estates-realty/app/api',
-    status: 'online',
+    status: 'unknown',
     icon: '🌐',
     accentColor: '#C8961A',
     actionType: 'navigate',
@@ -457,7 +464,7 @@ export const APPS_CATALOG: AppService[] = [
     port: 'Integrated',
     route: '/admin?tab=owner_feedback',
     repoPath: 'apps/sierra-estates-realty/app/(en)/admin/views/OwnerFeedbackRegistryView.tsx',
-    status: 'online',
+    status: 'unknown',
     icon: '📋',
     accentColor: '#6366F1',
     actionType: 'navigate',
@@ -477,7 +484,7 @@ export const APPS_CATALOG: AppService[] = [
     port: ':2786 / Docker',
     route: '/admin?tab=workflow_ops',
     repoPath: 'apps/sierra-estates-realty/app/(en)/admin/views/WorkflowOpsView.tsx',
-    status: 'online',
+    status: 'unknown',
     icon: '⚙️',
     accentColor: '#F59E0B',
     actionType: 'navigate',
@@ -497,7 +504,7 @@ export const APPS_CATALOG: AppService[] = [
     port: 'Integrated',
     route: '/admin?tab=requests_sheet',
     repoPath: 'apps/sierra-estates-realty/components/admin/RequestsSpreadsheetView.tsx',
-    status: 'online',
+    status: 'unknown',
     icon: '📑',
     accentColor: '#10B981',
     actionType: 'navigate',
@@ -517,7 +524,7 @@ export const APPS_CATALOG: AppService[] = [
     port: 'Integrated',
     route: '/admin?tab=inventree_hub',
     repoPath: 'apps/sierra-estates-realty/app/(en)/admin/views/InvenTreeHubView.tsx',
-    status: 'online',
+    status: 'unknown',
     icon: '📦',
     accentColor: '#c8961a',
     actionType: 'navigate',
@@ -537,7 +544,7 @@ export const APPS_CATALOG: AppService[] = [
     port: '/masterplan',
     route: '/admin?tab=masterplan_gis',
     repoPath: 'apps/sierra-estates-realty/app/(en)/client/MasterplanPortal.tsx',
-    status: 'online',
+    status: 'unknown',
     icon: '🧭',
     accentColor: '#D4AF37',
     actionType: 'navigate',
@@ -557,7 +564,7 @@ export const APPS_CATALOG: AppService[] = [
     port: 'Integrated',
     route: '/admin?tab=openclaw',
     repoPath: 'scripts/openclaw-mcp-server.mjs',
-    status: 'online',
+    status: 'unknown',
     icon: '🦞',
     accentColor: '#F97316',
     actionType: 'navigate',
@@ -647,7 +654,7 @@ export default function AppsDirectoryView({
             {isAr ? 'دليل المنظومة المتكامل' : 'ECOSYSTEM APP DIRECTORY'}
           </span>
           <span style={{ fontSize: 11, color: 'var(--emerald, #34D399)', display: 'flex', alignItems: 'center', gap: 5 }}>
-            <span className="pulse-dot">●</span> {APPS_CATALOG.length} {isAr ? 'تطبيق وخدمة نشطة' : 'Services Operational'}
+            <span>{APPS_CATALOG.length}</span> {isAr ? 'تطبيقًا وخدمة — تُقاس حالتهم من مركز التحكم' : 'apps and services — status is measured in the control center'}
           </span>
         </div>
         <h1
@@ -897,12 +904,14 @@ export default function AppsDirectoryView({
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span
+                    title={app.status === 'unknown' ? (isAr ? 'لا يُقاس من هنا' : 'Not measured here') : app.status}
                     style={{
                       width: 7,
                       height: 7,
                       borderRadius: '50%',
-                      background: app.status === 'online' ? '#34D399' : '#C8961A',
-                      boxShadow: `0 0 6px ${app.status === 'online' ? '#34D399' : '#C8961A'}`,
+                      // Gold means "not measured here"; it is not a health verdict.
+                      background: app.status === 'online' || app.status === 'running' ? '#34D399' : '#C8961A',
+                      boxShadow: `0 0 6px ${app.status === 'online' || app.status === 'running' ? '#34D399' : '#C8961A'}`,
                     }}
                   />
                   <span
