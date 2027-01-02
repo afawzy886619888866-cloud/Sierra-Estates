@@ -1,0 +1,96 @@
+name: Snapshot read compare (weekly, no upload)
+
+# Guards the two-phase read (#1973). The nightly snapshot reads 9,522,689 B out
+# of the database where the legacy read took 12,023,506 B, and it must serve
+# the same payload byte for byte. That was proved once, on the day it merged,
+# with `--compare`. It is not proved nightly, and it should not be: the day the
+# two reads disagree a nightly compare stops writing and the site serves a
+# stale catalogue, which means the check that exists to protect the storefront
+# takes the storefront down.
+#
+# So the check lives here, weekly and separate from the nightly:
+#
+#   - it runs scripts/inventory/snapshot-to-kv.mts with --compare, which does
+#     the legacy read alongside the new one in the same process and throws
+#     instead of writing when the two payloads differ;
+#   - it writes to /tmp only. It holds no Cloudflare token and runs no wrangler
+#     step, so it cannot reach the live snapshot even by mistake. The nightly
+#     stays the only writer;
+#   - on divergence the script prints both payload byte counts, both read costs
+#     and the first differing unit with its differing fields, and the last step
+#     copies those lines into the run summary and the error annotation, so the
+#     person reading the failure does not have to re-run it to find out what
+#     broke.
+#
+# Cost: two full traversals, about 21 MB out of Supabase, once a week. The
+# saving it guards is about 2.5 MB a day.
+
+on:
+  schedule:
+    # Mondays 04:00 UTC. GitHub's scheduler is unreliable here (measured 32 of
+    # 34 days about nine hours late), which is why the nightly is dispatched by
+    # the Worker instead. Lateness costs this job nothing: it guards a property
+    # that has not drifted in two days and it is not on the serving path.
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: snapshot-read-compare
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: Compare the two reads
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/sierra-estates-realty
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Run both reads and compare them
+        env:
+          # The same credential sets, in the same order of preference, as the
+          # nightly snapshot.
+          NEXT_PUBLIC_SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_URL: https://tyubilswpgmyjiaiyogh.supabase.co
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -uo pipefail
+          npx --yes tsx@4 --tsconfig tsconfig.json \
+            ../../scripts/inventory/snapshot-to-kv.mts \
+            --compare \
+            --out /tmp/inventory-compare.json.gz 2>&1 | tee /tmp/compare.log
+          status=${PIPESTATUS[0]}
+          echo "compare exit=${status}"
+          exit "${status}"
+
+      - name: Say what differed
+        if: failure()
+        run: |
+          set -uo pipefail
+          detail=$(grep -E 'compare: |two-phase read:|partial read|paging overlapped|units have a photo' /tmp/compare.log | tail -n 6 || true)
+          if [ -z "${detail}" ]; then
+            detail="the run failed before it compared anything; the step above has the reason"
+          fi
+          {
+            echo '### Snapshot read compare failed'
+            echo ''
+            echo 'Nothing was written: this job holds no Cloudflare token and runs no wrangler step, so the nightly snapshot and the served catalogue are untouched.'
+            echo ''
+            echo '```'
+            echo "${detail}"
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+          echo "::error::$(printf '%s' "${detail}" | tr '\n' '|')"
