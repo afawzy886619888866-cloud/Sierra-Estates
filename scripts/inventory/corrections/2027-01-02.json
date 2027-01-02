@@ -1,0 +1,50 @@
+{
+  "note": "Corrections from the 2027-01-02 price audit against live Property Finder ads. Every row here was checked against the ad itself; nothing is estimated. Applied by scripts/inventory/apply-price-corrections.mjs.",
+  "corrections": [
+    {
+      "code": "REH-S-2245",
+      "set": { "dealType": "Rent", "price": 70000 },
+      "why": "Live PF ad is a monthly rent of 70,000. No sale ad exists at 70,000,000 anywhere in Al Rehab; 37 live rent ads sit at 70,000/month, including a 650 m2 five-master villa matching this unit's description. Owner confirmed it is a rent of 70,000."
+    },
+    {
+      "code": "REH-S-2414",
+      "set": { "dealType": "Rent", "price": 53000 },
+      "why": "Same x1000 signature: no sale ad at 53,000,000 in Al Rehab, and 13 live rent ads at 53,000/month."
+    },
+    {
+      "code": "INV-E577DB1A2173",
+      "set": { "dealType": "Rent", "price": 95000 },
+      "why": "Mivida 202 m2 recorded as a sale at 95,000 (470 EGP/m2 against a 54,622 EGP/m2 market median). Mivida has live monthly rents at this figure; no sale ad anywhere near it."
+    },
+    {
+      "code": "INV-0935421106C5",
+      "set": { "dealType": "Rent", "price": 60000 },
+      "why": "Mivida 208 m2 recorded as a sale at 60,000 (288 EGP/m2). 84 live Mivida rent ads at 60,000/month; no sale ad at that price."
+    },
+    {
+      "code": "INV-DB31DE321A22",
+      "set": { "dealType": "Rent", "price": 60000 },
+      "why": "Mivida 190 m2 recorded as a sale at 60,000; matched to its own live ad, which is 60,000 per month."
+    },
+    {
+      "code": "INV-5FAB891AF25B",
+      "set": { "dealType": "Rent", "price": 120000 },
+      "why": "Mivida 197 m2 recorded as a sale at 120,000 (609 EGP/m2). 115 live Mivida rent ads at 120,000/month; no sale ad at that price."
+    },
+    {
+      "code": "INV-341BF94B82C4",
+      "set": { "dealType": "Rent", "price": 96000 },
+      "why": "Mivida 148 m2 recorded as a sale at 96,000 (649 EGP/m2) - impossible as a sale. Rent family is the only reading that fits; the exact monthly figure needs the owner's confirmation."
+    },
+    {
+      "code": "01K62W93C23P0Z78RYZFJN4JNY",
+      "set": { "dealType": "Rent", "price": 50000, "descriptionPrefix": "Daily rate: 50,000 EGP per night. " },
+      "why": "Its live ad is 50,000 per DAY, recorded as a monthly rent. The database has no rental-period column, so the deal type is corrected to Rent and the period is stated in the description so no client reads it as monthly."
+    },
+    {
+      "code": "Shrouk223",
+      "set": { "price": 20000000, "area": 412 },
+      "why": "Its live ad is 20,000,000 for 412 m2; the sheet carries 25,000,000 for 650 m2."
+    }
+  ]
+}

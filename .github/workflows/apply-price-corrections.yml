@@ -1,0 +1,81 @@
+name: Apply inventory price corrections
+
+# Writes the reviewed corrections from scripts/inventory/corrections/*.json
+# into the master sheet, which is the source of truth the inventory sync reads
+# (inventory-sync.yml, master sheet -> public.listings).
+#
+# WHY A WORKFLOW AND NOT A SCRIPT ON SOMEONE'S LAPTOP
+#   The sheet is reachable only through the repository's own OIDC identity: the
+#   `sierra-sheets-writer` service account holds the grant. No key exists in the
+#   repo, and the read-only scope inventory-sync uses cannot write. This job asks
+#   for the full `spreadsheets` scope, the same one sunday-list.yml and
+#   whatsapp-outreach.yml already use.
+#
+# IT IS DRY BY DEFAULT. A dispatch with dry_run=true reads the sheet and prints
+# every before/after pair without writing. dry_run=false performs the batchUpdate
+# and prints the same pairs, so the log is the receipt either way.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Read and report without writing to the sheet'
+        type: boolean
+        default: true
+      corrections:
+        description: 'Path to the corrections JSON'
+        required: false
+        default: 'scripts/inventory/corrections/2027-01-02.json'
+
+concurrency:
+  group: apply-price-corrections
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  apply:
+    name: Apply corrections
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Authenticate to Google Cloud (Workload Identity Federation)
+        id: gcp-auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/941030513456/locations/global/workloadIdentityPools/github-pool/providers/github-oidc
+          service_account: sierra-sheets-writer@sierra-blu.iam.gserviceaccount.com
+          token_format: access_token
+          # The sync's read-only scope cannot write. This job needs the full one.
+          access_token_scopes: https://www.googleapis.com/auth/spreadsheets
+
+      - name: Apply
+        env:
+          MASTER_SHEET_ID: ${{ secrets.MASTER_SHEET_ID }}
+          GOOGLE_OAUTH_ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          ARGS="--corrections '${{ inputs.corrections }}' --report corrections-report.json"
+          if [ "${DRY_RUN}" = "true" ]; then
+            echo "DRY RUN: no cell will be written"
+          else
+            ARGS="$ARGS --apply"
+          fi
+          eval node scripts/inventory/apply-price-corrections.mjs $ARGS
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: corrections-report
+          path: corrections-report.json
+          if-no-files-found: ignore
