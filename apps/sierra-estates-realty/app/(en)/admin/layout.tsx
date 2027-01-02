@@ -23,9 +23,14 @@ import './itqane-console.css';
 // Tailwind's utility layer only (no preflight) so the routes that never
 // imported a Tailwind entry stop silently dropping utility classes.
 import './admin-utilities.css';
-// THE SHELL'S IDENTITY — navy and gold rail, breadcrumb bar and ground, plus the
-// four rules that keep a page which still draws its own rail from showing two.
-// Imported here because the shell mounts here; every selector is .iq-six-* scoped.
+// UNIFIED CLAY DESIGN SYSTEM — mounted once at the admin layout root so every
+// admin route inherits the exact same light/dark clay tokens, elevation, and
+// IBM Plex Sans Arabic typography without per-page CSS drift.
+import './design/tokens.css';
+import './design/clay.css';
+import './command-center-clay.css';
+// THE CLAY SHELL — unified rail, top utility bar, mobile drawer, and content
+// canvas, plus suppression rules so legacy pages never render a second rail.
 import './console-shell.css';
 
 /**

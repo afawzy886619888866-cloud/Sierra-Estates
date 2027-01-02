@@ -115,54 +115,31 @@ html[data-clay='on'][data-theme='light'] body {
   background: var(--bg);
 }
 
-/* ── 2. CONSOLE TOKENS (the --iq-* set) ──────────────────────────────────── */
+/* ── 2. CONSOLE TOKENS (the --iq-* set, bound directly to tokens.css) ──── */
 
-html[data-clay='on']:not([data-theme='dark']) .iq-root {
-  --iq-bg: #eef2f8;
-  --iq-bg-deep: #e8eef7;
-  --iq-panel: #f4f7fc;
-  --iq-card: #f4f7fc;
-  --iq-edge: rgba(26, 41, 68, 0.10);
-  --iq-hair: rgba(26, 41, 68, 0.07);
-  --iq-text: #1a2944;
-  --iq-dim: #7b89a4;
-  --iq-faint: #94a3b8;
-  --iq-gold: #00d2ff;
-  --iq-gold-hi: #b8934a;
-  --iq-gold-dim: rgba(201, 167, 94, 0.16);
-  --iq-ok: #2f8a70;
-  --iq-warn: #c98a2e;
-  --iq-danger: #c0554f;
-  --iq-cyan: #94a3b8;
-  --iq-purple: #6b7fae;
-  --iq-wa: #2f8a70;
-  --iq-clay-shadow: 0 18px 34px -22px rgba(26, 41, 68, 0.30), 0 2px 6px -3px rgba(26, 41, 68, 0.06);
+html[data-clay='on'] .iq-root {
+  --iq-bg: var(--clay-bg);
+  --iq-bg-deep: var(--clay-inset);
+  --iq-panel: var(--clay-surface);
+  --iq-card: var(--clay-surface);
+  --iq-edge: var(--clay-line);
+  --iq-hair: var(--clay-hair);
+  --iq-text: var(--clay-text);
+  --iq-dim: var(--clay-text-muted);
+  --iq-faint: var(--clay-text-faint);
+  --iq-gold: var(--clay-gold);
+  --iq-gold-hi: var(--clay-gold);
+  --iq-gold-dim: var(--clay-gold-soft);
+  --iq-ok: var(--clay-green);
+  --iq-warn: var(--clay-amber);
+  --iq-danger: var(--clay-red);
+  --iq-cyan: var(--clay-accent);
+  --iq-purple: var(--clay-s2);
+  --iq-wa: var(--clay-green);
+  --iq-clay-shadow: var(--clay-shadow-raised);
   --iq-clay-inset: none;
-  --iq-clay-well: inset 1px 1px 3px rgba(26, 41, 68, 0.07);
-}
-
-html[data-clay='on'][data-theme='dark'] .iq-root {
-  --iq-bg: #1a1544;
-  --iq-bg-deep: #120e33;
-  --iq-panel: #272952;
-  --iq-card: #272952;
-  --iq-edge: rgba(255, 255, 255, 0.22);
-  --iq-hair: rgba(255, 255, 255, 0.10);
-  --iq-text: #eef0ff;
-  --iq-dim: #a3a3bb;
-  --iq-faint: #6c6c90;
-  --iq-gold: #00d2ff;
-  --iq-gold-hi: #66e3ff;
-  --iq-gold-dim: rgba(0, 210, 255, 0.16);
-  --iq-ok: #2fd67b;
-  --iq-warn: #e1c95b;
-  --iq-danger: #f2645a;
-  --iq-cyan: #6f8fb5;
-  --iq-purple: #a05cf0;
-  --iq-wa: #2fd67b;
-  --iq-clay-shadow: 0 0 0 0 rgba(0, 0, 0, 0);
-  --iq-clay-inset: none;
-  --iq-clay-well: inset 1px 1px 3px rgba(0, 0, 0, 0.55);
+  --iq-clay-well: var(--clay-shadow-pressed);
+  font-family: var(--clay-font-ui);
 }
 
 /* ── 3. COMPONENTS: written once, correct in both themes ─────────────────── */

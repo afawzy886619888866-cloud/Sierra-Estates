@@ -1,90 +1,189 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { SIX_SECTIONS, PLATFORM_LINKS, sectionForPath } from './console-six';
+import {
+  BadgeCheck,
+  Bot,
+  Brain,
+  Building2,
+  ChevronDown,
+  GitBranch,
+  KeyRound,
+  Languages,
+  LayoutDashboard,
+  Map,
+  Menu,
+  MessageCircle,
+  Moon,
+  Search,
+  Settings,
+  ShieldAlert,
+  Sun,
+  Users,
+  X,
+} from 'lucide-react';
+import { SIX_SECTIONS, PLATFORM_LINKS, sectionForPath, type SixSectionKey } from './console-six';
 import SierraMark from '@/components/brand/SierraMark';
 
+const SECTION_ICONS: Record<SixSectionKey, React.ReactNode> = {
+  dashboard: <LayoutDashboard size={16} strokeWidth={1.8} />,
+  crm: <Users size={16} strokeWidth={1.8} />,
+  inventory: <Building2 size={16} strokeWidth={1.8} />,
+  whatsapp: <MessageCircle size={16} strokeWidth={1.8} />,
+  workflows: <GitBranch size={16} strokeWidth={1.8} />,
+  agents: <Bot size={16} strokeWidth={1.8} />,
+};
+
+const PLATFORM_ICONS: Record<string, React.ReactNode> = {
+  '/admin/keys': <KeyRound size={14} strokeWidth={1.8} />,
+  '/admin/system-map': <Map size={14} strokeWidth={1.8} />,
+  '/admin/brain': <Brain size={14} strokeWidth={1.8} />,
+  '/admin/errors': <ShieldAlert size={14} strokeWidth={1.8} />,
+  '/admin/settings': <Settings size={14} strokeWidth={1.8} />,
+  '/admin/access_approvals': <BadgeCheck size={14} strokeWidth={1.8} />,
+};
+
 /**
- * ConsoleShell — the console is ONE page, and this is the page.
+ * ConsoleShell — Unified Clay Admin Architecture.
  *
- * WHAT HE SAID
- * 2026-12-24 02:00: "what is this mess, I told you the whole admin page should
- * be one." Then, 2026-12-24 16:05, looking at it: "why it's not comming with our
- * identety or even in or inside admin page - admin page now should have CRM -
- * Inventory - Dashboard - What's app station - workflows and agents".
- *
- * Two complaints, one cause. The shell existed but only wrapped four routes
- * (the MIGRATED allow-list is gone), so most of the console drew its own chrome
- * and the product read as several products. And the chrome it did draw was the
- * light clay console with a teal accent, which is not the identity.
- *
- * THE CHROME FAMILY IS THE CONSOLE'S OWN (docs/admin-board-rules.md §11)
- * .iq-root → .iq-shell → .iq-sidebar + .iq-main → .iq-content, from
- * app/(en)/admin/itqane-console.css. This file adds a rail and a breadcrumb bar to
- * that family rather than inventing a second one; console-shell.css changes the
- * colours of those same classes and nothing else.
- *
- * THE RAIL IS SIX ROWS
- * Dashboard, CRM, Inventory, WhatsApp station, Workflows, Agents — his order,
- * from console-six.ts. The open section lists its own pages beneath it; the
- * others stay closed, so the rail is six lines rather than the twenty-eight it
- * was. Nothing was deleted to make the six work: the pages that are not a
- * section (keys, the system map, the Brain, settings, access approvals) sit in
- * the footer cluster, still one click away.
- *
- * BOTH LANGUAGES IN THE FRAME (RULES.md R28)
- * Every label is Arabic with its English beside it, in the frame itself. The
- * language preference still decides what the pages inside render; it does not
- * decide whether a reader can find their way around the rail.
- *
- * WHY Link AND NOT <a>
- * An <a> reloads the document, which is exactly the complaint. Link asks the
- * router for the next segment, the layout stays mounted, and the content column
- * is replaced. Deep links still work: landing on /admin/queue renders this same
- * shell with the queue already open.
+ * - Six core operational sections + Platform utilities (owner's 2026-12-24 order).
+ * - Bilingual Arabic + English always visible together (RULES.md R28); the
+ *   top-bar language button sets which language leads and updates `dir`.
+ * - Integrated Light / Dark Clay theme switch in the top bar (no floating pill).
+ * - Collapsible sidebar sections + slide-over mobile drawer (< 960px).
  */
 export default function ConsoleShell({
-  lang,
+  lang: initialLang,
   children,
 }: {
   lang: 'en' | 'ar';
   children: React.ReactNode;
 }) {
   const pathname = usePathname() || '/admin/dashboard';
-  const { section: activeSection, child: activeChild } = sectionForPath(pathname);
+  const router = useRouter();
+  const { section: activeSection, child: activeChild, platform } = sectionForPath(pathname);
+
+  const [lang, setLang] = useState<'en' | 'ar'>(initialLang);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => ({
+    [activeSection.key]: true,
+  }));
+
+  // Keep the active section expanded and close mobile drawer on route change.
+  useEffect(() => {
+    if (!platform) {
+      setOpenGroups((prev) => ({ ...prev, [activeSection.key]: true }));
+    }
+    setDrawerOpen(false);
+  }, [activeSection.key, pathname, platform]);
+
+  // Sync theme and language preference from localStorage on mount.
+  useEffect(() => {
+    const storedTheme = window.localStorage.getItem('admin_theme') === 'dark' ? 'dark' : 'light';
+    const storedLang = window.localStorage.getItem('admin_lang') === 'ar' ? 'ar' : initialLang;
+    setTheme(storedTheme);
+    setLang(storedLang);
+  }, [initialLang]);
+
+  const toggleGroup = (key: SixSectionKey) => {
+    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const toggleTheme = () => {
+    const next: 'light' | 'dark' = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    try {
+      window.localStorage.setItem('admin_theme', next);
+      document.cookie = `admin_theme=${next}; path=/; max-age=31536000; samesite=lax`;
+    } catch {
+      /* storage unavailable */
+    }
+    document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.setAttribute('data-clay', 'on');
+  };
+
+  const toggleLang = () => {
+    const next: 'en' | 'ar' = lang === 'ar' ? 'en' : 'ar';
+    setLang(next);
+    try {
+      window.localStorage.setItem('admin_lang', next);
+      document.cookie = `admin_lang=${next}; path=/; max-age=31536000; samesite=lax`;
+    } catch {
+      /* storage unavailable */
+    }
+    document.documentElement.setAttribute('dir', next === 'ar' ? 'rtl' : 'ltr');
+    router.refresh();
+  };
+
+  const arLeads = lang === 'ar';
 
   return (
     <div className="iq-root iq-six">
       <div className="iq-shell">
-        <aside className="iq-sidebar iq-six-rail">
-          <Link href="/admin/dashboard" className="iq-six-brand" aria-label="سييرا إستيتس · Sierra Estates">
-            <SierraMark lang={lang} size={40} />
+        {drawerOpen ? (
+          <div
+            className="iq-six-backdrop"
+            onClick={() => setDrawerOpen(false)}
+            aria-hidden="true"
+          />
+        ) : null}
+
+        <aside className={`iq-sidebar iq-six-rail${drawerOpen ? ' is-drawer-open' : ''}`}>
+          <Link
+            href="/admin/dashboard"
+            className="iq-six-brand"
+            aria-label="سييرا إستيتس · Sierra Estates"
+          >
+            <SierraMark lang={lang} size={38} />
             <span className="iq-six-brand-text">
-              <strong>سييرا إستيتس</strong>
-              <span>SIERRA ESTATES</span>
-              <em>كونسول الإدارة · Admin console</em>
+              <strong>{arLeads ? 'سييرا إستيتس' : 'Sierra Estates'}</strong>
+              <span>{arLeads ? 'SIERRA ESTATES' : 'سييرا إستيتس'}</span>
+              <em>{arLeads ? 'وحدة الإدارة · Admin Console' : 'Admin Console · وحدة الإدارة'}</em>
             </span>
           </Link>
 
-          <nav className="iq-nav iq-six-nav" aria-label="أقسام الأدمن · Admin sections">
+          <nav className="iq-nav iq-six-nav" aria-label="أقسام الإدارة · Admin sections">
             {SIX_SECTIONS.map((section) => {
-              const isActive = section.key === activeSection.key;
+              const isActive = !platform && section.key === activeSection.key;
+              const isOpen = Boolean(openGroups[section.key]);
               return (
-                <div key={section.key} className={`iq-six-group${isActive ? ' is-active' : ''}`}>
-                  <Link
-                    href={section.href}
-                    className={`iq-six-item${isActive ? ' is-active' : ''}`}
-                    aria-current={isActive ? 'true' : undefined}
-                  >
-                    <span className="iq-six-glyph" aria-hidden="true">{section.glyph}</span>
-                    <span className="iq-six-labels">
-                      <span className="iq-six-ar">{section.ar}</span>
-                      <span className="iq-six-en">{section.en}</span>
-                    </span>
-                  </Link>
-                  {isActive ? (
+                <div
+                  key={section.key}
+                  className={`iq-six-group${isActive ? ' is-active' : ''}${isOpen ? ' is-open' : ''}`}
+                >
+                  <div className="iq-six-item-row">
+                    <Link
+                      href={section.href}
+                      className={`iq-six-item${isActive ? ' is-active' : ''}`}
+                      aria-current={isActive ? 'true' : undefined}
+                    >
+                      <span className="iq-six-icon" aria-hidden="true">
+                        {SECTION_ICONS[section.key]}
+                      </span>
+                      <span className="iq-six-labels">
+                        <span className="iq-six-primary">{arLeads ? section.ar : section.en}</span>
+                        <span className="iq-six-secondary">{arLeads ? section.en : section.ar}</span>
+                      </span>
+                    </Link>
+                    <button
+                      type="button"
+                      className={`iq-six-toggle${isOpen ? ' is-open' : ''}`}
+                      onClick={() => toggleGroup(section.key)}
+                      aria-expanded={isOpen}
+                      aria-label={
+                        isOpen
+                          ? `Collapse ${section.en} · طي ${section.ar}`
+                          : `Expand ${section.en} · فتح ${section.ar}`
+                      }
+                    >
+                      <ChevronDown size={14} strokeWidth={2} />
+                    </button>
+                  </div>
+
+                  {isOpen ? (
                     <div className="iq-six-sub">
                       {section.children.map((child) => {
                         const on = pathname === child.href;
@@ -95,8 +194,8 @@ export default function ConsoleShell({
                             className={`iq-six-sub-item${on ? ' is-on' : ''}`}
                             aria-current={on ? 'page' : undefined}
                           >
-                            <span className="iq-six-ar">{child.ar}</span>
-                            <span className="iq-six-en">{child.en}</span>
+                            <span className="iq-six-primary">{arLeads ? child.ar : child.en}</span>
+                            <span className="iq-six-secondary">{arLeads ? child.en : child.ar}</span>
                           </Link>
                         );
                       })}
@@ -108,37 +207,89 @@ export default function ConsoleShell({
           </nav>
 
           <div className="iq-six-foot">
-            <div className="iq-six-foot-label">المنصة · Platform</div>
+            <div className="iq-six-foot-label">
+              {arLeads ? 'أدوات المنصة · Platform' : 'Platform · أدوات المنصة'}
+            </div>
             {PLATFORM_LINKS.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 className={`iq-six-foot-item${pathname === link.href ? ' is-on' : ''}`}
               >
-                <span className="iq-six-ar">{link.ar}</span>
-                <span className="iq-six-en">{link.en}</span>
+                <span className="iq-six-foot-left">
+                  <span aria-hidden="true">{PLATFORM_ICONS[link.href] ?? <Settings size={14} />}</span>
+                  <span className="iq-six-primary">{arLeads ? link.ar : link.en}</span>
+                </span>
+                <span className="iq-six-secondary">{arLeads ? link.en : link.ar}</span>
               </Link>
             ))}
           </div>
         </aside>
 
         <main className="iq-main iq-six-main">
-          <div className="iq-six-bar">
-            <div className="iq-six-crumb">
-              <span className="iq-six-crumb-section">{activeSection.ar}</span>
-              <span className="iq-six-crumb-en">{activeSection.en}</span>
-              {activeChild ? (
-                <>
-                  <span className="iq-six-crumb-sep" aria-hidden="true">/</span>
-                  <span className="iq-six-crumb-page">{activeChild.ar}</span>
-                </>
-              ) : null}
+          <header className="iq-six-bar">
+            <div className="iq-six-bar-left">
+              <button
+                type="button"
+                className="iq-six-menu-btn"
+                onClick={() => setDrawerOpen((prev) => !prev)}
+                aria-label={drawerOpen ? 'Close navigation · إغلاق القائمة' : 'Open navigation · فتح القائمة'}
+                aria-expanded={drawerOpen}
+              >
+                {drawerOpen ? <X size={18} /> : <Menu size={18} />}
+              </button>
+
+              <div className="iq-six-crumb">
+                <span className="iq-six-crumb-section">
+                  {arLeads ? activeSection.ar : activeSection.en}
+                </span>
+                <span className="iq-six-crumb-en">
+                  {arLeads ? activeSection.en : activeSection.ar}
+                </span>
+                {activeChild ? (
+                  <>
+                    <span className="iq-six-crumb-sep" aria-hidden="true">/</span>
+                    <span className="iq-six-crumb-page">
+                      {arLeads ? activeChild.ar : activeChild.en}
+                    </span>
+                    <span className="iq-six-crumb-page-sub">
+                      {arLeads ? activeChild.en : activeChild.ar}
+                    </span>
+                  </>
+                ) : null}
+              </div>
             </div>
-            <div className="iq-six-bar-right" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+
+            <div className="iq-six-bar-right">
               <UnitCodeQuickSearch lang={lang} />
+              <button
+                type="button"
+                className="iq-six-control"
+                onClick={toggleLang}
+                title={arLeads ? 'Switch leading language to English' : 'تبديل اللغة الرئيسية إلى العربية'}
+                aria-label={arLeads ? 'Switch leading language to English' : 'تبديل اللغة الرئيسية إلى العربية'}
+              >
+                <Languages size={14} strokeWidth={1.8} aria-hidden="true" />
+                <span>{arLeads ? 'EN / عربي' : 'عربي / EN'}</span>
+              </button>
+              <button
+                type="button"
+                className="iq-six-control"
+                onClick={toggleTheme}
+                title={theme === 'dark' ? 'Switch to Light Clay · الوضع الفاتح' : 'Switch to Dark Clay · الوضع الداكن'}
+                aria-label={theme === 'dark' ? 'Switch to Light Clay · الوضع الفاتح' : 'Switch to Dark Clay · الوضع الداكن'}
+              >
+                {theme === 'dark' ? (
+                  <Sun size={14} strokeWidth={1.8} aria-hidden="true" />
+                ) : (
+                  <Moon size={14} strokeWidth={1.8} aria-hidden="true" />
+                )}
+                <span>{theme === 'dark' ? (arLeads ? 'فاتح' : 'Light') : (arLeads ? 'داكن' : 'Dark')}</span>
+              </button>
               <ShellClock lang={lang} />
             </div>
-          </div>
+          </header>
+
           <div className="iq-content iq-six-content">{children}</div>
         </main>
       </div>
@@ -148,7 +299,7 @@ export default function ConsoleShell({
 
 function UnitCodeQuickSearch({ lang }: { lang: 'en' | 'ar' }) {
   const router = useRouter();
-  const [query, setQuery] = React.useState('');
+  const [query, setQuery] = useState('');
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -161,54 +312,28 @@ function UnitCodeQuickSearch({ lang }: { lang: 'en' | 'ar' }) {
     <form
       onSubmit={handleSubmit}
       role="search"
+      className="iq-six-search"
       aria-label="بحث بكود الوحدة · Search by unit code"
-      style={{ display: 'flex', alignItems: 'center', gap: 6 }}
     >
+      <Search size={14} strokeWidth={1.8} className="iq-six-search-icon" aria-hidden="true" />
       <input
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder={lang === 'ar' ? 'كود الوحدة · Unit code…' : 'Unit code · كود الوحدة…'}
+        placeholder={lang === 'ar' ? 'ابحث بكود الوحدة · Unit code' : 'Unit code · كود الوحدة'}
         aria-label="كود الوحدة · Unit code"
-        style={{
-          height: 30,
-          width: 190,
-          padding: '0 10px',
-          borderRadius: 6,
-          border: '1px solid #1E4E79',
-          background: '#13243A',
-          color: '#FFFFFF',
-          fontSize: 12,
-        }}
+        className="iq-six-search-input"
       />
-      <button
-        type="submit"
-        style={{
-          height: 30,
-          padding: '0 10px',
-          borderRadius: 6,
-          border: '1px solid #D4AF5A',
-          background: 'transparent',
-          color: '#D4AF5A',
-          fontSize: 11,
-          fontWeight: 600,
-          cursor: 'pointer',
-        }}
-      >
-        {lang === 'ar' ? 'بحث · Go' : 'Go · بحث'}
+      <button type="submit" className="iq-six-search-btn">
+        {lang === 'ar' ? 'بحث' : 'Search'}
       </button>
     </form>
   );
 }
 
-/**
- * The generated stamp. It is deliberately the only clock in the chrome: a page
- * that shows its own "generated at" would need its own header, which is the
- * thing this shell exists to stop.
- */
 function ShellClock({ lang }: { lang: 'en' | 'ar' }) {
-  const [stamp, setStamp] = React.useState<string>('');
-  React.useEffect(() => {
+  const [stamp, setStamp] = useState<string>('');
+  useEffect(() => {
     const tick = () => {
       const now = new Date();
       const pad = (n: number) => String(n).padStart(2, '0');
@@ -222,7 +347,7 @@ function ShellClock({ lang }: { lang: 'en' | 'ar' }) {
   }, []);
   return (
     <span className="iq-six-clock">
-      {lang === 'ar' ? 'اتولّد' : 'generated'} <b dir="ltr">{stamp}</b>
+      {lang === 'ar' ? 'تحديث' : 'Updated'} <b dir="ltr">{stamp || '—'}</b>
     </span>
   );
 }

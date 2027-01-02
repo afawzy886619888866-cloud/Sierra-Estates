@@ -53,79 +53,99 @@
   --brand-cyan-bright: #00AEFF;
 }
 
-/* ── Light: pure white cards on #F7F8F9, Oceanic Navy ink, Rose-Gold & AI Cyan */
+/* ── Light Clay (default): sculpted porcelain clay on #F2F4F8, Oceanic Navy ink */
 [data-theme='light'][data-clay='on'],
 :root {
-  --clay-bg: var(--brand-surface-light, #F7F8F9);
-  --clay-surface: var(--brand-white, #FFFFFF);
-  --clay-surface-2: var(--brand-white, #FFFFFF);
-  --clay-inset: #ECEFF3;
-  --clay-line: rgba(0, 66, 116, 0.12);
-  --clay-hair: rgba(0, 66, 116, 0.07);
+  --clay-bg: #F2F4F8;
+  --clay-surface: #FAFBFD;
+  --clay-surface-2: #FFFFFF;
+  --clay-inset: #E6EBF2;
+  --clay-line: rgba(15, 39, 68, 0.10);
+  --clay-hair: rgba(15, 39, 68, 0.06);
 
-  --clay-text: var(--brand-navy, #004274);
-  --clay-text-muted: #475569;
-  --clay-text-faint: #64748B;
+  --clay-text: #0F2744;
+  --clay-text-muted: #4B5E77;
+  --clay-text-faint: #637792;
 
-  /* Brand v3.2 accents: Warm Rose-Gold (#B86649) & Luminous AI Cyan (#0088DD) */
-  --clay-gold: var(--brand-rose-light, #B86649);
-  --clay-accent: var(--brand-cyan-light, #0088DD);
-  --clay-accent-bright: var(--brand-cyan-bright, #00AEFF);
-  --clay-cta: var(--brand-rose-cta, #C87D5E);
-  --clay-accent-soft: rgba(0, 136, 221, 0.10);
+  /* Sculpted Clay accents: Terracotta Rose-Bronze & Sierra Luminous Blue */
+  --clay-gold: #A65E3E;
+  --clay-accent: #0077C8;
+  --clay-accent-bright: #0095F6;
+  --clay-cta: #B86649;
+  --clay-accent-soft: rgba(0, 119, 200, 0.10);
+  --clay-gold-soft: rgba(166, 94, 62, 0.11);
   --clay-green: #15803D;
+  --clay-green-soft: rgba(21, 128, 61, 0.10);
   --clay-amber: #B45309;
+  --clay-amber-soft: rgba(180, 83, 9, 0.11);
   --clay-red: #B91C1C;
-  --clay-blue: var(--brand-cyan-light, #0088DD);
+  --clay-red-soft: rgba(185, 28, 28, 0.10);
+  --clay-blue: #0077C8;
 
   /* chart series */
-  --clay-s1: var(--brand-cyan-light, #0088DD);
-  --clay-s2: var(--brand-navy, #004274);
-  --clay-s3: var(--brand-rose-light, #B86649);
+  --clay-s1: #0077C8;
+  --clay-s2: #0F2744;
+  --clay-s3: #A65E3E;
   --clay-s4: #B45309;
-  --clay-s5: #475569;
+  --clay-s5: #4B5E77;
 
-  --clay-shadow-raised: 0 14px 30px -20px rgba(0, 66, 116, 0.22), 0 1px 3px -1px rgba(0, 66, 116, 0.06);
-  --clay-shadow-pressed: inset 1px 1px 3px rgba(0, 66, 116, 0.08);
-  --clay-shadow-float: 0 14px 30px -20px rgba(0, 66, 116, 0.22);
+  /* Tactile clay elevation: crisp top specular highlight + soft diffused shadow */
+  --clay-shadow-raised:
+    0 12px 28px -18px rgba(15, 39, 68, 0.24),
+    0 2px 6px -2px rgba(15, 39, 68, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --clay-shadow-pressed:
+    inset 1px 2px 4px rgba(15, 39, 68, 0.08),
+    inset -1px -1px 2px rgba(255, 255, 255, 0.75);
+  --clay-shadow-float:
+    0 18px 36px -20px rgba(15, 39, 68, 0.28),
+    0 4px 10px -4px rgba(15, 39, 68, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
-/* ── Dark: the Sarseh reference, sampled ─────────────────────────────────── */
-/* Values read off the image he attached at 22:09 (JPEG, so ±2 per channel):
-   ground #16113a · panel #272952 · bar cyan #00d2ff · line violet #a05cf0 ·
-   good green #13d153 · alert coral #f2645a · label grey #a3a3bb. */
+/* ── Dark Clay: sculpted slate-navy clay, crisp rim highlights, zero harsh glare */
 [data-theme='dark'] {
-  --clay-bg: #050D1A;
-  --clay-surface: #0A1D36;
-  --clay-surface-2: #0F294A;
-  --clay-inset: #040914;
-  --clay-line: rgba(56, 189, 248, 0.16);
-  --clay-hair: rgba(255, 255, 255, 0.07);
-  --clay-glow: 0 0 0 1px rgba(56, 189, 248, 0.20), 0 0 24px -10px rgba(56, 189, 248, 0.35);
+  --clay-bg: #0B1324;
+  --clay-surface: #131E36;
+  --clay-surface-2: #192745;
+  --clay-inset: #080E1C;
+  --clay-line: rgba(148, 179, 214, 0.14);
+  --clay-hair: rgba(255, 255, 255, 0.06);
+  --clay-glow: 0 0 0 1px rgba(56, 189, 248, 0.20), 0 0 24px -10px rgba(56, 189, 248, 0.30);
 
-  --clay-text: #F5F7FA;
-  --clay-text-muted: #CBD5E1;
-  --clay-text-faint: #94A3B8;
+  --clay-text: #F1F5FA;
+  --clay-text-muted: #B2C2D8;
+  --clay-text-faint: #879AB4;
 
-  --clay-gold: var(--brand-rose-dark, #F0B092);
-  --clay-accent: var(--brand-cyan-dark, #38BDF8);
-  --clay-cta: var(--brand-rose-cta, #C87D5E);
+  --clay-gold: #E6A88A;
+  --clay-accent: #38BDF8;
+  --clay-accent-bright: #7DD3FC;
+  --clay-cta: #D68A6B;
   --clay-accent-soft: rgba(56, 189, 248, 0.14);
+  --clay-gold-soft: rgba(230, 168, 138, 0.14);
   --clay-green: #34D399;
+  --clay-green-soft: rgba(52, 211, 153, 0.14);
   --clay-amber: #FBBF24;
+  --clay-amber-soft: rgba(251, 191, 36, 0.14);
   --clay-red: #F87171;
-  --clay-blue: var(--brand-cyan-dark, #38BDF8);
+  --clay-red-soft: rgba(248, 113, 113, 0.14);
+  --clay-blue: #38BDF8;
 
-  --clay-s1: var(--brand-cyan-dark, #38BDF8);
-  --clay-s2: var(--brand-rose-dark, #F0B092);
+  --clay-s1: #38BDF8;
+  --clay-s2: #E6A88A;
   --clay-s3: #34D399;
   --clay-s4: #FBBF24;
-  --clay-s5: #94A3B8;
+  --clay-s5: #879AB4;
 
-  /* Flat on purpose: the reference has no drop shadows and no gradients. */
-  --clay-shadow-raised: 0 0 0 0 rgba(0, 0, 0, 0);
-  --clay-shadow-pressed: inset 1px 1px 0 rgba(0, 0, 0, 0);
-  --clay-shadow-float: 0 0 0 0 rgba(0, 0, 0, 0);
+  --clay-shadow-raised:
+    0 12px 28px -18px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --clay-shadow-pressed:
+    inset 1px 2px 5px rgba(0, 0, 0, 0.45),
+    inset -1px -1px 1px rgba(255, 255, 255, 0.03);
+  --clay-shadow-float:
+    0 20px 40px -20px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 
