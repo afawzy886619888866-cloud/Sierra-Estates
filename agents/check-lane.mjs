@@ -26,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 
-export const LANES = ['fleet', 'copilot', 'anti-gravity', 'dependencies'];
+export const LANES = ['fleet', 'copilot', 'anti-gravity', 'dependencies', 'guards'];
 
 /**
  * Is this pull request opened by a dependency bot rather than by one of us?

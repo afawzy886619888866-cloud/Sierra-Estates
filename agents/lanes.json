@@ -36,6 +36,16 @@
       "note": "The strict reading of his rule is that anti-gravity touches no fleet path at all. Its current order, the five false-success jobs, lives inside automation's paths, so the rule is enforced as: never inside a domain path without naming that domain's agent. Written down here so the difference is visible rather than assumed."
     },
     {
+      "id": "guards",
+      "who": "a lane that writes the rule guards and the register, and nothing else",
+      "writes": "scripts/guards/ and the three register files: docs/MISTAKES.md, docs/RULES.md, docs/RULES-ENFORCEMENT.md",
+      "never": "touches a domain path in agents/fleet.json, or edits product code to make a guard pass",
+      "pr_must_state": [
+        "Lane: guards"
+      ],
+      "note": "2027-01-02. Guard and register work was nobody's lane, which is why a guard-only pull request had to borrow a lane name to pass a check whose whole job is recording who did the work. A lane that exists beats an exception that quietly widens: this one holds the guard scripts and the three register files and nothing else, and it is not a fleet agent, so it sits in this registry and not in agents/fleet.json."
+    },
+    {
       "id": "dependencies",
       "who": "the dependency bot (dependabot). Not one of the workers: it opens one bump and cannot write a pull request body",
       "writes": "package manifests and lockfiles only",
