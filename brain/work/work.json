@@ -1,12 +1,12 @@
 {
-  "generated_at": "2027-01-02T17:34:28Z",
-  "generated_at_cairo": "2 Jan 2027, 19:34",
-  "commit": "b93e4ade3",
+  "generated_at": "2027-01-02T18:29:38Z",
+  "generated_at_cairo": "2 Jan 2027, 20:29",
+  "commit": "d38d02944",
   "counts": {
     "waiting_on_him": 67,
-    "blocked_on_system": 22,
+    "blocked_on_system": 21,
     "queued_unclaimed": 0,
-    "finished_24h": 7,
+    "finished_24h": 8,
     "malformed": 0
   },
   "sources": [
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-31T21:30:56.735+00:00"
+      "detail": "31 jobs, window back to 2026-12-31T23:00:54.607+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -3150,20 +3150,20 @@
         "title": "work-queue",
         "detail": "work-queue has not succeeded for 216.3 h (expected at least every 15 min, every 15 minutes, */15). Its last success was 2026-12-24T14:00:57.335+00:00; it has run since (newest row 2027-01-02T14:16:00.063+00:00, status in_flight), and that run does not count as a success.",
         "lane": "automation",
-        "next_action": "Read the last run of cron:work-queue in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is in_flight at 2027-01-02T17:30:56.742+00:00 (run a57d6239-28ba-4f06-a12d-05ac972fd7e3). It has not reported a success since, so the failure is not shown to be gone.",
+        "next_action": "Read the last run of cron:work-queue in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is in_flight at 2027-01-02T18:00:59.484+00:00 (run 62009ac4-f98f-41a7-897e-053a03dc18d7). It has not reported a success since, so the failure is not shown to be gone.",
         "priority": 50,
         "status": "waiting",
         "stop_reason": "needs_a_person",
-        "stop_note": "Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is in_flight at 2027-01-02T17:30:56.742+00:00 (run a57d6239-28ba-4f06-a12d-05ac972fd7e3). It has not reported a success since, so the failure is not shown to be gone.",
+        "stop_note": "Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is in_flight at 2027-01-02T18:00:59.484+00:00 (run 62009ac4-f98f-41a7-897e-053a03dc18d7). It has not reported a success since, so the failure is not shown to be gone.",
         "waiting_on": "a person",
         "claimed_by": null,
         "claim_token": null,
         "claimed_at": null,
         "lease_expires_at": null,
         "attempts": 22,
-        "evidence": "The job's newest run is in_flight at 2027-01-02T17:30:56.742+00:00 (run a57d6239-28ba-4f06-a12d-05ac972fd7e3). It has not reported a success since, so the failure is not shown to be gone.",
+        "evidence": "The job's newest run is in_flight at 2027-01-02T18:00:59.484+00:00 (run 62009ac4-f98f-41a7-897e-053a03dc18d7). It has not reported a success since, so the failure is not shown to be gone.",
         "created_at": "2026-12-24T01:31:02.01875+00:00",
-        "updated_at": "2027-01-02T17:30:58.075+00:00",
+        "updated_at": "2027-01-02T18:01:01.706+00:00",
         "closed_at": null,
         "failure_count": 18,
         "last_failure": null,
@@ -3183,7 +3183,7 @@
         "duration_ms": null,
         "dismissed_by": null,
         "dismissed_at": null,
-        "nextAction": "Read the last run of cron:work-queue in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is in_flight at 2027-01-02T17:30:56.742+00:00 (run a57d6239-28ba-4f06-a12d-05ac972fd7e3). It has not reported a success since, so the failure is not shown to be gone."
+        "nextAction": "Read the last run of cron:work-queue in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is in_flight at 2027-01-02T18:00:59.484+00:00 (run 62009ac4-f98f-41a7-897e-053a03dc18d7). It has not reported a success since, so the failure is not shown to be gone."
       },
       {
         "id": "7bee5ab5-fd27-45cc-976f-107784b10f9a",
@@ -3226,48 +3226,6 @@
         "dismissed_by": null,
         "dismissed_at": null,
         "nextAction": "Read the last run of cron:check-availability-sla in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2027-01-02T16:25:57.613+00:00 (run ba42c25a-abad-4b3d-9c1c-815f8962dcc4). It has not reported a success since, so the failure is not shown to be gone."
-      },
-      {
-        "id": "3d81f67a-7970-4cf9-a0d2-d169e1bb0872",
-        "source": "automation_runs",
-        "source_ref": "cron:job-liveness",
-        "title": "job-liveness",
-        "detail": "1 scheduled job did not run inside the window its own registry promises: protection-check",
-        "lane": "automation",
-        "next_action": "Read the last run of cron:job-liveness in automation_runs and decide whether the failure is gone. The ingest last saw: Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered.",
-        "priority": 50,
-        "status": "waiting",
-        "stop_reason": "recovery_unverified",
-        "stop_note": "Reported no longer failing, not verified. Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered.",
-        "waiting_on": null,
-        "claimed_by": null,
-        "claim_token": null,
-        "claimed_at": null,
-        "lease_expires_at": null,
-        "attempts": 24,
-        "evidence": "Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered.",
-        "created_at": "2026-12-24T14:47:03.521791+00:00",
-        "updated_at": "2027-01-02T11:31:06.183+00:00",
-        "closed_at": null,
-        "failure_count": 31,
-        "last_failure": null,
-        "last_failure_at": null,
-        "last_output": null,
-        "title_ar": "حيوية الشغل",
-        "next_action_ar": "اقرا آخر خطأ فوق وصلّح job-liveness، وبعدين شغّل job-liveness مرة واحدة وراقب الصف ده يقفل",
-        "stop_note_ar": "قفلناها لأن السجل مبقاش يبلّغ عن الفشل المتكرر للشغل. مفيش حد راجع الحالة: مفيش صف نجاح، ولا قراءة حية، ولا SHA متقدَّم.",
-        "command": null,
-        "command_args": {},
-        "requested_by": null,
-        "finished_at": null,
-        "exit_code": null,
-        "stdout": null,
-        "stderr": null,
-        "output_truncated": false,
-        "duration_ms": null,
-        "dismissed_by": null,
-        "dismissed_at": null,
-        "nextAction": "Read the last run of cron:job-liveness in automation_runs and decide whether the failure is gone. The ingest last saw: Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered."
       },
       {
         "id": "e55e6777-3e70-4344-98f3-43b51a68e239",
@@ -3777,6 +3735,48 @@
     "queued": [],
     "finished": [
       {
+        "id": "3d81f67a-7970-4cf9-a0d2-d169e1bb0872",
+        "source": "automation_runs",
+        "source_ref": "cron:job-liveness",
+        "title": "job-liveness",
+        "detail": "1 scheduled job did not run inside the window its own registry promises: protection-check",
+        "lane": "automation",
+        "next_action": "Read the last run of cron:job-liveness in automation_runs and decide whether the failure is gone. The ingest last saw: Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered.",
+        "priority": 50,
+        "status": "done",
+        "stop_reason": "finished",
+        "stop_note": "resolved after 31 failures by a success run: https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53337471011",
+        "waiting_on": null,
+        "claimed_by": null,
+        "claim_token": null,
+        "claimed_at": null,
+        "lease_expires_at": null,
+        "attempts": 24,
+        "evidence": "https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53337471011",
+        "created_at": "2026-12-24T14:47:03.521791+00:00",
+        "updated_at": "2027-01-02T18:13:47.715679+00:00",
+        "closed_at": "2027-01-02T18:13:47.715679+00:00",
+        "failure_count": 31,
+        "last_failure": null,
+        "last_failure_at": null,
+        "last_output": null,
+        "title_ar": "حيوية الشغل",
+        "next_action_ar": "اقرا آخر خطأ فوق وصلّح job-liveness، وبعدين شغّل job-liveness مرة واحدة وراقب الصف ده يقفل",
+        "stop_note_ar": "قفلناها لأن السجل مبقاش يبلّغ عن الفشل المتكرر للشغل. مفيش حد راجع الحالة: مفيش صف نجاح، ولا قراءة حية، ولا SHA متقدَّم.",
+        "command": null,
+        "command_args": {},
+        "requested_by": null,
+        "finished_at": null,
+        "exit_code": null,
+        "stdout": null,
+        "stderr": null,
+        "output_truncated": false,
+        "duration_ms": null,
+        "dismissed_by": null,
+        "dismissed_at": null,
+        "nextAction": "Read the last run of cron:job-liveness in automation_runs and decide whether the failure is gone. The ingest last saw: Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered."
+      },
+      {
         "id": "d5a8e830-3561-41ae-9928-61c9c7f2b29a",
         "source": "automation_runs",
         "source_ref": "cron:production-smoke",
@@ -4075,33 +4075,69 @@
   },
   "ledger": [
     {
-      "job": "production-smoke",
+      "job": "llm-catalog-refresh",
       "status": "success",
-      "started_at": "2027-01-02T17:33:55.255+00:00",
+      "started_at": "2027-01-02T18:26:29.974+00:00",
+      "error": null
+    },
+    {
+      "job": "expire-photo-requests",
+      "status": "skipped",
+      "started_at": "2027-01-02T18:25:41.662+00:00",
+      "error": null
+    },
+    {
+      "job": "research-sweep",
+      "status": "skipped",
+      "started_at": "2027-01-02T18:25:40.368+00:00",
+      "error": null
+    },
+    {
+      "job": "check-availability-sla",
+      "status": "skipped",
+      "started_at": "2027-01-02T18:25:29.235+00:00",
       "error": null
     },
     {
       "job": "lead-timers",
       "status": "skipped",
-      "started_at": "2027-01-02T17:33:28.674+00:00",
+      "started_at": "2027-01-02T18:25:27.236+00:00",
       "error": null
     },
     {
       "job": "queue-executor",
       "status": "skipped",
-      "started_at": "2027-01-02T17:31:01.191+00:00",
+      "started_at": "2027-01-02T18:16:13.007+00:00",
       "error": null
     },
     {
       "job": "work-queue",
       "status": "skipped",
-      "started_at": "2027-01-02T17:30:56.742+00:00",
+      "started_at": "2027-01-02T18:16:02.451+00:00",
       "error": null
     },
     {
       "job": "tasks-reminders",
       "status": "skipped",
-      "started_at": "2027-01-02T17:30:55.274+00:00",
+      "started_at": "2027-01-02T18:15:57.137+00:00",
+      "error": null
+    },
+    {
+      "job": "job-liveness",
+      "status": "success",
+      "started_at": "2027-01-02T18:13:46.262+00:00",
+      "error": null
+    },
+    {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2027-01-02T17:51:06.123+00:00",
+      "error": null
+    },
+    {
+      "job": "staleness-guard",
+      "status": "success",
+      "started_at": "2027-01-02T17:46:07.234+00:00",
       "error": null
     },
     {
@@ -4114,36 +4150,6 @@
       "job": "whatsapp-dispatch",
       "status": "skipped",
       "started_at": "2027-01-02T17:10:33.392+00:00",
-      "error": null
-    },
-    {
-      "job": "staleness-guard",
-      "status": "success",
-      "started_at": "2027-01-02T16:46:03.801+00:00",
-      "error": null
-    },
-    {
-      "job": "llm-catalog-refresh",
-      "status": "success",
-      "started_at": "2027-01-02T16:27:13.045+00:00",
-      "error": null
-    },
-    {
-      "job": "check-availability-sla",
-      "status": "skipped",
-      "started_at": "2027-01-02T16:25:57.613+00:00",
-      "error": null
-    },
-    {
-      "job": "expire-photo-requests",
-      "status": "skipped",
-      "started_at": "2027-01-02T15:25:50.919+00:00",
-      "error": null
-    },
-    {
-      "job": "research-sweep",
-      "status": "skipped",
-      "started_at": "2027-01-02T15:25:49.274+00:00",
       "error": null
     },
     {
@@ -4193,12 +4199,6 @@
       "status": "success",
       "started_at": "2027-01-02T11:25:11.601+00:00",
       "error": null
-    },
-    {
-      "job": "job-liveness",
-      "status": "failed",
-      "started_at": "2027-01-02T11:19:00.325+00:00",
-      "error": "1 scheduled job did not run inside the window its own registry promises: protection-check"
     },
     {
       "job": "docs-rag-eval",
