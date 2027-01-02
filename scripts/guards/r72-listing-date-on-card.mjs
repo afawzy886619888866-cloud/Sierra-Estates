@@ -21,6 +21,7 @@ export const title = 'a listing card prints when the ad went live, through the o
 
 const CARD = 'apps/sierra-estates-realty/app/(en)/(site)/properties/PropertiesView.tsx';
 const HELPER = 'apps/sierra-estates-realty/lib/inventory/freshness.ts';
+const STYLES = 'apps/sierra-estates-realty/app/site-styles/available-units.css';
 
 export function check() {
   const violations = [];
@@ -76,6 +77,18 @@ export function check() {
       file: CARD,
       line: 1,
       why: 'the card computes the date and renders no line for it',
+    });
+  }
+
+  // The class the line carries has to be styled where the card's other classes
+  // live, or the style-coverage check finds a class no stylesheet defines and
+  // the line renders as unstyled body text.
+  const sheet = readText(STYLES);
+  if (!/\.au-date\s*\{/.test(sheet)) {
+    violations.push({
+      file: STYLES,
+      line: 1,
+      why: 'the card prints an au-date line but available-units.css defines no .au-date rule, so the line carries a class nothing styles',
     });
   }
 

@@ -107,16 +107,13 @@ function Card({ unit, isAr, unitBasePath }: { unit: InventoryUnit; isAr: boolean
           {!unit.beds && !unit.area ? <span>{isAr ? 'المواصفات عند الطلب' : 'Specs on request'}</span> : null}
         </div>
         {/* Below the specs, above the code and the Details link, which is where
-            Property Finder and Bayut put theirs. Styled inline for the same
-            reason the pager is: this lane does not edit the sheet, so the line
-            carries its own look rather than a class nobody styles. It inherits
-            the page's direction, so the Arabic line reads right to left with
-            the Arabic-Indic digits the helper already formats. */}
-        {dateLine ? (
-          <p className="au-date" style={{ fontSize: 12, color: 'var(--muted)', margin: '8px 0 0' }}>
-            {dateLine}
-          </p>
-        ) : null}
+            Property Finder and Bayut put theirs. `.au-date` is defined in
+            available-units.css, the sheet that owns the `au-` prefix, so the
+            class is styled where every other class on this card is styled and
+            the style-coverage check has something to find. It inherits the
+            page's direction, so the Arabic line reads right to left with the
+            Arabic-Indic digits the helper already formats. */}
+        {dateLine ? <p className="au-date">{dateLine}</p> : null}
         <div className="au-card-bottom">
           {cardReference(unit) ? <span title={cardReference(unit) as string}>{cardReference(unit)}</span> : <span />}
           <Link href={`${unitBasePath}/${encodeURIComponent(unit.id)}`}>{isAr ? 'التفاصيل ↗' : 'Details ↗'}</Link>
