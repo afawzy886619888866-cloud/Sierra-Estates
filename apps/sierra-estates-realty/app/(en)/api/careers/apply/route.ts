@@ -9,6 +9,7 @@ import {
 } from '@/lib/services/TelegramNotifier';
 import { sendCareersAlertEmail } from '@/lib/services/EmailNotifier';
 import { recordActivity } from '@/lib/server/activity-journal';
+import { publicEndpointLimiter } from '@/lib/server/rate-limit';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -68,6 +69,16 @@ function escapeHtml(value: string) {
 }
 
 export async function POST(request: Request) {
+  // PUBLIC AND LIMITED (2027-01-02). This form is open to anyone and each
+  // submission writes a row, a Sheets line, a Telegram message and an email.
+  // It had a size cap and validation but no limit on how often one address
+  // may submit, so one caller could fill the applicants table and the
+  // team's chat. The limiter is the one the public photo request already uses.
+  const rateLimitResponse = await publicEndpointLimiter(request);
+  if (rateLimitResponse) {
+    return rateLimitResponse;
+  }
+
   if (request.headers.get('content-length') && Number(request.headers.get('content-length')) > 32_000) {
     return NextResponse.json({ success: false, error: 'Request is too large.' }, { status: 413 });
   }
