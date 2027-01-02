@@ -128,6 +128,25 @@ jobs:
       main_head: ${{ steps.decide.outputs.main_head }}
       skip_reason: ${{ steps.decide.outputs.skip_reason }}
     steps:
+      # The gate calls scripts/deploy/already-deployed.mjs, so it needs the tree
+      # that ships with this workflow. Sparse: the decision and its test only.
+      - name: Checkout the deploy decision script
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            /scripts/deploy/
+            /scripts/__tests__/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # Node 18+ for fetch and AbortSignal.timeout in the decision script. The
+      # runner image has a Node, but "whichever one is on the image" is how a
+      # fail-loud check turns into a red light on every deploy.
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
       - name: Decide deployment authorization
         id: decide
         env:
@@ -307,20 +326,36 @@ jobs:
               # the charts stayed off production for twenty minutes. Records
               # written before that fix are still wrong, so this skip is only
               # taken when the Worker itself agrees it is serving this sha.
-              SERVED=$(curl -fsS --max-time 20 https://sierra-estates.net/api/version 2>/dev/null | jq -r '.commit // empty' 2>/dev/null || true)
-              if [ -z "${SERVED}" ]; then
-                echo "::notice::${DEPLOY_TARGET} has a successful deployment record and /api/version could not be read to confirm it; skipping as before."
+              #
+              # AN UNREADABLE ANSWER IS NOT A YES (2027-01-02).
+              # This block used to skip when /api/version could not be read
+              # ("skipping as before"), which fails in the one direction nobody
+              # notices: the deploy that should have run quietly did not, and
+              # the run stayed green. Unreadable now means deploy. Shipping the
+              # same sha twice costs a build; not shipping it costs a fix.
+              #
+              # The decision lives in scripts/deploy/already-deployed.mjs so it
+              # can be tested without a runner, a repository or a live site:
+              #   node --test scripts/__tests__/already-deployed.test.mjs
+              VERDICT=$(node scripts/deploy/already-deployed.mjs \
+                --sha "${DEPLOY_TARGET}" \
+                --url https://sierra-estates.net/api/version \
+                --deployment-recorded-success)
+              VERDICT_RC=$?
+              echo "${VERDICT}"
+              if [ "${VERDICT_RC}" -ne 0 ]; then
+                echo "::error::The already-deployed check could not decide (exit ${VERDICT_RC}). Cannot decide is not a skip."
                 echo "proceed=false" >> "$GITHUB_OUTPUT"
-                echo "skip_reason=already-deployed" >> "$GITHUB_OUTPUT"
-                exit 0
+                echo "skip_reason=already-deployed-check-failed" >> "$GITHUB_OUTPUT"
+                exit 1
               fi
-              if [ "${SERVED}" = "${DEPLOY_TARGET}" ]; then
+              if printf '%s\n' "${VERDICT}" | grep -qx 'DECISION=skip'; then
                 echo "::notice::${DEPLOY_TARGET} already has a successful Cloudflare Production deployment and production serves it (per /api/version); nothing to deploy."
                 echo "proceed=false" >> "$GITHUB_OUTPUT"
                 echo "skip_reason=already-deployed" >> "$GITHUB_OUTPUT"
                 exit 0
               fi
-              echo "::notice::A successful deployment is recorded for ${DEPLOY_TARGET}, but production serves ${SERVED} (per /api/version). The record does not describe what is running, so this run deploys ${DEPLOY_TARGET}."
+              echo "::notice::A successful deployment is recorded for ${DEPLOY_TARGET}, but that record does not prove production serves it. Deploying ${DEPLOY_TARGET}."
             fi
           done <<< "$DEPLOYMENT_IDS"
 
