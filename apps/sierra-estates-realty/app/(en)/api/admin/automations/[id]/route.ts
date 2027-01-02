@@ -18,9 +18,17 @@ const automationUpdateSchema = z.object({
 });
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  // Reading a rule shows its trigger, conditions, actions and execution
+  // settings, so it is an admin action like the PUT and DELETE below. Until
+  // 2027-01-02 this handler never looked at the request and answered anyone.
+  const authResult = await verifyAdminRequest(req);
+  if (!authResult.authenticated) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const { id } = await params;
 
   try {
