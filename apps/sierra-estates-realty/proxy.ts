@@ -232,6 +232,31 @@ async function handleProxy(request: NextRequest) {
     return NextResponse.next();
   } catch (error) {
     console.error('[Proxy Boundary Exception]:', error);
+    // A path this proxy gates must not pass because the gate crashed. Not
+    // being able to check a request is not the same as finding it allowed
+    // (RULES.md R71). Until 2027-01-02 this catch answered `next()` for every
+    // request, so one throw anywhere above opened the console, /api/internal
+    // and /api/orchestrate together. Paths the proxy only decorates with CORS
+    // headers keep going, so a fault in a header cannot take the public site
+    // down with it. A path that cannot even be read is refused: which gate
+    // applies to it is unknown.
+    let failedPath: string | null = null;
+    try {
+      failedPath = request.nextUrl.pathname;
+    } catch {
+      failedPath = null;
+    }
+    const isGated =
+      failedPath === null ||
+      failedPath.startsWith('/admin') ||
+      failedPath.startsWith('/api/internal/') ||
+      failedPath.startsWith('/api/orchestrate');
+    if (isGated) {
+      return new NextResponse(JSON.stringify({ error: 'Request could not be checked' }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
     return NextResponse.next();
   }
 }
