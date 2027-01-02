@@ -1309,6 +1309,14 @@
       "note": "off, shadow, or live. Defaults to off; shadow records only; live routes client replies to Hermes."
     },
     {
+      "name": "OPENCLAW_PRIMARY_CONCIERGE",
+      "kind": "variable",
+      "where": [
+        "worker"
+      ],
+      "note": "When true, routes line-2 WhatsApp concierge primary handling to OpenClaw with Leila failover over shared client_memory."
+    },
+    {
       "name": "INVENTORY_KV_NAMESPACE_ID",
       "kind": "variable",
       "where": [

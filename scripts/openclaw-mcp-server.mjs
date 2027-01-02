@@ -326,12 +326,29 @@ async function runTool(name, args = {}) {
           'cp -rf /mnt/c/Users/Sierr/.openclaw/SOUL.md ~/.openclaw/',
           'cp -rf /mnt/c/Users/Sierr/.openclaw/USER.md ~/.openclaw/',
           'cp -rf /mnt/c/Users/Sierr/.openclaw/skills/* ~/.openclaw/skills/',
+          'test -f /mnt/c/Users/Sierr/.openclaw/memory/brain-context.md && cp -f /mnt/c/Users/Sierr/.openclaw/memory/brain-context.md ~/.openclaw/memory/ || true',
           'echo SYNC_COMPLETE',
         ].join(' && ');
         const { stdout } = await execFileAsync('wsl.exe', ['-d', 'PCMClawUbuntu', '--', 'bash', '-lc', cmd], {
           timeout: 30000,
         });
         return { ok: true, pcManagerWslState: wsl.state, output: stdout.trim() };
+      } catch (err) {
+        return { ok: false, error: String(err.message || err) };
+      }
+    }
+
+    case 'openclaw_brain_sync': {
+      const syncScript = path.join(WORKSPACE_ROOT, 'scripts', 'ops', 'sync-openclaw-brain.mjs');
+      if (!fs.existsSync(syncScript)) {
+        return { ok: false, error: 'sync-openclaw-brain.mjs not found' };
+      }
+      try {
+        const { stdout } = await execFileAsync(process.execPath, [syncScript], {
+          cwd: WORKSPACE_ROOT,
+          timeout: 30000,
+        });
+        return JSON.parse(stdout.trim());
       } catch (err) {
         return { ok: false, error: String(err.message || err) };
       }
@@ -416,7 +433,12 @@ const TOOLS = [
   },
   {
     name: 'openclaw_pc_sync',
-    description: 'Sync SOUL.md, USER.md, and all OpenClaw skills from C:\\Users\\Sierr\\.openclaw into PCMClawUbuntu WSL2.',
+    description: 'Sync SOUL.md, USER.md, brain-context.md, and all OpenClaw skills from C:\\Users\\Sierr\\.openclaw into PCMClawUbuntu WSL2.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'openclaw_brain_sync',
+    description: 'Sync the latest BRAIN.md stamp and decisions into OpenClaw local and WSL2 memory so OpenClaw shares the exact same Brain context.',
     inputSchema: { type: 'object', properties: {} },
   },
 ];

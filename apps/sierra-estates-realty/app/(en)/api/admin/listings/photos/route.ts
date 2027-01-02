@@ -161,10 +161,109 @@ export async function POST(req: NextRequest) {
   }
 }
 
+/**
+ * PATCH /api/admin/listings/photos — non-destructive image management.
+ * Supports:
+ *   - action: "set_cover" { code, url }   -> promotes url to photos[0] & img
+ *   - action: "reorder"   { code, urls }  -> reorders existing photo URLs
+ *   - action: "archive"   { code, url }   -> removes url from active photos[] and records it in metadata.archived_photos (never hard-deletes)
+ */
+export async function PATCH(req: NextRequest) {
+  const auth = await verifyPortalRequest(req);
+  if (!auth.authenticated) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const body = (await req.json().catch(() => ({}))) as {
+      code?: unknown;
+      action?: unknown;
+      url?: unknown;
+      urls?: unknown;
+    };
+    const code = typeof body.code === 'string' ? body.code.trim() : '';
+    const action = typeof body.action === 'string' ? body.action.trim().toLowerCase() : '';
+    if (!code || !['set_cover', 'reorder', 'archive'].includes(action)) {
+      return NextResponse.json(
+        { error: 'code and action (set_cover | reorder | archive) are required' },
+        { status: 400 },
+      );
+    }
+
+    const listing = await resolveListing(code);
+    if (!listing) return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
+    if (auth.access === 'partner' && !listingInScope(listing, auth.scope)) {
+      return NextResponse.json(
+        { error: 'Forbidden — unit outside partner portfolio' },
+        { status: 403 },
+      );
+    }
+
+    const current = Array.from(new Set(existingPhotoUrls(listing)));
+    const existingMeta =
+      listing.metadata && typeof listing.metadata === 'object' && !Array.isArray(listing.metadata)
+        ? { ...(listing.metadata as Record<string, unknown>) }
+        : {};
+    const archivedPhotos = Array.isArray(existingMeta.archived_photos)
+      ? existingMeta.archived_photos.filter((u): u is string => typeof u === 'string')
+      : [];
+
+    let nextPhotos = current;
+    if (action === 'set_cover') {
+      const url = typeof body.url === 'string' ? body.url.trim() : '';
+      if (!/^https?:\/\//i.test(url)) {
+        return NextResponse.json({ error: 'Valid http(s) url is required for set_cover' }, { status: 400 });
+      }
+      nextPhotos = [url, ...current.filter((u) => u !== url)];
+    } else if (action === 'reorder') {
+      const urls = Array.isArray(body.urls)
+        ? body.urls.filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u))
+        : [];
+      if (urls.length === 0) {
+        return NextResponse.json({ error: 'Non-empty urls array is required for reorder' }, { status: 400 });
+      }
+      const remaining = current.filter((u) => !urls.includes(u));
+      nextPhotos = Array.from(new Set([...urls, ...remaining]));
+    } else if (action === 'archive') {
+      const url = typeof body.url === 'string' ? body.url.trim() : '';
+      if (!url) {
+        return NextResponse.json({ error: 'url is required for archive' }, { status: 400 });
+      }
+      nextPhotos = current.filter((u) => u !== url);
+      if (!archivedPhotos.includes(url)) archivedPhotos.push(url);
+      existingMeta.archived_photos = archivedPhotos;
+    }
+
+    const now = new Date().toISOString();
+    await updateRecord('listings', String(listing.id), {
+      photos: nextPhotos,
+      images: nextPhotos,
+      img: nextPhotos[0] ?? null,
+      metadata: existingMeta,
+      updatedAt: now,
+    });
+
+    return NextResponse.json({
+      success: true,
+      action,
+      code: String(listing.code || code),
+      photos: nextPhotos,
+      cover: nextPhotos[0] ?? null,
+      archivedCount: archivedPhotos.length,
+    });
+  } catch (err) {
+    logger.error('Error updating listing photos:', err);
+    return NextResponse.json(
+      { error: 'Failed to update listing photos', details: err instanceof Error ? err.message : 'Unknown error' },
+      { status: 500 },
+    );
+  }
+}
+
 /** GET is unused — declared so the route reads as photos-only by intent. */
 export async function GET() {
   return NextResponse.json(
-    { error: 'Use POST with multipart/form-data (file+code) or JSON (code+urls)' },
+    { error: 'Use POST (upload/attach) or PATCH (set_cover | reorder | archive)' },
     { status: 405 }
   );
 }
