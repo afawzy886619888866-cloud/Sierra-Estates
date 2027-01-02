@@ -936,16 +936,20 @@ export default function DashboardView({
             </div>
           </div>
 
-          {/* 1-Click Workbook Direct Downloads */}
+          {/* Workbook export. Until 2027-01-02 three cards here linked to files under /downloads/ that the site does not ship (public/downloads/*.xlsx has been ignored since 2026-11-01); each answered 404, under unit counts typed into the page. The route below builds the workbook from the catalogue when it is asked. */}
           <div className="pt-4 border-t border-slate-800/80">
             <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider font-mono mb-3 flex items-center gap-1.5">
               <span>📥</span>
-              <span>{isAr ? 'تحميل شيتات الإكسيل الرسمية الموحدة' : 'Official Master Excel Downloads (1-Click)'}</span>
+              <span>{isAr ? 'تصدير الشيت الرئيسي' : 'Master Inventory Export'}</span>
             </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <p className="mb-3 text-[11px] text-slate-400">
+              {isAr
+                ? 'يُبنى الملف من الكتالوج عند الطلب. في جلسة أدمن مسجّلة يحمل بيانات تواصل الملاك؛ وبدونها تُستبدل ببيانات تواصل الكونسيرج.'
+                : 'The file is built from the catalogue when it is requested. In a signed-in admin session it carries owner contact details; without one those are replaced with the concierge contact.'}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <a
-                href="/downloads/Sierra_Estates_Consolidated_Master_Inventory_All_Sheets.xlsx"
-                download="Sierra_Estates_Consolidated_Master_Inventory_All_Sheets.xlsx"
+                href="/api/inventory/download?format=xlsx"
                 className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[#211A0D] border border-[#C8961A]/50 hover:bg-[#C8961A]/20 hover:border-[#C8961A] text-left transition-all group cursor-pointer"
               >
                 <div className="w-8 h-8 rounded-lg bg-[#C8961A]/20 flex items-center justify-center text-[#E9C176] shrink-0 group-hover:scale-110 transition-transform">
@@ -953,17 +957,16 @@ export default function DashboardView({
                 </div>
                 <div className="min-w-0">
                   <span className="block text-xs font-bold text-white group-hover:text-[#E9C176] truncate">
-                    Consolidated Master
+                    {isAr ? 'الشيت الرئيسي (.xlsx)' : 'Master inventory (.xlsx)'}
                   </span>
                   <span className="block text-[10px] text-slate-400 font-mono">
-                    All 8 Sheets · 12.4k units
+                    {isAr ? 'كل الوحدات، البيع، الإيجار، كايرو بلازا، وفهرس أسعار محسوب من الصفوف' : 'All units, sale, rent, Cairo Plaza, and a price index computed from the rows'}
                   </span>
                 </div>
               </a>
 
               <a
-                href="/downloads/Sierra_Estates_Rent_Master.xlsx"
-                download="Sierra_Estates_Rent_Master.xlsx"
+                href="/api/inventory/download?format=csv"
                 className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-900/80 border border-emerald-800/50 hover:bg-emerald-950/40 hover:border-emerald-600 text-left transition-all group cursor-pointer"
               >
                 <div className="w-8 h-8 rounded-lg bg-emerald-950/60 flex items-center justify-center text-emerald-400 shrink-0 group-hover:scale-110 transition-transform">
@@ -971,28 +974,10 @@ export default function DashboardView({
                 </div>
                 <div className="min-w-0">
                   <span className="block text-xs font-bold text-white group-hover:text-emerald-400 truncate">
-                    Rent Master
+                    {isAr ? 'كل الوحدات (.csv)' : 'All units (.csv)'}
                   </span>
                   <span className="block text-[10px] text-slate-400 font-mono">
-                    Owners & Brokers · 6,816 units
-                  </span>
-                </div>
-              </a>
-
-              <a
-                href="/downloads/Sierra_Estates_Resale_Master.xlsx"
-                download="Sierra_Estates_Resale_Master.xlsx"
-                className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[var(--bg-e)] border border-[var(--bd)] hover:border-[var(--bd-s)] text-left transition-all group cursor-pointer"
-              >
-                <div className="w-8 h-8 rounded-lg bg-[var(--surf)] flex items-center justify-center text-[var(--gold)] shrink-0 group-hover:scale-110 transition-transform">
-                  <Download className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <span className="block text-xs font-bold text-[var(--tx)] group-hover:text-[var(--gold)] truncate">
-                    Resale Master
-                  </span>
-                  <span className="block text-[10px] text-[var(--tx-m)] font-mono">
-                    Owners & Brokers · 5,532 units
+                    {isAr ? 'ورقة «كل الوحدات» كنص' : 'The all-units sheet as text'}
                   </span>
                 </div>
               </a>
@@ -1478,13 +1463,13 @@ export default function DashboardView({
             <span>↗</span>
           </a>
           <a
-            href="/downloads/sierra-estates-master-inventory.xlsx"
+            href="/api/inventory/download?format=xlsx"
             download
             className="clay-btn-dark px-3.5 py-2 text-xs font-mono gap-1.5"
-            title="Download Excel Workbook (12MB)"
-            aria-label="Download Excel Workbook (12MB)"
+            title={isAr ? 'تصدير الشيت الرئيسي' : 'Export the master inventory workbook'}
+            aria-label={isAr ? 'تصدير الشيت الرئيسي' : 'Export the master inventory workbook'}
           >
-            <span>📥 {isAr ? 'إكسيل (12MB)' : 'Excel (12MB)'}</span>
+            <span>📥 {isAr ? 'إكسيل' : 'Excel'}</span>
           </a>
         </div>
       </div>

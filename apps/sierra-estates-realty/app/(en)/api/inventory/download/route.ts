@@ -5,6 +5,7 @@ import fs from 'fs';
 import snapshot from '@/lib/inventory/snapshot.json';
 import { readSheetJson, readSnapshotJson } from '@/lib/server/inventory-snapshot';
 import { verifyPortalRequest } from '@/lib/server/auth-guard';
+import { buildCompoundIndex } from '@/lib/services/compound-index';
 import { logger } from '@/lib/logger';
 import { hostFileUnavailable } from '@/lib/server/host-files';
 import {
@@ -372,17 +373,11 @@ export async function GET(request: NextRequest) {
     XLSX.utils.book_append_sheet(wb, wsCp, 'Cairo_Plaza_Towers');
   }
 
-  // Tab 5: Market Intelligence & Compound Price Index
-  const compoundStats = [
-    { Compound: 'Mivida (Emaar)', AvgPriceSqmEGP: '115,000', YieldPercentage: '8.5%', PrimaryZones: 'Golden Square / 5th Settlement', Liquidity: 'High' },
-    { Compound: 'Hyde Park New Cairo', AvgPriceSqmEGP: '75,000', YieldPercentage: '7.8%', PrimaryZones: '90th South / Park Avenue', Liquidity: 'Very High' },
-    { Compound: 'Mountain View iCity', AvgPriceSqmEGP: '70,000', YieldPercentage: '8.2%', PrimaryZones: 'New Cairo Club Side', Liquidity: 'High' },
-    { Compound: 'Palm Hills New Cairo', AvgPriceSqmEGP: '125,000', YieldPercentage: '9.0%', PrimaryZones: 'Golden Square Extension', Liquidity: 'Prime Luxury' },
-    { Compound: 'Cairo Plaza Towers', AvgPriceSqmEGP: '145,000', YieldPercentage: '19.5%', PrimaryZones: 'Nile Corniche, Downtown', Liquidity: 'Institutional' },
-    { Compound: 'Villette by SODIC', AvgPriceSqmEGP: '95,000', YieldPercentage: '8.0%', PrimaryZones: 'Golden Square', Liquidity: 'High' },
-    { Compound: 'Uptown Cairo (Emaar)', AvgPriceSqmEGP: '130,000', YieldPercentage: '9.4%', PrimaryZones: 'Mokattam Hills', Liquidity: 'High' },
-    { Compound: 'Madinaty & Rehab', AvgPriceSqmEGP: '50,000', YieldPercentage: '7.2%', PrimaryZones: 'East Cairo Gated', Liquidity: 'Maximum Resale' },
-  ];
+  // Tab 5: the price index, computed from the rows above. Until 2027-01-02 this
+  // sheet held eight rows typed into this file, with a price per square metre
+  // and a yield nothing measured; they also disagreed with the hand-typed table
+  // behind the admin's heatmap. A cell is empty where no row supports a figure.
+  const compoundStats = buildCompoundIndex(tableRows);
   const wsIndex = XLSX.utils.json_to_sheet(compoundStats);
   XLSX.utils.book_append_sheet(wb, wsIndex, 'Compound_Price_Index');
 
