@@ -179,11 +179,16 @@ jobs:
           shopt -s nullglob
           station=(apps/agents/whatsapp-multi-session/__tests__/*.node.mjs)
           runner=(workflows/__tests__/*.test.js workflows/__tests__/*.test.mjs)
-          if [ ${#station[@]} -eq 0 ] || [ ${#runner[@]} -eq 0 ]; then
+          # 2027-01-02: the deploy gate's skip-or-ship decision is now a script
+          # (scripts/deploy/already-deployed.mjs) so the case that was wrong -
+          # a successful deployment record plus a site that will not answer -
+          # can be tested without a runner, a repository or a live site.
+          deploy=(scripts/__tests__/*.test.mjs)
+          if [ ${#station[@]} -eq 0 ] || [ ${#runner[@]} -eq 0 ] || [ ${#deploy[@]} -eq 0 ]; then
             echo "::error::a node:test suite directory is empty - the globs no longer match any file"
             exit 1
           fi
-          node --test "${station[@]}" "${runner[@]}"
+          node --test "${station[@]}" "${runner[@]}" "${deploy[@]}"
 
       - name: CSS modules purity check
         # 2026-11-12: CartographicMap.module.css shipped selectors like

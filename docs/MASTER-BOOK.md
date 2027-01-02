@@ -26,7 +26,7 @@
 
 **مفيش standby:** الاتنين كانوا الخانتين المجانية، والـbackup بقى هو نفسه البرودكشن. الاستعادة اتجربت ونجحت (٢٠ جدول، ٤٤٬٥٤٨ صف) بس مفيش مكان نرجّع فيه.
 
-**الشيت:** الماستر الحالي اسمه King Master (`1WCoNs95…`)، تاب `Master_Inventory` بـ٢٧ عمود و٥٬٨٣٠ صف. اللي بيكتب في الداتابيز هو `inventory-sync.yml` كل يوم ٠٣:٢٠ UTC. الشيت القديم اسمه Old Archive، لسه فيه حاجات بتقرأ منه، ومحدش بيكتب فيه من ٢٣ ديسمبر.
+**الشيت:** الماستر الحالي اسمه King Master (`1WCoNs95…`)، تاب `Master_Inventory` بـ٣٤ عمود و٨٬٠١٨ صف. اللي بيكتب في الداتابيز هو `inventory-sync.yml` كل يوم ٠٣:٢٠ UTC. الشيت القديم اسمه Old Archive، لسه فيه حاجات بتقرأ منه، ومحدش بيكتب فيه من ٢٣ ديسمبر.
 
 **الواتساب:** الجيت واي شغال على جهازه (PM2، بورت ٢٧٨٥) والرسايل بتستنى موافقة في `whatsapp_queue` قبل ما تخرج. النهاردة الجيت واي مش موصول (الصحة بتقول 530).
 
@@ -87,7 +87,7 @@ Measured on 24 December 2026:
 | --- | --- | --- |
 | Active property records | 29,439 | `/api/health` on the live site, `activeProperties` |
 | Rows the public inventory read actually serves | 14,604 publishable, of which 168 were price-gated | R33 in `RULES.md`, measured 22 December |
-| Units in the master workbook | 5,830 rows in `Master_Inventory` (header + 5,829) | Live read of the sheet, 24 December |
+| Units in the master workbook | 8,018 rows in `Master_Inventory` (header + 8,017) | Live read of the sheet, 2 January 2027 |
 | Published units quoted to the owner in the strategy doc | 15,215 units in 62 compounds | `docs/COMPANY.md`, 18 December, owner-stated |
 | Commission pool the plan is drawn against | 4 to 15 billion EGP a year in New Cairo; target 60 million EGP a year | `docs/COMPANY.md`, from `docs/sierra-strategy.md` |
 
@@ -196,13 +196,13 @@ There are also about 25 more for specific jobs (photo audit, unit export, Sunday
 
 **What it is.** A workbook the team reads and edits by hand, and the inventory pipeline reads once a day. It is a mirror, not a source of truth.
 
-**Which one.** **`King Master`**, id `1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY`, converted from the uploaded `16-11-2026.xlsx` on 16 December. The `Master_Inventory` tab (gid `1734301610`) has 27 columns and **5,830 rows** (header plus 5,829 units), verified by a live read on 24 December.
+**Which one.** **`King Master`**, id `1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY`, converted from the uploaded `16-11-2026.xlsx` on 16 December. The `Master_Inventory` tab (gid `1734301610`) has 34 columns (`A:AH`) and **8,018 rows** (header plus 8,017 units), verified by a live read on 2 January 2027.
 
-**What it holds.** 28 tabs. The ones that carry weight:
+**What it holds.** 37 tabs. The ones that carry weight:
 
 | Tab | Rows (live, 24 Dec) | What it is |
 | --- | --- | --- |
-| `Master_Inventory` | 5,830 | The canonical workbook view of every unit |
+| `Master_Inventory` | 8,018 (2 Jan) | The canonical workbook view of every unit |
 | `WA_Resale` | 9,000+ (read capped at 9,000) | Units harvested from WhatsApp, resale |
 | `WA_Rent` | 6,135 | Units harvested from WhatsApp, rent |
 | `Client_Requests` | 2,246 | What clients asked for |
@@ -217,7 +217,7 @@ There are also about 25 more for specific jobs (photo audit, unit export, Sunday
 - **A bound Apps Script** (`apps-script/master-sheet-sync.gs`) exists as a port of the same mapping, verified against it on 399 rows across 29 fields with no differences. It is **not enabled**, on purpose: two writers of the same rows is one too many. Its trigger stays off while `inventory-sync` is the writer.
 - **Daily verified backups** appear as separate spreadsheets named `King Master - verified backup YYYY-MM-DD`; copies for 22, 23 and 24 December exist.
 
-**The old sheet.** `Old Archive`, id `1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk`. Same structure, 24 tabs, no new tabs. Its last modification was 23 December 23:21 UTC with no rows added or removed, and five quiet hours were re-checked on 24 December. It is still read by `INVENTORY_SHEET_ID` (the published-CSV inventory map), by `WF_SHEET_WRITE_URL` (the web app bound to the old workbook, whose secret nobody here can read), and by several `workflows/` scripts and `sierra_master.py`.
+**The old sheet.** `Old Archive`, id `1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk`. 27 tabs. Its `Master_Inventory` carries 27 columns, the same 27 that begin King Master's 34 and in the same order, and 5,830 rows (header + 5,829), unchanged since 23 December. Its last modification was 23 December 23:21 UTC with no rows added or removed, and five quiet hours were re-checked on 24 December. It is still read by `INVENTORY_SHEET_ID` (the published-CSV inventory map), by `WF_SHEET_WRITE_URL` (the web app bound to the old workbook, whose secret nobody here can read), and by several `workflows/` scripts and `sierra_master.py`.
 
 **What breaks if the sheet stops.** The team loses its working view, and the daily ingest stops bringing in rows the team added. The public site keeps working, because it reads Supabase.
 
@@ -390,7 +390,7 @@ The free-tier lesson is written into the code: Gemini was quota-exhausted on 17 
 
 | Credential | What it can do | What it cannot | Environment variable and where it is set |
 | --- | --- | --- | --- |
-| Property Finder API credentials (two sets, Atlas and Enterprise) | OAuth2 to Property Finder: publish listings, pull leads | The account is metered in credits, and the decision on the remaining 2,444 is the owner's | `PROPERTY_FINDER_API_KEY`, `PROPERTY_FINDER_API_SECRET`, `PF_WEBHOOK_SECRET` |
+| Property Finder API credentials (two sets, Atlas and Enterprise) | OAuth2 to Property Finder: publish listings, pull leads | The account is metered in credits and the balance moves: last measured 2026-12-30 00:04 at 0, after 70 expired. The decision on the plan is the owner's | `PROPERTY_FINDER_API_KEY`, `PROPERTY_FINDER_API_SECRET`, `PF_WEBHOOK_SECRET` |
 | Mail credentials: Zoho, Resend, Brevo, and a Resend key for Gmail send-as | Send and receive as the business addresses | | `RESEND_API_KEY`, SMTP settings; the Worker's `EMAIL` binding is keyless |
 | Console sign-in and session secret | Sign in to the console and sign its cookie | | `ADMIN_PASSWORD` / `ADMIN_PASSCODE`, `SESSION_SECRET` (production refuses to sign without it), `ADMIN_API_KEY` |
 | Hermes follow-up token | Pull approved follow-up rows and report back | Empty serves nothing | `HERMES_FOLLOWUP_TOKEN`, Worker secret |
@@ -584,7 +584,7 @@ Not projects, decisions. Each is one question with a price attached.
 | Decision | What it costs | Why it cannot wait forever |
 | --- | --- | --- |
 | Supabase Pro, or pause the dead project for a drill | 25 USD a month, or a pause window | There is no standby today. One bad day on `tyubilswpgmyjiaiyogh` and there is nothing to switch to. |
-| The 2,444 Property Finder credits | Depends on the plan | Listings and leads both stop when they run out |
+| The Property Finder credit balance | Depends on the plan | Listings and leads both stop when they run out. Last measured 2026-12-30 00:04: 0 credits, after 70 expired while 93 listings were renewed in the final seven minutes of the cycle. The balance moves with every relist, so read it from the portal before quoting it: relisting a taken-down listing spends credits, editing a live one does not |
 | Turn the queue executor on | Free; it uses Workers AI | 44 ready items sat unclaimed for twelve hours on 22 December |
 | The 195 leads with no owner | Staff time | 88 of them are a month old and never contacted |
 | Archive the old sheet now, or wait | Nothing, if archived | It is the last blocker on closing the old project cleanly |

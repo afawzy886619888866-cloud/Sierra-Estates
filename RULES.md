@@ -1137,7 +1137,17 @@ Found stated twice, and which version was kept:
 - **Fix.** The client switch is fixed at the writer (`public-page-map.ts` now carries the field the gate reads), and the rebuild is part of the change, not a follow-up. The other four were fixed when they were found.
 - **Check.** None that fails on the general shape; the specific instances are held by their own tests. The direction to reach for when adding the next one: ask what the rule answers when the field is missing, and make that answer the closed one.
 
+<<<<<<< HEAD
 >>>>>>> 176b4246fce8220113992bd8c17e9678a7663b77
+=======
+### R72 - A listing prints when it went live, on the card as well as the page
+
+- **Rule.** A listing a visitor can see carries the date it went live (`published_at`) and, when a person has confirmed it since, the date it was last checked (`reconfirmed_at`). The card and the unit page both print them, and both print them through `listingDateLabels` in `lib/inventory/freshness.ts`: one wording, one format, one locale per language. Price, area and beds without an age is how a buyer learns to distrust the whole page.
+- **Failure.** The owner asked for this on 2026-12-24 ("تاريخ على كل إعلان"). On 2026-12-25 the unit page printed "Listed 11 Dec 2026" / "أُضيفت ١١ ديسمبر ٢٠٢٦" and the card on /properties printed nothing. Measured in a browser on 2027-01-02: the card had no date in either language, and the data was already on the props the page receives (`listedAt`, `reconfirmedAt`), so it was a rendering gap, not a data gap. A buyer cannot tell a unit put up last week from one put up in September until they open it, which is exactly the stale-ad impression the 30-day rule exists to remove.
+- **Fix.** `PropertiesView.tsx` calls `listingDateLabels({ publishedAt: unit.listedAt, reconfirmedAt: unit.reconfirmedAt }, lang)` and prints the result below the specs, above the code and the Details link. The checked date appears only when a person actually confirmed the unit; no data, no query, no new field.
+- **Check.** `scripts/guards/r72-listing-date-on-card.mjs`: the card imports the helper, passes both dates, renders the line, and formats no date of its own, and the helper still exports the wording.
+
+>>>>>>> cc9fae5e292366aca846f090a1d2477d87482b7d
 ### Numbering
 >>>>>>> 6b0b76619699634f0da8862d4adba16b28779307
 

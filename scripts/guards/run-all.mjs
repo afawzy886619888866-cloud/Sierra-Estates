@@ -43,8 +43,11 @@ import * as r54 from './r54-column-contract.mjs';
 import * as r56 from './r56-no-session-material.mjs';
 import * as r57 from './r57-push-helper-blocklist.mjs';
 import * as r59 from './r59-language-route-links.mjs';
+import * as r58 from './r58-harvester-writes-outside-public.mjs';
+import * as r68 from './r68-metered-balance-carries-its-date.mjs';
+import * as r72 from './r72-listing-date-on-card.mjs';
 
-const GUARDS = [r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12, r13, r14, r16, r17, r19, r20, r30, r31, r32, r33, r34, r35, r36, r38, r39, r43, r44, r46, r50, r51, r52, r53, r54, r56, r57, r59];
+const GUARDS = [r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12, r13, r14, r16, r17, r19, r20, r30, r31, r32, r33, r34, r35, r36, r38, r39, r43, r44, r46, r50, r51, r52, r53, r54, r56, r57, r58, r59, r68, r72];
 const filter = process.argv[2];
 let failed = 0;
 

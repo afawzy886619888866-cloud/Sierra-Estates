@@ -75,6 +75,18 @@ const req = (path: string, body?: unknown, method?: string) =>
 /* ─── /api/closer/contract ──────────────────────────────────────────────── */
 
 describe('/api/closer/contract — SPA terms must be explicit', () => {
+  // Rendering a contract from supplied terms is an admin action since
+  // 2027-01-02; these cases speak as an admin.
+  beforeEach(() => {
+    verifyAdminRequestMock.mockResolvedValue({ authenticated: true, uid: 'admin-1', role: 'admin' });
+  });
+
+  it('refuses an unauthenticated caller before reading the terms', async () => {
+    verifyAdminRequestMock.mockResolvedValue({ authenticated: false });
+    const res = await closerContractPOST(req('/api/closer/contract', {}));
+    expect(res.status).toBe(401);
+  });
+
   it('refuses an empty body instead of inventing a full deal', async () => {
     const res = await closerContractPOST(req('/api/closer/contract', {}));
     expect(res.status).toBe(400);

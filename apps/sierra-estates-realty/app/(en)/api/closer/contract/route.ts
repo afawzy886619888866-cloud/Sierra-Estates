@@ -331,6 +331,14 @@ export async function GET(req: NextRequest) {
 /* ───────────────────── POST: explicit terms only ───────────────────────── */
 
 export async function POST(req: NextRequest) {
+  // AN ADMIN ACTION, LIKE THE GET (2027-01-02). This renders a sale contract
+  // under the project's name from terms the caller supplies. The GET beside it
+  // was guarded and this was not, so anyone could have a "Sierra Estates"
+  // contract rendered on the project's own domain. No page calls this
+  // handler: the admin opens the GET with a deal id.
+  const auth = await verifyAdminRequest(req);
+  if (!auth.authenticated) return unauthorizedResponse();
+
   try {
     const body = await req.json().catch(() => ({}));
 

@@ -9,8 +9,11 @@ native Google Sheet, converted from the uploaded `.xlsx` Ahmed shared:
 - Previous master: `1g9GIcCM0slC5QplgzatZRxU46O_N4CR2jgDp9DeMYZk`
 - Source file, untouched: the uploaded `16-11-2026.xlsx`
 
-Both workbooks carry the same 27 `Master_Inventory` columns in the same order, and the
-converted sheet holds the same rows: 5,830 non-empty rows (header + 5,829 units).
+The converted sheet now carries 34 `Master_Inventory` columns: the old archive's 27 in the
+same order, plus `Drive Media Folder Link`, `Drive Media Status`, `Assigned_To`,
+`Outreach_Status`, `Next_Followup_Date`, `Creative_Status` and `Social_Status`. It holds
+8,018 non-empty rows (header + 8,017 units) as read on 2 January 2027; the old archive is
+frozen at 5,830 rows (header + 5,829).
 
 ## One writer, one table
 
