@@ -164,6 +164,27 @@ jobs:
       - name: Root vitest suite (workflows, contracts, hygiene, memory)
         run: pnpm test:root
 
+      - name: node:test suites (WhatsApp station gateway, workflows runner)
+        # 2027-01-02: two dependency-free node:test suites had no runner at all.
+        # apps/agents/whatsapp-multi-session/__tests__/*.node.mjs is the test
+        # suite of the gateway every owner message leaves through, and
+        # workflows/__tests__/*.{test.js,test.mjs} sits outside the root
+        # vitest globs (which match *.test.ts only). One of them - "the
+        # Dockerfile copies every script runner.js references" - had been red
+        # on main with nothing to notice. By glob, so a new file in either
+        # directory starts running without a second edit to this workflow;
+        # inside this job so a red one blocks the merge like every other step.
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          station=(apps/agents/whatsapp-multi-session/__tests__/*.node.mjs)
+          runner=(workflows/__tests__/*.test.js workflows/__tests__/*.test.mjs)
+          if [ ${#station[@]} -eq 0 ] || [ ${#runner[@]} -eq 0 ]; then
+            echo "::error::a node:test suite directory is empty - the globs no longer match any file"
+            exit 1
+          fi
+          node --test "${station[@]}" "${runner[@]}"
+
       - name: CSS modules purity check
         # 2026-11-12: CartographicMap.module.css shipped selectors like
         # `:global(.leaflet-container) svg` — global group + bare element,

@@ -1,0 +1,611 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   /admin/apps — Sculpted Clay Applications Hub
+   Reads exclusively from design/tokens.css (--clay-*) so Light Clay and Dark
+   Clay stay 100% consistent with ConsoleShell.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.ac-wrap {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: var(--clay-text);
+  font-family: var(--clay-font-ui);
+}
+
+/* ── Header Banner ─────────────────────────────────────────────────────── */
+.ac-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 20px 24px;
+  border-radius: var(--clay-r-panel, 20px);
+  background: var(--clay-surface);
+  border: 1px solid var(--clay-line);
+  box-shadow: var(--clay-shadow-raised);
+}
+
+.ac-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ac-hero-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--clay-text);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ac-hero-title span {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--clay-gold);
+}
+
+.ac-hero-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--clay-text-muted);
+  line-height: 1.5;
+}
+
+.ac-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ac-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--clay-line);
+  background: var(--clay-bg);
+  color: var(--clay-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: var(--clay-shadow-raised);
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  white-space: nowrap;
+}
+
+.ac-btn:hover:not(:disabled) {
+  border-color: var(--clay-accent);
+  color: var(--clay-accent);
+}
+
+.ac-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.ac-btn-primary {
+  background: var(--clay-accent);
+  border-color: var(--clay-accent);
+  color: #ffffff;
+}
+
+.ac-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  color: #ffffff;
+}
+
+.ac-btn-success {
+  background: var(--clay-green-soft);
+  border-color: transparent;
+  color: var(--clay-green);
+}
+
+.ac-btn-success:hover:not(:disabled) {
+  border-color: var(--clay-green);
+  color: var(--clay-green);
+}
+
+.ac-stamp {
+  font-size: 11.5px;
+  color: var(--clay-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 4 KPI Tiles ───────────────────────────────────────────────────────── */
+.ac-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ac-kpi {
+  padding: 18px 20px;
+  border-radius: var(--clay-r-card, 16px);
+  background: var(--clay-surface);
+  border: 1px solid var(--clay-line);
+  box-shadow: var(--clay-shadow-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ac-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ac-kpi-label {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ac-kpi-label strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--clay-text-muted);
+}
+
+.ac-kpi-label span {
+  font-size: 10.5px;
+  color: var(--clay-text-faint);
+}
+
+.ac-kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--clay-inset);
+  color: var(--clay-accent);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ac-kpi-val {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--clay-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.ac-kpi-val small {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--clay-text-faint);
+}
+
+.ac-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--clay-inset);
+  box-shadow: var(--clay-shadow-pressed);
+  overflow: hidden;
+}
+
+.ac-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.ac-bar-fill.is-ok { background: var(--clay-green); }
+.ac-bar-fill.is-warn { background: var(--clay-amber); }
+.ac-bar-fill.is-bad { background: var(--clay-red); }
+.ac-bar-fill.is-accent { background: var(--clay-accent); }
+
+/* ── Status Chips ──────────────────────────────────────────────────────── */
+.ac-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--clay-inset);
+  color: var(--clay-text-muted);
+  border: 1px solid var(--clay-hair);
+  white-space: nowrap;
+}
+
+.ac-chip.is-ok {
+  background: var(--clay-green-soft);
+  color: var(--clay-green);
+  border-color: transparent;
+}
+
+.ac-chip.is-warn {
+  background: var(--clay-amber-soft);
+  color: var(--clay-amber);
+  border-color: transparent;
+}
+
+.ac-chip.is-bad {
+  background: var(--clay-red-soft);
+  color: var(--clay-red);
+  border-color: transparent;
+}
+
+.ac-chip.is-gold {
+  background: var(--clay-gold-soft);
+  color: var(--clay-gold);
+  border-color: transparent;
+}
+
+.ac-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* ── Section Panels ────────────────────────────────────────────────────── */
+.ac-panel {
+  border-radius: var(--clay-r-panel, 20px);
+  background: var(--clay-surface);
+  border: 1px solid var(--clay-line);
+  box-shadow: var(--clay-shadow-raised);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ac-panel-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--clay-hair);
+}
+
+.ac-panel-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ac-panel-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--clay-text);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ac-panel-title span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--clay-text-faint);
+}
+
+/* ── Local Runtime Grid ────────────────────────────────────────────────── */
+.ac-local-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 280px;
+  gap: 14px;
+}
+
+.ac-service-card {
+  padding: 18px;
+  border-radius: var(--clay-r-card, 16px);
+  background: var(--clay-bg);
+  border: 1px solid var(--clay-hair);
+  box-shadow: var(--clay-shadow-pressed);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ac-service-hd {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ac-service-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--clay-text);
+}
+
+.ac-service-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--clay-text-muted);
+  line-height: 1.55;
+}
+
+.ac-kv {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  font-size: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--clay-surface);
+  border: 1px solid var(--clay-hair);
+}
+
+.ac-kv dt {
+  color: var(--clay-text-faint);
+  font-weight: 500;
+}
+
+.ac-kv dd {
+  margin: 0;
+  color: var(--clay-text);
+  font-family: var(--clay-font-mono);
+  font-size: 11.5px;
+  text-align: end;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ac-service-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.ac-qr-card {
+  padding: 18px;
+  border-radius: var(--clay-r-card, 16px);
+  background: var(--clay-bg);
+  border: 1px solid var(--clay-hair);
+  box-shadow: var(--clay-shadow-pressed);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.ac-qr-box {
+  width: 120px;
+  height: 120px;
+  border-radius: 14px;
+  background: var(--clay-surface);
+  border: 1px solid var(--clay-line);
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  overflow: hidden;
+}
+
+.ac-qr-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ac-qr-empty {
+  font-size: 11px;
+  color: var(--clay-text-faint);
+  line-height: 1.4;
+}
+
+/* ── Cloud Apps Controls & Grid ────────────────────────────────────────── */
+.ac-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ac-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ac-tab {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--clay-line);
+  background: var(--clay-bg);
+  color: var(--clay-text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.ac-tab:hover {
+  color: var(--clay-text);
+  border-color: var(--clay-accent);
+}
+
+.ac-tab.is-active {
+  background: var(--clay-accent);
+  border-color: var(--clay-accent);
+  color: #ffffff;
+}
+
+.ac-search-well {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--clay-inset);
+  border: 1px solid var(--clay-line);
+  box-shadow: var(--clay-shadow-pressed);
+  min-width: 240px;
+}
+
+.ac-search-well:focus-within {
+  border-color: var(--clay-accent);
+  background: var(--clay-surface-2);
+}
+
+.ac-search-well input {
+  border: none;
+  background: transparent;
+  color: var(--clay-text);
+  font-family: inherit;
+  font-size: 12.5px;
+  outline: none;
+  width: 100%;
+}
+
+.ac-search-well input::placeholder {
+  color: var(--clay-text-faint);
+}
+
+.ac-apps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+.ac-app-card {
+  padding: 18px;
+  border-radius: var(--clay-r-card, 16px);
+  background: var(--clay-bg);
+  border: 1px solid var(--clay-hair);
+  box-shadow: var(--clay-shadow-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.ac-app-card:hover {
+  border-color: var(--clay-line);
+  transform: translateY(-1px);
+}
+
+.ac-app-hd {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ac-app-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ac-app-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--clay-text);
+  line-height: 1.3;
+}
+
+.ac-app-title-sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--clay-text-faint);
+  line-height: 1.3;
+}
+
+.ac-app-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--clay-text-muted);
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ac-app-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ac-app-foot {
+  margin-top: auto;
+  padding-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ac-empty {
+  padding: 36px 16px;
+  text-align: center;
+  color: var(--clay-text-muted);
+  font-size: 13px;
+}
+
+/* ── Loading Skeleton ──────────────────────────────────────────────────── */
+.ac-loading {
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--clay-text-muted);
+  font-size: 13px;
+  font-family: var(--clay-font-ui);
+}
+
+/* ── Responsive ────────────────────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .ac-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ac-local-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .ac-wrap {
+    padding: 14px 12px 32px;
+  }
+  .ac-kpis {
+    grid-template-columns: 1fr;
+  }
+  .ac-search-well {
+    width: 100%;
+    min-width: 0;
+  }
+}

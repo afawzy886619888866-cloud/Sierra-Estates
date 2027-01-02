@@ -142,6 +142,16 @@ export class MemoryService {
   /**
    * Unified "One Big Brain" writer: enforces secret/control-char safety,
    * publishes onto SharedMemoryBus, and upserts into Supabase `unified_memory`.
+   *
+   * `ok` answers for the durable write only: it is true once the row is in
+   * `unified_memory`, and false when that write failed or no database client
+   * is configured - a copy in the per-isolate bus is not a remembered fact
+   * (RULES.md R3, R71). `storedIn` says what was written anyway.
+   *
+   * Before 2027-01-01 this answered `ok: storedIn.length > 0` when the upsert
+   * failed, so every failed durable write read as a success whenever the bus
+   * write had worked - including a whole writer camp failing on every call
+   * against the other `unified_memory` shape.
    */
   static async rememberUnified(input: UnifiedRememberInput): Promise<{
     ok: boolean;
@@ -175,42 +185,56 @@ export class MemoryService {
       console.warn('[MemoryService] Unified SharedMemoryBus write warning:', smErr);
     }
 
-    const sb = this.safeSupabaseAdmin();
-    if (sb) {
+    // A durable write that failed takes the value this call just put on the bus
+    // back off it, so the cache never holds a fact that is not in the database.
+    const unpersisted = async (): Promise<void> => {
+      if (!storedIn.includes('sharedMemory')) return;
       try {
-        const nowIso = new Date().toISOString();
-        const expiresAt = input.ttlSeconds
-          ? new Date(Date.now() + input.ttlSeconds * 1000).toISOString()
-          : null;
-        const { error } = await sb.from('unified_memory').upsert(
-          {
-            id,
-            agent_id: input.agentId,
-            session_id: input.sessionId ?? null,
-            category: input.category,
-            key: input.key,
-            value: input.value,
-            source: input.source ?? input.agentId,
-            ttl_seconds: input.ttlSeconds ?? null,
-            expires_at: expiresAt,
-            updated_at: nowIso,
-          },
-          { onConflict: 'id' },
-        );
-        if (error) {
-          return { ok: storedIn.length > 0, id, storedIn, error: error.message };
-        }
-        storedIn.push('supabase:unified_memory');
-      } catch (dbErr) {
-        return {
-          ok: storedIn.length > 0,
-          id,
-          storedIn,
-          error: dbErr instanceof Error ? dbErr.message : 'supabase_write_failed',
-        };
+        await sharedMemory.delete(id);
+      } catch (evictErr) {
+        console.warn('[MemoryService] Unified SharedMemoryBus evict warning:', evictErr);
       }
-    }
+      storedIn.splice(storedIn.indexOf('sharedMemory'), 1);
+    };
 
+    const sb = this.safeSupabaseAdmin();
+    if (!sb) {
+      return { ok: false, id, storedIn, error: 'unified_memory_unavailable' };
+    }
+    try {
+      const nowIso = new Date().toISOString();
+      const expiresAt = input.ttlSeconds
+        ? new Date(Date.now() + input.ttlSeconds * 1000).toISOString()
+        : null;
+      const { error } = await sb.from('unified_memory').upsert(
+        {
+          id,
+          agent_id: input.agentId,
+          session_id: input.sessionId ?? null,
+          category: input.category,
+          key: input.key,
+          value: input.value,
+          source: input.source ?? input.agentId,
+          ttl_seconds: input.ttlSeconds ?? null,
+          expires_at: expiresAt,
+          updated_at: nowIso,
+        },
+        { onConflict: 'id' },
+      );
+      if (error) {
+        await unpersisted();
+        return { ok: false, id, storedIn, error: error.message };
+      }
+    } catch (dbErr) {
+      await unpersisted();
+      return {
+        ok: false,
+        id,
+        storedIn,
+        error: dbErr instanceof Error ? dbErr.message : 'unified_memory_write_failed',
+      };
+    }
+    storedIn.push('supabase:unified_memory');
     return { ok: true, id, storedIn };
   }
 

@@ -1,11 +1,24 @@
+/**
+ * A REFERENCE TABLE, NOT A MEASUREMENT (2027-01-02)
+ *
+ * Every figure below was entered by hand. No job, feed or query in this
+ * repository produces or updates any of them, and none carries a date on which
+ * it was true. `activeInventoryCount` is a figure from the same table; it is
+ * not a count of this project's units in the compound. Until 2027-01-02 the
+ * admin's heatmap presented all of it as "2026 Live Benchmarks" (RULES.md R29).
+ *
+ * A measured column replaces its figure here on the day something measures it.
+ */
 export interface CompoundHeatmapMetric {
   id: string;
   name: string;
   nameAr: string;
   zone: string;
   zoneAr: string;
+  /** Reference figure, entered by hand. Not a market reading. */
   avgPricePerSqm: number;
-  rentalCapRate: number; // e.g. 11.4%
+  /** Reference figure, entered by hand. Not a market reading. */
+  rentalCapRate: number;
   fiveYearAppreciation: number; // e.g. 95%
   liquidityScore: number; // 1-10
   activeInventoryCount: number;

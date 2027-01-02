@@ -105,8 +105,13 @@ export async function POST(req: NextRequest) {
 
   // Admin/Broker quick-add drawer calls with staff credentials → the listing
   // lands verified + PUBLISHABLE instead of the public REVIEW_REQUIRED queue.
+  // Credentials are the whole decision. `submitterRole` in the body is what
+  // the submitter says about themselves, and the public form offers
+  // 'Internal Agent' to every visitor, so reading it here let anyone skip the
+  // review queue by choosing one option (2027-01-02). The declared role still
+  // travels with the listing; a reviewer sees it in the queue.
   const auth = await verifyInventoryAgentOrAdmin(req).catch(() => ({ authenticated: false as const }));
-  const isInternal = auth.authenticated || parsed.data.submitterRole === 'Internal Agent';
+  const isInternal = auth.authenticated;
 
   // The person who filled the form waits only for the row and its photos. The
   // sheet appends, the KPI scoring and the Telegram alert run after the reply

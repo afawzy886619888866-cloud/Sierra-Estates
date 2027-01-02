@@ -74,12 +74,13 @@ export function HeatmapView() {
           <div>
             <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
               New Cairo Investment Yield & Capital Heatmap
-              <span className="text-xs bg-emerald-500/20 text-emerald-300 font-mono px-2 py-0.5 rounded-full border border-emerald-500/30">
-                2026 Live Benchmarks
+              <span className="text-xs bg-slate-500/20 text-slate-300 font-mono px-2 py-0.5 rounded-full border border-slate-500/30">
+                Reference table · not measured
               </span>
             </h1>
             <p className="text-slate-400 text-sm">
-              Real-time rental Cap Rates, price per square meter, and 5-year capital appreciation models across top New Cairo developments.
+              Rental cap rates, price per square meter and five-year appreciation for New Cairo compounds, as entered by hand in a reference table.
+              Nothing in this project measures them: orientation, not market data. / أرقام مرجعية مُدخلة يدويًا، وليست قياسًا من المشروع.
             </p>
           </div>
         </div>
@@ -87,13 +88,13 @@ export function HeatmapView() {
         {/* Global Key Stats */}
         <div className="flex items-center gap-3">
           <div className="px-4 py-2 bg-slate-950/60 rounded-xl border border-slate-800 text-right">
-            <div className="text-[11px] text-slate-400">Average Cap Rate</div>
+            <div className="text-[11px] text-slate-400">Average Cap Rate (reference)</div>
             <div className="text-lg font-bold text-emerald-400">
               {marketStats.avgCapRate === null ? <NotAvailable /> : `${marketStats.avgCapRate}% p.a.`}
             </div>
           </div>
           <div className="px-4 py-2 bg-slate-950/60 rounded-xl border border-slate-800 text-right">
-            <div className="text-[11px] text-slate-400">Market Avg / m²</div>
+            <div className="text-[11px] text-slate-400">Reference Avg / m²</div>
             <div className="text-lg font-bold text-amber-400">
               {marketStats.avgPricePerSqm === null ? <NotAvailable /> : `${marketStats.avgPricePerSqm.toLocaleString('en-US')} EGP`}
             </div>
@@ -185,7 +186,7 @@ export function HeatmapView() {
                 </div>
 
                 <div className="mt-3 flex justify-between items-center text-[11px] text-slate-400">
-                  <span>{c.activeInventoryCount} Active Units</span>
+                  <span>{c.activeInventoryCount} Units (reference)</span>
                   <span className="text-emerald-400 font-semibold flex items-center gap-1">
                     {c.recommendation}
                     <ChevronRight className="w-3.5 h-3.5" />
