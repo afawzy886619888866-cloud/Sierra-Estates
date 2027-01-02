@@ -1,0 +1,72 @@
+name: PR run guard
+
+# An open pull request whose head started no CI at all.
+#
+# WHY (2027-01-02): a push to an open pull request created no workflow run. The
+# head carried one check - the Supabase preview app's skipped one - and nothing
+# said a run was missing, so the pull request looked quiet rather than broken
+# and the lane had to close and reopen it to get CI. "No failing check" reads
+# as "fine" to every gate that decides a merge, which makes a head nobody
+# tested the most dangerous state a pull request can be in.
+#
+# This sweeps every open pull request and publishes a check run on each head:
+# green when a workflow run exists for it, red when it does not. A scheduled
+# job that only went red in the Actions tab would be invisible to the person
+# watching the pull request, so the verdict lands where they are looking.
+#
+# A head younger than the grace window is left alone: GitHub attaches a run a
+# few seconds after a push, and a guard with no grace is red on every push.
+
+on:
+  schedule:
+    # Every 20 minutes. Frequent enough that a stuck head is found while the
+    # lane is still working, rare enough not to fill the checks list.
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'One pull request number (blank = every open pull request)'
+        required: false
+      grace_minutes:
+        description: 'How old a head must be before a missing run is a failure'
+        required: false
+        default: '10'
+
+permissions:
+  contents: read
+  actions: read # to ask whether a workflow run exists for a head
+  checks: write # to publish the verdict on the pull request
+  pull-requests: read
+
+concurrency:
+  group: pr-run-guard
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: Every open PR head has a workflow run
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the guard
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            /.github/scripts/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Sweep open pull requests
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          ARGS=()
+          if [ -n "${{ inputs.pr }}" ]; then ARGS+=(--pr "${{ inputs.pr }}"); fi
+          if [ -n "${{ inputs.grace_minutes }}" ]; then ARGS+=(--grace-minutes "${{ inputs.grace_minutes }}"); fi
+          node .github/scripts/pr-run-guard.cjs "${ARGS[@]}"
