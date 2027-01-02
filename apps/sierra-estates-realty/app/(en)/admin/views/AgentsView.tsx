@@ -28,8 +28,11 @@ export interface AgentData {
   // UNKNOWN: no heartbeat has arrived for this agent. It is a roster line, not a live agent.
   status: 'ONLINE' | 'RUNNING' | 'IDLE' | 'READY' | 'DEGRADED' | 'UNKNOWN';
   load?: string;
-  model: string;
-  itemsProcessed: number;
+  // The model the agent named in its heartbeat. Undefined when it named none:
+  // nothing in this page sets it.
+  model?: string;
+  // The count the agent gave in its heartbeat. Undefined when it gave none.
+  itemsProcessed?: number;
   lastActive: string;
   missingSecrets?: string[];
   docLink?: string;
@@ -37,7 +40,7 @@ export interface AgentData {
 }
 
 // The roster of agents the project intends to run, with what each one is for.
-// It carries no status, load, count or time: those exist only where an agent
+// It carries no status, load, count, model or time: those exist only where an agent
 // has reported them (/api/internal/agents/status). Until 2027-01-02 every entry
 // here was ONLINE with a made-up load and "items processed", so the panel read
 // "10 / 10 active" for a fleet nothing was reporting on (RULES.md R29).
@@ -66,8 +69,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'Sierra Bot (AI Concierge)',
     role: 'Client Inquiry Intake & Natural Language Search',
     status: 'UNKNOWN',
-    model: 'Gemini 2.5 Flash',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['Inbound Triage', 'Natural Language Search', 'Bilingual Routing'],
     docLink: '/docs/roles.md#1-ai-concierge-lead',
@@ -77,8 +78,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'Leila / Lola (Closer & Outreach)',
     role: 'WhatsApp & Telegram High-Touch Follow-Up',
     status: 'UNKNOWN',
-    model: 'Claude 3.5 Sonnet',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['Egyptian & Gulf Dialects', 'Objection Handling', 'Automated Audio Briefs'],
     docLink: '/docs/roles.md#1-ai-concierge-lead',
@@ -88,8 +87,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'Stage-9 Closer (Deals & Escrow)',
     role: 'Automated Contracts, Viewings & Negotiation',
     status: 'UNKNOWN',
-    model: 'Claude 3.5 Sonnet',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['Viewing Scheduling', 'Proposal Generation', 'EGP Escrow Safeguards'],
     docLink: '/docs/roles.md#3-stage-9-closer-deal-engine',
@@ -99,8 +96,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'Vertex Omni (Vision & Photo Hunter)',
     role: 'Photo Analysis, Room Tagging & Missing Photo Radar',
     status: 'UNKNOWN',
-    model: 'Vertex Gemini 2.5 Vision',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['Room Classification', 'Missing Photo Detection', 'Watermark Verification'],
     docLink: '/docs/roles.md#2-the-curator--scribe',
@@ -110,8 +105,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'Property Finder Syndicator & Feed Bot',
     role: 'Portal XML/JSON Feeds & Inbound Portal Lead Ingestion',
     status: 'UNKNOWN',
-    model: 'Deterministic Webhook + NLP',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['PF Live Sync', '<60s Lead Response', 'Catalog Syndication'],
     docLink: '/docs/roles.md#2-the-curator--scribe',
@@ -121,8 +114,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'OpenClaw Harvester (WhatsApp Scraper)',
     role: 'WhatsApp Group Scraper & Master Inventory Deduplication',
     status: 'UNKNOWN',
-    model: 'DeepSeek-R1 + Regex',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['Multi-group Scraping', 'Direct Owner Classifier', 'Price Parsing'],
     docLink: '/docs/roles.md#4-openclaw-architect',
@@ -132,8 +123,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'The Curator (S3-S5 Valuation)',
     role: 'Cairo AVM, Price Adjustment & Deduplication Engine',
     status: 'UNKNOWN',
-    model: 'DeepSeek-R1',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['AVM Valuation', 'Cairo Resale Arbitrage', 'Duplicate Detection'],
     docLink: '/docs/roles.md#2-the-curator--scribe',
@@ -143,8 +132,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'The Scribe (S1-S2 Ingestion)',
     role: 'Raw WhatsApp & Listing Text Parser to Sierra Schema',
     status: 'UNKNOWN',
-    model: 'Gemini 2.5 Flash',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['Excel Master Parser', 'WhatsApp Chat Regex', 'Column Normalization'],
     docLink: '/docs/roles.md#2-the-curator--scribe',
@@ -154,8 +141,6 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'Strategic Market Insights Agent',
     role: 'DeepSeek AVM Market Liquidity & Pricing Analysis',
     status: 'UNKNOWN',
-    model: 'DeepSeek-R1',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['Market Liquidity', 'Yield Heatmaps', 'Pub/Sub Distribution'],
     docLink: '/docs/roles.md#5-market-insights-agent',
@@ -165,20 +150,10 @@ const DEFAULT_FLEET: AgentData[] = [
     name: 'Sierra Deployment Ops',
     role: 'CI/CD Pipeline, Cloudflare Deployments & Sentry Monitoring',
     status: 'UNKNOWN',
-    model: 'Local Engine',
-    itemsProcessed: 0,
     lastActive: '',
     capabilities: ['Cloudflare Production CI/CD', 'Sentry Telemetry', 'Self-Healing Health Checks'],
     docLink: '/docs/roles.md#6-devops--infrastructure',
   },
-];
-
-const AVAILABLE_MODELS = [
-  'Gemini 2.5 Flash',
-  'Claude 3.5 Sonnet',
-  'DeepSeek-R1',
-  'Vertex Gemini 2.5 Vision',
-  'Local Engine',
 ];
 
 const AGENT_BUSINESS_ROLES: Record<
@@ -257,12 +232,31 @@ const AGENT_BUSINESS_ROLES: Record<
   },
 };
 
+/** What /api/health says about the WhatsApp gateway. Copied field by field from its answer. */
+type GatewayReport = {
+  configured: boolean;
+  gateway: 'reachable' | 'unreachable' | 'not_configured';
+  lines: number | null;
+  error: string | null;
+};
+
+type ChannelRead =
+  | { state: 'reading' }
+  | { state: 'read'; whatsapp: GatewayReport | null; at: string }
+  | { state: 'failed'; error: string };
+
 export default function AgentsView({ lang = 'en' }: { lang?: string }) {
   const isAr = lang === 'ar';
   const [activeTab, setActiveTab] = useState<'fleet' | 'scheduler'>('fleet');
   const [fleet, setFleet] = useState<AgentData[]>(DEFAULT_FLEET);
   const [selectedAgentId, setSelectedAgentId] = useState<string>('sierra-bot');
   const [statusMessage, setStatusMessage] = useState<string>('');
+  // WHAT THE CHANNELS REPORT (2027-01-02). The panel at the bottom of this page
+  // carried four statuses written into the file ("ACTIVE · FEED 2.1", "5,200
+  // units", "CONNECTED", "SCANNING"); nothing reported any of them (RULES.md
+  // R29). /api/health probes the WhatsApp gateway, so that channel is read
+  // from it. The others have no probe in this project and say so.
+  const [channelRead, setChannelRead] = useState<ChannelRead>({ state: 'reading' });
   const [isRepairingAll, setIsRepairingAll] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [repairReport, setRepairReport] = useState<FleetRepairReport | null>(null);
@@ -382,6 +376,8 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
                   ...item,
                   status: live.isSimulated || !live.heartbeat ? 'UNKNOWN' : live.status || 'UNKNOWN',
                   ...(live.load ? { load: live.load } : {}),
+                  ...(typeof live.model === 'string' && live.model ? { model: live.model } : {}),
+                  ...(typeof live.itemsProcessed === 'number' ? { itemsProcessed: live.itemsProcessed } : {}),
                   lastActive: live.heartbeat ? sinceHeartbeat(live.heartbeat, isAr) : '',
                 };
               }
@@ -401,26 +397,56 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
     return () => clearInterval(interval);
   }, []);
 
+  // Read the channels once from /api/health. The route calls the gateway with
+  // a short timeout and never throws; what it answers is what this shows.
+  const readChannels = async () => {
+    try {
+      const res = await fetch('/api/health', { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const report = data?.components?.omnichannel?.whatsapp;
+      const whatsapp: GatewayReport | null =
+        report && typeof report.configured === 'boolean' && typeof report.gateway === 'string'
+          ? {
+              configured: report.configured,
+              gateway: report.gateway,
+              lines: typeof report.lines === 'number' ? report.lines : null,
+              error: typeof report.error === 'string' ? report.error : null,
+            }
+          : null;
+      setChannelRead({ state: 'read', whatsapp, at: new Date().toISOString() });
+    } catch (err) {
+      setChannelRead({ state: 'failed', error: err instanceof Error ? err.message : String(err) });
+    }
+  };
+
+  useEffect(() => {
+    readChannels();
+  }, []);
+
   // There is no control here that pauses or starts an agent: nothing is sent
   // anywhere. Until 2027-01-02 a switch flipped a local flag and announced
   // "status switched", which read as an action on the agent (RULES.md R3). The
   // card shows the status the agent itself last reported instead.
+  //
+  // There is no control here that changes an agent's model either. The roster
+  // used to name a model for every agent and a select box changed that name in
+  // the page and announced "Updated sierra-bot model to ..."; no request left
+  // the browser. The model shown now is the one the agent sent in its
+  // heartbeat, and an agent that sent none reads "not reported".
 
-  // Change agent model
-  const handleChangeModel = (id: string, model: string) => {
-    setFleet((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, model } : a))
-    );
-    setStatusMessage(isAr ? `تم تحديث نموذج ${id} إلى ${model}` : `Updated ${id} model to ${model}`);
-    setTimeout(() => setStatusMessage(''), 3000);
-  };
-
-  // Run instant agent task
+  // Run an instant task through /api/internal/chat. The route answers with the
+  // text it produced, or with a notice that the assistant is not configured,
+  // or fails. Until 2027-01-02 this handler ignored the answer: it announced
+  // "task finished successfully (N operations)", raised a counter in the page,
+  // and on a failed request announced the agent "verified and ready for live
+  // execution" (RULES.md R3). It now shows the route's own answer and changes
+  // nothing about the agent: its state is what its heartbeat says.
   const handleRunAgentTask = async (agent: AgentData) => {
     setStatusMessage(
       isAr
-        ? `جاري تنفيذ مهمة فورية بواسطة ${agent.name}...`
-        : `Executing real-time diagnostic task for ${agent.name}...`
+        ? `جاري إرسال مهمة فورية إلى ${agent.name}...`
+        : `Sending an instant task to ${agent.name}...`
     );
     try {
       const prompt = `Perform instant diagnostic and return active tasks for ${agent.name}`;
@@ -429,19 +455,25 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: prompt, agentId: agent.id }),
       });
-      const _data = await res.json().catch(() => ({}));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data?.success !== true || typeof data?.reply !== 'string' || !data.reply.trim()) {
+        const reason = typeof data?.error === 'string' && data.error ? data.error : `HTTP ${res.status}`;
+        setStatusMessage(isAr ? `✗ لم تكتمل المهمة: ${reason}` : `✗ The task did not complete: ${reason}`);
+        setTimeout(() => setStatusMessage(''), 6000);
+        return;
+      }
+      const reply = data.reply.trim();
+      const shown = reply.length > 160 ? `${reply.slice(0, 160)}…` : reply;
+      setStatusMessage(isAr ? `رد ${agent.name}: ${shown}` : `${agent.name} answered: ${shown}`);
+      setTimeout(() => setStatusMessage(''), 8000);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : 'error';
       setStatusMessage(
         isAr
-          ? `✓ تم إكمال مهمة ${agent.name} بنجاح!`
-          : `✓ ${agent.name} task finished successfully (${agent.itemsProcessed + 1} operations).`
+          ? `✗ تعذّر الوصول إلى مسار المحادثة: ${reason}`
+          : `✗ The chat route could not be reached: ${reason}`
       );
-      setFleet((prev) =>
-        prev.map((a) => (a.id === agent.id ? { ...a, itemsProcessed: a.itemsProcessed + 1, lastActive: 'Just now' } : a))
-      );
-      setTimeout(() => setStatusMessage(''), 4000);
-    } catch (_e) {
-      setStatusMessage(`✓ ${agent.name} verified and ready for live execution.`);
-      setTimeout(() => setStatusMessage(''), 3000);
+      setTimeout(() => setStatusMessage(''), 6000);
     }
   };
 
@@ -494,6 +526,61 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
       setChatLoading(false);
     }
   };
+
+  // The four channel rows as this page can state them: one is read from
+  // /api/health, one is the page itself answering, two have no probe.
+  const channelRows: Array<{ channel: string; status: string; desc: string; color: string }> = (() => {
+    const notMeasured = isAr ? 'غير مُقاس هنا · NOT MEASURED' : 'NOT MEASURED HERE';
+    const muted = 'var(--tx-m)';
+    let whatsapp: { status: string; desc: string; color: string };
+    if (channelRead.state === 'reading') {
+      whatsapp = { status: isAr ? 'جاري القراءة…' : 'READING…', desc: isAr ? 'يُقرأ من /api/health.' : 'Read from /api/health.', color: muted };
+    } else if (channelRead.state === 'failed') {
+      whatsapp = { status: isAr ? 'لم يُقرأ' : 'NOT READ', desc: channelRead.error, color: 'var(--gold)' };
+    } else if (!channelRead.whatsapp) {
+      whatsapp = { status: notMeasured, desc: isAr ? 'إجابة /api/health لا تحمل تقريرًا للبوابة.' : 'The /api/health answer carried no gateway report.', color: muted };
+    } else {
+      const gateway = channelRead.whatsapp;
+      if (!gateway.configured || gateway.gateway === 'not_configured') {
+        whatsapp = { status: isAr ? 'غير مُعدّ · NOT CONFIGURED' : 'NOT CONFIGURED', desc: isAr ? 'رابط البوابة غير مضبوط على الخادم.' : 'The gateway address is not set on the server.', color: 'var(--gold)' };
+      } else if (gateway.gateway === 'reachable') {
+        const lines = gateway.lines === null ? (isAr ? 'عدد الخطوط غير متاح' : 'lines غير متاح') : `${gateway.lines} ${isAr ? 'خط' : 'line(s)'}`;
+        whatsapp = { status: `REACHABLE · ${lines}`, desc: isAr ? 'أجابت البوابة عندما ناداها /api/health.' : 'The gateway answered when /api/health called it.', color: 'var(--emerald)' };
+      } else {
+        whatsapp = { status: isAr ? 'لا يصل · UNREACHABLE' : 'UNREACHABLE', desc: gateway.error || (isAr ? 'لم تجب البوابة.' : 'The gateway did not answer.'), color: 'var(--red)' };
+      }
+    }
+    let site: { status: string; desc: string; color: string };
+    if (channelRead.state === 'read') {
+      site = { status: 'ANSWERING', desc: isAr ? 'هذه الصفحة و /api/health يخدمان من الموقع؛ إجابة 200 هي القياس.' : 'This page and /api/health are served by the site; a 200 answer is the measurement.', color: 'var(--emerald)' };
+    } else if (channelRead.state === 'failed') {
+      site = { status: isAr ? 'لم يُقرأ' : 'NOT READ', desc: channelRead.error, color: 'var(--gold)' };
+    } else {
+      site = { status: isAr ? 'جاري القراءة…' : 'READING…', desc: '', color: muted };
+    }
+    return [
+      {
+        channel: isAr ? 'توزيع بروبرتي فايندر' : 'Property Finder Syndication',
+        status: notMeasured,
+        desc: isAr ? 'لا يوجد مسار في المشروع يبلغ هل الفيد مقبول أو كم وحدة يحمل.' : 'No route in this project reports whether the feed is accepted or how many units it carries.',
+        color: muted,
+      },
+      {
+        channel: isAr ? 'بوابة واتساب' : 'WhatsApp Omnichannel Gateway',
+        ...whatsapp,
+      },
+      {
+        channel: isAr ? 'الموقع العام' : 'Website Public Client Portal',
+        ...site,
+      },
+      {
+        channel: isAr ? 'رادار الصور' : 'Photo Hunter Autonomous Radar',
+        status: notMeasured,
+        desc: isAr ? 'لا يوجد مسار يبلغ هل الرادار اشتغل أو متى.' : 'No route reports whether the radar ran, or when.',
+        color: muted,
+      },
+    ];
+  })();
 
   return (
     <div className="fade-up space-y-6" style={{ color: 'var(--tx)' }}>
@@ -1085,7 +1172,7 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
                       </div>
                     </div>
 
-                    {/* Operational Controls & Model Switcher */}
+                    {/* What the agent reported, and the actions that ask it something. There is no control here that changes the agent's configuration. */}
                     <div
                       style={{
                         paddingTop: 12,
@@ -1097,29 +1184,15 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
                       }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
-                        <span style={{ color: 'var(--tx-f)' }}>Active Model:</span>
-                        <select
-                          value={agent.model}
-                          onChange={(e) => handleChangeModel(agent.id, e.target.value)}
-                          style={{
-                            fontSize: 11,
-                            padding: '3px 8px',
-                            borderRadius: 6,
-                            background: 'var(--bg-e2)',
-                            color: 'var(--tx)',
-                            border: '1px solid var(--bd-s)',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          {AVAILABLE_MODELS.map((m) => (
-                            <option key={m} value={m}>{m}</option>
-                          ))}
-                        </select>
+                        <span style={{ color: 'var(--tx-f)' }}>{isAr ? 'الموديل:' : 'Model:'}</span>
+                        <span style={{ color: agent.model ? 'var(--tx)' : 'var(--tx-m)' }}>
+                          {agent.model || (isAr ? 'غير مُبلَّغ · NOT REPORTED' : 'NOT REPORTED')}
+                        </span>
                       </div>
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--tx-f)' }}>
-                        <span>Throughput: <strong style={{ color: 'var(--tx)' }}>{agent.itemsProcessed.toLocaleString()} items</strong></span>
-                        <span>Load: <strong style={{ color: 'var(--gold)' }}>{agent.load}</strong></span>
+                        <span>{isAr ? 'العناصر المُعالَجة:' : 'Throughput:'} <strong style={{ color: agent.itemsProcessed === undefined ? 'var(--tx-m)' : 'var(--tx)' }}>{agent.itemsProcessed === undefined ? 'غير متاح' : `${agent.itemsProcessed.toLocaleString()} ${isAr ? 'عنصر' : 'items'}`}</strong></span>
+                        <span>{isAr ? 'الحمل:' : 'Load:'} <strong style={{ color: agent.load ? 'var(--gold)' : 'var(--tx-m)' }}>{agent.load || 'غير متاح'}</strong></span>
                       </div>
 
                       {/* Action buttons with Repair */}
@@ -1365,37 +1438,21 @@ export default function AgentsView({ lang = 'en' }: { lang?: string }) {
               }}
             >
               <h3 style={{ fontSize: 14, fontWeight: 700, color: 'var(--tx-s)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                <ShieldCheck className="w-4 h-4 text-[color:var(--tx-m)]" />
                 <span>{isAr ? 'حالة التوزيع والقنوات التشغيلية' : 'Syndication & Feed Operations'}</span>
               </h3>
+              <div style={{ fontSize: 11, color: 'var(--tx-m)' }}>
+                {channelRead.state === 'read' && (isAr
+                  ? `قُرئ من /api/health الساعة ${new Date(channelRead.at).toLocaleTimeString('en-GB')}. القنوات الأخرى ليس لها فحص في المشروع.`
+                  : `Read from /api/health at ${new Date(channelRead.at).toLocaleTimeString('en-GB')}. The other channels have no probe in this project.`)}
+                {channelRead.state === 'reading' && (isAr ? 'جاري قراءة /api/health…' : 'Reading /api/health…')}
+                {channelRead.state === 'failed' && (isAr
+                  ? `تعذّر قراءة /api/health: ${channelRead.error}`
+                  : `/api/health could not be read: ${channelRead.error}`)}
+              </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {[
-                  {
-                    channel: 'Property Finder Syndication',
-                    status: 'ACTIVE · FEED 2.1',
-                    desc: '5,200 rental & sale units syndicated with automated lead capture.',
-                    color: 'var(--emerald)',
-                  },
-                  {
-                    channel: 'WhatsApp Omnichannel Gateway',
-                    status: 'CONNECTED',
-                    desc: 'Inbound customer webhook active. Direct owner inventory intake online.',
-                    color: 'var(--emerald)',
-                  },
-                  {
-                    channel: 'Website Public Client Portal',
-                    status: 'PUBLISHED (sierra-estates.net)',
-                    desc: 'Interactive search, virtual tours, and ROI calculator live on Edge.',
-                    color: 'var(--gold)',
-                  },
-                  {
-                    channel: 'Photo Hunter Autonomous Radar',
-                    status: 'SCANNING',
-                    desc: 'Vertex Omni scanning high-yield units lacking photos for agent assignment.',
-                    color: 'var(--purple)',
-                  },
-                ].map((item, idx) => (
+                {channelRows.map((item, idx) => (
                   <div
                     key={idx}
                     style={{

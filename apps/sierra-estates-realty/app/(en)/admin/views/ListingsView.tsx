@@ -525,13 +525,14 @@ export default function ListingsView({ lang = 'en', restricted = false }: { lang
 
         {/* Action Controls & Tab Switcher */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {/* Download Spreadsheets links (staff only — the master sheets carry
-              the whole company's data, not a partner's scoped portfolio) */}
+          {/* Workbook export (staff only — in a signed-in session the workbook
+              carries owner contact columns). Until 2027-01-02 two links here
+              pointed at files under /downloads/ that the site does not ship;
+              each answered 404. The route builds the file when it is asked. */}
           {!restricted && (
-            <>
             <a
-              href="/downloads/Sierra_Estates_Owners_Rent_Master.xlsx"
-              download="Sierra_Estates_Owners_Rent_Master.xlsx"
+              href="/api/inventory/download?format=xlsx"
+              download
               style={{
                 padding: '6px 12px',
                 borderRadius: 10,
@@ -547,30 +548,8 @@ export default function ListingsView({ lang = 'en', restricted = false }: { lang
               }}
             >
               <Download className="w-3.5 h-3.5 text-emerald-400" />
-              <span>{isAr ? 'شيت إيجارات الملاك' : 'Owners Rent (.xlsx)'}</span>
+              <span>{isAr ? 'الشيت الرئيسي (.xlsx)' : 'Master inventory (.xlsx)'}</span>
             </a>
-
-            <a
-              href="/downloads/Sierra_Estates_Rent_Master_Inventory.xlsx"
-              download="Sierra_Estates_Rent_Master_Inventory.xlsx"
-              style={{
-                padding: '6px 12px',
-                borderRadius: 10,
-                background: 'var(--bg-e)',
-                border: '1px solid var(--bd)',
-                color: 'var(--tx)',
-                fontSize: 11,
-                fontWeight: 600,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 5,
-                textDecoration: 'none',
-              }}
-            >
-              <Download className="w-3.5 h-3.5 text-[#E9C176]" />
-              <span>{isAr ? 'شيت الإيجار الشامل' : 'Rent Master (.xlsx)'}</span>
-            </a>
-            </>
           )}
 
           {/* Tab Controls */}

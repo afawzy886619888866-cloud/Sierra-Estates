@@ -11,6 +11,10 @@ interface AgentHeartbeat {
   status: AgentStatus | 'UNKNOWN';
   role: string;
   load?: string;
+  /** The model the agent says it runs on. Only the agent's own heartbeat sets it. */
+  model?: string;
+  /** The count of items the agent says it has processed. Only its own heartbeat sets it. */
+  itemsProcessed?: number;
   /** When this route received the heartbeat; null for a roster entry nobody has reported for. */
   heartbeat: string | null;
   needs?: string[];
@@ -221,7 +225,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { id, name, status, role, load, needs, missingSecrets, docLink } = body ?? {};
+    const { id, name, status, role, load, model, itemsProcessed, needs, missingSecrets, docLink } = body ?? {};
 
     if (typeof id !== 'string' || !id.trim()) {
       return NextResponse.json({ success: false, error: 'Agent ID is required' }, { status: 400 });
@@ -238,6 +242,20 @@ export async function POST(req: NextRequest) {
     if (load !== undefined && typeof load !== 'string') {
       return NextResponse.json({ success: false, error: 'load, when given, must be a string' }, { status: 400 });
     }
+    if (model !== undefined && typeof model !== 'string') {
+      return NextResponse.json({ success: false, error: 'model, when given, must be a string' }, { status: 400 });
+    }
+    // A count is a whole number of things that happened. A negative one, a
+    // fraction or a text cannot be that, and are refused rather than shown.
+    if (
+      itemsProcessed !== undefined &&
+      (typeof itemsProcessed !== 'number' || !Number.isInteger(itemsProcessed) || itemsProcessed < 0)
+    ) {
+      return NextResponse.json(
+        { success: false, error: 'itemsProcessed, when given, must be a whole number of 0 or more' },
+        { status: 400 },
+      );
+    }
 
     const heartbeatRecord: AgentHeartbeat = {
       id: id.trim(),
@@ -245,6 +263,8 @@ export async function POST(req: NextRequest) {
       status,
       role: typeof role === 'string' && role ? role : 'AI Worker Agent',
       ...(typeof load === 'string' && load ? { load } : {}),
+      ...(typeof model === 'string' && model.trim() ? { model: model.trim() } : {}),
+      ...(typeof itemsProcessed === 'number' ? { itemsProcessed } : {}),
       heartbeat: new Date().toISOString(),
       needs: Array.isArray(needs) ? needs : [],
       missingSecrets: Array.isArray(missingSecrets) ? missingSecrets : [],
