@@ -31,19 +31,3 @@ export function priceGateAction(input?: {
   priceChanged?: boolean;
   sweepExisting?: boolean;
 }): 'demote' | 'list' | 'none';
-
-/** R33 (2027-01-02): the deal-type bands, shared by the writer and every reader. */
-export const SALE_FLOOR_EGP: number;
-export const RENT_CEILING_EGP: number;
-export const RENT_FLOOR_EGP: number;
-
-export type DealTypeBandProblem = 'rent_band_on_sale_row' | 'rent_below_floor' | 'sale_price_on_rent_row' | null;
-
-export function modeOf(row?: { dealType?: unknown; deal_type?: unknown; mode?: unknown }): 'sale' | 'rent' | null;
-
-export function dealTypeBandProblem(row?: {
-  price?: unknown;
-  dealType?: unknown;
-  deal_type?: unknown;
-  mode?: unknown;
-}): DealTypeBandProblem;

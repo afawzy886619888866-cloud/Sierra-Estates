@@ -17,11 +17,15 @@ import 'server-only';
 import {
   MAX_PRICE_PER_SQM_EGP,
   evaluatePriceSanity,
-  dealTypeBandProblem,
 } from '../../../../workflows/lib/price-sanity.js';
+// R33 (2027-01-02): the deal-type bands live in exactly one place - the writer's
+// module - and every reader asks it. Declaring the numbers a second time here is
+// what __tests__/r32 refuses, and rightly: a reader with its own copy of "what is
+// impossible" drifts from the writer it is supposed to agree with.
+import { priceProblem } from '../../../../packages/db/lib/price-sanity';
 import { RENT_FLOOR_EGP, isRentBelowFloor } from '@/lib/inventory/rent-floor';
 
-export { MAX_PRICE_PER_SQM_EGP, evaluatePriceSanity, dealTypeBandProblem };
+export { MAX_PRICE_PER_SQM_EGP, evaluatePriceSanity, priceProblem };
 export { RENT_FLOOR_EGP, isRentBelowFloor };
 
 /** What the rule says about one row, as the read paths consume it. */
@@ -69,5 +73,5 @@ export function isPriceRefused(row: {
   // Mivida apartments at 60,000-120,000 EGP were served as "For Sale" because a
   // tiny sale price is not an impossible price per square metre. The writer has
   // refused that shape since 2026-12-23; the readers did not.
-  return isPriceImpossible(row) || isRentBelowFloor(row) || dealTypeBandProblem(row) !== null;
+  return isPriceImpossible(row) || isRentBelowFloor(row) || priceProblem(row as Record<string, unknown>) !== null;
 }
