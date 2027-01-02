@@ -159,9 +159,12 @@ export function checkLane({ files, body, fleet, lanes, author }) {
     }
   }
 
-  if (lane === 'copilot') {
+  if (lane === 'copilot' || lane === 'guards') {
+    // 2027-01-02: the guards lane holds scripts/guards/ and the register files
+    // and nothing else, for the same reason the copilot lane holds no domain
+    // path: a lane that can write anywhere is not a lane, it is a name.
     for (const entry of touched) {
-      problems.push(`${entry.file} is a domain path owned by ${entry.agent}; the copilot lane does not write there.`);
+      problems.push(`${entry.file} is a domain path owned by ${entry.agent}; the ${lane} lane does not write there.`);
     }
   }
 
