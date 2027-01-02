@@ -21,7 +21,7 @@ removes.
 | What | Default | Notes |
 |---|---|---|
 | Workbook | `1WCoNs95UB6POIEdmlzo01J6ftLrsaNVN0RJnmEpCXwY` — **King Master** | The only workbook code reads. |
-| Master tab | `Master_Inventory`, gid `1734301610` | The source of truth. 27 columns; readers take `A:Y` (25). |
+| Master tab | `Master_Inventory`, gid `1734301610` | The source of truth. 34 columns (`A:AH`). The inventory sync reads `A:Y` (25); the public readers take `A:AH` (34). |
 | Owner views | `Owners_Rent` (gid `397063109`), `Owners_Resale` (gid `508843675`) | Human-readable views. **No code reads them as a source.** |
 | Owner-outreach lane | `Master_Inventory`, every row — unchanged from today | The `Advertiser Type = Direct Owner` filter is written down and **off by default**. `SIERRA_OWNER_LANE_FILTER=1` (or `"enabled": true` in the json) turns it on, and that drops **407 broker numbers** from the lane. Nobody has approved that, so it stays off. |
 | Supabase | `https://tyubilswpgmyjiaiyogh.supabase.co` | Canonical project, per `.github/env-contract.json`. |
