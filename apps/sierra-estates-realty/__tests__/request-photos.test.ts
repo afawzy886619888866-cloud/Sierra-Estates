@@ -231,3 +231,68 @@ describe('GET /api/inventory/request-photos — the batch sweep is not anonymous
     expect(enqueueMock).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * THE SWEEP IS NOT REACHABLE THROUGH THE PUBLIC POST EITHER (2027-01-02)
+ *
+ * The POST above is public on purpose, for one unit. It also accepted
+ * `sweep: true` (or `mode: 'batch'`) and ran the same batch sweep as the GET,
+ * with a per-IP limit as its only guard. The GET's refusal was pinned here on
+ * 2026-11; this door next to it was not. No page sends the flag: the public
+ * sheet sends `mode: 'sale' | 'rent'`, which is a deal type.
+ */
+describe('POST /api/inventory/request-photos — the batch sweep needs the cron credential', () => {
+  const savedSecret = process.env.CRON_SECRET;
+
+  afterEach(() => {
+    if (savedSecret === undefined) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = savedSecret;
+  });
+
+  const postReq = (headers: Record<string, string> = {}) =>
+    new NextRequest('http://localhost:3000/api/inventory/request-photos', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify({ sweep: true, minPhotos: 8, limit: 25 }),
+    });
+
+  it('refuses an anonymous caller who asks for a sweep, before anything is queued', async () => {
+    process.env.CRON_SECRET = 'cron-test-secret';
+    const res = await POST(postReq());
+    expect(res.status).toBe(401);
+    expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses the wrong secret', async () => {
+    process.env.CRON_SECRET = 'cron-test-secret';
+    const res = await POST(postReq({ authorization: 'Bearer not-the-secret' }));
+    expect(res.status).toBe(401);
+    expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
+  it('fails closed in production when no secret is configured', async () => {
+    delete process.env.CRON_SECRET;
+    const env = process.env as Record<string, string | undefined>;
+    const savedNodeEnv = env.NODE_ENV;
+    env.NODE_ENV = 'production';
+    try {
+      const res = await POST(postReq());
+      expect(res.status).toBe(503);
+    } finally {
+      env.NODE_ENV = savedNodeEnv;
+    }
+    expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
+  it('judges the flag, not the word: a unit request whose deal type is a mode is not refused as a sweep', async () => {
+    process.env.CRON_SECRET = 'cron-test-secret';
+    const res = await POST(
+      new NextRequest('http://localhost:3000/api/inventory/request-photos', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ unitCode: 'SBR-VILLA-01', mode: 'sale' }),
+      })
+    );
+    expect(res.status).not.toBe(401);
+  });
+});
