@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 2 Jan 2027, 13:34 Cairo · commit `37a8c4650` · read 2027-01-02T11:34:20Z.
+> Generated 2 Jan 2027, 13:42 Cairo · commit `a5097599c` · read 2027-01-02T11:42:37Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -93,7 +93,7 @@ A system we run is down, or a third party is holding it. The row names which.
 | Ivy Baker answered on Property Finder | He approved the reply on 20 December. The text is written; the line it goes out on is down. | the WhatsApp station | whatsapp-channel | 11d 10h | stopped — He approved the reply on 20 December. The text is written; the line it goes out on is down. |
 | محطة الواتساب على متصفح حديث ومحدّث | He diagnosed it and installed Firefox; the station is still down. Nothing to pull until it answers. | the WhatsApp station | whatsapp-channel | 11d 10h | stopped — He diagnosed it and installed Firefox; the station is still down. Nothing to pull until it answers. |
 | WhatsApp station: AWS + local + center, scraper into the sheet, six lines protected | The station is down (tunnel 530). The design and the scraper can wait until it answers; the send cannot. | the WhatsApp station | whatsapp-channel | 11d 10h | stopped — The station is down (tunnel 530). The design and the scraper can wait until it answers; the send cannot. |
-| agent-fleet | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is failed at 2027-01-01T15:26:02.477+00:00 (run 530399d9-05b2-48df-b877-2d8861e03628) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone. | a person | automation | 10d 20h | Read the last run of cron:agent-fleet in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2027-01-01T15:26:02.477+00:00 (run 530399d9-05b2-48df-b877-2d8861e03628) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone. |
+| agent-fleet | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is failed at 2027-01-01T15:26:02.477+00:00 (run 530399d9-05b2-48df-b877-2d8861e03628) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone. | a person | automation | 10d 21h | Read the last run of cron:agent-fleet in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is failed at 2027-01-01T15:26:02.477+00:00 (run 530399d9-05b2-48df-b877-2d8861e03628) — the job reported failure with no cause. It has not reported a success since, so the failure is not shown to be gone. |
 | work-queue | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is in_flight at 2027-01-02T11:31:03.196+00:00 (run 79c57c88-1443-422f-a491-6a0331402590). It has not reported a success since, so the failure is not shown to be gone. | a person | automation | 9d 10h | Read the last run of cron:work-queue in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is in_flight at 2027-01-02T11:31:03.196+00:00 (run 79c57c88-1443-422f-a491-6a0331402590). It has not reported a success since, so the failure is not shown to be gone. |
 | check-availability-sla | Reported no longer failing, not verified, and two reads have not settled it. The job's newest run is skipped at 2027-01-02T10:25:50.139+00:00 (run 095ed680-8880-47e1-9e37-6938b7f70758). It has not reported a success since, so the failure is not shown to be gone. | Ahmed | automation | 9d 8h | Read the last run of cron:check-availability-sla in automation_runs and decide whether the failure is gone. The ingest last saw: The job's newest run is skipped at 2027-01-02T10:25:50.139+00:00 (run 095ed680-8880-47e1-9e37-6938b7f70758). It has not reported a success since, so the failure is not shown to be gone. |
 | job-liveness | Reported no longer failing, not verified. Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. | — | automation | 8d 20h | Read the last run of cron:job-liveness in automation_runs and decide whether the failure is gone. The ingest last saw: Nothing is scheduled to run this job any more, so no run can prove the failure is gone. A job that stopped is not a job that recovered. |
@@ -123,7 +123,7 @@ Closed with evidence another person can open.
 
 | What | Lane | Closed | Evidence |
 |---|---|---|---|
-| production-smoke | automation | 6m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53290904443 |
+| production-smoke | automation | 14m | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53290904443 |
 | client-matches | automation | 5h | e5ca02f3-8ce4-439c-b4c2-9b762bb4211e |
 | inventory-sync has failed twice in a row | data-core | 7h | The job's newest run succeeded at 2027-01-02T03:24:56.49+00:00 (run aecad791-9715-4455-95e9-9c5f44e912a8), after the failure this row was opened for. Checked by the queue ingest at 2027-01-02T03:45:57.438Z. |
 | inventory-sync | automation | 8h | https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/53241302248 |
@@ -142,18 +142,18 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 3m ago | skipped | — |
-| work-queue | 3m ago | skipped | — |
-| tasks-reminders | 3m ago | skipped | — |
-| production-smoke | 6m ago | success | — |
-| lead-timers | 6m ago | skipped | — |
-| catalogue-integrity | 9m ago | success | — |
-| job-liveness | 15m ago | failed | 1 scheduled job did not run inside the window its own registry promises: protection-check |
-| client-followup | 24m ago | skipped | — |
-| whatsapp-dispatch | 24m ago | skipped | — |
-| docs-rag-eval | 28m ago | success | — |
-| staleness-guard | 33m ago | success | — |
-| ingest-tiers | 52m ago | success | — |
+| queue-executor | 11m ago | skipped | — |
+| work-queue | 12m ago | skipped | — |
+| tasks-reminders | 12m ago | skipped | — |
+| production-smoke | 14m ago | success | — |
+| lead-timers | 15m ago | skipped | — |
+| catalogue-integrity | 17m ago | success | — |
+| job-liveness | 24m ago | failed | 1 scheduled job did not run inside the window its own registry promises: protection-check |
+| client-followup | 32m ago | skipped | — |
+| whatsapp-dispatch | 32m ago | skipped | — |
+| docs-rag-eval | 37m ago | success | — |
+| staleness-guard | 41m ago | success | — |
+| ingest-tiers | 1h ago | success | — |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
 | sync-leads | 1h ago | skipped | — |
@@ -163,8 +163,8 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | sync-listings | 5h ago | skipped | — |
 | brain-brief | 5h ago | success | — |
 | protection-check | 5h ago | failed | protection-check has not succeeded for 48.5 h (expected at least every 24 h, daily 06:17 UTC). Its last success was 2026-12-31T05:32:19.413+00:00; it has run since (newest row 2026-12-31T14:26:04.283+00:00, status failed), and that run does not count as a success. That run said: {"runUrl":"https://github.com/afawzy886619888866-cloud/Sierra-Estates/actions/runs/52981414943","reportedBy":"workflow"} |
-| inventory-snapshot | 7h ago | success | — |
-| memory-consolidation | 7h ago | success | — |
+| inventory-snapshot | 8h ago | success | — |
+| memory-consolidation | 8h ago | success | — |
 | inventory-sync | 8h ago | success | — |
 | expire-reservations | 9h ago | skipped | — |
 | maintenance | 9h ago | success | — |
