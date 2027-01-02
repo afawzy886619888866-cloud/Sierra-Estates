@@ -34,6 +34,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
 const MASTER_TAB = process.env.MASTER_TAB || 'Master_Inventory';
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+const SUPABASE_KEY = process.env.SUPABASE_SECRET_KEY || '';
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
 
 /** Header names this script can write, by the field name used in the JSON. */
@@ -114,6 +116,45 @@ function resolveColumns(header) {
 function numberOrNull(value) {
   const n = Number(String(value ?? '').replace(/[^\d.-]/g, ''));
   return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * THE SECOND STORE (2027-01-02).
+ *
+ * Only two of the nine corrections live in the master sheet. The rest were
+ * written straight into public.listings by the ingest paths that do not read
+ * that sheet - the WhatsApp/broker scrape and the OpenClaw bulk import - so the
+ * sheet has no row to correct. Correcting only the sheet would have left seven
+ * wrong prices live, and the nightly sync would not have touched them either
+ * way.
+ *
+ * A row is patched by unit code, and the PATCH returns the rows it changed, so
+ * "nothing matched" is visible rather than silent.
+ */
+async function patchSupabase(code, patch) {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return { code, skipped: 'SUPABASE_URL / SUPABASE_SECRET_KEY not set' };
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/listings?code=eq.${encodeURIComponent(code)}`, {
+    method: 'PATCH',
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${SUPABASE_KEY}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+    },
+    body: JSON.stringify(patch),
+  });
+  if (!res.ok) return { code, error: `${res.status} ${await res.text()}` };
+  const rows = await res.json();
+  return { code, matched: rows.length, rows: rows.map((r) => ({ code: r.code, price: r.price, deal_type: r.deal_type, area_sqm: r.area_sqm })) };
+}
+
+/** JSON correction -> a public.listings patch. */
+function toListingPatch(set = {}) {
+  const patch = {};
+  if (set.dealType) patch.deal_type = String(set.dealType).toLowerCase();
+  if (set.price !== undefined) patch.price = Number(set.price);
+  if (set.area !== undefined) patch.area_sqm = Number(set.area);
+  return patch;
 }
 
 async function main() {
@@ -211,6 +252,26 @@ async function main() {
     report.written = updates.length;
     console.log(`wrote ${updates.length} cells`);
   }
+
+  // ── the store the sheet does not hold ────────────────────────────────────
+  const inSheet = new Set(report.changes.map((c) => c.code));
+  const dbResults = [];
+  for (const correction of corrections) {
+    const code = String(correction.code || '').trim();
+    const patch = toListingPatch(correction.set);
+    if (!Object.keys(patch).length) continue;
+    if (!apply) {
+      dbResults.push({ code, wouldPatch: patch });
+      console.log(`DB ${code}: would patch ${JSON.stringify(patch)}`);
+      continue;
+    }
+    const result = await patchSupabase(code, patch);
+    if (result.matched || result.error || result.skipped) {
+      dbResults.push(result);
+      console.log(`DB ${code}: ${result.error ? `ERROR ${result.error}` : result.skipped ? `SKIPPED ${result.skipped}` : `patched ${result.matched} row(s) ${JSON.stringify(result.rows)}`}`);
+    }
+  }
+  report.database = dbResults;
 
   if (reportPath) {
     await writeFile(reportPath, JSON.stringify(report, null, 2));
