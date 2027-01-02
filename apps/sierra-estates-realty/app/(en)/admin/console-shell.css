@@ -1,26 +1,23 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   SIERRA ESTATES — UNIFIED CLAY ADMIN SHELL
+   SIERRA ESTATES — UNIFIED SCULPTED CLAY ADMIN SHELL
    ───────────────────────────────────────────────────────────────────────────
-   One sculpted clay architecture for all admin routes:
-   - Reads directly from design/tokens.css (--clay-*), so Light Clay and Dark
-     Clay share the exact same geometry, elevation, typography, and focus rings.
-   - Six core operational sections + Platform utilities in the sidebar rail,
-     with collapsible groups and a responsive mobile drawer (< 960px).
-   - Unified top utility bar: bilingual breadcrumb, clay unit-code search well,
-     AR/EN language priority switch (R28: both languages stay visible), Light/Dark
-     clay theme switch, and Cairo timestamp pill.
-   - Suppression rules at the bottom prevent legacy pages from rendering a
-     second rail or header inside the shell.
+   The architectural clay frame wrapping every admin route:
+   - Subtle ambient porcelain / obsidian slate canvas
+   - Sculpted ceramic rail with recessed active section wells
+   - Sticky top utility bar with bilingual breadcrumbs, `/` unit-code search,
+     leading-language toggle (R28 dual-language preserved), Light/Dark Clay
+     theme toggle, and Cairo time pill
+   - Slide-over Clay drawer below 960px
+   - Suppression rules eliminating any duplicate legacy sidebar or masthead
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .iq-six {
-  background: var(--clay-bg);
+  background: var(--clay-bg-ambient, var(--clay-bg));
   color: var(--clay-text);
   font-family: var(--clay-font-ui);
   min-height: 100vh;
 }
 
-/* Browser surface refinements (selection, scrollbars, focus rings) */
 .iq-six ::selection {
   background: var(--clay-accent-soft);
   color: var(--clay-text);
@@ -34,21 +31,21 @@
 .iq-six .iq-shell {
   display: flex;
   min-height: 100vh;
-  background: var(--clay-bg);
+  background: transparent;
 }
 
-/* ── Clay Sidebar Rail ─────────────────────────────────────────────────── */
+/* ── Sculpted Clay Sidebar Rail ────────────────────────────────────────── */
 .iq-six .iq-six-rail {
-  width: 276px;
-  flex: 0 0 276px;
+  width: 282px;
+  flex: 0 0 282px;
   position: sticky;
   top: 0;
   height: 100vh;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  padding: 14px 12px 16px;
-  gap: 10px;
+  padding: 16px 14px 18px;
+  gap: 12px;
   background: var(--clay-surface);
   border-inline-end: 1px solid var(--clay-line);
   box-shadow: var(--clay-shadow-raised);
@@ -61,18 +58,31 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 12px 14px;
-  border-radius: var(--clay-r-card, 16px);
+  padding: 12px;
+  border-radius: var(--clay-r-card, 18px);
   background: var(--clay-bg);
   border: 1px solid var(--clay-hair);
   box-shadow: var(--clay-shadow-pressed);
   color: var(--clay-text);
   text-decoration: none;
-  transition: border-color 0.16s ease, transform 0.16s ease;
+  transition: border-color 0.18s var(--clay-ease), background 0.18s var(--clay-ease);
 }
 
 .iq-six-brand:hover {
-  border-color: var(--clay-line);
+  border-color: var(--clay-line-strong);
+  background: var(--clay-surface-2);
+}
+
+.iq-six-mark {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 13px;
+  background: var(--clay-surface);
+  border: 1px solid var(--clay-line);
+  box-shadow: var(--clay-shadow-raised);
+  display: grid;
+  place-items: center;
 }
 
 .iq-six-brand-text {
@@ -83,16 +93,16 @@
 }
 
 .iq-six-brand-text strong {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--clay-text);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 .iq-six-brand-text span {
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.11em;
   color: var(--clay-gold);
 }
 
@@ -109,20 +119,20 @@
 .iq-six .iq-six-nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   padding: 2px 0;
 }
 
 .iq-six-group {
   display: flex;
   flex-direction: column;
-  border-radius: 14px;
-  transition: background 0.15s ease;
+  border-radius: 16px;
+  transition: background 0.18s var(--clay-ease);
 }
 
 .iq-six-group.is-open {
   background: var(--clay-bg);
-  padding: 4px;
+  padding: 5px;
   border: 1px solid var(--clay-hair);
   box-shadow: var(--clay-shadow-pressed);
 }
@@ -139,13 +149,13 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   padding: 9px 11px;
-  border-radius: 11px;
+  border-radius: 12px;
   color: var(--clay-text-muted);
   text-decoration: none;
   border: 1px solid transparent;
-  transition: color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  transition: color 0.16s var(--clay-ease), background 0.16s var(--clay-ease), box-shadow 0.16s var(--clay-ease), border-color 0.16s var(--clay-ease);
 }
 
 .iq-six-item:hover {
@@ -161,20 +171,22 @@
 }
 
 .iq-six-icon {
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
   display: grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--clay-inset);
   color: var(--clay-text-muted);
-  transition: background 0.14s ease, color 0.14s ease;
+  box-shadow: var(--clay-shadow-pressed);
+  transition: background 0.16s var(--clay-ease), color 0.16s var(--clay-ease), box-shadow 0.16s var(--clay-ease);
 }
 
 .iq-six-item.is-active .iq-six-icon {
-  background: var(--clay-accent-soft);
-  color: var(--clay-accent);
+  background: var(--clay-accent);
+  color: var(--c-gold-ink, #ffffff);
+  box-shadow: var(--clay-shadow-raised);
 }
 
 .iq-six-toggle {
@@ -183,12 +195,12 @@
   flex: 0 0 28px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  border-radius: 9px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--clay-text-faint);
   cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease, transform 0.18s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .iq-six-toggle:hover {
@@ -196,12 +208,12 @@
   color: var(--clay-text);
 }
 
-.iq-six-toggle.is-open svg {
-  transform: rotate(180deg);
+.iq-six-toggle svg {
+  transition: transform 0.2s var(--clay-ease);
 }
 
-.iq-six-toggle svg {
-  transition: transform 0.18s ease;
+.iq-six-toggle.is-open svg {
+  transform: rotate(180deg);
 }
 
 .iq-six-labels {
@@ -238,7 +250,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 4px 2px 2px;
+  margin: 5px 2px 2px;
   padding-inline-start: 10px;
   border-inline-start: 1px solid var(--clay-line);
   margin-inline-start: 20px;
@@ -249,22 +261,22 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 10px;
-  border-radius: 9px;
+  padding: 6.5px 10px;
+  border-radius: 10px;
   color: var(--clay-text-muted);
   text-decoration: none;
   min-width: 0;
   border: 1px solid transparent;
-  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .iq-six-sub-item .iq-six-primary {
-  font-size: 11.5px;
+  font-size: 11.75px;
   font-weight: 500;
 }
 
 .iq-six-sub-item .iq-six-secondary {
-  font-size: 9.5px;
+  font-size: 9.75px;
   flex-shrink: 0;
   max-width: 48%;
 }
@@ -289,7 +301,7 @@
 /* ── Platform Utilities Footer ─────────────────────────────────────────── */
 .iq-six-foot {
   margin-top: auto;
-  padding: 12px 6px 4px;
+  padding: 12px 4px 2px;
   border-top: 1px solid var(--clay-hair);
   display: flex;
   flex-direction: column;
@@ -297,9 +309,9 @@
 }
 
 .iq-six-foot-label {
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.03em;
   color: var(--clay-text-faint);
   padding: 0 8px 6px;
 }
@@ -309,12 +321,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 8px;
-  border-radius: 9px;
+  padding: 6.5px 9px;
+  border-radius: 10px;
   color: var(--clay-text-muted);
   text-decoration: none;
   border: 1px solid transparent;
-  transition: background 0.12s ease, color 0.12s ease;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
 .iq-six-foot-left {
@@ -356,7 +368,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: var(--clay-bg);
+  background: transparent;
 }
 
 .iq-six-bar {
@@ -367,8 +379,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  min-height: 58px;
-  padding: 8px 20px;
+  min-height: 62px;
+  padding: 10px 24px;
   background: var(--clay-surface);
   border-bottom: 1px solid var(--clay-line);
   box-shadow: var(--clay-shadow-raised);
@@ -383,12 +395,12 @@
 
 .iq-six-menu-btn {
   display: none;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
+  border-radius: 11px;
   border: 1px solid var(--clay-line);
   background: var(--clay-bg);
   color: var(--clay-text);
@@ -406,24 +418,24 @@
 }
 
 .iq-six-crumb-section {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--clay-text);
 }
 
 .iq-six-crumb-en {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--clay-gold);
 }
 
 .iq-six-crumb-sep {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--clay-text-faint);
 }
 
 .iq-six-crumb-page {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--clay-accent);
   overflow: hidden;
@@ -444,23 +456,24 @@
   flex: 0 0 auto;
 }
 
-/* Clay Unit-Code Search Well */
+/* Recessed Clay Unit-Code Search Pill */
 .iq-six-search {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 6px 0 10px;
+  gap: 7px;
+  height: 38px;
+  padding: 0 7px 0 12px;
   border-radius: 999px;
   background: var(--clay-inset);
   border: 1px solid var(--clay-line);
   box-shadow: var(--clay-shadow-pressed);
-  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
 
 .iq-six-search:focus-within {
   border-color: var(--clay-accent);
   background: var(--clay-surface-2);
+  box-shadow: 0 0 0 3px var(--clay-accent-soft);
 }
 
 .iq-six-search-icon {
@@ -482,34 +495,47 @@
   color: var(--clay-text-faint);
 }
 
+.iq-six-kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--clay-surface);
+  border: 1px solid var(--clay-line);
+  color: var(--clay-text-faint);
+  font-family: var(--clay-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  box-shadow: var(--clay-shadow-raised);
+}
+
 .iq-six-search-btn {
   height: 26px;
-  padding: 0 10px;
+  padding: 0 11px;
   border-radius: 999px;
-  border: 1px solid var(--clay-line);
-  background: var(--clay-surface);
-  color: var(--clay-text);
+  border: 1px solid var(--clay-accent);
+  background: var(--clay-accent);
+  color: var(--c-gold-ink, #ffffff);
   font-family: inherit;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--clay-shadow-raised);
-  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  transition: filter 0.14s ease;
 }
 
 .iq-six-search-btn:hover {
-  background: var(--clay-accent);
-  border-color: var(--clay-accent);
-  color: #ffffff;
+  filter: brightness(1.06);
 }
 
-/* Clay Control Pills (Language Priority + Theme Switch) */
+/* Clay Control Pills */
 .iq-six-control {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 12px;
+  height: 38px;
+  padding: 0 13px;
   border-radius: 999px;
   border: 1px solid var(--clay-line);
   background: var(--clay-bg);
@@ -519,24 +545,27 @@
   font-weight: 600;
   cursor: pointer;
   box-shadow: var(--clay-shadow-raised);
-  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
   white-space: nowrap;
 }
 
 .iq-six-control:hover {
+  background: var(--clay-surface-2);
   border-color: var(--clay-accent);
   color: var(--clay-accent);
+  transform: translateY(-0.5px);
 }
 
 .iq-six-clock {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 34px;
-  padding: 0 11px;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
   border-radius: 999px;
   background: var(--clay-inset);
   border: 1px solid var(--clay-hair);
+  box-shadow: var(--clay-shadow-pressed);
   font-size: 11px;
   color: var(--clay-text-faint);
   white-space: nowrap;
@@ -560,11 +589,7 @@
   display: none;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   ONE RAIL, NOT TWO
-   Legacy pages inside the shell keep their content and controls while their
-   redundant sidebar/masthead collapses cleanly.
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* ── ONE RAIL, NOT TWO ─────────────────────────────────────────────────── */
 .iq-six-content .iq-sidebar,
 .iq-six-content .dg-side {
   display: none !important;
@@ -597,9 +622,9 @@
     position: fixed;
     inset-block: 0;
     inset-inline-start: 0;
-    width: min(300px, 86vw);
+    width: min(304px, 86vw);
     transform: translateX(-105%);
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.24s var(--clay-ease);
     z-index: 60;
   }
 
@@ -616,17 +641,17 @@
     position: fixed;
     inset: 0;
     z-index: 50;
-    background: rgba(15, 39, 68, 0.38);
-    backdrop-filter: blur(3px);
+    background: rgba(15, 39, 68, 0.36);
+    backdrop-filter: blur(4px);
   }
 
   .iq-six-bar {
-    padding: 8px 12px;
+    padding: 8px 14px;
     gap: 8px;
   }
 
   .iq-six-search-input {
-    width: 110px;
+    width: 112px;
   }
 
   .iq-six-clock,
@@ -635,8 +660,17 @@
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .iq-six-search {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iq-six .iq-six-rail,
+  .iq-six-toggle svg,
+  .iq-six-control,
+  .iq-six-item {
+    transition: none;
   }
 }

@@ -1,202 +1,213 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   THE WHATSAPP STATION IN THE CONSOLE'S NAVY AND GOLD
-
-   Owner, 2026-12-24 17:42: he sent a screenshot of his real board and said make
-   everything look like this. Measured from its pixels: ground #0A1930, panels
-   #272952, cyan #2BB8E4 to #31BCE9 carrying the data and the one figure that
-   matters, coral #F5625A only for late, failed, never-worked or broken, and the
-   gold muted at #D6C388 on labels and links only - never on a figure.
-
-   That supersedes the navy-and-gold this file first carried. Same structure,
-   different values: the station was white porcelain inside the frame, and the
-   target is his board, not a palette of ours.
-
-   WHY THIS IS A PAGE-SCOPED FILE AND NOT A CHANGE TO itqane-console.css
-   Five other routes read that stylesheet (applications, the board, the office,
-   the commission report, the tasks page). Converting it in place would restyle
-   all of them in one commit, unreviewed, and three of them are next in line for
-   their own pass. This file changes only what renders inside the shell's content
-   column, so it lands as the station's conversion and nothing else moves.
-
-   Figures are ivory. Cyan is the data. Coral is the only colour for something
-   broken. Gold is a label colour and never sits on a number.
+   WHATSAPP STATION (/admin/whatsapp) — SCULPTED CLAY HARMONY
+   ───────────────────────────────────────────────────────────────────────────
+   Replaces the legacy hardcoded #0a1930/#272952 dark-indigo island with the
+   unified Light Porcelain Clay & Dark Obsidian Slate Clay tokens from
+   design/tokens.css, while keeping the pure white QR scan frame intact and
+   ensuring every control, select, table, and pill holds WCAG AA contrast.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 html[data-clay='on'] .iq-six-content .iq-root,
 .iq-six-content .iq-root {
-  /* the console's own tokens, re-pointed */
-  --iq-bg: #0a1930;
-  --iq-bg-deep: #061226;
-  --iq-panel: #272952;
-  --iq-card: #272952;
-  --iq-edge: rgba(214, 195, 136, 0.22);
-  --iq-hair: rgba(214, 195, 136, 0.12);
+  --iq-bg: var(--clay-bg);
+  --iq-bg-deep: var(--clay-inset);
+  --iq-panel: var(--clay-surface);
+  --iq-card: var(--clay-surface);
+  --iq-edge: var(--clay-line);
+  --iq-hair: var(--clay-hair);
+  --iq-text: var(--clay-text);
+  --iq-dim: var(--clay-text-muted);
+  --iq-faint: var(--clay-text-faint);
+  --iq-gold: var(--clay-gold);
+  --iq-gold-hi: var(--clay-gold);
+  --iq-gold-dim: var(--clay-gold-soft);
+  --iq-cyan: var(--clay-accent);
+  --iq-ok: var(--clay-green);
+  --iq-warn: var(--clay-amber);
+  --iq-danger: var(--clay-red);
+  --iq-wa: var(--clay-green);
+  --iq-clay-shadow: var(--clay-shadow-raised);
+  --iq-clay-inset: none;
+  --iq-clay-well: var(--clay-shadow-pressed);
 
-  --iq-text: #f5f3ec;
-  --iq-dim: rgba(245, 243, 236, 0.64);
-  --iq-faint: rgba(245, 243, 236, 0.4);
-
-  --iq-gold: #d6c388;
-  --iq-gold-hi: #e6d5a8;
-  --iq-gold-dim: rgba(214, 195, 136, 0.14);
-  --iq-cyan: #2bb8e4;
-
-  --iq-ok: #31bce9;
-  --iq-warn: #d6c388;
-  --iq-danger: #f5625a;
-  --iq-wa: #2bb8e4;
-
-  /* the clay shadows read as light-theme embossing on a navy ground */
-  --iq-clay-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.55);
-  --iq-clay-inset: inset 0 0 0 1px rgba(214, 195, 136, 0.08);
-  --iq-clay-well: inset 0 0 0 1px rgba(214, 195, 136, 0.1);
-
-  background: #0a1930;
-  color: var(--iq-text);
+  background: transparent;
+  color: var(--clay-text);
+  font-family: var(--clay-font-ui);
 }
 
-/* The stylesheet hard-codes a white gradient on these surfaces; variables cannot
-   reach a literal, so each one is restated here for this page only. */
 html[data-clay='on'] .iq-six-content .iq-root .iq-header,
 .iq-six-content .iq-root .iq-header {
-  background: linear-gradient(180deg, rgba(39, 41, 82, 0.96), rgba(10, 25, 48, 0.72));
-  border-bottom: 1px solid var(--iq-hair);
+  background: var(--clay-surface);
+  border: 1px solid var(--clay-line);
+  border-radius: var(--clay-r-panel, 22px);
+  margin: 18px 24px 0;
+  padding: 16px 22px;
+  box-shadow: var(--clay-shadow-raised);
+}
+
+html[data-clay='on'] .iq-six-content .iq-root .iq-content,
+.iq-six-content .iq-root .iq-content {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 18px 24px 36px;
 }
 
 html[data-clay='on'] .iq-six-content .iq-root .iq-scan-widget,
 .iq-six-content .iq-root .iq-scan-widget {
-  background: linear-gradient(145deg, #272952 0%, #1e2043 100%);
-  border-color: var(--iq-edge);
-}
-
-html[data-clay='on'] .iq-six-content .iq-root .iq-panel-inner,
-.iq-six-content .iq-root .iq-panel-inner {
-  background: linear-gradient(160deg, #272952 0%, #1e2043 70%, #191a3a 100%);
+  background: var(--clay-bg);
+  border: 1px solid var(--clay-line);
+  border-radius: 999px;
+  box-shadow: var(--clay-shadow-pressed);
 }
 
 html[data-clay='on'] .iq-six-content .iq-root .iq-panel,
 .iq-six-content .iq-root .iq-panel {
-  background: linear-gradient(135deg, rgba(214, 195, 136, 0.42), rgba(43, 184, 228, 0.16) 48%, rgba(214, 195, 136, 0.3));
+  background: var(--clay-surface);
+  border: 1px solid var(--clay-line);
+  border-radius: var(--clay-r-panel, 22px);
+  box-shadow: var(--clay-shadow-raised);
+  padding: 0;
+}
+
+html[data-clay='on'] .iq-six-content .iq-root .iq-panel-inner,
+.iq-six-content .iq-root .iq-panel-inner {
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 html[data-clay='on'] .iq-six-content .iq-root .iq-statcard,
 .iq-six-content .iq-root .iq-statcard {
-  background: linear-gradient(160deg, #272952 0%, #1e2043 100%);
-  border-color: var(--iq-edge);
-}
-
-html[data-clay='on'] .iq-six-content .iq-root .iq-bar,
-.iq-six-content .iq-root .iq-bar {
-  background: rgba(43, 184, 228, 0.1);
-  color: var(--iq-gold-hi);
+  background: var(--clay-surface);
+  border: 1px solid var(--clay-line);
+  border-radius: var(--clay-r-card, 18px);
+  box-shadow: var(--clay-shadow-raised);
 }
 
 html[data-clay='on'] .iq-six-content .iq-root .iq-line,
 .iq-six-content .iq-root .iq-line {
-  background: linear-gradient(160deg, #272952 0%, #1e2043 100%);
-  border-color: var(--iq-edge);
+  background: var(--clay-bg);
+  border: 1px solid var(--clay-hair);
+  border-radius: var(--clay-r-card, 18px);
+  box-shadow: var(--clay-shadow-pressed);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+html[data-clay='on'] .iq-six-content .iq-root .iq-line:hover,
+.iq-six-content .iq-root .iq-line:hover {
+  background: var(--clay-surface-2);
+  border-color: var(--clay-accent);
+}
+
+html[data-clay='on'] .iq-six-content .iq-root .iq-bar,
+.iq-six-content .iq-root .iq-bar {
+  background: var(--clay-inset);
+  box-shadow: var(--clay-shadow-pressed);
 }
 
 html[data-clay='on'] .iq-six-content .iq-root .iq-qr-stage,
 .iq-six-content .iq-root .iq-qr-stage {
-  background: #191a3a;
+  background: var(--clay-bg);
+  border: 1px solid var(--clay-hair);
+  border-radius: 16px;
 }
 
-/* The QR frame stays light on purpose: a pairing code is read by a phone camera
-   and a gold-on-navy QR does not scan. This is the one surface that keeps a
-   light ground, and it keeps it because of what it is for. */
+/* Pure white frame for reliable mobile camera QR scanning */
 html[data-clay='on'] .iq-six-content .iq-root .iq-qr-frame,
 .iq-six-content .iq-root .iq-qr-frame {
   background: #ffffff;
+  border-radius: 14px;
+  box-shadow: var(--clay-shadow-raised);
 }
 
 html[data-clay='on'] .iq-six-content .iq-root .iq-table th,
 .iq-six-content .iq-root .iq-table th {
-  background: rgba(214, 195, 136, 0.08);
-  color: var(--iq-gold-hi);
+  background: var(--clay-inset);
+  color: var(--clay-text-muted);
+  border-bottom: 1px solid var(--clay-line);
 }
 
 html[data-clay='on'] .iq-six-content .iq-root .iq-seg,
 .iq-six-content .iq-root .iq-seg {
-  background: #191a3a;
-  border-color: var(--iq-edge);
+  background: var(--clay-inset);
+  border: 1px solid var(--clay-hair);
+  box-shadow: var(--clay-shadow-pressed);
+  border-radius: 999px;
 }
 
-html[data-clay='on'] .iq-six-content .iq-root .iq-btn-ghost,
-.iq-six-content .iq-root .iq-btn-ghost {
-  color: var(--iq-text);
-  border-color: var(--iq-edge);
-}
-
-/* ── FORM CONTROLS ON THE STATION'S GROUND ────────────────────────────────
-   itqane-console.css paints .iq-input/.iq-select/.iq-textarea with a light
-   ground (#f8fafd) and colours their text with --iq-text. Inside the station
-   --iq-text is ivory, so every field and select rendered as a white pill with
-   invisible text - the blank pills in the station's header. The ground follows
-   the theme now instead of the stylesheet's default. */
 html[data-clay='on'] .iq-six-content .iq-root .iq-input,
 html[data-clay='on'] .iq-six-content .iq-root .iq-select,
 html[data-clay='on'] .iq-six-content .iq-root .iq-textarea,
 .iq-six-content .iq-root .iq-input,
 .iq-six-content .iq-root .iq-select,
 .iq-six-content .iq-root .iq-textarea {
-  background: #191a3a;
-  color: var(--iq-text);
-  border-color: var(--iq-edge);
+  background: var(--clay-inset);
+  color: var(--clay-text);
+  border: 1px solid var(--clay-line);
+  border-radius: 13px;
+  box-shadow: var(--clay-shadow-pressed);
+}
+
+html[data-clay='on'] .iq-six-content .iq-root .iq-input:focus,
+html[data-clay='on'] .iq-six-content .iq-root .iq-select:focus,
+html[data-clay='on'] .iq-six-content .iq-root .iq-textarea:focus,
+.iq-six-content .iq-root .iq-input:focus,
+.iq-six-content .iq-root .iq-select:focus,
+.iq-six-content .iq-root .iq-textarea:focus {
+  background: var(--clay-surface-2);
+  border-color: var(--clay-accent);
 }
 
 html[data-clay='on'] .iq-six-content .iq-root .iq-input::placeholder,
 html[data-clay='on'] .iq-six-content .iq-root .iq-textarea::placeholder,
 .iq-six-content .iq-root .iq-input::placeholder,
 .iq-six-content .iq-root .iq-textarea::placeholder {
-  color: var(--iq-faint);
+  color: var(--clay-text-faint);
 }
 
-/* ── THE BLANK PILLS ──────────────────────────────────────────────────────
-   The station is dark in both themes (see the header), but admin-portal.css
-   paints .iq-lang-btn and .iq-btn-ghost with var(--clay-bg-pill), which in the
-   light theme is #f7fafd. The station's own text colour is ivory, so the two
-   language buttons in the header and the three ghost buttons beside "Sync
-   Sheet" rendered as white pills with invisible labels.
-
-   The pill ground is dropped inside the station instead of being re-coloured,
-   so the control reads on the station's ground in either theme. Scoped one
-   class deeper than admin-portal.css's html[data-clay='on'] rule, which is what
-   it takes to win without !important. */
 html[data-clay='on'] .iq-six-content .iq-root .iq-lang-btn,
 html[data-clay='on'] .iq-six-content .iq-root .iq-btn-ghost,
 .iq-six-content .iq-root .iq-lang-btn,
 .iq-six-content .iq-root .iq-btn-ghost {
-  background: transparent;
-  border-color: var(--iq-edge);
-  color: var(--iq-dim);
+  background: var(--clay-bg);
+  border: 1px solid var(--clay-line);
+  color: var(--clay-text-muted);
+  border-radius: 999px;
+  box-shadow: var(--clay-shadow-raised);
 }
 
 html[data-clay='on'] .iq-six-content .iq-root .iq-lang-btn:hover,
 html[data-clay='on'] .iq-six-content .iq-root .iq-btn-ghost:hover,
 .iq-six-content .iq-root .iq-lang-btn:hover,
 .iq-six-content .iq-root .iq-btn-ghost:hover {
-  color: var(--iq-text);
+  color: var(--clay-accent);
+  border-color: var(--clay-accent);
 }
 
 html[data-clay='on'] .iq-six-content .iq-root .iq-lang-btn.is-active,
 .iq-six-content .iq-root .iq-lang-btn.is-active {
-  color: var(--iq-gold-hi);
-  border-color: var(--iq-gold);
-  background: rgba(240, 192, 64, 0.1);
+  background: var(--clay-accent);
+  border-color: var(--clay-accent);
+  color: var(--c-gold-ink, #ffffff);
 }
 
-/* ── THE PANEL HEADER THAT COULD NOT SHRINK ───────────────────────────────
-   .iq-panel-hd already wraps, but .iq-panel-meta is one flex item with
-   min-width:auto, so it never shrank below its content: on the Outbox & Queue
-   panel the meta row (All / 24h / 48h / 7d / Select visible / Approve selected)
-   measured 825px inside a 579px panel, and .iq-panel's overflow:hidden cut the
-   right-hand controls off with no way to scroll to them. Allowing the meta row
-   to shrink and wrap keeps every control reachable at any width. */
 html[data-clay='on'] .iq-six-content .iq-root .iq-panel-hd .iq-panel-meta,
 .iq-six-content .iq-root .iq-panel-hd .iq-panel-meta {
   min-width: 0;
   flex-wrap: wrap;
   justify-content: flex-end;
   row-gap: 6px;
+}
+
+@media (max-width: 720px) {
+  html[data-clay='on'] .iq-six-content .iq-root .iq-header,
+  .iq-six-content .iq-root .iq-header {
+    margin: 12px 12px 0;
+    padding: 14px 16px;
+  }
+
+  html[data-clay='on'] .iq-six-content .iq-root .iq-content,
+  .iq-six-content .iq-root .iq-content {
+    padding: 12px 12px 28px;
+  }
 }

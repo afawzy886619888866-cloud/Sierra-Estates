@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -28,31 +28,41 @@ import { SIX_SECTIONS, PLATFORM_LINKS, sectionForPath, type SixSectionKey } from
 import SierraMark from '@/components/brand/SierraMark';
 
 const SECTION_ICONS: Record<SixSectionKey, React.ReactNode> = {
-  dashboard: <LayoutDashboard size={16} strokeWidth={1.8} />,
-  crm: <Users size={16} strokeWidth={1.8} />,
-  inventory: <Building2 size={16} strokeWidth={1.8} />,
-  whatsapp: <MessageCircle size={16} strokeWidth={1.8} />,
-  workflows: <GitBranch size={16} strokeWidth={1.8} />,
-  agents: <Bot size={16} strokeWidth={1.8} />,
+  dashboard: <LayoutDashboard size={16} strokeWidth={1.85} />,
+  crm: <Users size={16} strokeWidth={1.85} />,
+  inventory: <Building2 size={16} strokeWidth={1.85} />,
+  whatsapp: <MessageCircle size={16} strokeWidth={1.85} />,
+  workflows: <GitBranch size={16} strokeWidth={1.85} />,
+  agents: <Bot size={16} strokeWidth={1.85} />,
 };
 
 const PLATFORM_ICONS: Record<string, React.ReactNode> = {
-  '/admin/keys': <KeyRound size={14} strokeWidth={1.8} />,
-  '/admin/system-map': <Map size={14} strokeWidth={1.8} />,
-  '/admin/brain': <Brain size={14} strokeWidth={1.8} />,
-  '/admin/errors': <ShieldAlert size={14} strokeWidth={1.8} />,
-  '/admin/settings': <Settings size={14} strokeWidth={1.8} />,
-  '/admin/access_approvals': <BadgeCheck size={14} strokeWidth={1.8} />,
+  '/admin/keys': <KeyRound size={14} strokeWidth={1.85} />,
+  '/admin/system-map': <Map size={14} strokeWidth={1.85} />,
+  '/admin/brain': <Brain size={14} strokeWidth={1.85} />,
+  '/admin/errors': <ShieldAlert size={14} strokeWidth={1.85} />,
+  '/admin/settings': <Settings size={14} strokeWidth={1.85} />,
+  '/admin/access_approvals': <BadgeCheck size={14} strokeWidth={1.85} />,
 };
 
+function notifyPrefs(detail: { theme?: 'light' | 'dark'; lang?: 'en' | 'ar' }) {
+  try {
+    window.dispatchEvent(new CustomEvent('sierra:admin-prefs', { detail }));
+  } catch {
+    /* ignore */
+  }
+}
+
 /**
- * ConsoleShell — Unified Clay Admin Architecture.
+ * ConsoleShell — Unified Sculpted Clay Admin Architecture.
  *
  * - Six core operational sections + Platform utilities (owner's 2026-12-24 order).
  * - Bilingual Arabic + English always visible together (RULES.md R28); the
- *   top-bar language button sets which language leads and updates `dir`.
- * - Integrated Light / Dark Clay theme switch in the top bar (no floating pill).
- * - Collapsible sidebar sections + slide-over mobile drawer (< 960px).
+ *   top-bar language switch controls which language leads and updates `dir`.
+ * - Single authoritative Light / Dark Clay theme toggle in the top bar; broadcasts
+ *   `sierra:admin-prefs` so inner views stay instantaneously synchronized.
+ * - Collapsible section accordions, `/` quick unit-code search shortcut, and
+ *   responsive slide-over drawer (< 960px).
  */
 export default function ConsoleShell({
   lang: initialLang,
@@ -72,7 +82,6 @@ export default function ConsoleShell({
     [activeSection.key]: true,
   }));
 
-  // Keep the active section expanded and close mobile drawer on route change.
   useEffect(() => {
     if (!platform) {
       setOpenGroups((prev) => ({ ...prev, [activeSection.key]: true }));
@@ -80,12 +89,19 @@ export default function ConsoleShell({
     setDrawerOpen(false);
   }, [activeSection.key, pathname, platform]);
 
-  // Sync theme and language preference from localStorage on mount.
   useEffect(() => {
-    const storedTheme = window.localStorage.getItem('admin_theme') === 'dark' ? 'dark' : 'light';
-    const storedLang = window.localStorage.getItem('admin_lang') === 'ar' ? 'ar' : initialLang;
-    setTheme(storedTheme);
-    setLang(storedLang);
+    const sync = () => {
+      const storedTheme = window.localStorage.getItem('admin_theme') === 'dark' ? 'dark' : 'light';
+      const storedLang = window.localStorage.getItem('admin_lang') === 'ar' ? 'ar' : initialLang;
+      setTheme(storedTheme);
+      setLang(storedLang);
+    };
+    sync();
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'admin_theme' || event.key === 'admin_lang') sync();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, [initialLang]);
 
   const toggleGroup = (key: SixSectionKey) => {
@@ -103,6 +119,7 @@ export default function ConsoleShell({
     }
     document.documentElement.setAttribute('data-theme', next);
     document.documentElement.setAttribute('data-clay', 'on');
+    notifyPrefs({ theme: next });
   };
 
   const toggleLang = () => {
@@ -115,6 +132,7 @@ export default function ConsoleShell({
       /* storage unavailable */
     }
     document.documentElement.setAttribute('dir', next === 'ar' ? 'rtl' : 'ltr');
+    notifyPrefs({ lang: next });
     router.refresh();
   };
 
@@ -137,7 +155,9 @@ export default function ConsoleShell({
             className="iq-six-brand"
             aria-label="سييرا إستيتس · Sierra Estates"
           >
-            <SierraMark lang={lang} size={38} />
+            <span className="iq-six-mark">
+              <SierraMark lang={lang} size={34} />
+            </span>
             <span className="iq-six-brand-text">
               <strong>{arLeads ? 'سييرا إستيتس' : 'Sierra Estates'}</strong>
               <span>{arLeads ? 'SIERRA ESTATES' : 'سييرا إستيتس'}</span>
@@ -269,7 +289,7 @@ export default function ConsoleShell({
                 title={arLeads ? 'Switch leading language to English' : 'تبديل اللغة الرئيسية إلى العربية'}
                 aria-label={arLeads ? 'Switch leading language to English' : 'تبديل اللغة الرئيسية إلى العربية'}
               >
-                <Languages size={14} strokeWidth={1.8} aria-hidden="true" />
+                <Languages size={14} strokeWidth={1.85} aria-hidden="true" />
                 <span>{arLeads ? 'EN / عربي' : 'عربي / EN'}</span>
               </button>
               <button
@@ -280,9 +300,9 @@ export default function ConsoleShell({
                 aria-label={theme === 'dark' ? 'Switch to Light Clay · الوضع الفاتح' : 'Switch to Dark Clay · الوضع الداكن'}
               >
                 {theme === 'dark' ? (
-                  <Sun size={14} strokeWidth={1.8} aria-hidden="true" />
+                  <Sun size={14} strokeWidth={1.85} aria-hidden="true" />
                 ) : (
-                  <Moon size={14} strokeWidth={1.8} aria-hidden="true" />
+                  <Moon size={14} strokeWidth={1.85} aria-hidden="true" />
                 )}
                 <span>{theme === 'dark' ? (arLeads ? 'فاتح' : 'Light') : (arLeads ? 'داكن' : 'Dark')}</span>
               </button>
@@ -300,6 +320,20 @@ export default function ConsoleShell({
 function UnitCodeQuickSearch({ lang }: { lang: 'en' | 'ar' }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
+      event.preventDefault();
+      inputRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -315,8 +349,9 @@ function UnitCodeQuickSearch({ lang }: { lang: 'en' | 'ar' }) {
       className="iq-six-search"
       aria-label="بحث بكود الوحدة · Search by unit code"
     >
-      <Search size={14} strokeWidth={1.8} className="iq-six-search-icon" aria-hidden="true" />
+      <Search size={14} strokeWidth={1.85} className="iq-six-search-icon" aria-hidden="true" />
       <input
+        ref={inputRef}
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -324,9 +359,13 @@ function UnitCodeQuickSearch({ lang }: { lang: 'en' | 'ar' }) {
         aria-label="كود الوحدة · Unit code"
         className="iq-six-search-input"
       />
-      <button type="submit" className="iq-six-search-btn">
-        {lang === 'ar' ? 'بحث' : 'Search'}
-      </button>
+      {!query ? (
+        <kbd className="iq-six-kbd" aria-hidden="true">/</kbd>
+      ) : (
+        <button type="submit" className="iq-six-search-btn">
+          {lang === 'ar' ? 'بحث' : 'Go'}
+        </button>
+      )}
     </form>
   );
 }
@@ -335,19 +374,29 @@ function ShellClock({ lang }: { lang: 'en' | 'ar' }) {
   const [stamp, setStamp] = useState<string>('');
   useEffect(() => {
     const tick = () => {
-      const now = new Date();
-      const pad = (n: number) => String(n).padStart(2, '0');
-      setStamp(
-        `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`,
-      );
+      try {
+        setStamp(
+          new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Africa/Cairo',
+            day: '2-digit',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+          }).format(new Date()),
+        );
+      } catch {
+        const now = new Date();
+        const pad = (n: number) => String(n).padStart(2, '0');
+        setStamp(`${pad(now.getHours())}:${pad(now.getMinutes())}`);
+      }
     };
     tick();
     const id = window.setInterval(tick, 30_000);
     return () => window.clearInterval(id);
   }, []);
   return (
-    <span className="iq-six-clock">
-      {lang === 'ar' ? 'تحديث' : 'Updated'} <b dir="ltr">{stamp || '—'}</b>
+    <span className="iq-six-clock" title="Cairo time · توقيت القاهرة">
+      {lang === 'ar' ? 'القاهرة' : 'Cairo'} <b dir="ltr">{stamp || '—'}</b>
     </span>
   );
 }

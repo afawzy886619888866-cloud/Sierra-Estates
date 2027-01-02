@@ -398,30 +398,29 @@ export default function CommandCenterOverview() {
   // Wallboard sweep — every 30s (the animated pill bar is this clock).
   useEffect(() => pollWhileVisible(reload, POLL_FLOOR_MS), [reload]);
 
-  // Language and theme come from the same keys the rest of the console writes
-  // (admin_lang / admin_theme), so a choice made here holds on the next page and
-  // the next page's choice holds here. Two pages disagreeing about which
-  // language the admin is in was a real bug on the grid and the tasks page.
-  // Seed from storage on the first render, not in an effect: the effect below
-  // mirrors the state onto <html> AND persists it, so a default state that
-  // started as 'light' wrote 'light' over the user's stored choice on mount —
-  // which is why this page kept opening light inside a dark console.
+  // Follow the shell's authoritative admin_lang / admin_theme preference instead
+  // of overwriting localStorage or forcing dark mode on first paint.
   const [lang, setLang] = useState<Lang>(() => {
     if (typeof window === 'undefined') return 'en';
     return window.localStorage.getItem('admin_lang') === 'ar' ? 'ar' : 'en';
   });
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    if (typeof window === 'undefined') return 'dark';
-    return window.localStorage.getItem('admin_theme') === 'light' ? 'light' : 'dark';
-  });
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    document.documentElement.setAttribute('data-clay', 'on');
-    document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-    window.localStorage.setItem('admin_theme', theme);
-    window.localStorage.setItem('admin_lang', lang);
-  }, [theme, lang]);
+    const syncLang = () => {
+      setLang(window.localStorage.getItem('admin_lang') === 'ar' ? 'ar' : 'en');
+    };
+    const onPrefs = (event: Event) => {
+      const detail = (event as CustomEvent<{ lang?: Lang }>).detail;
+      if (detail?.lang) setLang(detail.lang);
+      else syncLang();
+    };
+    window.addEventListener('sierra:admin-prefs', onPrefs);
+    window.addEventListener('storage', syncLang);
+    return () => {
+      window.removeEventListener('sierra:admin-prefs', onPrefs);
+      window.removeEventListener('storage', syncLang);
+    };
+  }, []);
 
   const t = (key: StrKey): string => STR[lang][key];
   const isAr = lang === 'ar';
@@ -556,29 +555,6 @@ export default function CommandCenterOverview() {
             <div className="dg-status-bar">
               <i />
             </div>
-          </div>
-
-          <div className="dg-langs">
-            <button
-              type="button"
-              className="dg-lang-btn"
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              title={lang === 'ar' ? 'تبديل المظهر' : 'Switch theme'}
-              aria-label={lang === 'ar' ? 'تبديل المظهر' : 'Switch theme'}
-            >
-              {theme === 'dark' ? (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <circle cx="12" cy="12" r="4.2" fill="currentColor" />
-                  <g stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                    <path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7" />
-                  </g>
-                </svg>
-              ) : (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2Z" fill="currentColor" />
-                </svg>
-              )}
-            </button>
           </div>
         </header>
 
@@ -881,12 +857,12 @@ export default function CommandCenterOverview() {
                 <div className="dg-spark">
                   <div className="dg-spark-cap">
                     <span>{t('new7dK')}</span>
-                    <b style={{ color: '#fff' }}>+{formatNumber(k.newLeads7d)}</b>
+                    <b>+{formatNumber(k.newLeads7d)}</b>
                   </div>
                   <Sparkline
                     id="leads"
                     values={[Math.max(k.newLeads7d - 3, 0), Math.max(k.newLeads7d - 2, 0), Math.max(k.newLeads7d - 1, 0), k.newLeads7d]}
-                    stroke="#2ecc71"
+                    stroke="var(--clay-green)"
                   />
                 </div>
               </div>
@@ -1002,9 +978,9 @@ export default function CommandCenterOverview() {
                 <div className="dg-spark">
                   <div className="dg-spark-cap">
                     <span>{t('fleetSpark')}</span>
-                    <b style={{ color: '#fff' }}>{formatNumber(derived.bots.active)}</b>
+                    <b>{formatNumber(derived.bots.active)}</b>
                   </div>
-                  <Sparkline id="fleet" values={derived.botPulses} stroke="#2ecc71" />
+                  <Sparkline id="fleet" values={derived.botPulses} stroke="var(--clay-green)" />
                 </div>
               </div>
 

@@ -184,21 +184,25 @@ export function CcPageShell({
 export function CcRealtimeBadge({ connected }: { connected: boolean }) {
   return (
     <span
-      className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[0.7rem] font-medium text-[#f5f3ec]/70"
+      className="cc-status-badge"
       title={
         connected
           ? 'Supabase Realtime CDC connected — updates stream live'
           : 'Realtime disconnected — showing last known snapshot'
       }
     >
-      {connected ? <Wifi className="h-3.5 w-3.5 text-emerald-soft" /> : <WifiOff className="h-3.5 w-3.5 opacity-50" />}
+      {connected ? (
+        <Wifi className="h-3.5 w-3.5" style={{ color: 'var(--clay-green)' }} />
+      ) : (
+        <WifiOff className="h-3.5 w-3.5 opacity-50" />
+      )}
       {connected ? (
         <>
           <span className="cc-live-dot" aria-hidden />
-          LIVE · CDC
+          Live · CDC
         </>
       ) : (
-        'OFFLINE'
+        'Offline'
       )}
     </span>
   );
@@ -206,24 +210,20 @@ export function CcRealtimeBadge({ connected }: { connected: boolean }) {
 
 /**
  * Honest refresh badge for screens that POLL rather than subscribe.
- *
- * The leads board shipped a "LIVE · CDC" badge with no realtime channel behind
- * it, so a new lead only appeared after a manual reload. Rather than dress up a
- * poll as CDC, this badge says exactly what the page does.
  */
 export function CcAutoRefreshBadge({ seconds, lastSync }: { seconds: number; lastSync?: string | null }) {
   return (
     <span
-      className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[0.7rem] font-medium text-[#f5f3ec]/70"
+      className="cc-status-badge"
       title={
         lastSync
           ? `Auto-refresh every ${seconds}s — last snapshot ${lastSync}`
           : `Auto-refresh every ${seconds}s`
       }
     >
-      <RefreshCw className="h-3.5 w-3.5 text-emerald-soft" aria-hidden />
-      AUTO · {seconds}s
-      {lastSync ? <span className="text-[#f5f3ec]/40">· {lastSync}</span> : null}
+      <RefreshCw className="h-3.5 w-3.5" style={{ color: 'var(--clay-green)' }} aria-hidden />
+      Auto · {seconds}s
+      {lastSync ? <span style={{ color: 'var(--clay-text-faint)' }}>· {lastSync}</span> : null}
     </span>
   );
 }
@@ -283,43 +283,46 @@ export function CcKpi({
   progress?: number;
   href?: string;
 }) {
-  const toneColor =
+  const toneStyle: React.CSSProperties =
     tone === 'green'
-      ? 'text-emerald-soft'
+      ? { color: 'var(--clay-green)' }
       : tone === 'azure'
-        ? 'text-azure-soft'
+        ? { color: 'var(--clay-accent)' }
         : tone === 'neutral'
-          ? 'text-[#f5f3ec]/80'
-          : 'text-gold-400';
+          ? { color: 'var(--clay-text)' }
+          : { color: 'var(--clay-gold)' };
   const progressPct = typeof progress === 'number' ? Math.min(100, Math.max(0, progress)) : null;
 
   const inner = (
     <div className="cc-glass cc-glass-hover relative overflow-hidden p-5 sm:p-6 h-full">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-[#f5f3ec]/45">
+        <p className="text-xs font-semibold" style={{ color: 'var(--clay-text-muted)' }}>
           {label}
         </p>
-        {icon && <span className={`${toneColor} shrink-0`}>{icon}</span>}
+        {icon && <span className="shrink-0" style={toneStyle}>{icon}</span>}
       </div>
-      <p className={`cc-num mt-3 text-2xl sm:text-3xl font-semibold ${toneColor}`}>{value}</p>
-      {sub && <p className="mt-1.5 text-xs text-[#f5f3ec]/50">{sub}</p>}
+      <p className="cc-num mt-3 text-2xl sm:text-3xl font-bold" style={toneStyle}>{value}</p>
+      {sub && <p className="mt-1.5 text-xs" style={{ color: 'var(--clay-text-faint)' }}>{sub}</p>}
       {progressPct !== null && (
         <div className="mt-4">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+          <div
+            className="h-2 w-full overflow-hidden rounded-full"
+            style={{ background: 'var(--clay-inset)', boxShadow: 'var(--clay-shadow-pressed)' }}
+          >
             <div
               className="h-full rounded-full transition-all duration-700"
               style={{
                 width: `${progressPct}%`,
                 background:
                   progressPct >= 90
-                    ? 'linear-gradient(90deg,#34d399,#a7f3d0)'
+                    ? 'var(--clay-green)'
                     : progressPct >= 60
-                      ? 'linear-gradient(90deg,#d4af37,#f5d77f)'
-                      : 'linear-gradient(90deg,#e63946,#ff8b95)',
+                      ? 'var(--clay-amber)'
+                      : 'var(--clay-red)',
               }}
             />
           </div>
-          <p className="mt-1.5 text-[0.68rem] text-[#f5f3ec]/40">
+          <p className="mt-1.5 text-[11px]" style={{ color: 'var(--clay-text-faint)' }}>
             {progressPct >= 90 ? 'Target met (≥ 90%)' : `${progressPct}% · target 90%`}
           </p>
         </div>
@@ -340,25 +343,11 @@ export function CcKpi({
 
 export type PillTone = 'gold' | 'green' | 'red' | 'azure' | 'neutral' | 'amber';
 
-const PILL_STYLES: Record<PillTone, { border: string; bg: string; color: string }> = {
-  gold: { border: 'rgba(212,175,55,0.45)', bg: 'rgba(212,175,55,0.1)', color: '#e9c176' },
-  green: { border: 'rgba(52,211,153,0.45)', bg: 'rgba(52,211,153,0.08)', color: '#6ee7b7' },
-  red: { border: 'rgba(230,57,70,0.45)', bg: 'rgba(230,57,70,0.08)', color: '#ff8b95' },
-  azure: { border: 'rgba(200,150,26,0.45)', bg: 'rgba(200,150,26,0.08)', color: '#e3c37d' },
-  neutral: { border: 'rgba(255,255,255,0.16)', bg: 'rgba(255,255,255,0.04)', color: 'rgba(245,243,236,0.72)' },
-  amber: { border: 'rgba(245,158,11,0.45)', bg: 'rgba(245,158,11,0.08)', color: '#fcd34d' },
-};
-
 export function CcPill({ tone = 'neutral', children }: { tone?: PillTone; children: React.ReactNode }) {
-  const s = PILL_STYLES[tone];
-  return (
-    <span className="cc-pill" style={{ borderColor: s.border, background: s.bg, color: s.color }}>
-      {children}
-    </span>
-  );
+  return <span className={`cc-pill cc-pill-${tone}`}>{children}</span>;
 }
 
-/** Lead score pill — gold heat by decile. */
+/** Lead score pill — semantic tone by decile. */
 export function CcScorePill({ score }: { score: number }) {
   const tone: PillTone = score >= 80 ? 'gold' : score >= 60 ? 'amber' : score >= 40 ? 'azure' : 'neutral';
   return <CcPill tone={tone}>Score {Math.round(score)}</CcPill>;
@@ -368,8 +357,13 @@ export function CcScorePill({ score }: { score: number }) {
 
 export function CcSpinner({ label = 'Loading' }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-3 py-14 text-sm text-[#f5f3ec]/50" role="status" aria-live="polite">
-      <Loader2 className="h-5 w-5 animate-spin text-gold-500" aria-hidden />
+    <div
+      className="flex items-center justify-center gap-3 py-14 text-sm"
+      style={{ color: 'var(--clay-text-muted)' }}
+      role="status"
+      aria-live="polite"
+    >
+      <Loader2 className="h-5 w-5 animate-spin" style={{ color: 'var(--clay-accent)' }} aria-hidden />
       {label}…
     </div>
   );
@@ -392,9 +386,9 @@ export function CcSkeletonGrid({ count = 5 }: { count?: number }) {
 export function CcEmpty({ title, hint }: { title: string; hint?: string }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 py-14 text-center">
-      <Inbox className="h-8 w-8 text-[#f5f3ec]/20" aria-hidden />
-      <p className="text-sm font-medium text-[#f5f3ec]/60">{title}</p>
-      {hint && <p className="max-w-sm text-xs leading-relaxed text-[#f5f3ec]/35">{hint}</p>}
+      <Inbox className="h-8 w-8" style={{ color: 'var(--clay-text-faint)' }} aria-hidden />
+      <p className="text-sm font-semibold" style={{ color: 'var(--clay-text)' }}>{title}</p>
+      {hint && <p className="max-w-sm text-xs leading-relaxed" style={{ color: 'var(--clay-text-muted)' }}>{hint}</p>}
     </div>
   );
 }
@@ -402,8 +396,8 @@ export function CcEmpty({ title, hint }: { title: string; hint?: string }) {
 export function CcError({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <div className="cc-glass flex flex-col items-center gap-3 py-12 text-center" role="alert">
-      <AlertTriangle className="h-8 w-8 text-ruby-soft" aria-hidden />
-      <p className="max-w-md text-sm text-[#f5f3ec]/70">{message}</p>
+      <AlertTriangle className="h-8 w-8" style={{ color: 'var(--clay-red)' }} aria-hidden />
+      <p className="max-w-md text-sm" style={{ color: 'var(--clay-text-muted)' }}>{message}</p>
       {onRetry && (
         <CcButton variant="gold" onClick={onRetry}>
           <RefreshCw className="h-4 w-4" aria-hidden /> Retry
@@ -416,21 +410,20 @@ export function CcError({ message, onRetry }: { message: string; onRetry?: () =>
 export function CcUnauthorized() {
   return (
     <CcCard className="p-10 text-center max-w-lg mx-auto" raised>
-      <p className="text-[0.66rem] font-semibold uppercase tracking-[0.28em] text-gold-500/70">
-        Sierra Estates · Command Center
+      <p className="text-xs font-semibold" style={{ color: 'var(--clay-gold)' }}>
+        Sierra Estates · Admin Console
       </p>
-      <h2 className="mt-3 text-xl font-semibold text-[#f5f3ec]">Staff sign-in required</h2>
-      <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#f5f3ec]/55">
+      <h2 className="mt-2 text-xl font-bold" style={{ color: 'var(--clay-text)' }}>
+        Staff sign-in required
+      </h2>
+      <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed" style={{ color: 'var(--clay-text-muted)' }}>
         This console reads live operational data from Supabase under row-level security. Sign in
         with an authorized executive account to continue.
       </p>
 
       <div className="mt-6">
-        <a
-          href="/admin/login"
-          className="inline-flex w-full items-center justify-center py-3 px-5 rounded-xl font-bold text-sm bg-gradient-to-r from-emerald-400 to-amber-400 text-[#071422] hover:brightness-105 transition"
-        >
-          Sign in to Admin Portal →
+        <a href="/admin/login" className="cc-btn cc-btn-gold w-full">
+          Sign in to Admin Portal
         </a>
       </div>
     </CcCard>
@@ -467,7 +460,8 @@ export function CcModal({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[#17233a]/35 p-4 backdrop-blur-sm sm:p-8"
+      className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto p-4 backdrop-blur-sm sm:p-8"
+      style={{ background: 'rgba(9, 17, 32, 0.45)' }}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -481,12 +475,17 @@ export function CcModal({
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-[#17233a]">{title}</h2>
-            {subtitle && <p className="mt-1 text-xs text-[#52657a]">{subtitle}</p>}
+            <h2 className="text-lg font-bold" style={{ color: 'var(--clay-text)' }}>{title}</h2>
+            {subtitle && (
+              <p className="mt-1 text-xs" style={{ color: 'var(--clay-text-muted)' }}>
+                {subtitle}
+              </p>
+            )}
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg border border-[#477da9]/20 bg-[#edf4fa] px-2.5 py-1 text-xs text-[#52657a] transition hover:border-[#477da9]/40 hover:text-[#1d4f7a]"
+            className="cc-btn cc-btn-ghost"
+            style={{ minHeight: 32, padding: '0 10px', fontSize: 11 }}
             aria-label="Close dialog"
           >
             ESC
@@ -502,11 +501,16 @@ export function CcModal({
 /** Definition list row used inside detail modals. */
 export function CcField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-[#477da9]/10 py-2.5 last:border-0">
-      <dt className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-[#52657a]">
+    <div
+      className="flex items-baseline justify-between gap-4 py-2.5 last:border-0"
+      style={{ borderBottom: '1px solid var(--clay-hair)' }}
+    >
+      <dt className="text-xs font-semibold" style={{ color: 'var(--clay-text-muted)' }}>
         {label}
       </dt>
-      <dd className="text-right text-sm text-[#17233a]">{children}</dd>
+      <dd className="text-right text-sm" style={{ color: 'var(--clay-text)' }}>
+        {children}
+      </dd>
     </div>
   );
 }
