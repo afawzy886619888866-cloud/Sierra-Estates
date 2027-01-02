@@ -35,11 +35,26 @@ const READ_ON = /\b20\d\d-\d\d-\d\d\b/;
  */
 const IS_A_QUOTE = /still states|MASTER-BOOK\.md:\d+|RULES-ENFORCEMENT\.md/;
 
+/**
+ * A generated rendering is not a document a person edits. brain/work/README.md,
+ * decisions.md and work.json are written by scripts/brain/build-work.mjs from the
+ * work_queue row, and the next rebuild - on every push to main, and every six
+ * hours - copies the row back over any hand edit (2027-01-02: this happened
+ * within the hour, and the title came back).
+ *
+ * Guarding the copy would be red every six hours for a defect no repository edit
+ * can fix, and a check that is red every morning stops being a signal. The figure
+ * is the row's to change, and the row is data, not a document. Everything else
+ * this guard reads is hand-written and stays in scope.
+ */
+const GENERATED = /^brain\/work\//;
+
 export function check() {
   const violations = [];
 
   for (const file of trackedFiles()) {
     if (!file.endsWith('.md')) continue;
+    if (GENERATED.test(file)) continue;
     const path = `${ROOT}/${file}`;
     // A file the working tree does not carry cannot be read; a full checkout
     // always carries every tracked file, and CI runs on one.
