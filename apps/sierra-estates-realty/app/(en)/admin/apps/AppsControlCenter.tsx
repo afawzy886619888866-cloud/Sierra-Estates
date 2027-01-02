@@ -168,7 +168,10 @@ export default function AppsControlCenter() {
     return sessions.find((s) => s.status === 'ready') || null;
   }, [gateway]);
 
-  const cloudOnline = APPS_CATALOG.filter((a) => a.status === 'online' || a.status === 'running').length;
+  // A catalog entry is 'unknown' until something measures it (RULES.md R29). Until
+  // 2027-01-02 every entry said 'online' as text, so this read 28 of 28.
+  const cloudMeasured = APPS_CATALOG.filter((a) => a.status !== 'unknown');
+  const cloudOnline = cloudMeasured.filter((a) => a.status === 'online' || a.status === 'running').length;
 
   const filteredApps = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -281,16 +284,20 @@ export default function AppsControlCenter() {
           </div>
           <div className="ac-kpi-val">
             {cloudOnline}
-            <small> / {APPS_CATALOG.length}</small>
+            <small> / {cloudMeasured.length} measured · مقاس</small>
           </div>
-          <span className="ac-chip is-ok">
+          <span className={`ac-chip ${cloudMeasured.length > 0 && cloudOnline === cloudMeasured.length ? 'is-ok' : 'is-warn'}`}>
             <span className="ac-dot" aria-hidden="true" />
-            Active · متاح
+            {cloudMeasured.length === 0
+              ? 'Not measured here · لا يُقاس من هنا'
+              : cloudOnline === cloudMeasured.length
+                ? 'Active · متاح'
+                : `${cloudOnline} of measured are up · متاح مما قيس`}
           </span>
           <div className="ac-bar">
             <div
               className="ac-bar-fill is-accent"
-              style={{ width: `${Math.round((cloudOnline / APPS_CATALOG.length) * 100)}%` }}
+              style={{ width: `${cloudMeasured.length ? Math.round((cloudOnline / cloudMeasured.length) * 100) : 0}%` }}
             />
           </div>
         </div>
@@ -502,9 +509,9 @@ export default function AppsControlCenter() {
                   </p>
 
                   <div className="ac-app-meta">
-                    <span className={`ac-chip ${isHealthy ? 'is-ok' : 'is-warn'}`}>
+                    <span className={`ac-chip ${isHealthy ? 'is-ok' : 'is-warn'}`} title={app.status === 'unknown' ? 'Not measured here · لا يُقاس من هنا' : app.status}>
                       <span className="ac-dot" aria-hidden="true" />
-                      {app.port || app.status}
+                      {app.status === 'unknown' ? 'Not measured · غير مقاس' : app.port || app.status}
                     </span>
                     {app.badge ? <span className="ac-chip is-gold">{app.badge}</span> : null}
                     {app.tech.slice(0, 2).map((tech) => (
