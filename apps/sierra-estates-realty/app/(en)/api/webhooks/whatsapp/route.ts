@@ -29,6 +29,10 @@ import {
   isLeilaAllowedChannel,
   handleLine2ConciergeWithFailover,
 } from '@/lib/server/leila-line2-agent';
+import {
+  buildWhatsAppCatalogDeck,
+  dispatchCatalogMediaToWhatsApp,
+} from '@/lib/server/openclaw-whatsapp-tools';
 
 /**
  * SIERRA ESTATES WEBHOOK ENTRY POINT
@@ -623,22 +627,47 @@ async function handleWhatsAppWebhook(req: NextRequest) {
         '',
       );
       if (process.env.LEILA_LINE2_ENABLED === 'true' && isLeilaAllowedChannel(openwaSessionId, businessNum)) {
-        const leilaResult = await handleLine2ConciergeWithFailover({
-          sessionId: openwaSessionId || 'line-2',
-          businessNumber: businessNum,
-          clientPhone: String(sender),
-          message,
-        });
-        if (leilaResult.handled && leilaResult.replyText) {
-          const sent = await sendWhatsAppReply(String(sender), leilaResult.replyText, {
+        const primaryAgent =
+          String(process.env.OPENCLAW_PRIMARY_CONCIERGE || '').toLowerCase() === 'true'
+            ? 'openclaw'
+            : 'leila';
+        const leilaResult = await handleLine2ConciergeWithFailover(
+          {
             sessionId: openwaSessionId || 'line-2',
+            businessNumber: businessNum,
+            clientPhone: String(sender),
+            message,
+          },
+          undefined,
+          { primary: primaryAgent },
+        );
+        if (leilaResult.handled && leilaResult.replyText) {
+          const targetSession = openwaSessionId || 'line-2';
+          const sent = await sendWhatsAppReply(String(sender), leilaResult.replyText, {
+            sessionId: targetSession,
           });
+          let mediaSentCount = 0;
+          if (sent && leilaResult.matchedUnits.length > 0) {
+            const deck = buildWhatsAppCatalogDeck(
+              leilaResult.matchedUnits as unknown as Array<Record<string, unknown>>,
+              { lang: /[\u0600-\u06FF]/.test(message) ? 'ar' : 'en', maxUnits: 3 },
+            );
+            if (deck.mediaItems.length > 0) {
+              const mediaRes = await dispatchCatalogMediaToWhatsApp(
+                String(sender),
+                deck.mediaItems,
+                targetSession,
+              ).catch(() => ({ ok: false, sentCount: 0, attempted: 0, errors: [] }));
+              mediaSentCount = mediaRes.sentCount;
+            }
+          }
           return NextResponse.json({
             status: 'handled',
-            handledBy: leilaResult.activeAgent || 'leila',
+            handledBy: leilaResult.activeAgent || primaryAgent,
             failoverTriggered: Boolean(leilaResult.failoverTriggered),
             skillUsed: leilaResult.skillUsed,
             sent,
+            mediaSentCount,
             processed_at: new Date().toISOString(),
           });
         }

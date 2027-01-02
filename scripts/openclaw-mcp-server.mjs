@@ -326,6 +326,7 @@ async function runTool(name, args = {}) {
           'cp -rf /mnt/c/Users/Sierr/.openclaw/SOUL.md ~/.openclaw/',
           'cp -rf /mnt/c/Users/Sierr/.openclaw/USER.md ~/.openclaw/',
           'cp -rf /mnt/c/Users/Sierr/.openclaw/skills/* ~/.openclaw/skills/',
+          'test -f /mnt/c/Users/Sierr/.openclaw/memory/brain-context.md && cp -f /mnt/c/Users/Sierr/.openclaw/memory/brain-context.md ~/.openclaw/memory/ || true',
           'echo SYNC_COMPLETE',
         ].join(' && ');
         const { stdout } = await execFileAsync('wsl.exe', ['-d', 'PCMClawUbuntu', '--', 'bash', '-lc', cmd], {
@@ -335,6 +336,31 @@ async function runTool(name, args = {}) {
       } catch (err) {
         return { ok: false, error: String(err.message || err) };
       }
+    }
+
+    case 'openclaw_brain_sync': {
+      const brainPath = path.join(WORKSPACE_ROOT, 'BRAIN.md');
+      if (!fs.existsSync(brainPath)) {
+        return { ok: false, error: 'BRAIN.md not found in workspace' };
+      }
+      const raw = fs.readFileSync(brainPath, 'utf8');
+      const stamp = raw.match(/<!-- BRAIN-STAMP:START -->([\s\S]*?)<!-- BRAIN-STAMP:END -->/)?.[1]?.trim() || '';
+      const outPath = path.join(OPENCLAW_HUB, 'memory', 'brain-context.md');
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, `# Synced Brain Context\nSynced: ${new Date().toISOString()}\n\n${stamp}\n`, 'utf8');
+      const wsl = await checkWslPcManager();
+      let wslSynced = false;
+      if (wsl.state === 'Running') {
+        try {
+          const uncTarget = '\\\\wsl.localhost\\PCMClawUbuntu\\root\\.openclaw\\memory\\brain-context.md';
+          fs.mkdirSync(path.dirname(uncTarget), { recursive: true });
+          fs.copyFileSync(outPath, uncTarget);
+          wslSynced = true;
+        } catch {
+          wslSynced = false;
+        }
+      }
+      return { ok: true, localPath: outPath, wslSynced };
     }
 
     default:
@@ -416,7 +442,12 @@ const TOOLS = [
   },
   {
     name: 'openclaw_pc_sync',
-    description: 'Sync SOUL.md, USER.md, and all OpenClaw skills from C:\\Users\\Sierr\\.openclaw into PCMClawUbuntu WSL2.',
+    description: 'Sync SOUL.md, USER.md, brain-context.md, and all OpenClaw skills from C:\\Users\\Sierr\\.openclaw into PCMClawUbuntu WSL2.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'openclaw_brain_sync',
+    description: 'Sync the latest BRAIN.md stamp and decisions into OpenClaw local and WSL2 memory so OpenClaw shares the exact same Brain context.',
     inputSchema: { type: 'object', properties: {} },
   },
 ];
