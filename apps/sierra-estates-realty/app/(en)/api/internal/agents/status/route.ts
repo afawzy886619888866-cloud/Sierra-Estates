@@ -1,33 +1,42 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+type AgentStatus = 'ONLINE' | 'RUNNING' | 'IDLE' | 'READY' | 'DEGRADED';
+const AGENT_STATUSES: readonly AgentStatus[] = ['ONLINE', 'RUNNING', 'IDLE', 'READY', 'DEGRADED'];
+
 interface AgentHeartbeat {
   id: string;
   name: string;
-  status: 'ONLINE' | 'RUNNING' | 'IDLE' | 'READY' | 'DEGRADED';
+  // UNKNOWN is not a status an agent can send; it is what the roster says for an
+  // agent that has sent nothing.
+  status: AgentStatus | 'UNKNOWN';
   role: string;
   load?: string;
-  heartbeat: string;
+  /** When this route received the heartbeat; null for a roster entry nobody has reported for. */
+  heartbeat: string | null;
   needs?: string[];
   missingSecrets?: string[];
   docLink?: string;
   isSimulated?: boolean;
 }
 
-// In-memory heartbeat cache for live agent fleet & simulator
+// Heartbeats this route has received, by agent id. In memory: it lives as long
+// as the Worker instance does, which is why a heartbeat carries its own time.
 const liveHeartbeats = new Map<string, AgentHeartbeat>();
 
-// Fixed-value simulator fleet. No process actually reports these heartbeats today;
-// POST to this route to register a real one, which overrides the simulated entry below.
 function getDefaultFleet(): AgentHeartbeat[] {
-  const now = new Date().toISOString();
+  // The roster names the agents the project intends to run, with what each one
+  // needs. It is a roster, not a status: until an agent POSTs a heartbeat for
+  // its id, its status here is UNKNOWN, with no load and no time (RULES.md R29).
+  // Until 2027-01-02 every entry was stamped ONLINE with a made-up load and a
+  // heartbeat of "now" on each request, and the admin's Agents panel showed
+  // "10 / 10 active" for a fleet nothing was reporting on.
   const fleet: AgentHeartbeat[] = [
     {
       id: 'sierra-bot',
       name: 'Sierra Bot (AI Concierge)',
-      status: 'ONLINE',
+      status: 'UNKNOWN',
       role: 'Primary client inquiry & Arabic intake',
-      load: '94%',
-      heartbeat: now,
+      heartbeat: null,
       needs: ['HUGGINGFACE_API_KEY', 'Supabase Postgres Access'],
       missingSecrets: process.env.HUGGINGFACE_API_KEY || process.env.HF_TOKEN ? [] : ['HUGGINGFACE_API_KEY (optional for DeepSeek-R1 inference)'],
       docLink: '/docs/roles.md#1-ai-concierge-lead',
@@ -35,10 +44,9 @@ function getDefaultFleet(): AgentHeartbeat[] {
     {
       id: 'laila-bilingual',
       name: 'Laila / Lola (Bilingual Specialist)',
-      status: 'ONLINE',
+      status: 'UNKNOWN',
       role: 'Gulf dialect parsing & instant translation',
-      load: '87%',
-      heartbeat: now,
+      heartbeat: null,
       needs: ['Arabic NLP tokenizer', 'Compound dictionary'],
       missingSecrets: [],
       docLink: '/docs/roles.md#1-ai-concierge-lead',
@@ -46,10 +54,9 @@ function getDefaultFleet(): AgentHeartbeat[] {
     {
       id: 'stage9-closer',
       name: 'Stage-9 Closer (Deal & Contract)',
-      status: 'ONLINE',
+      status: 'UNKNOWN',
       role: 'Automated contract generation & negotiations',
-      load: '71%',
-      heartbeat: now,
+      heartbeat: null,
       needs: ['DocuSign Template', 'EGP Escrow Schema'],
       missingSecrets: [],
       docLink: '/docs/roles.md#3-stage-9-closer-deal-engine',
@@ -57,10 +64,9 @@ function getDefaultFleet(): AgentHeartbeat[] {
     {
       id: 'openclaw-architect',
       name: 'OpenClaw Architect',
-      status: 'ONLINE',
+      status: 'UNKNOWN',
       role: 'Autonomous memory grounding & WhatsApp scraper runner',
-      load: '65%',
-      heartbeat: now,
+      heartbeat: null,
       needs: ['Obsidian Memory Store', 'File System Access'],
       missingSecrets: [],
       docLink: '/docs/roles.md#4-openclaw-architect',
@@ -68,10 +74,9 @@ function getDefaultFleet(): AgentHeartbeat[] {
     {
       id: 'the-curator',
       name: 'The Curator (S3-S5 Valuation)',
-      status: 'ONLINE',
+      status: 'UNKNOWN',
       role: 'Cairo AVM, price adjustment & deduplication',
-      load: '68%',
-      heartbeat: now,
+      heartbeat: null,
       needs: ['PropertyFinder Syndication', 'AVM Historical Weights'],
       missingSecrets: process.env.PROPERTY_FINDER_API_KEY ? [] : ['PROPERTY_FINDER_API_KEY (required for live syndication)'],
       docLink: '/docs/roles.md#2-the-curator--scribe',
@@ -79,10 +84,9 @@ function getDefaultFleet(): AgentHeartbeat[] {
     {
       id: 'the-scribe',
       name: 'The Scribe (S1-S2 Ingestion)',
-      status: 'ONLINE',
+      status: 'UNKNOWN',
       role: 'Raw WhatsApp & listing text parser',
-      load: '45%',
-      heartbeat: now,
+      heartbeat: null,
       needs: ['Raw Message Ingestion Queue'],
       missingSecrets: [],
       docLink: '/docs/roles.md#2-the-curator--scribe',
@@ -90,10 +94,9 @@ function getDefaultFleet(): AgentHeartbeat[] {
     {
       id: 'insights-agent',
       name: 'Strategic Market Insights Agent',
-      status: 'ONLINE',
+      status: 'UNKNOWN',
       role: 'DeepSeek AVM market liquidity & pricing analysis',
-      load: '58%',
-      heartbeat: now,
+      heartbeat: null,
       needs: ['Pub/Sub ai.recommendations', 'Harness Benchmark Suite'],
       missingSecrets: [],
       docLink: '/docs/roles.md#5-market-insights-agent',
@@ -101,10 +104,9 @@ function getDefaultFleet(): AgentHeartbeat[] {
     {
       id: 'sierra-ops',
       name: 'Sierra Deployment Ops',
-      status: 'READY',
+      status: 'UNKNOWN',
       role: 'CI/CD pipeline, Cloudflare deployments & Sentry monitoring',
-      load: '30%',
-      heartbeat: now,
+      heartbeat: null,
       needs: ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'SENTRY_DSN'],
       missingSecrets: [
         ...(!process.env.CLOUDFLARE_API_TOKEN ? ['CLOUDFLARE_API_TOKEN'] : []),
@@ -115,10 +117,9 @@ function getDefaultFleet(): AgentHeartbeat[] {
     {
       id: 'vertex-omni',
       name: 'Vertex Omni (Vision & Photos)',
-      status: 'ONLINE',
+      status: 'UNKNOWN',
       role: 'Photo Analysis, Room Tagging & Missing Photo Radar',
-      load: '72%',
-      heartbeat: now,
+      heartbeat: null,
       needs: ['Gemini 2.5 Flash', 'Vision API'],
       missingSecrets: [],
       docLink: '/docs/roles.md#2-the-curator--scribe',
@@ -126,10 +127,9 @@ function getDefaultFleet(): AgentHeartbeat[] {
     {
       id: 'pf-syndicator',
       name: 'Property Finder Syndicator',
-      status: 'ONLINE',
+      status: 'UNKNOWN',
       role: 'Portal feed sync & rapid lead ingestion (<45s)',
-      load: '82%',
-      heartbeat: now,
+      heartbeat: null,
       needs: ['PropertyFinder Syndication', 'Inbound Webhook'],
       missingSecrets: process.env.PROPERTY_FINDER_API_KEY ? [] : ['PROPERTY_FINDER_API_KEY (optional for live syndication)'],
       docLink: '/docs/roles.md#2-the-curator--scribe',
@@ -140,20 +140,29 @@ function getDefaultFleet(): AgentHeartbeat[] {
 
 export async function GET() {
   const defaultFleet = getDefaultFleet();
-  
-  // Merge real POSTed heartbeats over the simulated defaults
-  const agents = defaultFleet.map(agent => {
+
+  // An agent is in one of two states here: it has sent a heartbeat to this
+  // route, which is kept with the time it arrived, or it has not, and the
+  // roster entry stands as UNKNOWN.
+  const roster = defaultFleet.map(agent => {
     const live = liveHeartbeats.get(agent.id);
     if (live) {
       return { ...agent, ...live, isSimulated: false };
     }
     return agent;
   });
+  // An agent that reports without being on the roster is listed too: what it
+  // sent is the evidence, the roster is only a starting list.
+  const rosterIds = new Set(roster.map(agent => agent.id));
+  const agents = [...roster, ...[...liveHeartbeats.values()].filter(live => !rosterIds.has(live.id)).map(live => ({ ...live, isSimulated: false }))];
   const simulatedAgentCount = agents.filter(a => a.isSimulated).length;
+  const reportingAgents = agents.filter(a => !a.isSimulated).length;
 
   const orchestratorUrl = process.env.ORCHESTRATOR_URL || process.env.NEXT_PUBLIC_ORCHESTRATOR_URL || 'http://127.0.0.1:3000';
   const orchestratorToken = process.env.ORCHESTRATOR_TOKEN ? 'configured' : 'dev-fallback-active';
 
+  // Each row says what was read to get it: a value from the environment, or
+  // UNKNOWN where nothing can be read. None of them is a liveness probe.
   const systemNeeds = [
     {
       name: 'ORCHESTRATOR_URL',
@@ -169,43 +178,42 @@ export async function GET() {
     },
     {
       name: 'Pub/Sub ai.recommendations',
-      status: 'ONLINE',
-      value: 'Cloud PubSub + Redis/Memory EventBus fallback',
-      description: 'High-throughput recommendation distribution stream',
+      status: 'UNKNOWN',
+      value: 'Not measured',
+      description: 'Nothing reports whether this stream exists or is running',
     },
     {
       name: 'PropertyFinder Connector',
-      status: process.env.PROPERTY_FINDER_API_KEY ? 'READY' : 'SIMULATION',
-      value: process.env.PROPERTY_FINDER_API_KEY ? 'API Key Active' : 'Fallback / Mock Sync Available',
-      description: 'Syndication sync engine for property listings',
+      status: process.env.PROPERTY_FINDER_API_KEY ? 'KEY PRESENT' : 'NO KEY',
+      value: process.env.PROPERTY_FINDER_API_KEY ? 'PROPERTY_FINDER_API_KEY is set' : 'PROPERTY_FINDER_API_KEY is not set',
+      description: 'Whether the key is configured; not whether the connection works',
     },
     {
       name: 'DeepSeek Inference Proxy',
-      status: process.env.HUGGINGFACE_API_KEY || process.env.HF_TOKEN ? 'ONLINE' : 'LOCAL_REASONER',
-      value: process.env.HUGGINGFACE_API_KEY ? 'HuggingFace Serverless Active' : 'Local Deterministic Fallback Active',
-      description: 'AVM reasoning and multi-turn query answering',
+      status: process.env.HUGGINGFACE_API_KEY || process.env.HF_TOKEN ? 'KEY PRESENT' : 'NO KEY',
+      value: process.env.HUGGINGFACE_API_KEY ? 'HUGGINGFACE_API_KEY is set' : process.env.HF_TOKEN ? 'HF_TOKEN is set' : 'Neither HUGGINGFACE_API_KEY nor HF_TOKEN is set',
+      description: 'Whether an inference key is configured; not whether the endpoint answers',
     },
   ];
 
   return NextResponse.json({
     success: true,
-    activeAgents: agents.length,
+    rosterSize: agents.length,
+    reportingAgents,
     simulatedAgentCount,
-    dataSource: simulatedAgentCount === agents.length ? 'simulated' : 'mixed',
+    dataSource:
+      reportingAgents === 0 ? 'none-reporting' : reportingAgents === agents.length ? 'reported' : 'mixed',
     agents,
     systemNeeds,
     environment: {
       orchestratorUrl,
       orchestratorTokenConfigured: Boolean(process.env.ORCHESTRATOR_TOKEN),
       nodeEnv: process.env.NODE_ENV || 'production',
-      memoryEngineActive: true,
     },
-    insightsSummary: {
-      latestInsight: 'Strong Secondary Resale Demand Detected in New Cairo General (Mivida & Hyde Park)',
-      confidence: 0.96,
-      action: 'Target direct-owner cash buyers with high urgency listings from 460 consolidated properties.',
-      monitoredUnits: 460,
-    },
+    // Until 2027-01-02 this carried one sentence written by hand, a confidence
+    // of 0.96 and a count of 460 units. Nothing computed them. There is no
+    // insight source wired to this route, so the honest answer is null.
+    insightsSummary: null,
     timestamp: new Date().toISOString(),
   });
 }
@@ -213,22 +221,35 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { id, name, status, role, load, needs, missingSecrets, docLink } = body;
+    const { id, name, status, role, load, needs, missingSecrets, docLink } = body ?? {};
 
-    if (!id) {
+    if (typeof id !== 'string' || !id.trim()) {
       return NextResponse.json({ success: false, error: 'Agent ID is required' }, { status: 400 });
+    }
+    // A heartbeat says what the agent's status is. Without it there is nothing
+    // to register, and guessing ONLINE here is how a silent agent used to read
+    // as active (RULES.md R3, R29).
+    if (!AGENT_STATUSES.includes(status)) {
+      return NextResponse.json(
+        { success: false, error: `status must be one of: ${AGENT_STATUSES.join(', ')}` },
+        { status: 400 },
+      );
+    }
+    if (load !== undefined && typeof load !== 'string') {
+      return NextResponse.json({ success: false, error: 'load, when given, must be a string' }, { status: 400 });
     }
 
     const heartbeatRecord: AgentHeartbeat = {
-      id,
-      name: name || id,
-      status: status || 'ONLINE',
-      role: role || 'AI Worker Agent',
-      load: load || '50%',
+      id: id.trim(),
+      name: typeof name === 'string' && name ? name : id.trim(),
+      status,
+      role: typeof role === 'string' && role ? role : 'AI Worker Agent',
+      ...(typeof load === 'string' && load ? { load } : {}),
       heartbeat: new Date().toISOString(),
-      needs: needs || [],
-      missingSecrets: missingSecrets || [],
-      docLink: docLink || '/docs/roles.md',
+      needs: Array.isArray(needs) ? needs : [],
+      missingSecrets: Array.isArray(missingSecrets) ? missingSecrets : [],
+      docLink: typeof docLink === 'string' && docLink ? docLink : '/docs/roles.md',
+      isSimulated: false,
     };
 
     liveHeartbeats.set(id, heartbeatRecord);
