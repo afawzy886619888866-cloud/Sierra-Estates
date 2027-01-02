@@ -68,7 +68,7 @@ export function normalizeCatalogUnit(row: Record<string, unknown>): CatalogUnitI
   return {
     id,
     code,
-    compound: String(row.compound || row.location_area || 'New Cairo').trim(),
+    compound: String(row.compound || row.location_area || '').trim(),
     dealType: String(row.deal_type || row.dealType || row.mode || 'sale').toLowerCase(),
     propertyType: String(row.property_type || row.propertyType || row.type || 'Unit').trim(),
     price: Number(row.price || 0) || 0,
@@ -573,4 +573,66 @@ export async function sendGroundedWhatsAppReply(input: {
   }
 
   return { ok: true, sid: res.sid };
+}
+
+export async function syncOpenClawUnifiedMemory(input: {
+  mode: 'read' | 'write';
+  key?: string;
+  value?: unknown;
+  clientPhone?: string;
+  limit?: number;
+}): Promise<{ ok: boolean; mode: 'read' | 'write'; data?: unknown; error?: string }> {
+  const client = getSupabaseAdmin() as any;
+  if (!client) return { ok: false, mode: input.mode, error: 'supabase_unavailable' };
+
+  if (input.mode === 'write') {
+    const key = String(input.key || '').trim();
+    if (!key) return { ok: false, mode: 'write', error: 'key_required' };
+    const nowIso = new Date().toISOString();
+    const { error } = await client.from('unified_memory').upsert(
+      {
+        key,
+        value: input.value ?? {},
+        updated_at: nowIso,
+      },
+      { onConflict: 'key' },
+    );
+    if (error) return { ok: false, mode: 'write', error: `unified_memory_write_failed:${error.message}` };
+    return { ok: true, mode: 'write', data: { key, updatedAt: nowIso } };
+  }
+
+  // mode === 'read'
+  const out: Record<string, unknown> = {};
+  if (input.key) {
+    const { data, error } = await client
+      .from('unified_memory')
+      .select('key, value, updated_at')
+      .eq('key', input.key.trim())
+      .maybeSingle();
+    if (error) return { ok: false, mode: 'read', error: `unified_memory_read_failed:${error.message}` };
+    out.entry = data ?? null;
+  } else {
+    const limit = Math.min(Math.max(input.limit ?? 20, 1), 50);
+    const { data, error } = await client
+      .from('unified_memory')
+      .select('key, value, updated_at')
+      .order('updated_at', { ascending: false })
+      .limit(limit);
+    if (error) return { ok: false, mode: 'read', error: `unified_memory_list_failed:${error.message}` };
+    out.entries = data ?? [];
+  }
+
+  if (input.clientPhone) {
+    const normPhone = normalizeEgyptianPhone(input.clientPhone);
+    if (normPhone) {
+      const { data: cm } = await client
+        .from('client_memory')
+        .select('phone, preferences, stage, last_cited_unit_codes, updated_at')
+        .eq('phone', normPhone)
+        .maybeSingle();
+      out.clientMemory = cm ?? null;
+    }
+  }
+
+  return { ok: true, mode: 'read', data: out };
 }

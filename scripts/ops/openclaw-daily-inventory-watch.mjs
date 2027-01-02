@@ -124,12 +124,24 @@ function appendEpisodic(entry) {
 
 async function main() {
   const sendBrief = process.argv.includes('--send-brief');
+  let fullSync = null;
+  try {
+    const syncScript = path.join(REPO_ROOT, 'scripts', 'ops', 'sync-openclaw-brain.mjs');
+    const { stdout } = await execFileAsync(process.execPath, [syncScript], {
+      cwd: REPO_ROOT,
+      timeout: 30000,
+    });
+    fullSync = JSON.parse(stdout.trim());
+  } catch (err) {
+    fullSync = { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
   const brainLocal = syncBrainDigestToOpenClaw();
   const brainWsl = brainLocal.ok ? await mirrorBrainDigestToWsl() : { ok: false, error: 'skipped' };
   const audit = await runRemoteInventoryAudit();
 
   const summary = {
     measuredAt: new Date().toISOString(),
+    fullProjectBrainSync: fullSync,
     brainSync: { local: brainLocal, wsl: brainWsl },
     inventoryAudit: audit,
     briefMode: sendBrief ? 'live' : 'dry-run',

@@ -339,28 +339,19 @@ async function runTool(name, args = {}) {
     }
 
     case 'openclaw_brain_sync': {
-      const brainPath = path.join(WORKSPACE_ROOT, 'BRAIN.md');
-      if (!fs.existsSync(brainPath)) {
-        return { ok: false, error: 'BRAIN.md not found in workspace' };
+      const syncScript = path.join(WORKSPACE_ROOT, 'scripts', 'ops', 'sync-openclaw-brain.mjs');
+      if (!fs.existsSync(syncScript)) {
+        return { ok: false, error: 'sync-openclaw-brain.mjs not found' };
       }
-      const raw = fs.readFileSync(brainPath, 'utf8');
-      const stamp = raw.match(/<!-- BRAIN-STAMP:START -->([\s\S]*?)<!-- BRAIN-STAMP:END -->/)?.[1]?.trim() || '';
-      const outPath = path.join(OPENCLAW_HUB, 'memory', 'brain-context.md');
-      fs.mkdirSync(path.dirname(outPath), { recursive: true });
-      fs.writeFileSync(outPath, `# Synced Brain Context\nSynced: ${new Date().toISOString()}\n\n${stamp}\n`, 'utf8');
-      const wsl = await checkWslPcManager();
-      let wslSynced = false;
-      if (wsl.state === 'Running') {
-        try {
-          const uncTarget = '\\\\wsl.localhost\\PCMClawUbuntu\\root\\.openclaw\\memory\\brain-context.md';
-          fs.mkdirSync(path.dirname(uncTarget), { recursive: true });
-          fs.copyFileSync(outPath, uncTarget);
-          wslSynced = true;
-        } catch {
-          wslSynced = false;
-        }
+      try {
+        const { stdout } = await execFileAsync(process.execPath, [syncScript], {
+          cwd: WORKSPACE_ROOT,
+          timeout: 30000,
+        });
+        return JSON.parse(stdout.trim());
+      } catch (err) {
+        return { ok: false, error: String(err.message || err) };
       }
-      return { ok: true, localPath: outPath, wslSynced };
     }
 
     default:

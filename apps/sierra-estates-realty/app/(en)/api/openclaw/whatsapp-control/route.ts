@@ -7,6 +7,7 @@ import {
   runLiveInventoryAudit,
   searchEligibleCatalogUnits,
   sendGroundedWhatsAppReply,
+  syncOpenClawUnifiedMemory,
   updateListingImagesNonDestructive,
 } from '@/lib/server/openclaw-whatsapp-tools';
 
@@ -135,6 +136,18 @@ export async function POST(req: NextRequest) {
         sessionId: String(body.sessionId || ''),
       });
       return NextResponse.json(res, { status: res.ok ? 200 : 502 });
+    }
+
+    if (action === 'memory_sync') {
+      const mode = body.mode === 'write' ? 'write' : 'read';
+      const res = await syncOpenClawUnifiedMemory({
+        mode,
+        key: typeof body.key === 'string' ? body.key : undefined,
+        value: body.value,
+        clientPhone: typeof body.clientPhone === 'string' ? body.clientPhone : undefined,
+        limit: typeof body.limit === 'number' ? body.limit : undefined,
+      });
+      return NextResponse.json(res, { status: res.ok ? 200 : 400 });
     }
 
     return NextResponse.json(
