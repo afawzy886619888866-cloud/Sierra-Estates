@@ -1,7 +1,7 @@
 {
-  "generated_at": "2027-01-02T14:47:32Z",
-  "generated_at_cairo": "2 Jan 2027, 16:47",
-  "commit": "7d44de36c",
+  "generated_at": "2027-01-02T14:59:41Z",
+  "generated_at_cairo": "2 Jan 2027, 16:59",
+  "commit": "d0e320139",
   "counts": {
     "waiting_on_him": 67,
     "blocked_on_system": 22,
@@ -18,7 +18,7 @@
     {
       "name": "automation_runs",
       "ok": true,
-      "detail": "31 jobs, window back to 2026-12-31T18:01:07.827+00:00"
+      "detail": "31 jobs, window back to 2026-12-31T18:15:16.576+00:00"
     },
     {
       "name": "brain/known-defects.jsonl",
@@ -4327,6 +4327,24 @@
   },
   "ledger": [
     {
+      "job": "production-smoke",
+      "status": "success",
+      "started_at": "2027-01-02T14:59:15.981+00:00",
+      "error": null
+    },
+    {
+      "job": "inventory-snapshot",
+      "status": "success",
+      "started_at": "2027-01-02T14:59:00.537+00:00",
+      "error": null
+    },
+    {
+      "job": "lead-timers",
+      "status": "skipped",
+      "started_at": "2027-01-02T14:58:57.761+00:00",
+      "error": null
+    },
+    {
       "job": "queue-executor",
       "status": "skipped",
       "started_at": "2027-01-02T14:46:04.299+00:00",
@@ -4348,12 +4366,6 @@
       "job": "tasks-reminders",
       "status": "skipped",
       "started_at": "2027-01-02T14:45:56.586+00:00",
-      "error": null
-    },
-    {
-      "job": "production-smoke",
-      "status": "success",
-      "started_at": "2027-01-02T14:20:54.09+00:00",
       "error": null
     },
     {
@@ -4402,12 +4414,6 @@
       "job": "check-availability-sla",
       "status": "skipped",
       "started_at": "2027-01-02T13:25:55.999+00:00",
-      "error": null
-    },
-    {
-      "job": "lead-timers",
-      "status": "skipped",
-      "started_at": "2027-01-02T13:25:51.077+00:00",
       "error": null
     },
     {
@@ -4474,12 +4480,6 @@
       "job": "brain-brief",
       "status": "success",
       "started_at": "2027-01-02T06:06:42.168+00:00",
-      "error": null
-    },
-    {
-      "job": "inventory-snapshot",
-      "status": "success",
-      "started_at": "2027-01-02T03:41:41.861+00:00",
       "error": null
     },
     {

@@ -1,6 +1,6 @@
 # What is stopped, and why
 
-> Generated 2 Jan 2027, 16:47 Cairo · commit `7d44de36c` · read 2027-01-02T14:47:32Z.
+> Generated 2 Jan 2027, 16:59 Cairo · commit `d0e320139` · read 2027-01-02T14:59:41Z.
 > Nobody types this file. `scripts/brain/build-work.mjs` projects it from `public.work_queue`,
 > the run ledger, the defect list and the decisions log. Edit the queue, not this page.
 
@@ -142,21 +142,22 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 
 | Job | Last run | Status | Error |
 |---|---|---|---|
-| queue-executor | 1m ago | skipped | — |
-| staleness-guard | 2m ago | success | — |
-| work-queue | 2m ago | skipped | — |
-| tasks-reminders | 2m ago | skipped | — |
-| production-smoke | 27m ago | success | — |
-| stack-health | 36m ago | success | — |
-| client-followup | 37m ago | skipped | — |
-| whatsapp-dispatch | 37m ago | skipped | — |
-| agent-fleet | 41m ago | failed | the job reported failure with no cause |
+| production-smoke | 0m ago | success | — |
+| inventory-snapshot | 1m ago | success | — |
+| lead-timers | 1m ago | skipped | — |
+| queue-executor | 14m ago | skipped | — |
+| staleness-guard | 14m ago | success | — |
+| work-queue | 14m ago | skipped | — |
+| tasks-reminders | 14m ago | skipped | — |
+| stack-health | 48m ago | success | — |
+| client-followup | 49m ago | skipped | — |
+| whatsapp-dispatch | 49m ago | skipped | — |
+| agent-fleet | 54m ago | failed | the job reported failure with no cause |
 | protection-check | 1h ago | success | — |
 | mutation-log-guard | 1h ago | success | — |
 | llm-catalog-refresh | 1h ago | success | — |
 | check-availability-sla | 1h ago | skipped | — |
-| lead-timers | 1h ago | skipped | — |
-| origin-503-watch | 1h ago | success | — |
+| origin-503-watch | 2h ago | success | — |
 | expire-photo-requests | 2h ago | skipped | — |
 | research-sweep | 2h ago | success | workflow concluded success |
 | catalogue-integrity | 3h ago | success | — |
@@ -167,7 +168,6 @@ never wrote a queue row, because a stopped job is the most common thing he has t
 | client-matches | 8h ago | success | — |
 | sync-listings | 8h ago | skipped | — |
 | brain-brief | 8h ago | success | — |
-| inventory-snapshot | 11h ago | success | — |
 | memory-consolidation | 11h ago | success | — |
 | inventory-sync | 11h ago | success | — |
 | expire-reservations | 12h ago | skipped | — |
@@ -205,6 +205,6 @@ Hand-appended to `brain/known-defects.jsonl`. Each carries the fix it needs.
 | Source | Read | Detail |
 |---|---|---|
 | work_queue | ok | 132 rows |
-| automation_runs | ok | 31 jobs, window back to 2026-12-31T18:01:07.827+00:00 |
+| automation_runs | ok | 31 jobs, window back to 2026-12-31T18:15:16.576+00:00 |
 | brain/known-defects.jsonl | ok | 19 lines |
 | brain/decisions | ok | 51 decisions in 51 file(s) |
