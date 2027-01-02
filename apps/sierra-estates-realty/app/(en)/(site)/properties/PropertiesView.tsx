@@ -27,7 +27,7 @@ import {
   type SortKey,
 } from '@/lib/inventory/properties-contract';
 import type { InventoryUnit } from '@/lib/inventory/types';
-import type { InventoryUnit as ProbeUnit } from '@/lib/inventory/types';
+import { listingDateLabels } from '@/lib/inventory/freshness';
 import SourceRequest from './SourceRequest';
 import '@/app/site-styles/available-units.css';
 import '@/app/site-styles/properties-filter.css';
@@ -67,6 +67,18 @@ function priceText(unit: InventoryUnit, isAr: boolean): string {
 
 function Card({ unit, isAr, unitBasePath }: { unit: InventoryUnit; isAr: boolean; unitBasePath: string }) {
   const photo = photoLinks(unit)[0];
+  // THE DATE ON THE CARD (2027-01-02). The unit page has printed it since
+  // 2026-12-25 and the card did not, so a visitor could not tell a listing put
+  // up last week from one put up in September until they opened it. Both now
+  // come from listingDateLabels, the one helper that owns the wording and the
+  // format: "Listed 11 Dec 2026" / "أُضيفت ١١ ديسمبر ٢٠٢٦", with the checked
+  // date beside it only when a person actually confirmed the unit. Two
+  // phrasings for one fact is how the card and its own page start disagreeing.
+  const dateLabels = listingDateLabels(
+    { publishedAt: unit.listedAt, reconfirmedAt: unit.reconfirmedAt },
+    isAr ? 'ar' : 'en',
+  );
+  const dateLine = [dateLabels.listed, dateLabels.checked].filter(Boolean).join(' · ');
   return (
     <article className="au-card">
       <div className="au-photo">
@@ -94,6 +106,14 @@ function Card({ unit, isAr, unitBasePath }: { unit: InventoryUnit; isAr: boolean
           {unit.area ? <span>{unit.area.toLocaleString(isAr ? 'ar-EG' : 'en-US')} m²</span> : null}
           {!unit.beds && !unit.area ? <span>{isAr ? 'المواصفات عند الطلب' : 'Specs on request'}</span> : null}
         </div>
+        {/* Below the specs, above the code and the Details link, which is where
+            Property Finder and Bayut put theirs. `.au-date` is defined in
+            available-units.css, the sheet that owns the `au-` prefix, so the
+            class is styled where every other class on this card is styled and
+            the style-coverage check has something to find. It inherits the
+            page's direction, so the Arabic line reads right to left with the
+            Arabic-Indic digits the helper already formats. */}
+        {dateLine ? <p className="au-date">{dateLine}</p> : null}
         <div className="au-card-bottom">
           {cardReference(unit) ? <span title={cardReference(unit) as string}>{cardReference(unit)}</span> : <span />}
           <Link href={`${unitBasePath}/${encodeURIComponent(unit.id)}`}>{isAr ? 'التفاصيل ↗' : 'Details ↗'}</Link>
